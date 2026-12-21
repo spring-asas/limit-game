@@ -17,7 +17,44 @@
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {} }; }
-  function load() { try { var t = localStorage.getItem(KEY); if (t) { var o = JSON.parse(t); var f = fresh(); for (var k in f) if (!(k in o)) o[k] = f[k]; return o; } } catch (e) {} return null; }
+  /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
+     문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
+  function strip(v) { return String(v).replace(/[<>"'`]/g, ''); }
+  function safeHtml(v) {
+    return esc(String(v == null ? '' : v))
+      .replace(/&lt;(\/?)(sub|sup|b|i|small|span|br)((?: class=&quot;[a-z0-9 _-]{1,24}&quot;)?)&gt;/g, function (m, c, t, at) { return '<' + c + t + at.replace(/&quot;/g, '"') + '>'; })
+      .replace(/&amp;(#?[a-z0-9]{1,8});/gi, '&$1;');
+  }
+  function sane(o, imported) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    var walk = function (x, d) {
+      if (d > 6) return null;
+      if (typeof x === 'string') return strip(x).slice(0, 400);
+      if (x === null || typeof x === 'boolean') return x;
+      if (typeof x === 'number') return isFinite(x) ? x : 0;
+      if (Array.isArray(x)) return x.slice(0, 500).map(function (y) { return walk(y, d + 1); });
+      if (typeof x === 'object') { var r0 = {}; Object.keys(x).slice(0, 3000).forEach(function (k) { if (k === '__proto__' || k === 'constructor' || k === 'prototype') return; r0[strip(k)] = walk(x[k], d + 1); }); return r0; }
+      return null;
+    };
+    var rs = o.rs, wr = o.wrong, r = {};
+    Object.keys(o).forEach(function (k) { if (k !== 'rs' && k !== 'wrong' && k !== '__proto__' && k !== 'constructor' && k !== 'prototype') r[strip(k)] = walk(o[k], 1); });
+    r.wrong = (Array.isArray(wr) ? wr : []).slice(0, 80).filter(function (w) { return w && typeof w === 'object' && typeof w.q === 'string' && MG.unit(w.u); }).map(function (w) {
+      var e = walk(w, 1); e.q = safeHtml(w.q).slice(0, 4000); e.sol = Array.isArray(w.sol) ? w.sol.slice(0, 30).map(function (x) { return safeHtml(x).slice(0, 2000); }) : safeHtml(w.sol).slice(0, 4000); e.hint = safeHtml(w.hint).slice(0, 2000); e.fixed = !!w.fixed; return e;
+    });
+    /* 모양이 다른 값은 기본값으로 되돌린다 */
+    var f = fresh();
+    for (var k in f) {
+      var dv = f[k], v = r[k];
+      if (!(k in r)) { r[k] = dv; continue; }
+      if (dv === null) { if (k === 'av' && !(typeof v === 'string' && /^c\d\d$/.test(v))) r[k] = null; if (k === 'daily' && !(v && typeof v === 'object' && typeof v.date === 'string' && Array.isArray(v.m) && v.m.every(function (m) { return m && typeof m === 'object'; }))) r[k] = null; continue; }
+      if (typeof v !== typeof dv || Array.isArray(v) !== Array.isArray(dv) || v === null) { r[k] = dv; continue; }
+      if (typeof dv === 'object' && !Array.isArray(dv)) for (var k2 in dv) if (typeof v[k2] !== typeof dv[k2]) v[k2] = dv[k2];
+    }
+    r.ch = Math.max(1, Math.min(17, Math.floor(r.ch) || 1)); r.node = Math.max(0, Math.min(20, Math.floor(r.node) || 0));
+    if (rs && !imported && typeof rs === 'object' && Array.isArray(rs.q)) r.rs = rs;
+    return r;
+  }
+  function load() { try { var t = localStorage.getItem(KEY); if (t) { return sane(JSON.parse(t), false); } } catch (e) {} return null; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   // ── 공통 ──
@@ -816,7 +853,7 @@
     $('#o2').onclick = function () { S.opt.bgm = !S.opt.bgm; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
     $('#o3').onclick = function () { S.opt.speed = (S.opt.speed + 1) % 3; save(); optPage(); };
     $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; })))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
-    $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { var o = JSON.parse(decodeURIComponent(escape(atob(ta.value.trim())))); if (!o.v || !o.av) throw 0; var f0 = fresh(); for (var k0 in f0) if (!(k0 in o)) o[k0] = f0[k0]; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
+    $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { if (ta.value.length > 400000) throw 0; var o = sane(JSON.parse(decodeURIComponent(escape(atob(ta.value.trim())))), true); if (!o || !o.v || !o.av) throw 0; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
     $('#o6').onclick = function () { modal('<h2>정말 지울까요?</h2><p>이야기 진행, 분필, 기록이 모두 사라집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">지우기</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); save(); title(); }; }); };
   }
 
