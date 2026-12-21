@@ -380,9 +380,11 @@
     var close = function (ok, msg) {
       if (ep !== EP) return;
       if (ok) { if (who) addBond(who.id, 1); addChalk(3); }
-      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + '</div><h3 style="margin:6px 0">' + (ok ? '성공' : '아쉽다') + '</h3><p class="small" style="margin:0 0 12px">' + esc(msg) + (ok ? ' · 분필 +3' + (who ? ' · ' + esc(who.name) + '와의 인연 +1' : '') : '') + '</p><button class="btn y" id="mgok" style="width:100%">이야기 계속</button></div>';
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + '</div><h3 style="margin:6px 0">' + (ok ? '성공' : '아쉽다') + '</h3><p class="small" style="margin:0 0 12px">' + esc(msg) + (ok ? ' · 분필 +3' + (who ? ' · ' + esc(who.name) + '와의 인연 +1' : '') : '') + '</p>' + (ok ? '<button class="btn y" id="mgok" style="width:100%">이야기 계속</button>' : '<div class="row"><button class="btn" id="mgok">이야기 계속</button><button class="btn y" id="mgre">다시 도전</button></div>') + '</div>';
       SND.sfx(ok ? 'win' : 'bad'); save();
       $('#mgok', box).onclick = function (e) { e.stopPropagation(); box.remove(); done([]); };
+      /* 실패했을 때는 새 문제로 다시 해 볼 수 있다. 보상은 성공했을 때 한 번만. */
+      if (!ok) $('#mgre', box).onclick = function (e) { e.stopPropagation(); box.remove(); mini(l, done); };
     };
     box.addEventListener('click', function (e) { e.stopPropagation(); });
     if (l.game === 'pop') {
