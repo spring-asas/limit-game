@@ -4,17 +4,18 @@
 window.CONCEPTS = {
   A1: {
     key: [
-      '<b>지수법칙</b> a<sup>m</sup>a<sup>n</sup> = a<sup>m+n</sup>, (a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>, a<sup>−n</sup> = 1/a<sup>n</sup>, a<sup>0</sup> = 1 (a ≠ 0)',
-      '<b>유리수 지수</b> a<sup>m/n</sup> = <sup>n</sup>√(a<sup>m</sup>) (a &gt; 0). 예: 8<sup>2/3</sup> = (2<sup>3</sup>)<sup>2/3</sup> = 2<sup>2</sup>',
-      '<b>로그의 정의</b> a<sup>x</sup> = N ⇔ x = log<sub>a</sub> N (a &gt; 0, a ≠ 1, N &gt; 0)',
-      '<b>로그의 성질</b> log<sub>a</sub> MN = log<sub>a</sub> M + log<sub>a</sub> N, log<sub>a</sub> (M/N) = log<sub>a</sub> M − log<sub>a</sub> N, log<sub>a</sub> M<sup>k</sup> = k log<sub>a</sub> M',
+      '<b>지수법칙</b> a<sup>m</sup>a<sup>n</sup> = a<sup>m+n</sup>, (a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>, a<sup>−n</sup> = 1/a<sup>n</sup>, a<sup>0</sup> = 1 (단, a ≠ 0)',
+      '<b>유리수 지수</b> a<sup>m/n</sup> = <sup>n</sup>√(a<sup>m</sup>) (단, a &gt; 0). 예: 8<sup>2/3</sup> = (2<sup>3</sup>)<sup>2/3</sup> = 2<sup>2</sup>',
+      '<b>로그의 정의</b> a<sup>x</sup> = N ⇔ x = log<sub>a</sub> <i>N</i> (단, a &gt; 0, a ≠ 1, <i>N</i> &gt; 0)',
+      '<b>로그의 성질</b> log<sub>a</sub> <i>M</i><i>N</i> = log<sub>a</sub> M + log<sub>a</sub> N, log<sub>a</sub> <span class="fr"><span>M</span><span>N</span></span> = log<sub>a</sub> M − log<sub>a</sub> N, log<sub>a</sub> M<sup>k</sup> = k log<sub>a</sub> M',
       '<b>밑의 변환</b> log<sub>a</sub> b = log<sub>c</sub> b / log<sub>c</sub> a'
     ],
     types: {
       pow: { n: '유리수 지수 계산', how: ['밑을 소인수의 거듭제곱으로 바꾼다. 예: 25 = 5<sup>2</sup>', '(a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup> 으로 지수끼리 곱한다.', '남은 거듭제곱을 계산한다.'] },
       logsum: { n: '로그의 덧셈과 뺄셈', how: ['밑이 같은지 확인한다.', '덧셈은 진수의 곱으로, 뺄셈은 진수의 나눗셈으로 하나의 로그로 합친다.', '진수를 밑의 거듭제곱으로 나타내 값을 읽는다.'] },
       recip: { n: 'a<sup>x</sup> + a<sup>−x</sup> 꼴', how: ['주어진 식의 양변을 제곱한다.', '가운데 항은 a<sup>1/2</sup>·a<sup>−1/2</sup> = 1 이므로 2가 된다.', '2를 넘겨 a + a<sup>−1</sup> 을 구한다.'] },
-      chg: { n: '밑의 변환', how: ['밑과 진수를 같은 수의 거듭제곱으로 나타낸다.', 'log<sub>a</sub> b = log<sub>c</sub> b / log<sub>c</sub> a 로 바꾼다.', '지수끼리 나눈다.'] }
+      chg: { n: '밑의 변환', how: ['밑과 진수를 같은 수의 거듭제곱으로 나타낸다.', 'log<sub>a</sub> b = log<sub>c</sub> b / log<sub>c</sub> a 로 바꾼다.', '지수끼리 나눈다.'] },
+      rpow: { n: '유리수 지수와 제곱근', how: ['밑을 소인수의 거듭제곱으로 바꾸고 지수끼리 곱한다.', '지수가 분수로 남으면 자연수 부분과 1/2 로 나눈다. 예: 2<sup>5/2</sup> = 2<sup>2</sup> × 2<sup>1/2</sup>', 'a<sup>1/2</sup> = √a 이므로 근호를 써서 답한다. 예: 4√2'] }
     }
   },
   A2: {
@@ -35,7 +36,7 @@ window.CONCEPTS = {
   A3: {
     key: [
       '<b>호도법</b> π 라디안 = 180°. π/6 = 30°, π/4 = 45°, π/3 = 60°, π/2 = 90°',
-      '<b>삼각함수의 값</b> 단위원에서 cos 은 x좌표, sin 은 y좌표. sin 30° = 1/2, sin 45° = √2/2, sin 60° = √3/2 (cos 은 거꾸로)',
+      '<b>삼각함수의 값</b> 단위원에서 cos 은 x좌표, sin 은 y좌표. sin 30° = 1/2, sin 45° = √2/2, sin 60° = √3/2. cos 은 순서가 거꾸로다.',
       '<b>부호</b> 1사분면 모두 +, 2사분면 sin 만 +, 3사분면 tan 만 +, 4사분면 cos 만 +',
       '<b>관계식</b> sin<sup>2</sup>θ + cos<sup>2</sup>θ = 1, tan θ = sin θ / cos θ',
       '<b>그래프</b> y = a sin bx + c 의 최댓값 |a| + c, 최솟값 −|a| + c, 주기 2π/|b|'
@@ -44,7 +45,8 @@ window.CONCEPTS = {
       val: { n: '특수각의 삼각함수 값', how: ['각이 몇 사분면인지 확인한다.', '기준각(30°, 45°, 60°)의 값을 떠올린다.', '사분면에 맞는 부호를 붙여 더한다.'] },
       mm: { n: '삼각함수의 최대·최소', how: ['−1 ≤ sin, cos ≤ 1 임을 쓴다.', '최댓값 = |계수| + 상수, 최솟값 = −|계수| + 상수', '문제가 묻는 값(합, 곱)을 계산한다.'] },
       sc: { n: 'sin θ + cos θ 가 주어질 때', how: ['양변을 제곱한다.', 'sin<sup>2</sup>θ + cos<sup>2</sup>θ = 1 을 넣으면 1 + 2 sin θ cos θ 가 된다.', 'sin θ cos θ 에 대해 푼다.'] },
-      eqsum: { n: '삼각방정식의 해의 합', how: ['단위원(또는 그래프)에서 그 값을 갖는 각을 0 ≤ x &lt; 2π 범위에서 모두 찾는다.', 'sin 은 x 와 π − x, cos 은 x 와 2π − x 가 짝이다.', '해를 더해 π 의 몇 배인지 읽는다.'] }
+      eqsum: { n: '삼각방정식의 해의 합', how: ['단위원(또는 그래프)에서 그 값을 갖는 각을 0 ≤ x &lt; 2π 범위에서 모두 찾는다.', 'sin 은 x 와 π − x, cos 은 x 와 2π − x 가 짝이다.', '해를 더해 π 의 몇 배인지 읽는다.'] },
+      spv: { n: '특수각의 삼각함수 값 하나', how: ['각이 몇 사분면에 있는지 확인한다.', '그 사분면에서 sin, cos, tan 의 부호를 정한다. 1사분면은 모두 양수, 2사분면은 sin 만, 3사분면은 tan 만, 4사분면은 cos 만 양수다.', 'x축과 이루는 예각(π/6, π/4, π/3)의 값에 부호를 붙인다.'] }
     }
   },
   A4: {
@@ -59,7 +61,9 @@ window.CONCEPTS = {
       R: { n: '사인법칙과 외접원', how: ['a / sin A = 2R 에 값을 넣는다.', 'sin 150° = sin 30° = 1/2 처럼 특수각 값을 쓴다.', '2R 을 구한 뒤 2로 나눈다.'] },
       cos: { n: '코사인법칙으로 변의 길이', how: ['두 변과 끼인각이 주어졌는지 확인한다.', 'a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc cos A 에 대입한다.', '제곱근을 구한다. 길이는 양수.'] },
       cosA: { n: '세 변으로 각의 코사인', how: ['구하려는 각의 대변이 어느 것인지 확인한다.', 'cos A = (b<sup>2</sup> + c<sup>2</sup> − a<sup>2</sup>) / 2bc 에 대입한다.', '약분한다.'] },
-      area: { n: '삼각형의 넓이', how: ['두 변과 그 끼인각을 찾는다.', 'S = ½ bc sin A 에 대입한다.'] }
+      area: { n: '삼각형의 넓이', how: ['두 변과 그 끼인각을 찾는다.', 'S = ½ bc sin A 에 대입한다.'] },
+      sinb: { n: '사인법칙으로 변의 길이', how: ['한 변과 그 대각, 그리고 구하려는 변의 대각이 주어졌는지 확인한다.', 'a / sin A = b / sin B 에 대입한다.', 'b = a × sin B ÷ sin A 를 계산한다. 근호가 남으면 그대로 답한다.'] },
+      cosr: { n: '코사인법칙, 근호가 남는 경우', how: ['a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc cos A 에 대입한다.', 'cos 60° = 1/2, cos 120° = −1/2 을 쓴다.', 'a<sup>2</sup> 의 값이 제곱수가 아니면 a = √(a<sup>2</sup>) 으로 쓰고, 근호 안의 제곱인 인수는 밖으로 꺼낸다. 예: √12 = 2√3'] }
     }
   },
   A5: {

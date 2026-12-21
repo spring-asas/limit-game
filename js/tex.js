@@ -1,0 +1,302 @@
+// LIMIT 웹판 · 수식 조판
+// 문제 생성기가 내는 표기(<i>·<sup>·<sub>, .fr 분수, .lim, .int, .sig, .rt 근호, .cases)를 LaTeX 로 옮겨 KaTeX(lib/katex)로 그린다.
+// 한글은 그대로 두고 수식 부분만 조판한다. KaTeX 를 못 불러왔거나 조판에 실패하면 원래 표기를 그대로 보여 준다.
+// 답 입력 칸(분수·근호 칸이 있는 수식 입력)도 여기서 만든다.
+(function () {
+  'use strict';
+  var K = window.katex || null, MG = window.MathGen;
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  // ── 표기 읽기: 문자열 → 마디(글자 묶음 또는 { tag, cls, attrs, kids }) ──
+  var ENT = { lt: '<', gt: '>', amp: '&', quot: '"', nbsp: ' ' };
+  function parse(src) {
+    var root = { kids: [] }, st = [root];
+    String(src == null ? '' : src).split(/(<[^>]*>)/).forEach(function (t) {
+      if (!t) return;
+      var top = st[st.length - 1], m = t.charAt(0) === '<' ? /^<(\/?)([a-z][a-z0-9]*)([^>]*)>$/i.exec(t) : null;
+      if (m) {
+        var tag = m[2].toLowerCase();
+        if (m[1]) { for (var i = st.length - 1; i > 0; i--) if (st[i].tag === tag) { st.length = i; break; } }
+        else if (tag === 'br') top.kids.push({ tag: 'br', cls: '', attrs: '', kids: [] });
+        else { var c = /class="([^"]*)"/.exec(m[3]), n = { tag: tag, cls: c ? c[1] : '', attrs: m[3], kids: [] }; top.kids.push(n); st.push(n); }
+      } else top.kids.push(t.replace(/&(lt|gt|amp|quot|nbsp);/g, function (a, k) { return ENT[k]; }).replace(/&#(\d+);/g, function (a, d) { return String.fromCharCode(+d); }));
+    });
+    return root.kids;
+  }
+  function ser(nodes) { return nodes.map(function (n) { return typeof n === 'string' ? esc(n) : n.tag === 'br' ? '<br>' : '<' + n.tag + n.attrs + '>' + ser(n.kids) + '</' + n.tag + '>'; }).join(''); }
+  function flat(nodes) { var o = []; nodes.forEach(function (n) { if (typeof n === 'string') { for (var i = 0; i < n.length; i++) o.push(n.charAt(i)); } else o.push(n); }); return o; }
+  function isHan(c) { return /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3‘’“”]/.test(c); }
+  var MCLS = { fr: 1, lim: 1, 'int': 1, sig: 1, rt: 1, cases: 1, up: 1, tx: 1 };
+  function cls(n) { return (n.cls || '').split(' ')[0]; }
+  function isMath(n) { return n.tag === 'i' || n.tag === 'sup' || n.tag === 'sub' || (n.tag === 'span' && MCLS[cls(n)] === 1); }
+  function kidsOf(n, tag) { return n.kids.filter(function (k) { return typeof k !== 'string' && (!tag || k.tag === tag); }); }
+
+  // ── 마디 → LaTeX ──
+  var OPEN = { '(': ')', '[': ']', '{': '}' }, CLOSE = { ')': '(', ']': '[', '}': '{' };
+  var FN = ['sin', 'cos', 'tan', 'log', 'lim', 'max', 'min'];
+  var OPS = { '−': '-', '-': '-', '+': '+', '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', '≤': '\\le ', '≥': '\\ge ', '≠': '\\ne ', '<': '<', '>': '>', '→': '\\to ', '⇔': '\\Leftrightarrow ', '⇒': '\\Rightarrow ', '∪': '\\cup ', '∩': '\\cap ', '…': '\\cdots ', '±': '\\pm ', '≈': '\\approx ', ',': ',', '/': '/', ':': ':', ';': ';' };
+  var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\tfrac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '?', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
+  function conv(items, o) {
+    o = o || {};
+    var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null;
+    function tall() { st.forEach(function (g) { g.tall = true; }); }
+    function put(s, isBase) { out.push(s); base = isBase !== false; gap = false; ls = ''; }
+    function sub(nodes, opt) { opt = opt || {}; if (o.scr) opt.scr = true; return conv(flat(nodes), opt).tex; }
+    function scr(nodes) { return conv(flat(nodes), { scr: true }).tex; }
+    function str(k) { return k < n && typeof items[k] === 'string' ? items[k] : ''; }
+    function peek(k) { while (k < n && typeof items[k] === 'string' && /\s/.test(items[k])) k++; return k < n ? items[k] : null; }
+    function mac() { if (str(i) === '\u0304') { out[out.length - 1] = '\\overline{' + out[out.length - 1] + '}'; i++; } }
+    function el(e) {
+      var c = cls(e), k = e.kids, a, b;
+      if (e.tag === 'sup' || e.tag === 'sub') {
+        var body = scr(k), isPre = !base || gap;
+        if (isPre && e.tag === 'sup' && peek(i + 1) === '√') { ridx = body; return; }
+        if (isPre || ls === e.tag) out.push('{}');
+        out.push((e.tag === 'sup' ? '^' : '_') + '{' + body + '}');
+        pre = isPre && e.tag === 'sub'; base = !isPre; gap = false; ls = e.tag; return;
+      }
+      if (e.tag === 'i') { put(sub(k, { ital: true })); pre = false; trig = false; return; }
+      if (c === 'fr') { a = kidsOf(e, 'span'); put((o.scr ? '\\frac{' : '\\dfrac{') + (a[0] ? sub(a[0].kids) : '') + '}{' + (a[1] ? sub(a[1].kids) : '') + '}'); tall(); return; }
+      if (c === 'lim') { a = kidsOf(e, 'small'); put('\\lim_{' + (a[0] ? scr(a[0].kids) : '') + '}', false); return; }
+      if (c === 'int' || c === 'sig') {
+        a = ''; b = ''; kidsOf(e, 'small').forEach(function (s) { if (cls(s) === 'ub') a = scr(s.kids); else b = scr(s.kids); });
+        put((c === 'int' ? '\\int' : '\\sum') + '_{' + b + '}^{' + a + '}', false); if (c === 'int') ints++; tall(); return;
+      }
+      if (c === 'rt') { a = sub(k); put('\\sqrt{' + a + '}'); if (/\\d?frac/.test(a)) tall(); return; }
+      if (c === 'cases') {
+        put('\\begin{dcases}' + kidsOf(e, 'span').map(function (r) { var x = kidsOf(r, 'span'); return (x[0] ? sub(x[0].kids) : '') + ' & ' + (x[1] ? sub(x[1].kids) : ''); }).join(' \\\\[0.3em] ') + '\\end{dcases}'); tall(); return;
+      }
+      if (c === 'up') { put('\\mathrm{' + sub(k, { ital: true }) + '}'); return; }
+      if (c === 'tx') { put('\\text{' + k.filter(function (x) { return typeof x === 'string'; }).join('').replace(/[\\{}$%#&_^~]/g, '') + '}', false); return; }
+      if (e.tag === 'br') { gap = true; return; }
+      put(sub(k, o));
+    }
+    while (i < n) {
+      var c = items[i], j, w;
+      if (typeof c !== 'string') { el(c); i++; continue; }
+      if (/\s/.test(c)) { gap = true; i++; continue; }
+      if (isHan(c)) {   // 수식 안에 든 한글(조건 설명 등)
+        w = gap && out.length ? ' ' : '';
+        while (i < n && typeof items[i] === 'string' && (isHan(items[i]) || /\s/.test(items[i]))) w += items[i++];
+        out.push('\\text{' + w + '}'); base = false; gap = /\s$/.test(w); ls = ''; continue;
+      }
+      if (/[0-9]/.test(c)) {
+        w = ''; j = i;
+        while (j < n && typeof items[j] === 'string' && (/[0-9]/.test(items[j]) || (items[j] === '.' && /[0-9]/.test(str(j + 1))))) w += items[j++];
+        put(w); i = j; continue;
+      }
+      if (/[A-Za-z]/.test(c)) {
+        if (o.ital) { put(c); i++; mac(); continue; }
+        w = ''; j = i; while (j < n && typeof items[j] === 'string' && /[A-Za-z]/.test(items[j])) w += items[j++];
+        var f = null; FN.forEach(function (x) { if (!f && w.indexOf(x) === 0) f = x; });
+        if (f) { put('\\' + f + ' '); trig = /sin|cos|tan/.test(f); i += f.length; continue; }
+        if (/^[A-Z]{2,}$/.test(w)) { put('\\mathrm{' + w + '}'); i = j; continue; }
+        if (/[A-Z]/.test(c)) {
+          if (pre || (peek(i + 1) === '(' && 'PEVBN'.indexOf(c) >= 0 && !trig)) put('\\mathrm{' + c + '}'); else put(c);
+          pre = false; trig = false; i++; mac(); continue;
+        }
+        var nx = i + 1 < n ? items[i + 1] : null;
+        if (c === 'd' && ints > 0 && nx && (typeof nx !== 'string' ? nx.tag === 'i' : /[a-z]/.test(nx))) { put('\\,d'); ints--; i++; continue; }
+        put(c); trig = false; i++; mac(); continue;
+      }
+      if (c === '√') {
+        var idx = ridx, arg = ''; ridx = null; j = i + 1;
+        if (j < n && typeof items[j] !== 'string' && cls(items[j]) === 'rt') { arg = sub(items[j].kids); j++; }
+        else if (str(j) === '(') {
+          var d = 0, e2 = j; for (; e2 < n; e2++) { if (items[e2] === '(') d++; else if (items[e2] === ')') { d--; if (!d) break; } }
+          if (e2 < n) { arg = conv(items.slice(j + 1, e2), {}).tex; j = e2 + 1; }
+        } else if (/[0-9]/.test(str(j))) { while (/[0-9.]/.test(str(j))) arg += items[j++]; }
+        else if (/[A-Za-z]/.test(str(j))) arg = items[j++];
+        else if (j < n && typeof items[j] !== 'string' && items[j].tag === 'i') { arg = sub([items[j]]); j++; }
+        put('\\sqrt' + (idx ? '[' + idx + ']' : '') + '{' + arg + '}'); if (/\\d?frac/.test(arg)) tall(); i = j; continue;
+      }
+      if (c === '∫') { put('\\int ', false); ints++; i++; continue; }
+      if (c === 'Σ') { put('\\sum ', false); i++; continue; }
+      if (OPEN[c]) { st.push({ at: out.length, ch: c, tall: false }); out.push(c === '{' ? '\\{' : c); base = false; gap = false; ls = ''; i++; continue; }
+      if (CLOSE[c]) {
+        var g = st.length && st[st.length - 1].ch === CLOSE[c] ? st.pop() : null, cl = c === '}' ? '\\}' : c, nxe = i + 1 < n ? items[i + 1] : null;
+        if (g && (g.tall || (c === ']' && nxe && typeof nxe !== 'string' && nxe.tag === 'sub'))) { out[g.at] = '\\left' + out[g.at]; out.push('\\right' + cl); } else if (g) { out[g.at] = '{' + out[g.at]; out.push(cl + '}'); } else out.push(cl);
+        base = true; gap = false; ls = ''; i++; continue;
+      }
+      if (c === '=') { if (!st.length && o.root) eqs.push(out.length); put('=', false); i++; continue; }
+      if (c === '|') { put(gap && /\s/.test(str(i + 1)) ? '\\mid ' : '|', false); i++; continue; }
+      if (OPS[c] !== undefined) { put(OPS[c], false); i++; continue; }
+      if (ATOM[c] !== undefined) { out.push(ATOM[c]); base = true; gap = false; i++; continue; }
+      if (c === '^' || c === '\\' || c === '`' || c === '\u0304') { i++; continue; }
+      put(c.charCodeAt(0) > 126 ? '\\text{' + c + '}' : c); i++;
+    }
+    return { tex: out.join(''), out: out, eqs: eqs };
+  }
+
+  // ── 그리기 ──
+  var cache = {}, cacheN = 0;
+  function rend(tex, trust) {
+    if (!K) return null;
+    var key = (trust ? 'T' : 'N') + tex; if (cache[key] !== undefined) return cache[key];
+    var h; try { h = K.renderToString(tex, { throwOnError: true, displayMode: false, output: 'html', strict: 'ignore', trust: !!trust }); } catch (e) { h = null; }
+    if (!trust) { if (cacheN++ > 600) { cache = {}; cacheN = 0; } cache[key] = h; }
+    return h;
+  }
+  var MATHY = /[A-Za-z0-9∞π√θαβσ∫ΣΠ]/;
+  function mathy(items) { return items.some(function (x) { return typeof x !== 'string' || MATHY.test(x); }); }
+  function raw(items) { return items.map(function (x) { return typeof x === 'string' ? esc(x) : ser([x]); }).join(''); }
+  function one(items) {   // 수식 한 덩어리
+    var a = 0, b = items.length; while (a < b && typeof items[a] === 'string' && /\s/.test(items[a])) a++; while (b > a && typeof items[b - 1] === 'string' && /\s/.test(items[b - 1])) b--;
+    var pre = raw(items.slice(0, a)), post = raw(items.slice(b)), mid = items.slice(a, b);
+    if (!mathy(mid)) return raw(items);
+    var tx = conv(mid, { root: true }).tex, h = rend('\\displaystyle ' + tx), shortish = tx.replace(/\\[a-zA-Z]+|[{}_^\s]/g, '').length <= 22;
+    return pre + (h === null ? raw(mid) : '<span class="mx' + (shortish ? ' nb' : '') + '">' + h + '</span>') + post;
+  }
+  function run(items) {   // 한글 사이에 낀 한 구간
+    if (!mathy(items)) return raw(items);
+    var st = [], bad = {}, a = 0, b = items.length, i, c;
+    items.forEach(function (x, k) { if (typeof x !== 'string') return; if (OPEN[x]) st.push(k); else if (CLOSE[x]) { if (st.length && items[st[st.length - 1]] === CLOSE[x]) st.pop(); else bad[k] = 1; } });
+    st.forEach(function (k) { bad[k] = 1; });
+    while (a < b && typeof items[a] === 'string' && (/[\s,.:;?]/.test(items[a]) || bad[a])) a++;
+    while (b > a && typeof items[b - 1] === 'string' && (/[\s,.:;?]/.test(items[b - 1]) || bad[b - 1])) b--;
+    var out = raw(items.slice(0, a)), cur = [], depth = 0;
+    for (i = a; i < b; i++) {
+      c = items[i];
+      if (typeof c === 'string' && !bad[i]) { if (OPEN[c]) depth++; else if (CLOSE[c]) depth--; }
+      if ((c === ',' || c === '.') && depth === 0 && i + 1 < b && typeof items[i + 1] === 'string' && /\s/.test(items[i + 1])) { out += one(cur) + c + ' '; cur = []; i++; continue; }
+      cur.push(c);
+    }
+    return out + one(cur) + raw(items.slice(b));
+  }
+  function blocks(nodes) {
+    var out = '', cur = [];
+    function flush() { if (cur.length) { out += run(cur); cur = []; } }
+    nodes.forEach(function (n) {
+      if (typeof n === 'string') { for (var i = 0; i < n.length; i++) { var c = n.charAt(i); if (isHan(c)) { flush(); out += c; } else cur.push(c); } }
+      else if (isMath(n)) cur.push(n);
+      else if (n.tag === 'br') { flush(); out += '<br>'; }
+      else { flush(); out += '<' + n.tag + n.attrs + '>' + blocks(n.kids) + '</' + n.tag + '>'; }
+    });
+    flush(); return out;
+  }
+  // 글과 수식이 섞인 한 토막(문제, 힌트, 개념 설명)
+  function html(src) { if (!K || src == null) return src == null ? '' : String(src); try { return blocks(parse(src)); } catch (e) { return String(src); } }
+
+  // 풀이: 줄마다 한 단. 식만 있는 줄에 등호가 둘 이상이면 좁은 화면에서 등호를 맞춰 여러 줄로 쓴다(fit 이 판단).
+  function lead(l) { return String(l).replace(/^\s*=\s*/, '(주어진 식) = ').replace(/^\s*→\s*/, '따라서 '); }
+  function line(l) {
+    if (!K) return lead(l);
+    try {
+      var nodes = parse(lead(l).replace(/^\s*\(주어진 식\)/, '<span class="tx">(주어진 식)</span>')), fl = flat(nodes), pure = !fl.some(function (x, k) { return x === '→' || ((x === ',' || x === '.') && k + 1 < fl.length && typeof fl[k + 1] === 'string' && /\s/.test(fl[k + 1])); }) && nodes.every(function (n) { return typeof n === 'string' ? !/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/.test(n) : isMath(n); });
+      if (pure) {
+        var r = conv(fl, { root: true });
+        if (r.eqs.length >= 2) {
+          var h = rend('\\displaystyle ' + r.tex), rows = [], k;
+          for (k = 0; k < r.eqs.length; k++) rows.push((k ? '' : '\\displaystyle ' + r.out.slice(0, r.eqs[0]).join('')) + ' &\\displaystyle = ' + r.out.slice(r.eqs[k] + 1, k + 1 < r.eqs.length ? r.eqs[k + 1] : r.out.length).join(''));
+          if (h !== null) return '<span class="mx mxc" data-al="' + esc('\\begin{aligned}' + rows.join(' \\\\[0.45em] ') + '\\end{aligned}') + '">' + h + '</span>';
+        }
+      }
+      return blocks(nodes);
+    } catch (e) { return lead(l); }
+  }
+  function sol(lines) {
+    if (!Array.isArray(lines)) lines = String(lines == null ? '' : lines).split(/<br\s*\/?>/);
+    return lines.map(function (l) { return '<div class="sl">' + line(l) + '</div>'; }).join('');
+  }
+  // 답 나무 → LaTeX
+  function ttex(t) { return t.map(function (it) { return typeof it === 'string' ? (it === '−' ? '-' : it) : it.t === 'f' ? '\\dfrac{' + ttex(it.n) + '}{' + ttex(it.d) + '}' : '\\sqrt{' + ttex(it.r) + '}'; }).join(''); }
+  function ans(a) {
+    var t = MG.tree(a), h = t ? rend('\\displaystyle ' + ttex(t)) : null;
+    return h === null ? esc(String(a).replace(/-/g, '−')) : '<span class="mx">' + h + '</span>';
+  }
+  // 화면에 붙인 뒤 부르는 다듬기: 너무 넓은 식은 줄이고, 등호가 이어지는 풀이 줄은 넘치면 등호를 맞춰 세로로 쓴다.
+  function boxOf(el) { var p = el.parentNode; while (p && p.nodeType === 1 && getComputedStyle(p).display === 'inline') p = p.parentNode; return p; }
+  function room(p) { var cs = getComputedStyle(p); return p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); }
+  function fit(root) {
+    if (!K || !root || !root.querySelectorAll) return;
+    var list = root.querySelectorAll('.mx:not(.mxd)'), i, el, p, w, av, rs, k;
+    for (i = 0; i < list.length; i++) {
+      el = list[i]; p = boxOf(el); if (!p || !el.offsetParent && !el.getClientRects().length) continue;
+      el.classList.add('mxd'); av = room(p); if (av < 40) continue;
+      rs = el.getClientRects();
+      if (el.classList.contains('mxc') && rs.length > 1) {
+        var keep = el.innerHTML, h = rend(el.getAttribute('data-al'));
+        if (h !== null) {
+          el.innerHTML = h; el.classList.add('mxb'); w = el.offsetWidth;
+          if (w > av) { if (av / w >= .7) el.style.fontSize = Math.floor(av / w * 98) + '%'; else { el.innerHTML = keep; el.classList.remove('mxb'); } }
+          rs = el.getClientRects();
+        }
+      }
+      w = 0; for (k = 0; k < rs.length; k++) w = Math.max(w, rs[k].width);
+      if (w > av + 1 && el.classList.contains('nb')) { el.classList.remove('nb'); rs = el.getClientRects(); w = 0; for (k = 0; k < rs.length; k++) w = Math.max(w, rs[k].width); }
+      if (w > av + 1 && !el.style.fontSize) el.style.fontSize = Math.max(55, Math.floor(av / w * 98)) + '%';
+    }
+  }
+
+  // ── 답 입력 칸 ──
+  // 낱자(숫자·소수점·−)와 분수 { t:'f', n, d }, 근호 { t:'r', r } 로 된 나무를 고친다. 커서는 (줄, 자리).
+  function field(el) {
+    var root = [], cur = { s: root, i: 0 }, MAX = 12, ids = [];
+    function walk(seq, fn, par) { fn(seq, par); seq.forEach(function (it) { if (typeof it === 'string') return; if (it.t === 'f') { walk(it.n, fn, { seq: seq, it: it, slot: 'n' }); walk(it.d, fn, { seq: seq, it: it, slot: 'd' }); } else walk(it.r, fn, { seq: seq, it: it, slot: 'r' }); }); }
+    function parOf(seq) { var r = null; walk(root, function (s, p) { if (s === seq) r = p || null; }); return r; }
+    function inside(seq, t) { var p = parOf(seq); while (p) { if (p.it.t === t) return true; p = parOf(p.seq); } return false; }
+    function size() { var c = 0; walk(root, function (s) { s.forEach(function (it) { c += typeof it === 'string' ? 1 : 2; }); }); return c; }
+    function order() { var o = []; (function go(seq) { for (var i = 0; i <= seq.length; i++) { o.push({ s: seq, i: i }); var it = seq[i]; if (it && typeof it !== 'string') { if (it.t === 'f') { go(it.n); go(it.d); } else go(it.r); } } })(root); return o; }
+    function step(dir) { var o = order(), k = 0; for (var i = 0; i < o.length; i++) if (o[i].s === cur.s && o[i].i === cur.i) k = i; k += dir; if (k >= 0 && k < o.length) cur = o[k]; }
+    function tex(seq) {
+      var id = ids.push(seq) - 1, s = '', C = '\\htmlClass{mcur}{\\vphantom{0}}';
+      if (!seq.length) s = seq === root ? '' : '\\htmlClass{' + (cur.s === seq ? 'mslot mslon' : 'mslot') + '}{0}';   // 빈 칸: 보이지 않는 0 한 글자 크기
+      else for (var i = 0; i <= seq.length; i++) {
+        if (cur.s === seq && cur.i === i) s += C;
+        var it = seq[i]; if (it === undefined) break;
+        s += typeof it === 'string' ? (it === '−' ? '-' : it === '.' ? '{.}' : it) : it.t === 'f' ? '\\dfrac{' + tex(it.n) + '}{' + tex(it.d) + '}' : '\\sqrt{' + tex(it.r) + '}';
+      }
+      return seq === root ? s : '\\htmlData{p=' + id + '}{' + s + '}';
+    }
+    function plain(seq) { return seq.map(function (it) { return typeof it === 'string' ? it : it.t === 'f' ? '(' + plain(it.n) + ')/(' + plain(it.d) + ')' : '√(' + plain(it.r) + ')'; }).join(''); }
+    function draw() {
+      if (!root.length) { el.innerHTML = ''; return; }
+      ids = []; var h = K ? rend('\\displaystyle ' + tex(root), true) : null;
+      el.innerHTML = h === null ? esc(plain(root)) : h;
+    }
+    function ins(x) { cur.s.splice(cur.i, 0, x); cur.i++; }
+    function press(k) {
+      var s = cur.s, i = cur.i, p, j, it;
+      if (k === 'C') { root = []; cur = { s: root, i: 0 }; }
+      else if (k === '⌫') {
+        if (i > 0) { it = s[i - 1]; if (typeof it === 'string') { s.splice(i - 1, 1); cur.i--; } else cur = it.t === 'f' ? { s: it.d, i: it.d.length } : { s: it.r, i: it.r.length }; }
+        else if ((p = parOf(s))) {
+          if (p.slot === 'd') cur = { s: p.it.n, i: p.it.n.length };
+          else { j = p.seq.indexOf(p.it); var body = p.it.t === 'f' ? p.it.n.concat(p.it.d) : p.it.r; p.seq.splice.apply(p.seq, [j, 1].concat(body)); cur = { s: p.seq, i: j }; }
+        }
+      }
+      else if (k === 'N') step(1);
+      else if (k === 'B') step(-1);
+      else if (k === '−') { if (s[0] === '−') { s.shift(); cur.i = Math.max(0, i - 1); } else if (size() < MAX) { s.unshift('−'); cur.i++; } }
+      else if (k === 'F') {
+        if (inside(s, 'f') || size() >= MAX) return false;
+        j = i; while (j > 0 && (typeof s[j - 1] !== 'string' ? s[j - 1].t === 'r' : /[0-9.]/.test(s[j - 1]))) j--;
+        var top = s.splice(j, i - j); it = { t: 'f', n: top, d: [] }; s.splice(j, 0, it); cur = top.length ? { s: it.d, i: 0 } : { s: it.n, i: 0 };
+      }
+      else if (k === 'R') { if (inside(s, 'r') || size() >= MAX) return false; it = { t: 'r', r: [] }; ins(it); cur = { s: it.r, i: 0 }; }
+      else if (/^[0-9.]$/.test(k)) { if (size() >= MAX) return false; ins(k); }
+      else return false;
+      draw(); return true;
+    }
+    // 칸 고르기: KaTeX 의 겹친 층 때문에 누른 요소가 칸이 아닐 수 있어, 누른 자리가 들어 있는 가장 작은 칸을 찾는다.
+    el.onclick = function (e) {
+      if (!root.length) return;
+      var best = null, area = 1e9, list = el.querySelectorAll('[data-p]');
+      for (var k = 0; k < list.length; k++) {
+        var r = list[k].getBoundingClientRect(), pad = 6;
+        if (e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad && r.width * r.height < area) { area = r.width * r.height; best = ids[+list[k].getAttribute('data-p')]; }
+      }
+      cur = best ? { s: best, i: best.length } : { s: root, i: root.length }; draw();
+    };
+    draw();
+    return { press: press, tree: function () { return root; }, clear: function () { press('C'); }, empty: function () { return !root.length; },
+      set: function (a) { root = MG.tree(a) || []; cur = { s: root, i: root.length }; draw(); } };
+  }
+  // 답 문자열을 자판으로 치는 순서(점검용): 분수는 분자 → '/' → 분모 → '>', 근호는 'r' → 안 → '>'
+  function keysOf(a) {
+    var t = MG.tree(a) || [];
+    return (function go(seq) { return seq.map(function (it) { return typeof it === 'string' ? (it === '−' ? '-' : it) : it.t === 'f' ? go(it.n) + '/' + go(it.d) + '>' : 'r' + go(it.r) + '>'; }).join(''); })(t);
+  }
+
+  window.MX = { ok: !!K, html: html, sol: sol, ans: ans, fit: fit, field: field, keysOf: keysOf, conv: conv, parse: parse, flat: flat };
+})();

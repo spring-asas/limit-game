@@ -277,8 +277,14 @@
       S.streak.n = S.streak.last === ys ? S.streak.n + 1 : 1; S.streak.last = t;
       addChalk(5 + Math.min(S.streak.n, 7) * 2); setTimeout(function () { toast('출석 ' + S.streak.n + '일째 · 분필 +' + (5 + Math.min(S.streak.n, 7) * 2)); }, 600);
     }
+    /* 오답노트 미션은 뺐다: 틀린 문제가 없으면 채울 수 없다. 이미 뽑힌 오늘 미션에 남아 있으면 다른 것으로 바꾼다. */
+    var pool = [{ k: 'solve', n: 12, t: '문제 12개 맞히기' }, { k: 'combo', n: 6, t: '전투에서 6콤보' }, { k: 'tower', n: 10, t: '무한의 탑 10층' }, { k: 'p', n: 5, t: '확률과 통계 5문제' }, { k: 'a', n: 5, t: '대수 5문제' }, { k: 'c', n: 5, t: '미적분Ⅰ 5문제' }, { k: 'crit', n: 3, t: '빠른 정답(크리티컬) 3번' }];
+    if (S.daily && S.daily.date === t && Array.isArray(S.daily.m)) S.daily.m.forEach(function (x, i) {
+      if (!x || x.k !== 'fix' || x.ok) return;
+      var c = pool.filter(function (p) { return !S.daily.m.some(function (y) { return y && y.k === p.k; }); }), p = c[Math.floor(Math.random() * c.length)];
+      if (p) S.daily.m[i] = { k: p.k, n: p.n, t: p.t, v: 0, ok: false };
+    });
     if (!S.daily || S.daily.date !== t) {
-      var pool = [{ k: 'solve', n: 12, t: '문제 12개 맞히기' }, { k: 'combo', n: 6, t: '전투에서 6콤보' }, { k: 'fix', n: 2, t: '오답노트 2개 극복' }, { k: 'tower', n: 10, t: '무한의 탑 10층' }, { k: 'p', n: 5, t: '확률과 통계 5문제' }, { k: 'a', n: 5, t: '대수 5문제' }, { k: 'c', n: 5, t: '미적분Ⅰ 5문제' }, { k: 'crit', n: 3, t: '빠른 정답(크리티컬) 3번' }];
       var m = []; while (m.length < 3) { var p = pool[Math.floor(Math.random() * pool.length)]; if (!m.some(function (x) { return x.k === p.k; })) m.push({ k: p.k, n: p.n, t: p.t, v: 0, ok: false }); }
       S.daily = { date: t, m: m };
     }
@@ -415,7 +421,8 @@
     { t: '√ 를 씌우면 자연수', f: function (n) { return Math.round(Math.sqrt(n)) ** 2 === n; } }
   ];
   function wrongOf(a) {
-    var s = String(a), m = s.match(/^(-?)(\d+)(?:\/(\d+))?$/);
+    var s = String(a), m = s.match(/^(-?)(\d+)(?:\/(\d+))?$/), r = s.match(/^(-?)(\d*)(√.+)$/);
+    if (r) { var c = +(r[2] || 1), c2 = Math.random() < .25 ? c : Math.max(1, c + [1, 2, -1][Math.floor(Math.random() * 3)]); if (c2 === c && Math.random() < .5) c2 = c + 1; return (c2 === c ? (r[1] ? '' : '-') : r[1]) + (c2 === 1 ? '' : c2) + r[3]; }
     if (!m) return null;
     var num = +m[2], d = [1, 2, 3, -1, -2][Math.floor(Math.random() * 5)], nn = Math.max(0, num + d);
     if (nn === num) nn = num + 1;
@@ -459,7 +466,8 @@
         var q = null, k = 0, shown, truth;
         do { q = MG.gen(l.u, 1); k++; } while (!wrongOf(q.a) && k < 10);
         truth = Math.random() < .5 || !wrongOf(q.a); shown = truth ? q.a : wrongOf(q.a); cur = q;
-        $('#mgb', box).innerHTML = '<div class="small">' + (round + 1) + ' / ' + N + '</div><div class="qcard" style="margin:6px 0">' + q.q + '</div><div class="mgq">답이 <b>' + esc(String(shown).replace('-', '−')) + '</b> 맞을까?</div><div class="row" style="margin-top:10px"><button class="btn mgo" data-v="1">O</button><button class="btn mgo" data-v="0">X</button></div>';
+        $('#mgb', box).innerHTML = '<div class="small">' + (round + 1) + ' / ' + N + '</div><div class="qcard" style="margin:6px 0">' + MX.html(q.q) + '</div><div class="mgq">답이 <b>' + MX.ans(shown) + '</b> 맞을까?</div><div class="row" style="margin-top:10px"><button class="btn mgo" data-v="1">O</button><button class="btn mgo" data-v="0">X</button></div>';
+        MX.fit($('#mgb', box));
         $('#mgb', box).querySelectorAll('.mgo').forEach(function (b) { b.onclick = function () {
           if (!live2) return; var ok = (b.dataset.v === '1') === truth; master(q.u, ok); if (ok) { got++; SND.sfx('ok'); } else SND.sfx('bad');
           b.classList.add(ok ? 'good' : 'badc'); round++;
@@ -482,14 +490,14 @@
   function typeOf(q) { var u = CN[q.u], k = (q.gid || '').split('.')[1]; return u && u.types[k] ? u.types[k] : null; }
   function conceptHtml(uid, onlyType) {
     var u = CN[uid]; if (!u) return '';
-    return (onlyType ? '<div class="cn-h">이 유형 푸는 방법 · ' + onlyType.n + '</div><ol class="cn-how">' + onlyType.how.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' : '') +
-      '<div class="cn-h">핵심 개념</div><ul class="cn-key">' + u.key.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ul>';
+    return (onlyType ? '<div class="cn-h">이 유형 푸는 방법 · ' + MX.html(onlyType.n) + '</div><ol class="cn-how">' + onlyType.how.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ol>' : '') +
+      '<div class="cn-h">핵심 개념</div><ul class="cn-key">' + u.key.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ul>';
   }
   function conceptModal(q) {
     HELP = true; SND.sfx('hint');
     var un = MG.unit(q.u);
     modal('<div class="small">' + esc(un.s) + '</div><h2 style="margin:2px 0 8px">' + esc(un.n) + '</h2><div class="cn-scroll">' + conceptHtml(q.u, typeOf(q)) + '</div><p class="small" style="margin:8px 0">보는 동안 시간은 멈춥니다.</p><button class="btn y" id="cnok" style="width:100%">문제로 돌아가기</button>',
-      function (m) { m.classList.add('tall'); $('#cnok', m).onclick = function () { m.remove(); HELP = false; }; });
+      function (m) { m.classList.add('tall'); MX.fit(m); $('#cnok', m).onclick = function () { m.remove(); HELP = false; }; });
     if (!S.read) S.read = {}; S.read[q.u] = 1;
   }
   function conceptPage() {
@@ -503,10 +511,10 @@
     var un = MG.unit(uid), u = CN[uid]; if (!S.read) S.read = {};
     if (!S.read[uid]) { S.read[uid] = 1; addChalk(3); toast('새 단원 개념 읽기 · 분필 +3'); save(); }
     var body = '<div style="padding:12px 14px 0"><div class="small">' + esc(un.s) + '</div><h2 style="margin:2px 0 6px">' + esc(un.n) + '</h2></div><div class="cn-card">' + conceptHtml(uid) + '</div>' +
-      '<div class="subh">유형별 푸는 방법</div>' + MG.G[uid].map(function (g) { var k = g.id.split('.')[1], t = u.types[k]; return '<div class="cn-card"><div class="cn-h"><span class="tag t' + g.t + '" style="position:static;margin-right:6px">' + TNAME[g.t] + '</span>' + t.n + '</div><ol class="cn-how">' + t.how.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol><div class="row"><button class="btn" data-ex="' + g.id + '">예제 보기</button><button class="btn y" data-try="' + g.id + '">직접 풀기</button></div><div class="cn-ex" id="ex-' + k + '"></div></div>'; }).join('') +
+      '<div class="subh">유형별 푸는 방법</div>' + MG.G[uid].map(function (g) { var k = g.id.split('.')[1], t = u.types[k] || { n: '이 유형', how: [] }; return '<div class="cn-card"><div class="cn-h"><span class="tag t' + g.t + '" style="position:static;margin-right:6px">' + TNAME[g.t] + '</span>' + MX.html(t.n) + '</div><ol class="cn-how">' + t.how.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ol><div class="row"><button class="btn" data-ex="' + g.id + '">예제 보기</button><button class="btn y" data-try="' + g.id + '">직접 풀기</button></div><div class="cn-ex" id="ex-' + k + '"></div></div>'; }).join('') +
       '<div style="padding:6px 14px 20px"><button class="btn" id="cnb" style="width:100%">이 단원으로 전투 연습</button></div>';
-    var el = page(un.n, body, conceptPage);
-    el.querySelectorAll('[data-ex]').forEach(function (b) { b.onclick = function () { var q = MG.byId(b.dataset.ex), k = b.dataset.ex.split('.')[1]; SND.sfx('tap'); $('#ex-' + k, el).innerHTML = '<div class="qcard" style="margin:10px 0 0">' + q.q + '</div><div class="sol" style="margin:8px 0 0"><h4>풀이 · 정답 ' + esc(q.a.replace('-', '−')) + '</h4>' + q.sol.join('<br>') + '</div>'; b.textContent = '다른 예제'; }; });
+    var el = page(un.n, body, conceptPage); MX.fit(el);
+    el.querySelectorAll('[data-ex]').forEach(function (b) { b.onclick = function () { var q = MG.byId(b.dataset.ex), k = b.dataset.ex.split('.')[1]; SND.sfx('tap'); $('#ex-' + k, el).innerHTML = '<div class="qcard" style="margin:10px 0 0">' + MX.html(q.q) + '</div><div class="sol" style="margin:8px 0 0"><h4>풀이 · 정답 ' + MX.ans(q.a) + '</h4>' + MX.sol(q.sol) + '</div>'; MX.fit($('#ex-' + k, el)); b.textContent = '다른 예제'; }; });
     el.querySelectorAll('[data-try]').forEach(function (b) { b.onclick = function () { practice(b.dataset.try, uid); }; });
     $('#cnb').onclick = function () { freeBattle(); BT.scope = uid; BT.rec = uid; chooseAct('단원 연습: ' + un.n); };
   }
@@ -756,33 +764,33 @@
 
   // ── 문제지(공통) ──
   function sheet(box, q, o) {
-    var tag = TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n, inp = '', wrongs = 0, done = false, hintShown = false;
-    box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard"><span class="tag t' + q.t + '">' + esc(tag) + '</span>' + q.q + '</div><div class="helpbar"><button id="cbtn">개념 · 푸는 방법 보기</button></div><div id="hint"></div><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div><div id="sol"></div>' +
-      '<div class="pad" id="pad">' + ['7', '8', '9', '/', '⌫', '4', '5', '6', '−', '.', '1', '2', '3', '0', (o.hint ? '힌트' : '←')].map(function (k) { return '<button data-k="' + k + '"' + (k === '힌트' || k === '←' ? ' style="font-size:14px;font-family:Galmuri11"' : '') + '>' + k + '</button>'; }).join('') + '<button data-k="C" style="font-size:15px">지움</button><button class="sub" data-k="OK" style="grid-column:span 4">제출</button></div>';
-    var ans = $('#ans', box), handle = {};
-    if (DEV) window.__ans = function () { return q.a; };
-    function draw() { ans.textContent = inp; }
+    var tag = TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n, wrongs = 0, done = false, won = false, hintShown = false;
+    box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard"><span class="tag t' + q.t + '">' + esc(tag) + '</span>' + MX.html(q.q) + '</div><div class="helpbar"><button id="cbtn">개념 · 푸는 방법 보기</button></div><div id="hint"></div><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div><div id="sol"></div>' +
+      /* 자판: 분수(F)·근호(R)는 칸을 만들고, 다음 칸(N)은 분자 → 분모 → 밖으로 옮긴다. 칸을 눌러도 그 칸으로 간다. */
+      '<div class="pad" id="pad">' + [['7'], ['8'], ['9'], ['F', '분수'], ['⌫'], ['4'], ['5'], ['6'], ['R', '근호'], ['C', '지움'], ['1'], ['2'], ['3'], ['−'], ['N', '다음 칸'], ['0'], ['.'], o.hint ? ['힌트', '힌트'] : ['←', '뒤로']].map(function (k) { return '<button data-k="' + k[0] + '"' + (k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK" style="grid-column:span 2">제출</button></div>';
+    var ans = $('#ans', box), handle = {}, fld = MX.field(ans);
+    MX.fit(box);
+    /* 점검용: 정답을 자판으로 치는 순서(분수는 '/', 근호는 'r', 칸에서 나오기는 '>') */
+    if (DEV) { window.__ans = function () { return MX.keysOf(q.a); }; window.__ansRaw = function () { return q.a; }; }
     function press(k) {
       if (done) return; SND.sfx('key', .92 + Math.random() * .2);
-      if (k === '⌫') inp = inp.slice(0, -1); else if (k === 'C') inp = '';
-      else if (k === '힌트') { if (!hintShown) { hintShown = true; if (BT) { BT.hintN++; BT.hints++; } SND.sfx('hint'); $('#hint', box).innerHTML = '<div class="hintbox">힌트 · ' + q.hint + '</div>'; } }
+      if (k === '힌트') { if (!hintShown) { hintShown = true; if (BT) { BT.hintN++; BT.hints++; } SND.sfx('hint'); $('#hint', box).innerHTML = '<div class="hintbox">힌트 · ' + MX.html(q.hint) + '</div>'; MX.fit($('#hint', box)); } }
       else if (k === '←') { if (o.onBack) o.onBack(); }
       else if (k === 'OK') submit();
-      else if (inp.length < 10) inp += k === '−' ? '-' : k;
-      draw();
+      else fld.press(k);
     }
     function submit() {
-      var s = inp.replace(/−/g, '-'); if (!MG.parse(s)) { ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300); return; }
-      if (MG.same(s, q.a)) { done = true; SND.sfx('ok'); ans.style.borderColor = 'var(--good)'; o.onSubmit(true, handle); }
+      if (!MG.val(fld.tree())) { ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300); return; }
+      if (MG.same(fld.tree(), q.a)) { done = true; won = true; SND.sfx('ok'); ans.style.borderColor = 'var(--good)'; o.onSubmit(true, handle); }
       else {
         wrongs++; if (BT) BT.wrongs = wrongs; SND.sfx('bad'); ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300);
         $('#tries', box).textContent = '기회 ' + Math.max(0, o.tries - wrongs);
-        if (wrongs >= o.tries) { done = true; showSol(); o.onSubmit(false, handle); } else { inp = ''; draw(); o.onSubmit(false, handle, true); }
+        if (wrongs >= o.tries) { done = true; showSol(); o.onSubmit(false, handle); } else { fld.clear(); o.onSubmit(false, handle, true); }
       }
     }
-    function showSol(ok) { $('#sol', box).innerHTML = '<div class="sol"><h4>' + (ok ? '풀이' : '정답 ' + esc(q.a.replace('-', '−')) + ' · 풀이') + '</h4>' + q.sol.join('<br>') + '</div>'; }
+    function showSol(ok) { $('#sol', box).innerHTML = '<div class="sol"><h4>' + (ok ? '풀이' : '정답 ' + MX.ans(q.a) + ' · 풀이') + '</h4>' + MX.sol(q.sol) + '</div>'; MX.fit($('#sol', box)); }
     handle.after = function (fn, ms) {
-      showSol(true); var pad = $('#pad', box);
+      showSol(won); var pad = $('#pad', box);
       pad.innerHTML = '<button class="sub" style="grid-column:span 5" id="cont">계속 ▶</button>';
       var go = function () { if (handle.gone) return; handle.gone = true; document.removeEventListener('keydown', key); fn(); };
       $('#cont', box).onclick = go; if (ms !== 0) handle.auto = setTimeout(function () { if (!$('#sol .sol', box)) return; }, 10);
@@ -794,7 +802,8 @@
       if (!box.isConnected || !box.offsetParent) { document.removeEventListener('keydown', key); return; }
       if (handle.gone || HELP) return;
       if (done) { if (e.key === 'Enter' && $('#cont', box)) $('#cont', box).click(); return; }
-      if (/^[0-9./]$/.test(e.key)) press(e.key); else if (e.key === '-') press('−'); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') press('OK'); else if (e.key === 'Escape' && o.onBack) press('←');
+      if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === '/') press('F'); else if (e.key === 'r' || e.key === 'R') press('R'); else if (e.key === '>' || e.key === 'ArrowRight' || e.key === 'Tab') { e.preventDefault(); press('N'); } else if (e.key === 'ArrowLeft') press('B');
+      else if (e.key === '-') press('−'); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') press('OK'); else if (e.key === 'Escape' && o.onBack) press('←');
     }
     document.addEventListener('keydown', key);
     return handle;
@@ -954,7 +963,8 @@
   }
   function wrongPage() {
     var list = S.wrong.filter(function (w) { return !w.fixed; }), fixedN = S.wrong.length - list.length;
-    var el = page('오답노트', '<p class="small" style="padding:10px 14px 0">세 번 틀린 문제가 모입니다. 다시 맞히면 ‘극복’. 극복 ' + fixedN + '개.</p><div class="list">' + (list.length ? list.map(function (w, i) { return '<div class="wr"><div class="small">' + esc(MG.unit(w.u).n) + ' · ' + w.when + '</div><div class="q">' + w.q + '</div><button class="btn" data-i="' + S.wrong.indexOf(w) + '" style="margin-top:8px;width:100%">다시 풀기</button></div>'; }).join('') : '<p style="padding:20px;text-align:center" class="small">비어 있다. 아직 덮어 둔 문제가 없다는 뜻.</p>') + '</div>');
+    var el = page('오답노트', '<p class="small" style="padding:10px 14px 0">세 번 틀린 문제가 모입니다. 다시 맞히면 ‘극복’. 극복 ' + fixedN + '개.</p><div class="list">' + (list.length ? list.map(function (w, i) { return '<div class="wr"><div class="small">' + esc(MG.unit(w.u).n) + ' · ' + w.when + '</div><div class="q">' + MX.html(w.q) + '</div><button class="btn" data-i="' + S.wrong.indexOf(w) + '" style="margin-top:8px;width:100%">다시 풀기</button></div>'; }).join('') : '<p style="padding:20px;text-align:center" class="small">비어 있다. 아직 덮어 둔 문제가 없다는 뜻.</p>') + '</div>');
+    MX.fit(el);
     el.querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () { retry(S.wrong[+b.dataset.i]); }; });
   }
   function retry(w) {
@@ -1237,5 +1247,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, title: function () { title(); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();

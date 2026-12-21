@@ -11,6 +11,7 @@
 <style>@font-face{font-family:Galmuri11;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}@font-face{font-family:Galmuri14;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="lib/katex/katex.min.css">
 <style>
 :root{color-scheme:dark;--ink:#f3efe6;--dim:#a9a6c4;--bg:#12112a;--panel:#1d1b3d;--panel2:#262350;--line:#3b3770;--chalk:#f2d45c;--red:#ff5a6e;--sky:#7fd3f5;--good:#6fe3a5;--paper:#f6efdc;--pink:#ff9ec7;
   --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
@@ -198,13 +199,19 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 .sig{padding-right:0;flex-direction:column;align-items:center;line-height:1}.sig small{position:static;font-size:.45em}.sig .ub{order:-1}
 sup,sub{font-size:.68em;line-height:0}
 .ansrow{display:flex;align-items:center;gap:8px;margin:4px 12px}
-.ans{flex:1;height:50px;display:flex;align-items:center;padding:0 14px;background:#fff;color:#1e1a33;border:3px solid #4a4590;border-radius:6px;font-size:24px;font-family:Galmuri14}
+.ans{flex:1;min-height:50px;display:flex;align-items:center;padding:5px 14px;background:#fff;color:#1e1a33;border:3px solid #4a4590;border-radius:6px;font-size:23px;font-family:Galmuri14;cursor:text;overflow:hidden}
+.ans .katex{font-size:1em}
+.ans .mcur{display:inline-block;width:0;height:1.15em;vertical-align:-.2em;border-left:2px solid #6a5cff;margin:0 -1px;animation:mcur 1s steps(1) infinite}
+@keyframes mcur{50%{border-color:transparent}}
+.ans .mslot{color:transparent;position:relative}.ans .mslot::after{content:'';position:absolute;left:-1px;right:-1px;top:.2em;bottom:.22em;border:1.5px dashed #a9a3d6;border-radius:3px;background:#f3f1ff}.ans .mslot.mslon::after{border:2px solid #6a5cff;background:#e4e0ff}
+.ans [data-p]{cursor:pointer}
 .ans:empty::before{content:'답을 입력';color:#aaa;font-size:15px;font-family:Galmuri11}
 .ans.bad{animation:shake .3s;border-color:var(--red)}
 .tries{font-size:12px;color:var(--dim);text-align:right;width:64px}
 .pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 12px 10px;margin-top:auto}
 .pad button{height:50px;background:var(--panel2);border:2px solid var(--line);border-radius:6px;font-family:Galmuri14;font-size:20px;box-shadow:0 3px 0 #0b0a20}
 .pad button:active{transform:translateY(2px);box-shadow:none}
+.pad button.wd{font-family:Galmuri11;font-size:14px;letter-spacing:-.5px}
 .pad .sub{grid-column:span 2;background:var(--chalk);color:#1a1630;border-color:#fff3b0;font-family:Galmuri11;font-size:17px}
 .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 12px}
 .act{padding:10px 6px;border-radius:8px;border:2px solid var(--line);background:var(--panel);text-align:center;box-shadow:0 4px 0 #0b0a20}
@@ -216,7 +223,14 @@ sup,sub{font-size:.68em;line-height:0}
 .line{font-size:13px;color:var(--dim);padding:8px 14px;min-height:40px}
 .line b{color:var(--ink);font-weight:400}
 .sol{margin:8px 12px;padding:12px;background:#132a24;border:2px solid #2f6f5e;border-radius:6px;font:15px/1.8 'Noto Serif KR',serif;color:#dff7ea}
-.sol h4{margin:0 0 4px;font:13px Galmuri11;color:var(--good)}
+.sol h4{margin:0 0 4px;font:13px Galmuri11;color:var(--good)}.sol h4 .katex{font-size:1.25em}
+/* 수식 조판(KaTeX). .mx 는 수식 한 덩어리, .sl 은 풀이 한 줄, .mxb 는 등호를 맞춰 세로로 쓴 식 */
+.katex{font-size:1.08em}.katex .hangul_fallback{font-family:'Noto Serif KR',serif;font-size:.86em}
+.sl{margin:0}.sl+.sl{margin-top:7px}.mxb{display:inline-block;white-space:nowrap;margin:2px 0}
+.qcard .mx,.sol .mx,.hintbox .mx{margin:0 1px}.mx.nb{white-space:nowrap}.hintbox .katex,.cn-key .katex,.cn-how .katex{font-size:1.16em}
+.hintbox{line-height:1.9}.cn-key li,.cn-how li{line-height:1.9}
+/* 조판기를 못 불러왔을 때 쓰는 옛 표기 */
+.cases{display:inline-flex;flex-direction:column;vertical-align:middle;border-left:2px solid currentColor;border-radius:6px 0 0 6px;padding-left:8px;margin:0 4px;line-height:1.5}.cases .row{display:flex;gap:14px}.up{font-style:normal}
 .hintbox{margin:4px 12px;padding:8px 10px;background:#2a2550;border-left:3px solid var(--chalk);font-size:13px}
 /* 결과 · 모달 */
 .modal{position:absolute;inset:0;background:#05041acc;display:flex;align-items:center;justify-content:center;z-index:50;padding:18px;animation:fade .2s}
@@ -297,7 +311,9 @@ canvas.plot{display:block;margin:8px auto;background:#0f0e26;border:2px solid va
   <section class="scr" id="play"></section>
   <section class="scr" id="page"></section>
 </div>
+<script src="lib/katex/katex.min.js"></script>
 <script src="js/math.js"></script>
+<script src="js/tex.js"></script>
 <script src="js/bg.js"></script>
 <script src="js/story_extra.js"></script>
 <script src="js/concepts.js"></script>
