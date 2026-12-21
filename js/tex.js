@@ -104,7 +104,7 @@
     function scr(nodes) { return conv(flat(nodes), { scr: true }).tex; }
     function str(k) { return k < n && typeof items[k] === 'string' ? items[k] : ''; }
     function peek(k) { while (k < n && typeof items[k] === 'string' && /\s/.test(items[k])) k++; return k < n ? items[k] : null; }
-    function mac() { if (str(i) === '\u0304') { out[out.length - 1] = '\\overline{' + out[out.length - 1] + '}'; i++; } }
+    function mac() { if (str(i) === '\u0304') { out[out.length - 1] = '\\overline{' + out[out.length - 1] + '}'; i++; } else if (str(i) === '\u0302') { out[out.length - 1] = '\\hat{' + out[out.length - 1] + '}'; i++; } }
     function el(e) {
       var c = cls(e), k = e.kids, a, b;
       if (e.tag === 'sup' || e.tag === 'sub') {
@@ -182,7 +182,7 @@
       if (c === '|') { put(gap && /\s/.test(str(i + 1)) ? '\\mid ' : '|', false); i++; continue; }
       if (OPS[c] !== undefined) { put(OPS[c], false); i++; continue; }
       if (ATOM[c] !== undefined) { out.push(ATOM[c]); base = true; gap = false; i++; continue; }
-      if (c === '^' || c === '\\' || c === '`' || c === '\u0304') { i++; continue; }
+      if (c === '^' || c === '\\' || c === '`' || c === '\u0304' || c === '\u0302') { i++; continue; }
       put(c.charCodeAt(0) > 126 ? '\\text{' + c + '}' : c); i++;
     }
     return { tex: out.join(''), out: out, eqs: eqs };

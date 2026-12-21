@@ -650,7 +650,7 @@
   add('P6', 'mean', 1, function () {
     var m = ri(10, 80), sd = pick([2, 4, 6, 8, 10, 12]), n = pick([4, 9, 16, 25, 36]), want = pick(['E', 'V', 'σ']);
     var val = want === 'E' ? Q(m) : want === 'V' ? Q(sd * sd, n) : Q(sd, Math.sqrt(n));
-    return { q: '평균 ' + m + ', 표준편차 ' + sd + ' 인 모집단에서 크기 ' + n + ' 인 표본을 임의추출할 때, 표본평균 ' + v('X̄') + ' 의 ' + { E: '평균', V: '분산', 'σ': '표준편차' }[want] + '은?', a: qs(val), p: { m: m, sd: sd, n: n, want: want },
+    return { q: '평균 ' + m + ', 표준편차 ' + sd + ' 인 모집단에서 크기 ' + n + ' 인 표본을 임의추출할 때, 표본평균 ' + v('X̄') + ' 의 ' + { E: '평균은', V: '분산은', 'σ': '표준편차는' }[want] + '?', a: qs(val), p: { m: m, sd: sd, n: n, want: want },
       hint: 'E(' + v('X̄') + ') = ' + v('m') + ', V(' + v('X̄') + ') = ' + fr('σ' + sup(2), v('n')) + ', σ(' + v('X̄') + ') = ' + fr('σ', rt(v('n'))) + ' 야.',
       sol: [{ E: 'E(' + v('X̄') + ') = ' + m, V: 'V(' + v('X̄') + ') = ' + fr(sd + sup(2), n) + ' = ' + fq(val), 'σ': 'σ(' + v('X̄') + ') = ' + fr(sd, rt(n)) + ' = ' + fq(val) }[want]] };
   });
@@ -674,6 +674,32 @@
     return { q: '표준편차가 ' + sd + ' 인 정규분포를 따르는 모집단에서 크기 ' + n + ' 인 표본을 임의추출하여 모평균을 신뢰도 ' + (z === 1.96 ? 95 : 99) + '% 로 추정한 신뢰구간의 길이는? (P(|Z| ≤ ' + z + ') = 0.' + (z === 1.96 ? 95 : 99) + ')', a: String(len), p: { sd: sd, n: n, z: z },
       hint: '신뢰구간의 길이는 2 × ' + z + ' × ' + fr('σ', rt(v('n'))) + ' 야.', sol: ['신뢰구간의 길이는', '2 × ' + z + ' × ' + fr(sd, rt(n)) + ' = 2 × ' + z + ' × ' + fq(Q(sd, Math.sqrt(n))) + ' = ' + len] };
   });
+
+  // 모비율: √(pq/n) 이 깔끔하게 떨어지는 (p, n) 만 쓴다.
+  var PHAT = [[1, 2, 100], [1, 2, 400], [1, 5, 100], [4, 5, 100], [1, 5, 400], [4, 5, 400], [1, 10, 100], [9, 10, 100], [1, 10, 900], [9, 10, 900], [1, 5, 1600], [4, 5, 1600]];
+  var PH = v('p\u0302'), QH = v('q\u0302');
+  function dec(x) { return String(Math.round(x * 1e6) / 1e6); }
+  function phatSd(o) { return Q(Math.round(Math.sqrt(o[0] * (o[1] - o[0]))), o[1] * Math.round(Math.sqrt(o[2]))); }
+  add('P6', 'phat', 2, function () {
+    var o = pick(PHAT), P = Q(o[0], o[1]), Qq = Q(o[1] - o[0], o[1]), n = o[2], want = pick(['E', 'V', 'σ', 'σ']);
+    var V = Q(o[0] * (o[1] - o[0]), o[1] * o[1] * n), sd = phatSd(o), val = want === 'E' ? P : want === 'V' ? V : sd;
+    var pq = fq(P) + ' × ' + fq(Qq);
+    return { q: '모비율이 ' + fq(P) + ' 인 모집단에서 크기 ' + n + ' 인 표본을 임의추출할 때, 표본비율 ' + PH + ' 의 ' + { E: '평균은', V: '분산은', 'σ': '표준편차는' }[want] + '?', a: qs(val), p: { pn: o[0], pd: o[1], n: n, want: want },
+      hint: 'E(' + PH + ') = ' + v('p') + ', V(' + PH + ') = ' + fr(v('p') + v('q'), v('n')) + ', σ(' + PH + ') = ' + rt(fr(v('p') + v('q'), v('n'))) + ' 야. (' + v('q') + ' = 1 ' + M + ' ' + v('p') + ')',
+      sol: want === 'E' ? ['표본비율의 평균은 모비율과 같으므로 E(' + PH + ') = ' + fq(P)] : [v('q') + ' = 1 ' + M + ' ' + fq(P) + ' = ' + fq(Qq), want === 'V' ? 'V(' + PH + ') = ' + fr(pq, n) + ' = ' + fq(V) : 'σ(' + PH + ') = ' + rt(fr(pq, n)) + ' = ' + rt(fq(V)) + ' = ' + fq(sd)] };
+  });
+  var PCTX = [['어느 고등학교 학생', '자전거로 통학한다고', '이 고등학교 전체 학생 중 자전거로 통학하는 학생의 비율'], ['어느 고등학교 학생', '아침 식사를 한다고', '이 고등학교 전체 학생 중 아침 식사를 하는 학생의 비율'], ['어느 도시의 시민', '대중교통으로 출근한다고', '이 도시 전체 시민 중 대중교통으로 출근하는 시민의 비율'], ['어느 지역의 고등학생', '동아리 활동을 한다고', '이 지역 전체 고등학생 중 동아리 활동을 하는 학생의 비율'], ['어느 도서관의 회원', '전자책을 이용한다고', '이 도서관 전체 회원 중 전자책을 이용하는 회원의 비율']];
+  function pest(side) {
+    var o = pick(PHAT), n = o[2], k = n * o[0] / o[1], z = pick([1.96, 1.96, 2.58]), c = pick(PCTX), ph = o[0] / o[1], sd = phatSd(o), s = sd.n / sd.d;
+    var who = c[0], what = c[1], conf = z === 1.96 ? 95 : 99, val = side === 'len' ? 2 * z * s : side === 'hi' ? ph + z * s : ph - z * s;
+    var root = rt(fr(dec(ph) + ' × ' + dec(1 - ph), n));
+    return { q: who + ' ' + n + '명을 임의추출하여 조사하였더니 ' + k + '명이 ' + what + ' 답하였다. ' + c[2] + ' ' + v('p') + ' 에 대한 신뢰도 ' + conf + '% 의 신뢰구간이 ' + v('a') + ' ≤ ' + v('p') + ' ≤ ' + v('b') + ' 일 때, ' + (side === 'len' ? v('b') + ' ' + M + ' ' + v('a') : side === 'hi' ? v('b') : v('a')) + ' 의 값은? (단, P(|' + v('Z') + '| ≤ ' + z + ') = 0.' + conf + ')', a: dec(val), p: { k: k, n: n, z: z, side: side },
+      hint: '표본비율 ' + PH + ' = ' + fr(k, n) + ' 부터 구해. 신뢰구간은 ' + PH + ' ' + M + ' ' + z + rt(fr(PH + QH, v('n'))) + ' ≤ ' + v('p') + ' ≤ ' + PH + ' + ' + z + rt(fr(PH + QH, v('n'))) + ' 야. (' + QH + ' = 1 ' + M + ' ' + PH + ')',
+      sol: ['표본비율은 ' + PH + ' = ' + fr(k, n) + ' = ' + dec(ph) + ', ' + QH + ' = ' + dec(1 - ph), rt(fr(PH + QH, v('n'))) + ' = ' + root + ' = ' + dec(s),
+        side === 'len' ? '따라서 ' + v('b') + ' ' + M + ' ' + v('a') + ' = 2 × ' + z + ' × ' + dec(s) + ' = ' + dec(val) : '따라서 ' + (side === 'hi' ? v('b') : v('a')) + ' = ' + dec(ph) + (side === 'hi' ? ' + ' : ' ' + M + ' ') + z + ' × ' + dec(s) + ' = ' + dec(val)] };
+  }
+  add('P6', 'pci', 3, function () { return pest('len'); });
+  add('P6', 'pb', 3, function () { return pest(pick(['hi', 'lo'])); });
 
   // ── 고르기 ──
   function unitsOf(subj) { return UNITS.filter(function (u) { return !subj || subj === '전체' || u.s === subj || u.id === subj; }); }

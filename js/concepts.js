@@ -276,13 +276,18 @@ window.CONCEPTS = {
       '<b>표준화</b> Z = (X − m)/σ 로 바꾸면 표준정규분포 N(0, 1) 을 따른다.',
       '<b>모평균의 추정</b> 신뢰도 95%: x̄ − 1.96<span class="fr"><span>σ</span><span>√n</span></span> ≤ m ≤ x̄ + 1.96<span class="fr"><span>σ</span><span>√n</span></span>. 99% 는 2.58.',
       '<b>신뢰구간의 길이</b> 2 × 1.96 × σ/√n (95%). 표본이 커지면 짧아진다.',
-      '<b>모비율의 추정</b> 표본비율 p̂ 으로 모비율 p 를 추정한다. 2022 개정 교육과정에서는 공학 도구를 이용해 다룬다.'
+      '<b>표본비율의 분포</b> 모비율 p, 표본의 크기 n 일 때 E(p̂) = p, V(p̂) = pq/n, σ(p̂) = √<span class="rt"><span class="fr"><span>pq</span><span>n</span></span></span> (단, q = 1 − p)',
+      '<b>모비율의 추정</b> 표본비율이 p̂ 일 때 신뢰도 95%: p̂ − 1.96√<span class="rt"><span class="fr"><span>p̂q̂</span><span>n</span></span></span> ≤ p ≤ p̂ + 1.96√<span class="rt"><span class="fr"><span>p̂q̂</span><span>n</span></span></span> (단, q̂ = 1 − p̂). 99% 는 2.58.',
+      '<b>모비율 신뢰구간의 길이</b> 2 × 1.96 × √<span class="rt"><span class="fr"><span>p̂q̂</span><span>n</span></span></span> (95%)'
     ],
     types: {
       mean: { n: '표본평균의 평균·분산·표준편차', how: ['무엇을 묻는지 본다: 평균은 m 그대로, 분산은 σ<sup>2</sup>/n, 표준편차는 σ/√n.', '값을 대입한다.'] },
       sym: { n: '정규분포의 대칭성', how: ['두 확률이 같으면 두 경계가 평균에서 같은 거리에 있다.', 'm = (두 경계의 합) / 2'] },
       z: { n: '표준화', how: ['N(m, σ<sup>2</sup>) 에서 σ 는 분산의 제곱근.', 'c = (경계 − m)/σ'] },
-      ci: { n: '신뢰구간의 길이', how: ['길이 = 2 × (신뢰도에 맞는 값) × σ/√n', 'σ/√n 을 먼저 계산한 뒤 곱한다.'] }
+      ci: { n: '신뢰구간의 길이', how: ['길이 = 2 × (신뢰도에 맞는 값) × σ/√n', 'σ/√n 을 먼저 계산한 뒤 곱한다.'] },
+      phat: { n: '표본비율의 평균·분산·표준편차', how: ['q = 1 − p 를 구한다.', '평균은 p 그대로, 분산은 pq/n, 표준편차는 그 제곱근.', '값을 대입하고 약분한다.'] },
+      pci: { n: '모비율 신뢰구간의 길이', how: ['표본비율 p̂ = (해당하는 수) / (표본의 크기) 를 구한다.', '√<span class="rt"><span class="fr"><span>p̂q̂</span><span>n</span></span></span> 을 먼저 계산한다.', '길이 = 2 × (신뢰도에 맞는 값) × √<span class="rt"><span class="fr"><span>p̂q̂</span><span>n</span></span></span>'] },
+      pb: { n: '모비율 신뢰구간의 끝값', how: ['표본비율 p̂ 과 √<span class="rt"><span class="fr"><span>p̂q̂</span><span>n</span></span></span> 을 구한다.', '아래 끝은 p̂ 에서 빼고, 위 끝은 p̂ 에 더한다.', '곱셈을 먼저 한 뒤 더하거나 뺀다.'] }
     }
   }
 };
