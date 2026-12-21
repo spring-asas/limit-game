@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
@@ -48,6 +48,11 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 #title .note{margin-top:40px;font-family:'Nanum Pen Script';font-size:24px;color:#a9a3d6}
 #title .menu{position:absolute;left:50%;transform:translateX(-50%);width:min(100% - 40px,360px);bottom:calc(32px + var(--safe-b));display:grid;gap:10px}
 #title .menu .btn:not(.y){background:transparent;box-shadow:none}
+#title .menu .tsub{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--dim);min-height:36px}
+.lnk{background:none;border:0;color:#cfcbff;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:8px 6px;cursor:pointer}
+.fld{display:block;width:100%;margin:4px 0 10px;padding:12px;border:2px solid var(--line);border-radius:8px;background:#0f0e26;color:#fff;font:inherit;font-size:16px}
+.fld:focus{outline:none;border-color:var(--chalk)}
+.tlist{width:100%;border-collapse:collapse;font-size:13px}.tlist th,.tlist td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.tlist th{color:var(--dim);font-weight:400;position:sticky;top:0;background:var(--bg,#14122e)}
 
 /* 이야기 속 놀이 */
 #story.gaming #sbox,#story.gaming #choices,#story.gaming .skip{visibility:hidden}
@@ -296,6 +301,7 @@ canvas.plot{display:block;margin:8px auto;background:#0f0e26;border:2px solid va
 <script src="js/charm.js"></script>
 <script src="js/outfits.js"></script>
 <script src="js/sheets.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -60,6 +60,10 @@
   /* 저장 서명: 저장 글 뒤에 확인값을 붙인다. 저장 글을 손으로 고치면 확인값이 맞지 않아 불러오지 않는다.
      열쇠가 이 파일 안에 있으므로 소스를 읽고 따라 하는 사람까지 막지는 못한다. 완전히 막으려면 기록을 서버에 두어야 한다. */
   var MIG = KEY + '-m', BROKEN = false;
+  /* 계정: 로그인하면 저장 칸이 아이디마다 따로이고(한 기기를 여럿이 써도 섞이지 않는다), 서버에도 올린다. */
+  var CL = window.__CL || null; if (!DEV) { try { delete window.__CL; } catch (e1) { } }
+  var ACCT = CL ? CL.id() : null;
+  function skey() { return ACCT ? KEY + ':' + ACCT : KEY; }
   function h53(str, seed) {
     var h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
     for (var i = 0, c; i < str.length; i++) { c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
@@ -71,22 +75,86 @@
   function sig(d) { return h53(SALT + d, 7) + '.' + h53(d + SALT + d.length, 1013) + '.' + h53(d.split('').reverse().join('') + SALT, 40961); }
   function pack(d) { return JSON.stringify({ d: d, h: sig(d) }); }
   function unpack(t) { var o = JSON.parse(t); if (o && typeof o.d === 'string' && typeof o.h === 'string') return sig(o.d) === o.h ? JSON.parse(o.d) : null; return undefined; }
-  function load() {
+  function load(k) {
+    k = k || skey();
     try {
-      var t = localStorage.getItem(KEY); if (!t) return null;
+      var t = localStorage.getItem(k); if (!t) return null;
       var o = unpack(t);
       if (o === undefined) {
         /* 서명이 없던 때의 저장: 이 기기에서 한 번만 받아 서명을 붙인다. */
-        if (localStorage.getItem(MIG) || Date.now() > 1801440000000) { BROKEN = true; return null; }
+        if (k !== KEY || localStorage.getItem(MIG) || Date.now() > 1801440000000) { BROKEN = true; return null; }
         o = sane(JSON.parse(t), false); if (!o) { BROKEN = true; return null; }
         localStorage.setItem(MIG, '1'); localStorage.setItem(KEY, pack(JSON.stringify(o))); return o;
       }
       if (!o) { BROKEN = true; return null; }
-      return sane(o, false);
+      o = sane(o, false); if (o && k === skey()) LJ = { k: k, j: bare(o) }; return o;
     } catch (e) { BROKEN = true; }
     return null;
   }
-  function save() { try { localStorage.setItem(KEY, pack(JSON.stringify(S))); localStorage.setItem(MIG, '1'); } catch (e) {} }
+  /* 저장 시각(ts)은 내용이 실제로 달라졌을 때만 새로 찍는다. 그래야 켜 두기만 한 기기의 옛 저장이 다른 기기의 새 진행을 덮지 않는다. */
+  var LJ = { k: null, j: null };
+  function bare(o) { var t = o.ts; delete o.ts; var j = JSON.stringify(o); if (t !== undefined) o.ts = t; return j; }
+  function save() {
+    if (!S) return;
+    try { var k = skey(), j = bare(S); if (!(LJ.k === k && LJ.j === j && S.ts)) { delete S.ts; S.ts = Date.now(); LJ = { k: k, j: j }; } localStorage.setItem(k, pack(JSON.stringify(S))); if (!ACCT) localStorage.setItem(MIG, '1'); } catch (e) {}
+    cloudLater();
+  }
+
+  // ── 서버 저장 ──
+  /* 이 기기에 먼저 저장하고, 서버에는 1분에 한 번쯤(단계가 넘어가거나 화면을 떠날 때는 바로) 올린다. 서버가 안 되면 이 기기 저장으로 계속하고 나중에 다시 보낸다. */
+  var CS = { synced: false, last: 0, lastD: null, tm: null, busy: false, again: false, failed: false, base: 0, teacher: false, gen: 0, gone: false };
+  function cloudReset() { if (CS.tm) clearTimeout(CS.tm); CS = { synced: false, last: 0, lastD: null, tm: null, busy: false, again: false, failed: false, base: 0, teacher: false, gen: CS.gen + 1, gone: false }; }
+  function rank(s) { return s ? (s.ch || 0) * 1e6 + (s.node || 0) * 1e4 + Math.min(9999, (s.stat && s.stat.solved) || 0) : -1; }
+  function fromCloud(doc) { if (!doc || typeof doc.d !== 'string' || typeof doc.h !== 'string' || doc.d.length > 400000) return null; try { var o = unpack(JSON.stringify({ d: doc.d, h: doc.h })); return o ? sane(o, false) : null; } catch (e) { return null; } }
+  function adopt(doc, cs) { try { localStorage.setItem(skey(), JSON.stringify({ d: doc.d, h: doc.h })); } catch (e) { } if (!cs.ts && doc.t) cs.ts = +doc.t || 0; S = cs; CS.lastD = doc.d; LJ = { k: skey(), j: bare(cs) }; }
+  /* 로그인한 직후와 게임을 열 때: 서버의 저장과 이 기기의 저장 가운데 나중 것을 쓴다. */
+  function cloudOpen() {
+    var gen = CS.gen, local = load(); CS.base = (local && local.ts) || 0;
+    return CL.pull().then(function (doc) {
+      if (gen !== CS.gen) return 'old';
+      CS.synced = true; var cs = fromCloud(doc);
+      if (cs && (!local || !local.av || (cs.ts || doc.t || 0) >= (local.ts || 0))) { adopt(doc, cs); BROKEN = false; return 'cloud'; }
+      S = local; if (doc && !cs && !local) BROKEN = true;
+      if (local && local.av) cloudLater(true);
+      return 'local';
+    });
+  }
+  function cloudLater(soon) {
+    if (!ACCT || !CL || CS.gone) return;
+    if (CS.tm) { if (!soon) return; clearTimeout(CS.tm); CS.tm = null; }
+    var wait = Math.max(soon ? 1500 : 4000, (soon ? 15000 : 60000) - (Date.now() - CS.last));
+    CS.tm = setTimeout(function () { CS.tm = null; cloudPush(false); }, wait);
+  }
+  function cloudBody() { var o = JSON.parse(localStorage.getItem(skey()) || 'null'); if (!o || typeof o.d !== 'string') return null; return { d: o.d, h: o.h, ch: S.ch, node: S.node, chalk: S.chalk, solved: S.stat.solved, cleared: !!S.cleared, av: S.av || '', t: S.ts || Date.now(), v: 1 }; }
+  function cloudFail(e) {
+    if (e && e.code === 'RELOGIN') { if (!CS.gone) toast('로그인이 풀렸습니다. 진행은 이 기기에 저장됩니다. 처음 화면에서 다시 로그인해 주세요.'); CS.gone = true; return; }
+    if (!CS.failed) toast(e && e.code === 'DENIED' ? '서버가 저장을 받지 않았습니다. 진행은 이 기기에 저장되어 있습니다.' : '서버에 저장하지 못했습니다. 이 기기에는 저장되어 있고, 연결되면 다시 보냅니다.');
+    CS.failed = true; cloudLater();
+  }
+  /* 서버 확인을 못 한 채 시작했다면, 처음 올리기 전에 서버에 더 진행한 기록이 있는지 본다. */
+  function cloudCheck() {
+    var gen = CS.gen;
+    return CL.pull().then(function (doc) {
+      if (gen !== CS.gen) return false; CS.synced = true;
+      if (doc && (doc.t || 0) > CS.base) { var cs = fromCloud(doc); if (cs && rank(cs) > rank(S)) { adopt(doc, cs); abortAll(); title(); toast('다른 기기에서 더 진행한 기록을 불러왔습니다'); return false; } }
+      return true;
+    });
+  }
+  function cloudPush(leaving, force) {
+    if (!ACCT || !CL || !S || CS.gone || (!S.av && !force)) return Promise.resolve(false);
+    if (CS.busy) { CS.again = true; return Promise.resolve(false); }
+    var b; try { b = cloudBody(); } catch (e) { b = null; }
+    if (!b) return Promise.resolve(false); if (b.d === CS.lastD) return Promise.resolve(true);
+    var gen = CS.gen; CS.busy = true;
+    var go = (!CS.synced && !leaving) ? cloudCheck() : Promise.resolve(true);
+    return go.then(function (ok) { if (!ok || gen !== CS.gen) return false; if (!CS.synced) { b = cloudBody() || b; } return CL.push(b, leaving).then(function () { return true; }); }).then(function (ok) {
+      if (gen !== CS.gen) return false; CS.busy = false;
+      if (ok) { CS.lastD = b.d; CS.last = Date.now(); CS.failed = false; }
+      if (CS.again) { CS.again = false; cloudLater(); }
+      return ok;
+    }, function (e) { if (gen !== CS.gen) return false; CS.busy = false; CS.again = false; cloudFail(e); return false; });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && S && ACCT) { save(); cloudPush(true); } });
 
   // ── 공통 ──
   function show(id) { document.querySelectorAll('.scr').forEach(function (e) { e.classList.toggle('on', e.id === id); }); }
@@ -428,7 +496,7 @@
   }
   function nodeList() { if (S.ch <= 14) return NODE_NAMES; if (S.ch === 15) return RIVAL_NODES; return FINAL_NODES; }
   function chip() { return S.ch <= 14 ? '챕터 ' + S.ch + ' · ' + chapterChar(S.ch).title : S.ch === 15 ? '마지막 챕터 · 2등의 그림자' : '최종장 · 백지'; }
-  function advance() { S.node++; var L = nodeList(); if (S.node >= L.length) { S.node = 0; S.ch++; } save(); }
+  function advance() { S.node++; var L = nodeList(); if (S.node >= L.length) { S.node = 0; S.ch++; } save(); cloudLater(true); }
   function runNode() {
     SND.unlock();
     if (S.cleared && S.ch > 16) return replayEnding();
@@ -883,6 +951,7 @@
     var sp = ['느리게', '보통', '빠르게'];
     var el = page('설정', '<div style="padding:14px;display:grid;gap:10px">' +
       '<button class="btn" id="o1">효과음 ' + (S.opt.sfx ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o2">배경 음악 ' + (S.opt.bgm ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o3">글 속도 · ' + sp[S.opt.speed] + '</button>' +
+      (ACCT ? '<p class="small" style="margin-top:8px"><b>' + esc(ACCT) + '</b> 계정으로 로그인 중입니다. 진행은 서버에 자동으로 저장되어, 다른 기기에서도 로그인하면 이어집니다.' + (CS.last ? ' 마지막 서버 저장 ' + Math.max(0, Math.round((Date.now() - CS.last) / 60000)) + '분 전.' : '') + '</p><button class="btn" id="oa1">지금 서버에 저장</button><button class="btn" id="oa2">비밀번호 바꾸기</button><button class="btn" id="oa3">로그아웃</button>' + (CS.teacher ? '<button class="btn g" id="oa4">학생 진행 보기 (교사용)</button>' : '') : (CL ? '<p class="small" style="margin-top:8px">지금은 로그인 없이 하는 중입니다. 처음 화면에서 로그인하거나 계정을 만들면 진행이 서버에 저장됩니다.</p>' : '')) +
       '<p class="small">저장은 이 브라우저에 자동으로 됩니다. 다른 기기로 옮길 때는 아래 저장 코드를 복사해 붙여 넣으세요.</p><button class="btn" id="o4">저장 코드 복사</button><button class="btn" id="o5">저장 코드 붙여 넣기</button><textarea id="code" style="width:100%;height:80px;background:#0f0e26;color:#ddd;border:2px solid #3b3770;border-radius:6px;font-size:16px;display:none"></textarea>' +
       '<button class="btn" id="o7" style="margin-top:20px">게임 나가기</button><button class="btn r" id="o6">처음부터 다시 (저장 지우기)</button></div>');
     $('#o7').onclick = exitAsk;
@@ -891,7 +960,11 @@
     $('#o3').onclick = function () { S.opt.speed = (S.opt.speed + 1) % 3; save(); optPage(); };
     $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(pack(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; }))))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
     $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { if (ta.value.length > 400000) throw 0; var o = sane(unpack(decodeURIComponent(escape(atob(ta.value.trim())))), true); if (!o || !o.v || !o.av) throw 0; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
-    $('#o6').onclick = function () { modal('<h2>정말 지울까요?</h2><p>이야기 진행, 분필, 기록이 모두 사라집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">지우기</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); save(); title(); }; }); };
+    $('#o6').onclick = function () { modal('<h2>정말 지울까요?</h2><p>이야기 진행, 분필, 기록이 모두 사라집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">지우기</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); save(); cloudPush(false, true); title(); }; }); };
+    if ($('#oa1')) $('#oa1').onclick = function () { save(); if (CS.tm) { clearTimeout(CS.tm); CS.tm = null; } var b = $('#oa1'); b.disabled = true; b.textContent = '저장하는 중…'; cloudPush(false).then(function (ok) { toast(ok ? '서버에 저장했습니다' : '서버에 저장하지 못했습니다'); if ($('#oa1')) optPage(); }); };
+    if ($('#oa2')) $('#oa2').onclick = pwForm;
+    if ($('#oa3')) $('#oa3').onclick = logoutAsk;
+    if ($('#oa4')) $('#oa4').onclick = teacherPage;
   }
 
   // ════════ 뒤로가기 ════════
@@ -910,7 +983,7 @@
     if (EXITING || n >= HP) { HP = n; return; }
     HP = n; goBack(); if (HP === 0) hpush();
   });
-  window.addEventListener('pagehide', function () { if (S) save(); });
+  window.addEventListener('pagehide', function () { if (S) { save(); cloudPush(true); } });
   document.addEventListener('click', hfill, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { goBack(); return; } hfill(); }, true);
   window.addEventListener('popstate', function (e) {
@@ -961,17 +1034,98 @@
   }
 
   // ════════ 시작 ════════
+  function warm() { if (S) { SND.set(S.opt.sfx, S.opt.bgm); if (S.av) setTimeout(function () { if (!S || !S.av) return; preChar(S.av); preChar(rival()); if (S.ch <= 14) preChar(chapterChar(S.ch).id); }, 300); } }
   function title() {
     show('title'); SND.bgm(null); $('#backdrop').style.backgroundImage = 'none';
+    if (ACCT && CL && !CL.id()) { ACCT = null; cloudReset(); S = load(); warm(); toast('로그인이 풀렸습니다. 다시 로그인해 주세요.'); }
     if (BROKEN) { BROKEN = false; setTimeout(function () { modal('<h2>저장을 불러오지 못했습니다</h2><p>저장 내용이 바뀌었거나 손상되어 이어할 수 없습니다. 처음부터 시작합니다.</p><button class="btn y" id="cnok" style="width:100%;margin-top:12px">확인</button>', function (m) { $('#cnok', m).onclick = function () { m.remove(); }; }); }, 200); }
-    var has = S && S.av;
-    $('#tmenu').innerHTML = (has ? '<button class="btn y" id="tc">이어하기 · ' + esc(nameOf(S.av)) + '</button>' : '') + '<button class="btn' + (has ? '' : ' y') + '" id="tn">' + (has ? '새로 시작' : '시작하기') + '</button>';
+    var has = S && S.av, guest = !!CL && !ACCT;
+    $('#tmenu').innerHTML = (has ? '<button class="btn y" id="tc">이어하기 · ' + esc(nameOf(S.av)) + '</button>' : '') +
+      (guest && !has ? '<button class="btn y" id="tup">계정 만들기</button><button class="btn" id="tin">로그인</button><div class="tsub"><button class="lnk" id="tn">로그인 없이 하기</button></div>'
+        : '<button class="btn' + (has ? '' : ' y') + '" id="tn">' + (has ? '새로 시작' : '시작하기') + '</button>') +
+      (guest && has ? '<div class="tsub"><button class="lnk" id="tin">로그인</button>·<button class="lnk" id="tup">계정 만들기</button></div>' : '') +
+      (ACCT ? '<div class="tsub"><span><b>' + esc(ACCT) + '</b> 로그인 중</span>·<button class="lnk" id="tout">로그아웃</button></div>' : '');
     if (has) $('#tc').onclick = function () { SND.unlock(); SND.set(S.opt.sfx, S.opt.bgm); if (S.pro) prologue(); else hub(); };
     $('#tn').onclick = function () {
       SND.unlock();
       if (has) modal('<h2>새로 시작할까요?</h2><p>지금까지의 진행이 지워집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">새로 시작</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); pick(); }; });
       else { S = S || fresh(); pick(); }
     };
+    if ($('#tin')) $('#tin').onclick = function () { authForm(false); };
+    if ($('#tup')) $('#tup').onclick = function () { authForm(true); };
+    if ($('#tout')) $('#tout').onclick = logoutAsk;
+  }
+
+  // ════════ 계정 ════════
+  function authForm(up) {
+    modal('<h2>' + (up ? '계정 만들기' : '로그인') + '</h2><form id="af" autocomplete="on" style="margin-top:10px">' +
+      '<label class="small" for="aid">아이디</label><input class="fld" id="aid" name="username" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="16" autocomplete="username" placeholder="영문 소문자·숫자 3~16자">' +
+      '<label class="small" for="apw">비밀번호</label><input class="fld" id="apw" name="password" type="password" maxlength="64" autocomplete="' + (up ? 'new-password' : 'current-password') + '" placeholder="6자 이상">' +
+      (up ? '<label class="small" for="apw2">비밀번호 한 번 더</label><input class="fld" id="apw2" type="password" maxlength="64" autocomplete="new-password">' : '') +
+      '<p class="small" id="amsg" style="min-height:18px;color:var(--red);margin:0 0 8px"></p>' +
+      '<div class="row"><button type="button" class="btn" id="nn">취소</button><button type="submit" class="btn y" id="ago">' + (up ? '만들기' : '로그인') + '</button></div></form>' +
+      '<p class="small" style="margin:12px 0 0">' + (up ? '아이디는 학번처럼 선생님이 알아볼 수 있는 것으로 정하세요. 비밀번호는 다른 곳에서 쓰지 않는 것으로 하고, 잊어버리면 선생님께 말씀하세요.' : '비밀번호를 잊어버렸으면 선생님께 말씀하세요.') + '</p>', function (m) {
+        var busy = false, msg = $('#amsg', m), go = $('#ago', m);
+        $('#nn', m).onclick = function () { if (!busy) m.remove(); };
+        $('#af', m).addEventListener('submit', function (e) {
+          e.preventDefault(); if (busy) return;
+          var id = $('#aid', m).value, pw = $('#apw', m).value;
+          if (up && pw !== $('#apw2', m).value) { msg.textContent = '비밀번호 두 칸이 서로 다릅니다.'; return; }
+          busy = true; go.disabled = true; go.textContent = '확인 중…'; msg.textContent = '';
+          (up ? CL.signUp(id, pw) : CL.signIn(id, pw)).then(function (who) {
+            ACCT = who; cloudReset(); S = null; go.textContent = '불러오는 중…';
+            return cloudOpen().then(function (st) { m.remove(); afterLogin(st); }, function (e2) { CL.signOut(); ACCT = null; cloudReset(); S = load(); throw e2; });
+          }).catch(function (e3) { busy = false; go.disabled = false; go.textContent = up ? '만들기' : '로그인'; msg.textContent = CL.say(e3); });
+        });
+        setTimeout(function () { var f = $('#aid', m); if (f) f.focus(); }, 50);
+      });
+  }
+  function afterLogin(st) {
+    CL.canList().then(function (ok) { CS.teacher = !!ok; });
+    if (S && S.av) { warm(); toast(st === 'cloud' ? '서버의 저장을 불러왔습니다' : '이 기기의 저장으로 이어갑니다'); return title(); }
+    /* 이 계정에 저장이 없다: 로그인 없이 하던 진행이 이 기기에 있으면 가져올지 묻는다. */
+    var g = null; try { var t = localStorage.getItem(KEY), o = t ? unpack(t) : null; g = o ? sane(o, false) : null; } catch (e) { g = null; }
+    if (!g || !g.av) { S = null; return title(); }
+    modal('<h2>이 기기의 진행을 가져올까요?</h2><p>로그인 없이 하던 진행(' + esc(nameOf(g.av)) + ' · ' + (g.cleared ? '엔딩' : '챕터 ' + g.ch) + ')이 이 기기에 있습니다. 가져오면 이 계정으로 서버에 저장되어 다른 기기에서도 이어할 수 있습니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">새로 시작</button><button class="btn y" id="yy">가져오기</button></div>', function (m) {
+      $('#nn', m).onclick = function () { m.remove(); S = null; title(); };
+      $('#yy', m).onclick = function () { m.remove(); S = g; save(); try { localStorage.removeItem(KEY); } catch (e) { } cloudLater(true); warm(); toast('진행을 가져왔습니다'); title(); };
+    });
+  }
+  function logout() { if (CL) CL.signOut(); ACCT = null; cloudReset(); BROKEN = false; S = load(); BROKEN = false; warm(); title(); toast('로그아웃했습니다'); }
+  function logoutAsk() {
+    modal('<h2>로그아웃할까요?</h2><p>진행은 서버에 저장되어 있어, 다시 로그인하면 이어집니다. 여럿이 쓰는 기기에서는 끝나고 꼭 로그아웃하세요.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn y" id="yy">로그아웃</button></div>', function (m) {
+      $('#nn', m).onclick = function () { m.remove(); };
+      $('#yy', m).onclick = function () {
+        var b = $('#yy', m); b.disabled = true; b.textContent = '저장하는 중…'; if (S && S.av) save();
+        var fin = false, end = function (ok) { if (fin) return; fin = true; m.remove(); if (ok === false && S && S.av) { modal('<h2>서버에 저장하지 못했습니다</h2><p>마지막 진행이 서버에 올라가지 않았습니다. 지금 로그아웃하면 그 부분은 이 기기에서 다시 로그인해야 이어집니다.</p><div class="row" style="margin-top:12px"><button class="btn y" id="nn">머무르기</button><button class="btn" id="yy">그래도 로그아웃</button></div>', function (m2) { $('#nn', m2).onclick = function () { m2.remove(); }; $('#yy', m2).onclick = function () { m2.remove(); logout(); }; }); } else logout(); };
+        if (CS.tm) { clearTimeout(CS.tm); CS.tm = null; }
+        cloudPush(false).then(end, function () { end(false); }); setTimeout(function () { end(false); }, 8000);
+      };
+    });
+  }
+  function pwForm() {
+    modal('<h2>비밀번호 바꾸기</h2><form id="pf" style="margin-top:10px"><label class="small" for="p0">지금 비밀번호</label><input class="fld" id="p0" type="password" maxlength="64" autocomplete="current-password">' +
+      '<label class="small" for="p1">새 비밀번호</label><input class="fld" id="p1" type="password" maxlength="64" autocomplete="new-password" placeholder="6자 이상"><label class="small" for="p2">새 비밀번호 한 번 더</label><input class="fld" id="p2" type="password" maxlength="64" autocomplete="new-password">' +
+      '<p class="small" id="pmsg" style="min-height:18px;color:var(--red);margin:0 0 8px"></p><div class="row"><button type="button" class="btn" id="nn">취소</button><button type="submit" class="btn y" id="pgo">바꾸기</button></div></form>', function (m) {
+        var busy = false; $('#nn', m).onclick = function () { if (!busy) m.remove(); };
+        $('#pf', m).addEventListener('submit', function (e) {
+          e.preventDefault(); if (busy) return; var msg = $('#pmsg', m), go = $('#pgo', m);
+          if ($('#p1', m).value !== $('#p2', m).value) { msg.textContent = '새 비밀번호 두 칸이 서로 다릅니다.'; return; }
+          busy = true; go.disabled = true; msg.textContent = '';
+          CL.changePw($('#p0', m).value, $('#p1', m).value).then(function () { m.remove(); toast('비밀번호를 바꿨습니다'); }, function (e2) { busy = false; go.disabled = false; msg.textContent = e2 && /INVALID/.test(e2.code) ? '지금 비밀번호가 맞지 않습니다.' : CL.say(e2); });
+        });
+      });
+  }
+  /* 교사용: 학생들의 진행 요약. 서버 규칙에서 교사 계정에만 허락한다. */
+  function teacherPage() {
+    var el = page('학생 진행', '<div style="padding:14px" id="tl"><p class="small">불러오는 중…</p></div>', optPage);
+    CL.list().then(function (rows) {
+      var box = $('#tl'); if (!box) return;
+      rows = rows.filter(function (r) { return !/^zz_test/.test(r.id); }); rows.sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+      var when = function (t) { if (!t) return '-'; var d = new Date(+t), p = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+      box.innerHTML = '<p class="small" style="margin:0 0 10px">계정 ' + rows.length + '개 · 저장한 적이 있는 학생만 나옵니다. 마지막 저장이 최근일수록 최근에 플레이한 학생입니다.</p><div style="overflow-x:auto"><table class="tlist"><tr><th>아이디</th><th>진행</th><th>맞힌 문제</th><th>분필</th><th>마지막 저장</th></tr>' +
+        rows.map(function (r) { var ch = Math.floor(+r.ch) || 1; return '<tr><td>' + esc(strip(r.id)) + '</td><td>' + (r.cleared ? '엔딩 봄' : ch >= 16 ? '마지막 장' : ch === 15 ? '라이벌 장' : '챕터 ' + ch + ' · ' + ((Math.floor(+r.node) || 0) + 1) + '단계') + '</td><td>' + (Math.floor(+r.solved) || 0) + '</td><td>' + (Math.floor(+r.chalk) || 0) + '</td><td>' + when(r.t) + '</td></tr>'; }).join('') + '</table></div>';
+    }, function (e) { var box = $('#tl'); if (box) box.innerHTML = '<p class="small">' + esc(CL.say(e)) + '</p>'; });
   }
   /* 프롤로그를 다 보기 전에 나가면 S.pro가 남아, 이어하기를 눌렀을 때 보던 줄부터 다시 이어진다. */
   function prologue() { S.pro = 1; save(); story(EX.prologue, function () { delete S.pro; addBond('c08', 1); hub(); }, { chip: '프롤로그', bg: 'night', music: 'sad', abort: function () { title(); } }); }
@@ -985,8 +1139,16 @@
   // 새로 고침해도 이어서
   if (window.claude && window.claude.hot) { try { window.claude.hot.snapshot(function () { return S || {}; }); } catch (e) {} }
   fetch('data/story.json').then(function (r) { return r.json(); }).then(function (d) {
-    D = d; S = load(); if (S) { SND.set(S.opt.sfx, S.opt.bgm); if (S.av) setTimeout(function () { preChar(S.av); preChar(rival()); if (S.ch <= 14) preChar(chapterChar(S.ch).id); }, 300); } title();
+    D = d; S = load();
+    if (!ACCT) { warm(); return title(); }
+    /* 로그인해 둔 기기: 서버의 저장을 먼저 확인한다. 6초 안에 답이 없으면 이 기기의 저장으로 시작하고, 서버에 올리기 전에 다시 확인한다. */
+    var local = S, fin = false, end = function (note) { if (fin) return; fin = true; warm(); title(); if (note) toast(note); };
+    $('#tmenu').innerHTML = '<p class="small" style="text-align:center">서버의 저장을 확인하는 중…</p>';
+    CL.canList().then(function (ok) { CS.teacher = !!ok; });
+    cloudOpen().then(function (st) { if (fin) { if (st === 'cloud') { /* 늦게 온 답: 지금 하던 것을 바꾸지 않는다 */ S = local; CS.synced = false; CS.lastD = null; } return; } end(); },
+      function (e) { if (fin) return; if (e && e.code === 'RELOGIN') { ACCT = null; cloudReset(); S = load(); return end('로그인이 풀렸습니다. 다시 로그인해 주세요.'); } S = local; end('서버에 연결하지 못해 이 기기의 저장으로 시작합니다'); });
+    setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, title: function () { title(); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
