@@ -7,6 +7,9 @@
   var MG = window.MathGen, SND = window.SND, BGs = window.BG, EX = window.STORY_EXTRA, CH = window.CHARM;
   /* 점검용 손잡이는 내 컴퓨터(localhost)에서만 연다. 실제 주소에서는 콘솔로 게임 안을 건드릴 길을 남기지 않는다. */
   var DEV = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  /* 계정 서버에는 게임 주소에서만 닿는다(Claude 아티팩트 틀 안에서는 바깥 접속이 막힌다). 다른 주소에서는 게임 주소로 안내한다. */
+  var HOME = 'https://spring-asas.github.io/limit-game/';
+  var ONSITE = DEV || location.hostname === 'spring-asas.github.io' || /^127\./.test(location.hostname);
   if (!DEV) { try { delete window.MathGen; } catch (e0) { } }
   var D = null, S = null, KEY = 'limit-web-1';
   var EXPR = ['n', 'a', 'f', 's', 'd', 't', 'x'];
@@ -80,12 +83,8 @@
     try {
       var t = localStorage.getItem(k); if (!t) return null;
       var o = unpack(t);
-      if (o === undefined) {
-        /* 서명이 없던 때의 저장: 이 기기에서 한 번만 받아 서명을 붙인다. */
-        if (k !== KEY || localStorage.getItem(MIG) || Date.now() > 1801440000000) { BROKEN = true; return null; }
-        o = sane(JSON.parse(t), false); if (!o) { BROKEN = true; return null; }
-        localStorage.setItem(MIG, '1'); localStorage.setItem(KEY, pack(JSON.stringify(o))); return o;
-      }
+      /* 서명이 없는 저장은 받지 않는다(로그인해야 시작할 수 있게 된 뒤로, 예전 저장을 한 번 받아 주던 길을 닫았다). */
+      if (o === undefined) { BROKEN = true; return null; }
       if (!o) { BROKEN = true; return null; }
       o = sane(o, false); if (o && k === skey()) LJ = { k: k, j: bare(o) }; return o;
     } catch (e) { BROKEN = true; }
@@ -1041,19 +1040,34 @@
   function title() {
     show('title'); SND.bgm(null); $('#backdrop').style.backgroundImage = 'none';
     if (ACCT && CL && !CL.id()) { ACCT = null; cloudReset(); S = load(); warm(); toast('로그인이 풀렸습니다. 다시 로그인해 주세요.'); }
+    if (!ACCT && !DEV) BROKEN = false;
     if (BROKEN) { BROKEN = false; setTimeout(function () { modal('<h2>저장을 불러오지 못했습니다</h2><p>저장 내용이 바뀌었거나 손상되어 이어할 수 없습니다. 처음부터 시작합니다.</p><button class="btn y" id="cnok" style="width:100%;margin-top:12px">확인</button>', function (m) { $('#cnok', m).onclick = function () { m.remove(); }; }); }, 200); }
-    var has = S && S.av, guest = !!CL && !ACCT;
-    $('#tmenu').innerHTML = (has ? '<button class="btn y" id="tc">이어하기 · ' + esc(nameOf(S.av)) + '</button>' : '') +
-      (guest && !has ? '<button class="btn y" id="tup">계정 만들기</button><button class="btn" id="tin">로그인</button><div class="tsub"><button class="lnk" id="tn">로그인 없이 하기</button></div>'
-        : '<button class="btn' + (has ? '' : ' y') + '" id="tn">' + (has ? '새로 시작' : '시작하기') + '</button>') +
-      (guest && has ? '<div class="tsub"><button class="lnk" id="tin">로그인</button>·<button class="lnk" id="tup">계정 만들기</button></div>' : '') +
-      (ACCT ? '<div class="tsub"><span><b>' + esc(ACCT) + '</b> 로그인 중</span>·<button class="lnk" id="tout">로그아웃</button></div>' : '');
-    if (has) $('#tc').onclick = function () { SND.unlock(); SND.set(S.opt.sfx, S.opt.bgm); if (S.pro) prologue(); else hub(); };
-    $('#tn').onclick = function () {
-      SND.unlock();
-      if (has) modal('<h2>새로 시작할까요?</h2><p>지금까지의 진행이 지워집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">새로 시작</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); pick(); }; });
-      else { S = S || fresh(); pick(); }
-    };
+    /* 로그인해야 시작할 수 있다. 로그인 없이 하기는 개발용 주소(localhost)에만 남긴다. */
+    var has = S && S.av, guest = !!CL && !ACCT, lock = !ACCT && !DEV;
+    if (lock) {
+      $('#tmenu').innerHTML = !ONSITE ? '<p class="tnote">이 주소에서는 계정에 연결할 수 없습니다.<br>아래 게임 주소에서 로그인하고 플레이해 주세요.</p><a class="btn y" id="thome" href="' + HOME + '" target="_blank" rel="noopener noreferrer">게임 주소 열기</a><p class="tnote taddr">spring-asas.github.io/limit-game</p>' + (has ? '<div class="tsub"><button class="lnk" id="tmv">여기서 하던 진행 옮기기</button></div>' : '')
+        : !CL ? '<p class="tnote">계정 기능을 불러오지 못했습니다. 새로 고침해 주세요.</p>'
+          : '<button class="btn y" id="tup">계정 만들기</button><button class="btn" id="tin">로그인</button>' + (has ? '<p class="tnote">이 기기에 로그인 없이 하던 진행이 있습니다. 계정을 만들어 로그인하면 가져올 수 있습니다.</p>' : '<p class="tnote">로그인하면 진행이 저장되어 어느 기기에서나 이어집니다.</p>');
+      if ($('#tmv')) $('#tmv').onclick = function () {
+        var t = btoa(unescape(encodeURIComponent(pack(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; })))));
+        modal('<h2>진행 옮기기</h2><p>아래 저장 코드를 복사한 뒤, 게임 주소에서 로그인하고 설정의 \'저장 코드 붙여 넣기\'에 넣으세요.</p><textarea id="mvc" readonly style="width:100%;height:110px;background:#0f0e26;color:#ddd;border:2px solid #3b3770;border-radius:6px;font-size:16px;margin-top:8px"></textarea><div class="row" style="margin-top:12px"><button class="btn" id="nn">닫기</button><button class="btn y" id="yy">복사</button></div>', function (m) {
+          var ta = $('#mvc', m); ta.value = t; $('#nn', m).onclick = function () { m.remove(); };
+          $('#yy', m).onclick = function () { ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했습니다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
+        });
+      };
+    } else {
+      $('#tmenu').innerHTML = (has ? '<button class="btn y" id="tc">이어하기 · ' + esc(nameOf(S.av)) + '</button>' : '') +
+        (guest && !has ? '<button class="btn y" id="tup">계정 만들기</button><button class="btn" id="tin">로그인</button><div class="tsub"><button class="lnk" id="tn">로그인 없이 하기</button></div>'
+          : '<button class="btn' + (has ? '' : ' y') + '" id="tn">' + (has ? '새로 시작' : '시작하기') + '</button>') +
+        (guest && has ? '<div class="tsub"><button class="lnk" id="tin">로그인</button>·<button class="lnk" id="tup">계정 만들기</button></div>' : '') +
+        (ACCT ? '<div class="tsub"><span><b>' + esc(ACCT) + '</b> 로그인 중</span>·<button class="lnk" id="tout">로그아웃</button></div>' : '');
+      if (has) $('#tc').onclick = function () { SND.unlock(); SND.set(S.opt.sfx, S.opt.bgm); if (S.pro) prologue(); else hub(); };
+      $('#tn').onclick = function () {
+        SND.unlock();
+        if (has) modal('<h2>새로 시작할까요?</h2><p>지금까지의 진행이 지워집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">새로 시작</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); pick(); }; });
+        else { S = S || fresh(); pick(); }
+      };
+    }
     if ($('#tin')) $('#tin').onclick = function () { authForm(false); };
     if ($('#tup')) $('#tup').onclick = function () { authForm(true); };
     if ($('#tout')) $('#tout').onclick = logoutAsk;

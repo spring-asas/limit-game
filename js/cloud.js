@@ -13,7 +13,7 @@
   var MSG = {
     EMAIL_EXISTS: '이미 있는 아이디입니다. 다른 아이디를 골라 주세요.', INVALID_LOGIN_CREDENTIALS: '아이디 또는 비밀번호가 맞지 않습니다.', EMAIL_NOT_FOUND: '아이디 또는 비밀번호가 맞지 않습니다.', INVALID_PASSWORD: '아이디 또는 비밀번호가 맞지 않습니다.',
     WEAK_PASSWORD: '비밀번호는 6자 이상이어야 합니다.', TOO_MANY_ATTEMPTS_TRY_LATER: '시도가 너무 많았습니다. 잠시 뒤에 다시 해 주세요.', USER_DISABLED: '사용이 중지된 계정입니다. 선생님께 말씀해 주세요.',
-    NET: '서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요. 계속 안 되면 로그인 없이 시작할 수 있습니다.', BAD_ID: '아이디는 영문 소문자, 숫자, 밑줄(_)로 3~16자입니다.', BAD_PW: '비밀번호는 6자 이상이어야 합니다.', RELOGIN: '다시 로그인해 주세요.', DENIED: '권한이 없습니다.'
+    NET: '서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.', BAD_ID: '아이디는 영문 소문자, 숫자, 밑줄(_)로 3~16자입니다.', BAD_PW: '비밀번호는 6자 이상이어야 합니다.', RELOGIN: '다시 로그인해 주세요.', DENIED: '권한이 없습니다.'
   };
   function say(e) { return MSG[e && e.code] || ('문제가 생겼습니다. 잠시 뒤에 다시 해 주세요. (' + String((e && e.code) || '알 수 없음').slice(0, 40) + ')'); }
   function call(url, opt) {
