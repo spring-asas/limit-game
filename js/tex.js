@@ -31,16 +31,75 @@
   function isMath(n) { return n.tag === 'i' || n.tag === 'sup' || n.tag === 'sub' || (n.tag === 'span' && MCLS[cls(n)] === 1); }
   function kidsOf(n, tag) { return n.kids.filter(function (k) { return typeof k !== 'string' && (!tag || k.tag === tag); }); }
 
+  // ── 빗금 분수 → 위아래 분수 ──
+  // "(X − m)/σ", "1/2", "n(n + 1)/2", "a / sin A" 처럼 빗금으로 쓴 분수를 찾아 .fr 마디로 바꾼다.
+  // 분자·분모는 빗금에 붙어 있는 한 덩어리(수, 문자, 괄호 묶음, 근호, 지수)까지. 통째로 괄호 하나면 괄호를 벗긴다.
+  var FRN = { i: 1, sup: 1, sub: 1 }, FRC = { fr: 1, rt: 1, up: 1 };
+  function facNode(x) { return FRN[x.tag] === 1 || (x.tag === 'span' && FRC[cls(x)] === 1); }
+  function facCh(c) { return /[0-9A-Za-z∞πθαβσ°′'!]/.test(c); }
+  function isSp(x) { return typeof x === 'string' && /\s/.test(x); }
+  function isDig(x) { return typeof x === 'string' && /[0-9]/.test(x); }
+  function fnAt(items, k) { var w = ''; for (var j = k; j < k + 3 && j < items.length; j++) w += typeof items[j] === 'string' ? items[j] : '#'; return /^(sin|cos|tan|log)$/.test(w) && !(typeof items[k + 3] === 'string' && /[A-Za-z]/.test(items[k + 3])) && !(k > 0 && typeof items[k - 1] === 'string' && /[A-Za-z]/.test(items[k - 1])); }
+  function matchBack(items, k) { var d = 0; for (var j = k; j >= 0; j--) { var c = items[j]; if (typeof c !== 'string') continue; if (CLOSE[c]) d++; else if (OPEN[c]) { d--; if (!d) return OPEN[c] === items[k] ? j : -1; } } return -1; }
+  function matchFwd(items, k) { var d = 0; for (var j = k; j < items.length; j++) { var c = items[j]; if (typeof c !== 'string') continue; if (OPEN[c]) d++; else if (CLOSE[c]) { d--; if (!d) return CLOSE[c] === items[k] ? j : -1; } } return -1; }
+  function runBack(items, k) {   // k 에서 왼쪽으로 붙어 있는 덩어리의 시작 자리
+    while (k >= 0) {
+      var c = items[k], m;
+      if (typeof c !== 'string') { if (facNode(c)) { k--; continue; } break; }
+      if (CLOSE[c]) { m = matchBack(items, k); if (m < 0) break; k = m - 1; continue; }
+      if (c === '|') { m = -1; for (var j = k - 1; j >= 0 && k - j < 40; j--) { if (items[j] === '|') { m = j; break; } if (items[j] === '=' || items[j] === ',') break; } if (m < 0 || m === k - 1) break; k = m - 1; continue; }
+      if (c === '√' || facCh(c) || (c === '.' && isDig(items[k - 1]) && isDig(items[k + 1]))) { k--; continue; }
+      break;
+    }
+    return k + 1;
+  }
+  function runFwd(items, k) {   // k 에서 오른쪽으로 붙어 있는 덩어리의 끝(다음 자리)
+    var n = items.length;
+    while (k < n) {
+      var c = items[k], m;
+      if (typeof c !== 'string') { if (facNode(c)) { k++; continue; } break; }
+      if (OPEN[c]) { m = matchFwd(items, k); if (m < 0) break; k = m + 1; continue; }
+      if (c === '|') { m = -1; for (var j = k + 1; j < n && j - k < 40; j++) { if (items[j] === '|') { m = j; break; } if (items[j] === '=' || items[j] === ',') break; } if (m < 0 || m === k + 1) break; k = m + 1; continue; }
+      if (c === '√' || facCh(c) || (c === '.' && isDig(items[k - 1]) && isDig(items[k + 1]))) { k++; continue; }
+      break;
+    }
+    return k;
+  }
+  function peel(a) { if (a.length >= 2 && (a[0] === '(' || a[0] === '{') && matchFwd(a, 0) === a.length - 1) return a.slice(1, -1); return a; }
+  function slash(items) {
+    if (items.indexOf('/') < 0) return items;
+    items = items.slice();
+    for (var s = 0; s < items.length; s++) {
+      if (items[s] !== '/') continue;
+      var le = s, rs = s + 1, loose = false, k;
+      while (le > 0 && isSp(items[le - 1])) { le--; loose = true; }
+      while (rs < items.length && isSp(items[rs])) { rs++; loose = true; }
+      var ls = runBack(items, le - 1), re = rs;
+      if (fnAt(items, re)) { re += 3; while (re < items.length && typeof items[re] !== 'string' && FRN[items[re].tag] === 1) re++; k = re; while (k < items.length && isSp(items[k])) k++; k = runFwd(items, k); if (k > re) re = k; }
+      else re = runFwd(items, re);
+      if (ls >= le || re <= rs) continue;
+      if (loose) {   // "sin A / sin B": 빗금을 띄어 썼으면 함수 이름까지 분자로 본다
+        k = ls; while (k > 0 && isSp(items[k - 1])) k--;
+        if (k < ls) { while (k > 0 && typeof items[k - 1] !== 'string' && FRN[items[k - 1].tag] === 1) k--; if (k >= 3 && fnAt(items, k - 3)) ls = k - 3; }
+      }
+      var L = peel(items.slice(ls, le)), R = peel(items.slice(rs, re));
+      if (!L.length || !R.length) continue;
+      var node = { tag: 'span', cls: 'fr', attrs: ' class="fr"', kids: [{ tag: 'span', cls: '', attrs: '', kids: L }, { tag: 'span', cls: '', attrs: '', kids: R }] };
+      items.splice(ls, re - ls, node); s = ls;
+    }
+    return items;
+  }
+
   // ── 마디 → LaTeX ──
   var OPEN = { '(': ')', '[': ']', '{': '}' }, CLOSE = { ')': '(', ']': '[', '}': '{' };
   var FN = ['sin', 'cos', 'tan', 'log', 'lim', 'max', 'min'];
   var OPS = { '−': '-', '-': '-', '+': '+', '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', '≤': '\\le ', '≥': '\\ge ', '≠': '\\ne ', '<': '<', '>': '>', '→': '\\to ', '⇔': '\\Leftrightarrow ', '⇒': '\\Rightarrow ', '∪': '\\cup ', '∩': '\\cap ', '…': '\\cdots ', '±': '\\pm ', '≈': '\\approx ', ',': ',', '/': '/', ':': ':', ';': ';' };
-  var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\tfrac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '?', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
+  var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '?', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
   function conv(items, o) {
-    o = o || {};
-    var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null;
+    o = o || {}; items = slash(items);
+    var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null, big = false;
     function tall() { st.forEach(function (g) { g.tall = true; }); }
-    function put(s, isBase) { out.push(s); base = isBase !== false; gap = false; ls = ''; }
+    function put(s, isBase) { out.push(s); base = isBase !== false; gap = false; ls = ''; big = false; }
     function sub(nodes, opt) { opt = opt || {}; if (o.scr) opt.scr = true; return conv(flat(nodes), opt).tex; }
     function scr(nodes) { return conv(flat(nodes), { scr: true }).tex; }
     function str(k) { return k < n && typeof items[k] === 'string' ? items[k] : ''; }
@@ -50,6 +109,7 @@
       var c = cls(e), k = e.kids, a, b;
       if (e.tag === 'sup' || e.tag === 'sub') {
         var body = scr(k), isPre = !base || gap;
+        if (big) { out.push((e.tag === 'sup' ? '^' : '_') + '{' + body + '}'); tall(); return; }   // ∑, ∫ 바로 뒤의 위·아래 끝
         if (isPre && e.tag === 'sup' && peek(i + 1) === '√') { ridx = body; return; }
         if (isPre || ls === e.tag) out.push('{}');
         out.push((e.tag === 'sup' ? '^' : '_') + '{' + body + '}');
@@ -110,8 +170,8 @@
         else if (j < n && typeof items[j] !== 'string' && items[j].tag === 'i') { arg = sub([items[j]]); j++; }
         put('\\sqrt' + (idx ? '[' + idx + ']' : '') + '{' + arg + '}'); if (/\\d?frac/.test(arg)) tall(); i = j; continue;
       }
-      if (c === '∫') { put('\\int ', false); ints++; i++; continue; }
-      if (c === 'Σ') { put('\\sum ', false); i++; continue; }
+      if (c === '∫') { put('\\int ', false); big = true; ints++; i++; continue; }
+      if (c === 'Σ') { put('\\sum ', false); big = true; i++; continue; }
       if (OPEN[c]) { st.push({ at: out.length, ch: c, tall: false }); out.push(c === '{' ? '\\{' : c); base = false; gap = false; ls = ''; i++; continue; }
       if (CLOSE[c]) {
         var g = st.length && st[st.length - 1].ch === CLOSE[c] ? st.pop() : null, cl = c === '}' ? '\\}' : c, nxe = i + 1 < n ? items[i + 1] : null;
@@ -166,7 +226,7 @@
   function blocks(nodes) {
     var out = '', cur = [];
     function flush() { if (cur.length) { out += run(cur); cur = []; } }
-    nodes.forEach(function (n) {
+    slash(flat(nodes)).forEach(function (n) {
       if (typeof n === 'string') { for (var i = 0; i < n.length; i++) { var c = n.charAt(i); if (isHan(c)) { flush(); out += c; } else cur.push(c); } }
       else if (isMath(n)) cur.push(n);
       else if (n.tag === 'br') { flush(); out += '<br>'; }
