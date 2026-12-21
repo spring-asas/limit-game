@@ -5,6 +5,9 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var MG = window.MathGen, SND = window.SND, BGs = window.BG, EX = window.STORY_EXTRA, CH = window.CHARM;
+  /* 점검용 손잡이는 내 컴퓨터(localhost)에서만 연다. 실제 주소에서는 콘솔로 게임 안을 건드릴 길을 남기지 않는다. */
+  var DEV = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (!DEV) { try { delete window.MathGen; } catch (e0) { } }
   var D = null, S = null, KEY = 'limit-web-1';
   var EXPR = ['n', 'a', 'f', 's', 'd', 't', 'x'];
   var LOC = { c08: 'broadcast', c05: 'club', c07: 'club', c12: 'hall', c13: 'hall', c03: 'field', c06: 'field', c09: 'gym', c14: 'gym', c02: 'library', c10: 'library', c15: 'library', c04: 'art', c11: 'roof', c01: 'class', c16: 'class' };
@@ -54,8 +57,36 @@
     if (rs && !imported && typeof rs === 'object' && Array.isArray(rs.q)) r.rs = rs;
     return r;
   }
-  function load() { try { var t = localStorage.getItem(KEY); if (t) { return sane(JSON.parse(t), false); } } catch (e) {} return null; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  /* 저장 서명: 저장 글 뒤에 확인값을 붙인다. 저장 글을 손으로 고치면 확인값이 맞지 않아 불러오지 않는다.
+     열쇠가 이 파일 안에 있으므로 소스를 읽고 따라 하는 사람까지 막지는 못한다. 완전히 막으려면 기록을 서버에 두어야 한다. */
+  var MIG = KEY + '-m', BROKEN = false;
+  function h53(str, seed) {
+    var h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+    for (var i = 0, c; i < str.length; i++) { c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  var SALT = [76, 105, 109, 49, 116, 45, 98, 97, 101, 107, 106, 105, 45, 50, 48, 50, 56].map(function (n, i) { return String.fromCharCode(n ^ (i % 5)); }).join('');
+  function sig(d) { return h53(SALT + d, 7) + '.' + h53(d + SALT + d.length, 1013) + '.' + h53(d.split('').reverse().join('') + SALT, 40961); }
+  function pack(d) { return JSON.stringify({ d: d, h: sig(d) }); }
+  function unpack(t) { var o = JSON.parse(t); if (o && typeof o.d === 'string' && typeof o.h === 'string') return sig(o.d) === o.h ? JSON.parse(o.d) : null; return undefined; }
+  function load() {
+    try {
+      var t = localStorage.getItem(KEY); if (!t) return null;
+      var o = unpack(t);
+      if (o === undefined) {
+        /* 서명이 없던 때의 저장: 이 기기에서 한 번만 받아 서명을 붙인다. */
+        if (localStorage.getItem(MIG) || Date.now() > 1801440000000) { BROKEN = true; return null; }
+        o = sane(JSON.parse(t), false); if (!o) { BROKEN = true; return null; }
+        localStorage.setItem(MIG, '1'); localStorage.setItem(KEY, pack(JSON.stringify(o))); return o;
+      }
+      if (!o) { BROKEN = true; return null; }
+      return sane(o, false);
+    } catch (e) { BROKEN = true; }
+    return null;
+  }
+  function save() { try { localStorage.setItem(KEY, pack(JSON.stringify(S))); localStorage.setItem(MIG, '1'); } catch (e) {} }
 
   // ── 공통 ──
   function show(id) { document.querySelectorAll('.scr').forEach(function (e) { e.classList.toggle('on', e.id === id); }); }
@@ -604,7 +635,7 @@
     box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard"><span class="tag t' + q.t + '">' + esc(tag) + '</span>' + q.q + '</div><div class="helpbar"><button id="cbtn">개념 · 푸는 방법 보기</button></div><div id="hint"></div><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div><div id="sol"></div>' +
       '<div class="pad" id="pad">' + ['7', '8', '9', '/', '⌫', '4', '5', '6', '−', '.', '1', '2', '3', '0', (o.hint ? '힌트' : '←')].map(function (k) { return '<button data-k="' + k + '"' + (k === '힌트' || k === '←' ? ' style="font-size:14px;font-family:Galmuri11"' : '') + '>' + k + '</button>'; }).join('') + '<button data-k="C" style="font-size:15px">지움</button><button class="sub" data-k="OK" style="grid-column:span 4">제출</button></div>';
     var ans = $('#ans', box), handle = {};
-    if (location.hostname === 'localhost') window.__ans = function () { return q.a; };
+    if (DEV) window.__ans = function () { return q.a; };
     function draw() { ans.textContent = inp; }
     function press(k) {
       if (done) return; SND.blip(520 + Math.random() * 80, .04, 'square', .03);
@@ -713,7 +744,7 @@
       } else if (a.type === 'timing') {
         shell('<div class="cardq" style="min-height:0">' + esc(r.q) + '</div><canvas class="plot" id="pl" width="320" height="240"></canvas><div style="padding:12px"><button class="btn y" id="stop" style="width:100%;min-height:64px;font-size:20px">멈춰!</button></div><div id="why"></div>');
         var target = targetOf(r), x = 0, dir = 1, last = performance.now(), live = true;
-        if (location.hostname === 'localhost') window.__tm = function () { return { x: x, t: target }; };
+        if (DEV) window.__tm = function () { return { x: x, t: target }; };
         function frame(now) { if (!live || !$('#pl')) return; x += dir * (now - last) / 1000 * .42; last = now; if (x > 1) { x = 1; dir = -1; } if (x < 0) { x = 0; dir = 1; } plot($('#pl'), r.f, r.g && r.g.length ? r.g : null, 0, 1, [], 0, x); requestAnimationFrame(frame); }
         requestAnimationFrame(frame);
         $('#stop').onclick = function () {
@@ -852,8 +883,8 @@
     $('#o1').onclick = function () { S.opt.sfx = !S.opt.sfx; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
     $('#o2').onclick = function () { S.opt.bgm = !S.opt.bgm; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
     $('#o3').onclick = function () { S.opt.speed = (S.opt.speed + 1) % 3; save(); optPage(); };
-    $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; })))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
-    $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { if (ta.value.length > 400000) throw 0; var o = sane(JSON.parse(decodeURIComponent(escape(atob(ta.value.trim())))), true); if (!o || !o.v || !o.av) throw 0; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
+    $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(pack(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; }))))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
+    $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { if (ta.value.length > 400000) throw 0; var o = sane(unpack(decodeURIComponent(escape(atob(ta.value.trim())))), true); if (!o || !o.v || !o.av) throw 0; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
     $('#o6').onclick = function () { modal('<h2>정말 지울까요?</h2><p>이야기 진행, 분필, 기록이 모두 사라집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">지우기</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); save(); title(); }; }); };
   }
 
@@ -926,6 +957,7 @@
   // ════════ 시작 ════════
   function title() {
     show('title'); $('#backdrop').style.backgroundImage = 'none';
+    if (BROKEN) { BROKEN = false; setTimeout(function () { modal('<h2>저장을 불러오지 못했습니다</h2><p>저장 내용이 바뀌었거나 손상되어 이어할 수 없습니다. 처음부터 시작합니다.</p><button class="btn y" id="cnok" style="width:100%;margin-top:12px">확인</button>', function (m) { $('#cnok', m).onclick = function () { m.remove(); }; }); }, 200); }
     var has = S && S.av;
     $('#tmenu').innerHTML = (has ? '<button class="btn y" id="tc">이어하기 · ' + esc(nameOf(S.av)) + '</button>' : '') + '<button class="btn' + (has ? '' : ' y') + '" id="tn">' + (has ? '새로 시작' : '시작하기') + '</button>';
     if (has) $('#tc').onclick = function () { SND.unlock(); SND.set(S.opt.sfx, S.opt.bgm); if (S.pro) prologue(); else hub(); };
@@ -949,5 +981,6 @@
   fetch('data/story.json').then(function (r) { return r.json(); }).then(function (d) {
     D = d; S = load(); if (S) { SND.set(S.opt.sfx, S.opt.bgm); if (S.av) setTimeout(function () { preChar(S.av); preChar(rival()); if (S.ch <= 14) preChar(chapterChar(S.ch).id); }, 300); } title();
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
-  window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); } };
+  if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); } };
 })();
