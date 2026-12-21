@@ -31,6 +31,48 @@
       .replace(/&lt;(\/?)(sub|sup|b|i|small|span|br)((?: class=&quot;[a-z0-9 _-]{1,24}&quot;)?)&gt;/g, function (m, c, t, at) { return '<' + c + t + at.replace(/&quot;/g, '"') + '>'; })
       .replace(/&amp;(#?[a-z0-9]{1,8});/gi, '&$1;');
   }
+  // ── 주인공 이름 거르기 ──
+  /* 이름은 한글(완성된 글자) 1~6자 또는 영문 2~10자만 받는다. 띄어쓰기·숫자·기호·낱자(ㅅㅂ 같은 것)를 받지 않으므로 사이에 끼워 넣어 피하는 길이 없다.
+     욕설·비속어·외설적인 낱말은 목록으로 거른다(목록은 tools/names_build.py에서 만들어 아래에 넣는다. 소스에 그대로 보이지 않게 base64로 둔다).
+     된소리·거센소리·비슷한 모음·받침으로 바꿔 쓴 것, 같은 글자를 늘인 것, '이·으'를 끼운 것도 본다. 목록에 없는 새 말까지 막지는 못한다. */
+  var NM = (function () {
+    var dec = function (b) { try { return decodeURIComponent(escape(atob(b))).split(' '); } catch (e) { return []; } };
+    var RAW = dec('6rCI67O0IOqwleqwhCDqsJzrhYQg6rCc64aIIOqwnOyDiCDqsJzsg4kg6rCc7IS464G8IOqwnOyJkCDqsJzsiZEg6rCc7J6Q7IudIOqxuOugiCDqs6DtmZgg6raB65GlIOq3gOuRkCDqt7jrhYQg6re464aIIOq4ieyLney2qSDquYDsuZjrhYAg6rmc65GlIOq6vOyguCDqvKzstpQg6ry066CkIOq8tOumrCDqvLTrprwg64KY7LK0IOuFhOuGiCDriITrk5wg64qQ6riIIOuLiOuvuCDri4jslaDrr7gg64uI7JeQ66+4IOuLpeyzkCDri6Xstbgg64+E7LSsIOuPjOyVhOydtCDrkJzsnqXrhYAg65KI7KC4IOuSpOyguCDrkrfsuZjquLAg65Ox7IugIOuUnOuPhCDrlLjrlLgg65S47LmYIOuWoeyzkCDrlqHsuZgg65iQ65287J20IOuYpSDrmKXqvKwg66eY7LapIOunpOy2mCDrqZTqsIgg66qw7Lm0IOuvuOyzpCDrr7jsuZwg66+47Lmc64WEIOuvuOy5nOuGiCDrsJzquLAg67Cc7KCVIOuwqeq1rCDrsKnqt4Ag67KX6rKoIOuyl+yWtCDrspnsi6Ag67OA7YOcIOuzkeyLoCDrs7TrjJUg67O067moIOuztOyngCDrtIog67aA656EIOu2iOyVjCDruIXsi6Ag67mZ7IugIOu5oOq1rOumrCDruaDqtbQg67mo7Ya1IOu9gOultOuFuCDsgqzquYzsi5wg7IK07J24IOyCveyehSDsg4jquoQg7IOI64G8IOyDiO2AtCDsg4jtgqQg7IOJ7IqkIOyDie2eiCDshIDrgbwg7ISx6rCQ64yAIOyEseq1kCDshLHrp6Trp6Qg7ISx7JqVIOyEsey2lO2WiSDshLHtj60g7ISx7ZaJ7JyEIOyEse2drOuhsSDshLjrgbwg7IS5IOyEuyDsiZDrgbwg7ImR6riwIOyJrOuwnCDsib3slYwg7IqI67CcIOyKtOqwgCDsi4DrsJwg7Iuc67CUIOyLnOuwnCDsi5zrsowg7Iuc67SYIOyLnOu2gOuehCDsi5zrtoDrn7Qg7Iuc67aIIOyLnO2MlCDsi63rhYQg7Iut7IOIIOyLreyMlCDsi6/tjJQg7IyN64WEIOyMjeuGiCDsjI3smpUg7IyU64G8IOyMleyKpCDsjYUg7I6E64G8IOyOhSDsk7DrsJwg7JOw67KMIOyUjOuwnCDslKjrsJQg7JSo67CcIOyUqOuyjCDslKjrtJgg7JSo67aA656EIOyUqOu2gOuftCDslKjrtogg7JSo67moIOyUqOyehSDslKjtjJQg7JS5IOyUu+2MlCDslYzrqrgg7JWg64SQIOyVoOustCDslaDrr7jrkqQg7JWw7LC9IOyVvOuPmSDslbzshKQg7JW87ZWcIOyVvO2VtCDsl4nrjakg7JeQ66GcIOyXoOuzkSDsl6DssL0g7Je867ORIOyYmOuzkSDsmKTrnoQg7Jik7KSMIOyZuOyEpCDsm5DsobDqtZDsoJwg7Jyg65GQIOycoOuwqSDsnKHrs4Ag7Jyh67SJIOycpOqwhCDsnYzqsr0g7J2M656AIOydjOuqqCDsnYzrtoAg7J2M7IicIOydjO2DlSDsnYztlbUg7J2064WEIOydtOuGiCDsnbzrsqAg7J6Q6raBIOyekOuMlSDsnpDruagg7J6Q7IK0IOyekOychCDsnpDsp4Ag7J6g7KeAIOyeoeuFhCDsnqHrhogg7J6l7JWg7J24IOyepuydtCDsoIDrhYQg7KCA64aIIOyggOuKpSDsoJXsi6Drs5Eg7KCV7JWhIOygliDsobDqsbTrp4zrgqgg7KGw64K4IOyhtOuCmCDsobcg7KG46528IOyigyDsooYg7KKG64KYIOyih+qwmSDso7Yg7KO97Ja0IOyjveyXrCDso73snYwg7KO97J28IOyjveyekCDspKsg7KeA656EIOyniOuCtCDsp4jsi7gg7Kes7KeAIOynseq5qCDsqr3rsJTrpqwg7LCM7KeIIOywjOywjCDssJDrlLAg7LC964WAIOywveuFhCDssL3rhogg7LC967aAIOy2lO2WiSDsuZjtlZwg7L2Y64+UIO2LgOuUsSDtjKzti7Ag7Y6g6528IO2PrOultOuFuCDtla3rrLgg7Zeo65Sw7J20IO2XqO2DgOydtCDtmLjroZzsnpAg7ZmU64OlIO2bhOugiOyekCDtm4TsnqU='),
+      CAN0 = dec('6rCc7IOIIOqwnOyDiSDqsbjroIgg64qQ6riIIOuLiOuvuCDri6Xss5Ag67OR7IugIOuztOyngCDrtoDrnoQg67aI7JWMIOu4heyLoCDruZnsi6Ag7IS57IqkIOyKiOuwnCDsi5zrsJQg7Iuc67CcIOyLnOuyjCDsi5zrtoDrnoQg7Iuc67aA65+0IOyLnOu2iCDsi6/rsJQg7Iuv7YyUIOyTsOuwnCDsk7Drsowg7JS5IOyXoOywvSDsnpDsp4Ag7J6g7KeAIOygliDsobTrgpgg7KG46528IOyihiDsp4DrnoQg7ZuE7J6l'),
+      EXA = dec('6rOg7LaUIOqzoOy2lOyZlSDrhYQg64aIIOuWoSDroZzrpqwg7IOJIOyDieq4sCDshLHquLAg7Ie87YOAIOyVoOuvuCDslbzsiqQg7JmV6rOg7LaUIO2BsOqzoOy2lA=='),
+      ENG = dec('YXNzaG9sZSBiYXN0YXJkIGJpdGNoIGJvamkgYm9vYiBieWVvbmdzaW4gYnl1bmdzaW4gY29jayBjdW50IGRpY2sgZmFnZ290IGZjayBmdWNrIGZ1ayBnYWVzYWUgaGVudGFpIGphamkgamlyYWwgam90bmEgbmlnZ2EgbmlnZ2VyIG51ZGUgcGVuaXMgcGh1Y2sgcG9ybiBwdXNzeSBxdWR0bHMgc2Fla2tpIHNla3Mgc2V4IHNoaWJhbCBzaGl0IHNpYmFsIHNsdXQgc3NpYmFsIHN1Y2sgdGl0cyB0bHFrZiB2YWdpbmEgd2hvcmUgd2hzc2sgd2xma2Y='),
+      ENX = dec('YW5hbCBhbnVzIGFzcyBiaiBjdW0gZmFnIGhvIGhvZSByYXBlIHRpdCB4eCB4eHg='),
+      SURN = dec('6rCVIOqyvSDqs6Ag6rO1IOqzvSDqtawg6rWtIOq2jCDquIgg6riwIOq4uCDquYAg64KYIOuCqCDrgqjqtoEg64W4IOuPhCDrj4Xqs6Ag64+Z67CpIOudvCDrpZgg66eIIOunuSDrqoUg66qoIOusuCDrr7wg67CVIOuwmCDrsKkg67CwIOuwsSDrs4Ag67SJIOu2gCDsgqwg7IKs6rO1IOyEnCDshJzrrLgg7ISdIOyEoCDshKDsmrAg7ISkIOyEsSDshowg7IaQIOyGoSDsi6Ag7IusIOyViCDslpEg7Ja0IOyXhCDsl6wg7JewIOyXvCDsmIgg7JikIOyYpSDsmZUg7JqpIOyasCDsm5Ag7JyEIOycoCDsnKEg7JykIOydgCDsnbQg7J24IOyehCDsnqUg7KCEIOyglSDsoJwg7KCc6rCIIOyhsCDso7wg7KeAIOynhCDssKgg7LGEIOyynCDstZwg7LaUIO2DgSDtjrgg7ZGcIO2VmCDtlZwg7ZWoIO2XiCDtmIQg7ZmNIO2ZqSDtmanrs7Q='),
+      GIVN = dec('6rCA656MIOqwgOu5iCDqsIDsmKgg6rCA7JykIOqwgOydgCDqsIDsnYQg6rCV66+8IOqwle2YhCDqsbQg6rG07JqwIOqyqOugiCDqsqjsmrgg6rK97IiZIOqzoOyVhOudvCDqs6DsmrQg6rOg7J2AIOq0keyImCDqt5zrpqwg6rec66+8IOq3nO2YhCDquLDsmIEg6riw7YOcIOq4sO2YhCDquLDtmLgg6riw7ZuIIOuCmOudvCDrgpjrnpgg64KY7JykIOuCmOydgCDrgqjsiJgg64Ko7Z2sIOuFuOyVhCDriITrpqwg64uk7IacIOuLpOyXsCDri6TsmKgg64uk7JykIOuLpOydgCDri6Tsnbgg64uk7ZiEIOuLqOu5hCDrjIDshLEg64yA7ZiEIOuMgO2YuCDrjZXsiJgg64+E6rK4IOuPhOqyvSDrj4TslYQg64+E7JykIOuPhO2VmCDrj4TtmIQg64+Z6rG0IOuPmeuvvCDrj5nsiJgg64+Z7JqxIOuPmeybkCDrj5nsp4Qg64+Z7ZWYIOuPme2YgSDrj5ntmIQg64+Z7ZuIIOudvOyYqCDrnbztnawg66Gc7JWEIOuhnOyatCDro6jslYQg66as7JWEIOumrOyViCDrp4jro6gg66eQ7J6QIOuqheyekCDrr7jqsr0g66+46528IOuvuOuegCDrr7jshKAg66+47IaMIOuvuOyImSDrr7jslaAg66+47JewIOuvuOyYgSDrr7jsmKUg66+47J6QIOuvuOyglSDrr7jsp4Qg66+47ZiEIOuvuO2drCDrr7zqt5wg66+87IScIOuvvOyEsSDrr7zsmrAg66+87KO8IOuvvOykgCDrr7zsp4Ag66+87LCsIOuvvO2YgSDrr7ztmLgg66+/7J2MIOuwlOuLpCDrspTsiJgg67KU7KSAIOuzhCDrs5HqtIAg67OR6rWtIOuzkeq3nCDrs5HquLAg67OR66+8IOuzkeyEoCDrs5HsiJgg67OR7IudIOuzkeyasSDrs5Hsnbwg67OR7KO8IOuzkeykgCDrs5Hsp4Qg67OR7LCsIOuzkeyyoCDrs5Htg5wg67OR7ZeMIOuzke2YhCDrs5HtmLgg67OR7ZuIIOuzke2drCDrs7TqsoAg67O06rK4IOuztOqyvSDrs7Trnbwg67O0656MIOuztOumhCDrs7Trr7gg67O066+8IOuztOuwsCDrs7TshJ0g67O07ISxIOuztOyVhCDrs7Tsl7Ag67O07JiBIOuztOycpCDrs7TsnYAg67O07ZiEIOuztO2drCDrtIQg67mb64KYIOu5m+uCmOumrCDsgqzrnpEg7IOB66+8IOyDgeyasCDsg4HsmrEg7IOB7KeEIOyDgeyyoCDsg4HtmIQg7IOB7Zi4IOyDge2biCDsg4jrs4Qg7IOJ64+ZIOyDm+uzhCDshJzslYQg7ISc7JewIOyEnOyYgSDshJzsmrAg7ISc7JykIOyEnOycqCDshJzspIAg7ISc7KeEIOyEnO2YhCDshJ3sp4Qg7ISd7ZiEIOyEne2biCDshKDsmrAg7ISx6riwIOyEseuvvCDshLHsiJgg7ISx7JWEIOyEseyXsCDshLHsmrAg7ISx7JqxIOyEseybkCDshLHsnYAg7ISx7J28IOyEseyerCDshLHso7wg7ISx7KSAIOyEseynhCDshLHtg5wg7ISx7YOdIOyEse2VmCDshLHtmIEg7ISx7ZiEIOyEse2YuCDshLHtm4gg7ISx7Z2sIOyEuOq4sCDshLjslYQg7IS47JiBIOyEuOycpCDshLjsnYAg7IS47KSAIOyEuOynhCDshLjtmIQg7IS47ZuIIOyEuO2drCDshozrnbwg7IaM66edIOyGjOuvuCDshozsl7Ag7IaM7JiBIOyGjOycpCDshozsnKgg7IaM7KCVIOyGjO2drCDsiJjrr7wg7IiY67CcIOyImOu5iCDsiJjslYQg7IiY7JewIOyImO2YhCDsiJjtmLgg7IiZ7J6QIOyInOuNlSDsiJzsnpAg7Iic7Z2sIOyKrOq4sCDsirnrr7wg7Iq57JqwIOyKueykgCDsirntmIQg7Iuc7JWEIOyLnOyXsCDsi5zsmKgg7Iuc7JqwIOyLnOybkCDsi5zsnKQg7Iuc7JyoIOyLnOydgCDsi5zsp4Qg7Iuc7ZeMIOyLnO2YhCDsi5ztmJUg7Iuc7ZmYIOyLnO2bhCDsi5ztm4gg7JWE6528IOyVhOumhCDslYTrprAg7JWE7JiBIOyVhOyduCDsl6zrpoQg7Jew7IScIOyXsOyasCDsmIHsiJgg7JiB7IudIOyYgeyekCDsmIHtmLgg7JiB7Z2sIOyYiOuCmCDsmIjrprAg7JiI7IScIOyYiOyEsSDsmIjsm5Ag7JiI7J2AIOyYiOykgCDsmIjsp4Qg7Jqw67mIIOyasOynhCDsnKDqsr0g7Jyg64KYIOycoOudvCDsnKDrpqwg7Jyg66a8IOycoOuvuCDsnKDruYgg7Jyg7ISgIOycoOyEsSDsnKDsoJUg7Jyg7KO8IOycoOykgCDsnKDsp4Qg7Jyg7LCsIOycpOyEnCDsnKTshLEg7Jyk7JWEIOycpOyasCDsnKTtmLgg7JyoIOydgOqysCDsnYDqsr0g7J2A66+4IOydgOuzhCDsnYDshJwg7J2A7ISxIOydgOyGlCDsnYDsiJkg7J2A7JiBIOydgOyasCDsnYDsoJUg7J2A7KO8IOydgOyngCDsnYDssKwg7J2A7LGEIOydgO2YnCDsnYDtmLgg7J2A7Z2sIOydtOuToCDsnbTroIgg7J207IScIOydtOyGlCDsnbTsiqwg7J207JWIIOydtOykgCDsnbTtlZwg7J207ZiEIOyduOyEnCDsnbjsmIEg7J247Zi4IOydvO2biCDsnpDsmIEg7J6Q7JykIOyekOydgCDsnpDtmIQg7J6s66+8IOyerOyEnSDsnqzsm5Ag7J6s7JykIOyerO2YhCDsnqztm4gg7J6s7Z2sIOygleuvvCDsoJXsiJkg7KCV7JqwIOygleyekCDsoJXtm4gg7KGw7J2AIOyiheuvvCDsooXshJ0g7KKF7IiYIOyihe2YhCDsooXtm4gg7KKL7J2AIOyjvOyVhCDso7zsl7Ag7KO87JiBIOyjvOybkCDso7zsnYAg7KO87ZiEIOyjvO2drCDspIAg7KSA7IScIOykgOyYgSDspIDsmrAg7KSA7ZiBIOykgO2YuCDsp4DqsJUg7KeA6rG0IOyngOuCmCDsp4Dri7Qg7KeA66qFIOyngOuvvCDsp4DruYgg7KeA7IKwIOyngOyDgSDsp4DshJ0g7KeA7ISgIOyngOyErSDsp4DshLEg7KeA7IaUIOyngOyImCDsp4DsiJkg7KeA7JWEIOyngOyViCDsp4Dsl7Ag7KeA7JiBIOyngOyYiCDsp4DsmKQg7KeA7JioIOyngOyaqSDsp4DsmrAg7KeA7JqxIOyngOybhSDsp4Dsm5Ag7KeA7JygIOyngOycpCDsp4DsnKgg7KeA7J2AIOyngOyduCDsp4DtlZwg7KeA7ZalIOyngO2YhCDsp4DtmJwg7KeA7Zi4IOyngO2ZjSDsp4DtmZgg7KeA7ZqoIOyngO2bhCDsp4Dtm4gg7KeA7Z2sIOynhOyVhCDsp4TsmIEg7KeE7JqwIOynhOyjvCDsp4Ttnawg7LCs7JiBIOywrOyasCDssKztmLgg7LC966+8IOywveyImCDssL3tmIQg7LC97Zi4IOywve2biCDssYTrprAg7LGE7JWEIOyxhOyYgSDssYTsm5Ag7LGE7JykIOyxhOydgCDssqDsiJgg7LSI66GxIOy0iOyVhCDstpTsl7Ag7LaU7JiBIOy2lOybkCDstpTsnpAg7LaU7Zi4IOy2lO2drCDtg5zqsbQg7YOc6rK4IO2DnOqyvSDtg5zqt5wg7YOc6regIO2DnOumrCDtg5zrprAg7YOc66+8IO2DnOyCsCDtg5zshLEg7YOc7IiYIO2DnOyLnSDtg5zslpEg7YOc7JewIO2DnOyYgSDtg5zsmKQg7YOc7JuFIO2DnOybkCDtg5zsnKQg7YOc7JyoIO2DnOydgCDtg5zsnbQg7YOc7J24IO2DnOykgCDtg5zsp4Qg7YOc7ZWYIO2DnO2YhCDtg5ztmJUg7YOc7Zi4IO2DnO2ZmCDtg5ztm4gg7YOc7Z2sIO2VmOuCmCDtlZjripgg7ZWY66awIO2VmOyXsCDtlZjsmIEg7ZWY7JykIO2VmOycqCDtlZjsnYAg7ZWY7KSAIO2VmOynhCDtlZzqsrAg7ZWc67OEIO2VnOu5iCDtlZzshpQg7ZWc7Jq4IO2VtOyGlCDtlbTsmKgg7ZW07J24IO2VtOynhCDtmITshJwg7ZiE7JqwIO2YhOykgCDtmJzrprAg7Zic7IiYIO2YnOybkCDtmJzsnbgg7Zic7KeEIO2YuOyYgSDtmLjspIAg7Zqo7KCVIO2aqOyjvCDtmqjsp4Qg7Z2s7IiYIO2drOyYgSDtnazsoJUg7Z2s7KeE');
+    var C1 = { 1: 0, 15: 0, 4: 3, 16: 3, 8: 7, 17: 7, 10: 9, 13: 12 }, V1 = { 3: 1, 5: 1, 7: 1, 10: 1, 11: 1, 15: 1, 16: 20, 19: 20, 9: 0, 14: 4 }, J1 = { 2: 1, 3: 1, 24: 1, 5: 4, 6: 4, 19: 7, 20: 7, 22: 7, 23: 7, 25: 7, 9: 8, 10: 8, 11: 8, 12: 8, 13: 8, 14: 8, 15: 8, 18: 17, 26: 17 };
+    function canon(s) { var r = ''; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i) - 0xAC00; if (c < 0 || c > 11171) { r += s.charAt(i); continue; } var a = Math.floor(c / 588), v = Math.floor(c % 588 / 28), j = c % 28; if (C1[a] !== undefined) a = C1[a]; if (V1[v] !== undefined) v = V1[v]; if (J1[j] !== undefined) j = J1[j]; r += String.fromCharCode(0xAC00 + a * 588 + v * 28 + j); } return r; }
+    var CAN = CAN0.map(canon);
+    var ENGR = ENG.map(function (w) { return new RegExp(w.split('').join('+') + '+'); }), ENXR = ENX.map(function (w) { return new RegExp('^' + w.split('').join('+') + '+$'); });
+    function has(list, t) { for (var i = 0; i < list.length; i++) if (list[i] && t.indexOf(list[i]) >= 0) return true; return false; }
+    function bad(n) {
+      if (/^[A-Za-z]+$/.test(n)) { var e = n.toLowerCase(); return ENGR.some(function (r) { return r.test(e); }) || ENXR.some(function (r) { return r.test(e); }); }
+      if (!hit(n)) return false;
+      /* 성과 이름의 경계에 걸쳐 우연히 걸린 진짜 이름(변태윤, 황보지호 같은)은 받아 준다: 성과 이름이 목록에 있고 이름만으로는 걸리지 않을 때. */
+      for (var k = 1; k <= 2; k++) { var sn = n.slice(0, k), gv = n.slice(k); if (gv && SURN.indexOf(sn) >= 0 && GIVN.indexOf(gv) >= 0 && !hit(gv)) return false; }
+      return true;
+    }
+    function hit(n) {
+      if (EXA.indexOf(n) >= 0) return true;
+      var forms = [n, n.replace(/(.)\1+/g, '$1')]; if (n.length >= 3) forms.push(n.replace(/[이으]/g, ''));
+      for (var i = 0; i < forms.length; i++) { var f = forms[i]; if (f && (has(RAW, f) || has(CAN, canon(f)))) return true; }
+      return false;
+    }
+    function clean(v) { var t = String(v == null ? '' : v); try { t = t.normalize('NFC'); } catch (e) { } return t.replace(/^\s+|\s+$/g, ''); }
+    /* 쓸 수 있으면 '', 아니면 까닭. av: 고른 주인공(라이벌과 같은 이름은 받지 않는다). */
+    function check(n, av) {
+      if (!/^[가-힣]{1,6}$/.test(n) && !/^[A-Za-z]{2,10}$/.test(n)) return '이름은 한글 1~6자 또는 영문 2~10자로 지어 주세요. 띄어쓰기, 숫자, 기호는 쓸 수 없습니다.';
+      if (bad(n)) return '이 이름은 쓸 수 없습니다. 다른 이름으로 지어 주세요.';
+      var rv = av === 'c01' ? 'c16' : 'c01', rn = defName(rv);
+      if (rn && (n === rn || n === givenOf(rn) || givenOf(n) === givenOf(rn))) return '라이벌과 같은 이름입니다. 다른 이름으로 지어 주세요.';
+      return '';
+    }
+    return { check: check, clean: clean, bad: bad };
+  })();
   function sane(o, imported) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
     var walk = function (x, d) {
@@ -57,6 +99,8 @@
       if (typeof dv === 'object' && !Array.isArray(dv)) for (var k2 in dv) if (typeof v[k2] !== typeof dv[k2]) v[k2] = dv[k2];
     }
     r.ch = Math.max(1, Math.min(17, Math.floor(r.ch) || 1)); r.node = Math.max(0, Math.min(20, Math.floor(r.node) || 0));
+    /* 지은 이름: 규칙에 맞지 않으면 버리고 기본 이름으로 돌아간다. */
+    if ('name' in r && (typeof r.name !== 'string' || !r.av || NM.check(r.name, r.av))) delete r.name;
     if (rs && !imported && typeof rs === 'object' && Array.isArray(rs.q)) r.rs = rs;
     return r;
   }
@@ -163,12 +207,17 @@
   function nextToast() { var t = TQ.shift(); if (t === undefined) { tBusy = false; return; } tBusy = true; var e = document.createElement('div'); e.className = 'toast'; e.textContent = t; SND.sfx(t.indexOf('새 옷') >= 0 ? 'outfit' : t.indexOf('기억 카드') >= 0 ? 'card' : t.indexOf('분필 +') >= 0 || t.indexOf('극복') >= 0 ? 'chalk' : 'tap'); $('#stage').appendChild(e); setTimeout(function () { e.remove(); nextToast(); }, TQ.length > 2 ? 1100 : 1900); }
   function modal(html, wire) { var m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card">' + html + '</div>'; $('#stage').appendChild(m); if (wire) wire(m); return m; }
   function rival() { return S.av === 'c01' ? 'c16' : 'c01'; }
-  function given(id) { var n = nameOf(id); return n.length === 3 ? n.slice(1) : n; }
-  function nameOf(id) { var c = charById(id); return c ? c.name : ''; }
+  /* 부르는 이름: 성을 뗀 이름. 세 글자·네 글자 한글 이름은 첫 글자(두 글자 성이면 두 글자)를 성으로 본다. */
+  var SUR2 = ['남궁', '황보', '제갈', '선우', '독고', '사공', '서문', '동방'];
+  function givenOf(n) { if (!/^[가-힣]+$/.test(n)) return n; if (n.length === 4 && SUR2.indexOf(n.slice(0, 2)) >= 0) return n.slice(2); return n.length === 3 || n.length === 4 ? n.slice(1) : n; }
+  function given(id) { return givenOf(nameOf(id)); }
+  /* 주인공은 플레이어가 지은 이름(S.name)이 있으면 그 이름으로 불린다. */
+  function nameOf(id) { if (S && S.name && id === S.av) return S.name; var c = charById(id); return c ? c.name : ''; }
+  function defName(id) { for (var i = 0; D && i < D.players.length; i++) if (D.players[i].id === id) return D.players[i].name; return ''; }
   function charById(id) { if (!D) return null; for (var i = 0; i < D.chars.length; i++) if (D.chars[i].id === id) return D.chars[i]; for (i = 0; i < D.players.length; i++) if (D.players[i].id === id) return D.players[i]; return null; }
   function rivalDef() { var r = rival(); for (var i = 0; i < D.rivals.length; i++) if (D.rivals[i].id === r) return D.rivals[i]; return D.rivals[0]; }
   function colorOf(id) { var c = charById(id); return c && c.color ? c.color : '#fff'; }
-  function fill(t) { return String(t).replace(/\{rv1\}/g, given(rival())).replace(/\{me1\}/g, given(S.av)); }
+  function fill(t) { return String(t).replace(/\{rv1\}/g, given(rival())).replace(/\{me1\}/g, given(S.av)).replace(/\{me0\}/g, nameOf(S.av)); }
   function wearOf(id) { return (S && S.wear && S.wear[id]) || 0; }
   function bust(id) { return 'img/bs/' + id + '_' + wearOf(id) + '.webp'; }
   /* 표정 7장이 한 파일에 가로로 붙어 있다. 표정을 바꿀 때는 보이는 칸만 옮긴다. */
@@ -952,7 +1001,7 @@
   function optPage() {
     var sp = ['느리게', '보통', '빠르게'];
     var el = page('설정', '<div style="padding:14px;display:grid;gap:10px">' +
-      '<button class="btn" id="o1">효과음 ' + (S.opt.sfx ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o2">배경 음악 ' + (S.opt.bgm ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o3">글 속도 · ' + sp[S.opt.speed] + '</button>' +
+      '<button class="btn" id="o1">효과음 ' + (S.opt.sfx ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o2">배경 음악 ' + (S.opt.bgm ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o3">글 속도 · ' + sp[S.opt.speed] + '</button><button class="btn" id="o8">이름 바꾸기 · ' + esc(nameOf(S.av)) + '</button>' +
       (ACCT ? '<p class="small" style="margin-top:8px"><b>' + esc(ACCT) + '</b> 계정으로 로그인 중입니다. 진행은 서버에 자동으로 저장되어, 다른 기기에서도 로그인하면 이어집니다.' + (CS.last ? ' 마지막 서버 저장 ' + Math.max(0, Math.round((Date.now() - CS.last) / 60000)) + '분 전.' : '') + '</p><button class="btn" id="oa1">지금 서버에 저장</button><button class="btn" id="oa2">비밀번호 바꾸기</button><button class="btn" id="oa3">로그아웃</button>' + (CS.teacher ? '<button class="btn g" id="oa4">학생 진행 보기 (교사용)</button>' : '') : (CL ? '<p class="small" style="margin-top:8px">지금은 로그인 없이 하는 중입니다. 처음 화면에서 로그인하거나 계정을 만들면 진행이 서버에 저장됩니다.</p>' : '')) +
       '<p class="small">저장은 이 브라우저에 자동으로 됩니다. 다른 기기로 옮길 때는 아래 저장 코드를 복사해 붙여 넣으세요.</p><button class="btn" id="o4">저장 코드 복사</button><button class="btn" id="o5">저장 코드 붙여 넣기</button><textarea id="code" style="width:100%;height:80px;background:#0f0e26;color:#ddd;border:2px solid #3b3770;border-radius:6px;font-size:16px;display:none"></textarea>' +
       '<button class="btn" id="o7" style="margin-top:20px">게임 나가기</button><button class="btn r" id="o6">처음부터 다시 (저장 지우기)</button></div>');
@@ -960,6 +1009,7 @@
     $('#o1').onclick = function () { S.opt.sfx = !S.opt.sfx; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
     $('#o2').onclick = function () { S.opt.bgm = !S.opt.bgm; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
     $('#o3').onclick = function () { S.opt.speed = (S.opt.speed + 1) % 3; save(); optPage(); };
+    if ($('#o8')) $('#o8').onclick = function () { nameForm(S.av, nameOf(S.av), function (n) { if (n && n !== defName(S.av)) S.name = n; else delete S.name; save(); toast('이름을 바꿨습니다'); optPage(); }, false); };
     $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(pack(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; }))))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
     $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { if (ta.value.length > 400000) throw 0; var o = sane(unpack(decodeURIComponent(escape(atob(ta.value.trim())))), true); if (!o || !o.v || !o.av) throw 0; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
     $('#o6').onclick = function () { modal('<h2>정말 지울까요?</h2><p>이야기 진행, 분필, 기록이 모두 사라집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">지우기</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); save(); cloudPush(false, true); title(); }; }); };
@@ -1103,7 +1153,7 @@
     /* 이 계정에 저장이 없다: 로그인 없이 하던 진행이 이 기기에 있으면 가져올지 묻는다. */
     var g = null; try { var t = localStorage.getItem(KEY), o = t ? unpack(t) : null; g = o ? sane(o, false) : null; } catch (e) { g = null; }
     if (!g || !g.av) { S = null; return title(); }
-    modal('<h2>이 기기의 진행을 가져올까요?</h2><p>로그인 없이 하던 진행(' + esc(nameOf(g.av)) + ' · ' + (g.cleared ? '엔딩' : '챕터 ' + g.ch) + ')이 이 기기에 있습니다. 가져오면 이 계정으로 서버에 저장되어 다른 기기에서도 이어할 수 있습니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">새로 시작</button><button class="btn y" id="yy">가져오기</button></div>', function (m) {
+    modal('<h2>이 기기의 진행을 가져올까요?</h2><p>로그인 없이 하던 진행(' + esc(g.name || nameOf(g.av)) + ' · ' + (g.cleared ? '엔딩' : '챕터 ' + g.ch) + ')이 이 기기에 있습니다. 가져오면 이 계정으로 서버에 저장되어 다른 기기에서도 이어할 수 있습니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">새로 시작</button><button class="btn y" id="yy">가져오기</button></div>', function (m) {
       $('#nn', m).onclick = function () { m.remove(); S = null; title(); };
       $('#yy', m).onclick = function () { m.remove(); S = g; save(); try { localStorage.removeItem(KEY); } catch (e) { } cloudLater(true); warm(); toast('진행을 가져왔습니다'); title(); };
     });
@@ -1134,23 +1184,43 @@
       });
   }
   /* 교사용: 학생들의 진행 요약. 서버 규칙에서 교사 계정에만 허락한다. */
+  /* 학생이 지은 주인공 이름(저장 글 안에 있다). 걸러 내지 못한 이름을 선생님이 볼 수 있게 목록에 보여 준다. */
+  function heroName(r) { var n = ''; try { var o = JSON.parse(r.d); if (o && typeof o.name === 'string' && /^[가-힣A-Za-z]{1,10}$/.test(o.name)) n = o.name; } catch (e) { n = ''; } return n || defName(r.av) || '-'; }
   function teacherPage() {
     var el = page('학생 진행', '<div style="padding:14px" id="tl"><p class="small">불러오는 중…</p></div>', optPage);
     CL.list().then(function (rows) {
       var box = $('#tl'); if (!box) return;
       rows = rows.filter(function (r) { return !/^zz_test/.test(r.id); }); rows.sort(function (a, b) { return a.id < b.id ? -1 : 1; });
       var when = function (t) { if (!t) return '-'; var d = new Date(+t), p = function (n) { return (n < 10 ? '0' : '') + n; }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
-      box.innerHTML = '<p class="small" style="margin:0 0 10px">계정 ' + rows.length + '개 · 저장한 적이 있는 학생만 나옵니다. 마지막 저장이 최근일수록 최근에 플레이한 학생입니다.</p><div style="overflow-x:auto"><table class="tlist"><tr><th>아이디</th><th>진행</th><th>맞힌 문제</th><th>분필</th><th>마지막 저장</th></tr>' +
-        rows.map(function (r) { var ch = Math.floor(+r.ch) || 1; return '<tr><td>' + esc(strip(r.id)) + '</td><td>' + (r.cleared ? '엔딩 봄' : ch >= 16 ? '마지막 장' : ch === 15 ? '라이벌 장' : '챕터 ' + ch + ' · ' + ((Math.floor(+r.node) || 0) + 1) + '단계') + '</td><td>' + (Math.floor(+r.solved) || 0) + '</td><td>' + (Math.floor(+r.chalk) || 0) + '</td><td>' + when(r.t) + '</td></tr>'; }).join('') + '</table></div>';
+      box.innerHTML = '<p class="small" style="margin:0 0 10px">계정 ' + rows.length + '개 · 저장한 적이 있는 학생만 나옵니다. 마지막 저장이 최근일수록 최근에 플레이한 학생입니다.</p><div style="overflow-x:auto"><table class="tlist"><tr><th>아이디</th><th>이름</th><th>진행</th><th>맞힌 문제</th><th>분필</th><th>마지막 저장</th></tr>' +
+        rows.map(function (r) { var ch = Math.floor(+r.ch) || 1; return '<tr><td>' + esc(strip(r.id)) + '</td><td>' + esc(heroName(r)) + '</td><td>' + (r.cleared ? '엔딩 봄' : ch >= 16 ? '마지막 장' : ch === 15 ? '라이벌 장' : '챕터 ' + ch + ' · ' + ((Math.floor(+r.node) || 0) + 1) + '단계') + '</td><td>' + (Math.floor(+r.solved) || 0) + '</td><td>' + (Math.floor(+r.chalk) || 0) + '</td><td>' + when(r.t) + '</td></tr>'; }).join('') + '</table></div>';
     }, function (e) { var box = $('#tl'); if (box) box.innerHTML = '<p class="small">' + esc(CL.say(e)) + '</p>'; });
   }
   /* 프롤로그를 다 보기 전에 나가면 S.pro가 남아, 이어하기를 눌렀을 때 보던 줄부터 다시 이어진다. */
   function prologue() { S.pro = 1; save(); story(EX.prologue, function () { delete S.pro; addBond('c08', 1); hub(); }, { chip: '프롤로그', bg: 'night', music: 'sad', abort: function () { title(); } }); }
+  /* 이름 짓기: 주인공을 고른 다음에 나온다. 설정에서 다시 바꿀 수 있다. */
+  function nameForm(av, cur, done, first) {
+    modal('<h2>' + (first ? '이름 짓기' : '이름 바꾸기') + '</h2><p class="small" style="margin:6px 0 10px">주인공의 이름을 지어 주세요. 이야기 속에서 이 이름으로 불립니다.</p><form id="nf" autocomplete="off">' +
+      '<input class="fld" id="nmi" type="text" maxlength="10" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">' +
+      '<p class="small" id="nmc" style="min-height:18px;margin:0 0 4px"></p><p class="small" id="nmm" style="min-height:18px;color:var(--red);margin:0 0 8px"></p>' +
+      '<div class="row"><button type="button" class="btn" id="nn">' + (first ? '뒤로' : '취소') + '</button><button type="submit" class="btn y" id="nmok">이 이름으로</button></div></form>' +
+      '<p class="small" style="margin:12px 0 0">한글 1~6자 또는 영문 2~10자. ' + (first ? '나중에 설정에서 바꿀 수 있습니다.' : '') + '</p>', function (m) {
+        var inp = $('#nmi', m), call = $('#nmc', m), msg = $('#nmm', m);
+        var prev = function () { var n = NM.clean(inp.value); call.textContent = NM.check(n, av) ? '' : '친구들이 부르는 이름 · ' + givenOf(n); };
+        inp.value = cur || ''; prev(); inp.addEventListener('input', function () { msg.textContent = ''; prev(); });
+        $('#nn', m).onclick = function () { m.remove(); };
+        $('#nf', m).addEventListener('submit', function (e) {
+          e.preventDefault(); var n = NM.clean(inp.value), bad = NM.check(n, av);
+          if (bad) { msg.textContent = bad; SND.sfx('bad'); return; }
+          m.remove(); done(n);
+        });
+      });
+  }
   function pick() {
     show('pick');
     $('#popts').innerHTML = D.players.map(function (p) { var cm = CH[p.id] || {}; return '<button class="pc" data-id="' + p.id + '"><img src="' + stand(p.id) + '" alt=""><h3>' + esc(p.name) + '</h3></button>'; }).join('');
     document.querySelectorAll('#pick [data-go]').forEach(function (b) { b.onclick = title; });
-    $('#popts').querySelectorAll('.pc').forEach(function (b) { b.onclick = function () { S.av = b.dataset.id; S.ch = 1; S.node = 0; daily(); prologue(); }; });
+    $('#popts').querySelectorAll('.pc').forEach(function (b) { b.onclick = function () { var id = b.dataset.id; nameForm(id, defName(id), function (n) { S.av = id; if (n && n !== defName(id)) S.name = n; else delete S.name; S.ch = 1; S.node = 0; daily(); prologue(); }, true); }; });
   }
 
   // 새로 고침해도 이어서

@@ -80,7 +80,7 @@
   function list() {
     if (!ses) return Promise.reject(err('RELOGIN')); var out = [];
     function page(tok, n) {
-      return token().then(function (t) { return call(FS + 'saves?pageSize=300' + ['ch', 'node', 'chalk', 'solved', 'cleared', 'av', 't'].map(function (k) { return '&mask.fieldPaths=' + k; }).join('') + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { headers: { Authorization: 'Bearer ' + t } }); }).then(function (r) {
+      return token().then(function (t) { return call(FS + 'saves?pageSize=300' + ['ch', 'node', 'chalk', 'solved', 'cleared', 'av', 't', 'd'].map(function (k) { return '&mask.fieldPaths=' + k; }).join('') + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''), { headers: { Authorization: 'Bearer ' + t } }); }).then(function (r) {
         (r.documents || []).forEach(function (d) { var o = plain(d); o.id = String(d.name || '').split('/').pop(); out.push(o); });
         if (r.nextPageToken && n < 20) return page(r.nextPageToken, n + 1); return out;
       });
