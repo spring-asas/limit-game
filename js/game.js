@@ -1,0 +1,916 @@
+// LIMIT 웹판 · 게임 본체
+// 화면: title · pick · story · hub · battle · play(활동·탑·다시 풀기) · page(인연·기록·오답노트·설정)
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var MG = window.MathGen, SND = window.SND, BGs = window.BG, EX = window.STORY_EXTRA, CH = window.CHARM;
+  var D = null, S = null, KEY = 'limit-web-1';
+  var EXPR = ['n', 'a', 'f', 's', 'd', 't', 'x'];
+  var LOC = { c08: 'broadcast', c05: 'club', c07: 'club', c12: 'hall', c13: 'hall', c03: 'field', c06: 'field', c09: 'gym', c14: 'gym', c02: 'library', c10: 'library', c15: 'library', c04: 'art', c11: 'roof', c01: 'class', c16: 'class' };
+  var REC = { c08: 'C1', c05: 'A1', c07: 'C2', c12: 'P1', c13: 'A3', c03: 'C3', c06: 'P3', c09: 'C4', c14: 'A5', c02: 'P4', c10: 'C5', c15: 'A6', c04: 'C6', c11: 'P5', rival: 'A4', boss: '전체' };
+  var NODE_NAMES = ['첫 만남', '이야기', '덮어 둔 문제', '기억 카드 1', '이야기', '활동', '의외의 얼굴', '라이벌', '승부', '덮어 둔 문제', '기억 카드 2'];
+  var RIVAL_NODES = ['라이벌', '승부', '기억 카드 1', '덮어 둔 문제', '기억 카드 2'];
+  var FINAL_NODES = ['마지막 장', '백지', '수능 날 아침'];
+  var TT = { 1: 25, 2: 45, 3: 75 }, DMG = { 1: 28, 2: 38, 3: 60 }, CHALK = { 1: 2, 2: 3, 3: 5 }, TNAME = { 1: '암산', 2: '개념', 3: '계산' };
+
+  // ── 저장 ──
+  function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {} }; }
+  function load() { try { var t = localStorage.getItem(KEY); if (t) { var o = JSON.parse(t); var f = fresh(); for (var k in f) if (!(k in o)) o[k] = f[k]; return o; } } catch (e) {} return null; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  // ── 공통 ──
+  function show(id) { document.querySelectorAll('.scr').forEach(function (e) { e.classList.toggle('on', e.id === id); }); }
+  var TQ = [], tBusy = false;
+  function toast(t) { TQ.push(t); if (!tBusy) nextToast(); }
+  function nextToast() { var t = TQ.shift(); if (t === undefined) { tBusy = false; return; } tBusy = true; var e = document.createElement('div'); e.className = 'toast'; e.textContent = t; $('#stage').appendChild(e); setTimeout(function () { e.remove(); nextToast(); }, TQ.length > 2 ? 1100 : 1900); }
+  function modal(html, wire) { var m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card">' + html + '</div>'; $('#stage').appendChild(m); if (wire) wire(m); return m; }
+  function rival() { return S.av === 'c01' ? 'c16' : 'c01'; }
+  function given(id) { var n = nameOf(id); return n.length === 3 ? n.slice(1) : n; }
+  function nameOf(id) { var c = charById(id); return c ? c.name : ''; }
+  function charById(id) { if (!D) return null; for (var i = 0; i < D.chars.length; i++) if (D.chars[i].id === id) return D.chars[i]; for (i = 0; i < D.players.length; i++) if (D.players[i].id === id) return D.players[i]; return null; }
+  function rivalDef() { var r = rival(); for (var i = 0; i < D.rivals.length; i++) if (D.rivals[i].id === r) return D.rivals[i]; return D.rivals[0]; }
+  function colorOf(id) { var c = charById(id); return c && c.color ? c.color : '#fff'; }
+  function fill(t) { return String(t).replace(/\{rv1\}/g, given(rival())).replace(/\{me1\}/g, given(S.av)); }
+  function wearOf(id) { return (S && S.wear && S.wear[id]) || 0; }
+  function bust(id) { return 'img/bs/' + id + '_' + wearOf(id) + '.webp'; }
+  /* 표정 7장이 한 파일에 가로로 붙어 있다. 표정을 바꿀 때는 보이는 칸만 옮긴다. */
+  function bpos(e) { var i = EXPR.indexOf(e); return (Math.max(0, i) / 6 * 100) + '% 0'; }
+  function bcss(id, e) { var z = (window.BS || {})[id + '_' + wearOf(id)] || [344, 500]; return 'background-image:url(' + bust(id) + ');background-size:700% 100%;background-repeat:no-repeat;background-position:' + bpos(e) + ';aspect-ratio:' + z[0] + '/' + z[1] + ';'; }
+  function stand(id, k) { k = k === undefined ? wearOf(id) : k; return k ? 'img/wear/' + id + '_' + k + '_full.webp' : 'img/stand/' + id + '.webp'; }
+  // 그림 미리 읽기: 표정이 바뀔 때 기다리지 않게
+  var IMG = {};
+  function pre(src) { if (IMG[src]) return IMG[src].p; var im = new Image(); im.src = src; var p = (im.decode ? im.decode() : Promise.resolve()).catch(function () {}); IMG[src] = { im: im, p: p }; return p; }
+  function preChar(id) { return pre(bust(id)); }
+  function speakers(lines, out) { out = out || {}; (lines || []).forEach(function (l) { var id = l.w === 'me' ? S.av : l.w === 'rv' ? rival() : l.w; if (charById(id)) out[id] = 1; (l.opts || []).forEach(function (o) { speakers(o.r, out); }); }); return out; }
+  // ── 옷 ──
+  var OUT = window.OUTFITS || {};
+  function isPlayer(id) { return id === 'c01' || id === 'c16'; }
+  function owns(id, k) { return !k || !!S.owned[id + '_' + k]; }
+  function giveOutfit(id, k) {
+    if (!OUT[id] || !OUT[id][k] || owns(id, k)) return false;
+    S.owned[id + '_' + k] = 1; S.fresh[id] = 1; pre(stand(id, k));
+    setTimeout(function () { toast('새 옷 「' + OUT[id][k] + '」 · ' + nameOf(id) + ' · 옷장에서 입혀 보세요'); }, 900);
+    return true;
+  }
+  function grantChalkOutfits() {
+    var tries = 0;
+    while (S.outGot < Math.floor(S.chalkTot / 60) && tries++ < 20) {
+      var pool = [], rest = [];
+      D.chars.forEach(function (c) { for (var k = 4; k <= 6; k++) if (!owns(c.id, k)) (met(c.id) ? pool : rest).push([c.id, k]); });
+      var src = pool.length ? pool : rest; if (!src.length) { S.outGot = 999; break; }
+      var pk = src[Math.floor(Math.random() * src.length)]; giveOutfit(pk[0], pk[1]); S.outGot++;
+    }
+  }
+  function playerPoints() { return S.tf + 3 * S.duel.W; }
+  function grantPlayerOutfits() {
+    var order = [S.av, rival()];
+    while (S.pGot < Math.floor(playerPoints() / 10) && S.pGot < 12) { var id = order[S.pGot < 6 ? 0 : 1], k = (S.pGot % 6) + 1; giveOutfit(id, k); S.pGot++; }
+  }
+  function howTo(id, k) {
+    if (isPlayer(id)) return '탑 층수 + 승부 승리×3 = 10점마다 (지금 ' + playerPoints() + '점)';
+    return k === 1 ? '이 사람의 챕터를 마치면' : k === 2 ? '인연 10이 되면' : k === 3 ? '이 사람의 활동을 실수 없이' : '분필 60개를 모을 때마다 한 벌씩 무작위';
+  }
+  function lvl() { return Math.floor(Math.sqrt(S.xp / 40)) + 1; }
+  function bond(id) { return S.bond[id] || 0; }
+  function addBond(id, n) { S.bond[id] = bond(id) + n; if (S.bond[id] >= 10 && !isPlayer(id)) giveOutfit(id, 2); }
+  function addChalk(n) { S.chalk += n; if (n > 0) { S.chalkTot += n; if (D) grantChalkOutfits(); } }
+  function chapterChar(ch) { return D.chars[ch - 1]; }
+  function setBackdrop(name) { $('#backdrop').style.backgroundImage = 'url(' + BGs.draw(name) + ')'; }
+  function met(id) { if (id === rival()) return true; var c = charById(id); return c && c.ch && (c.ch < S.ch || (c.ch === S.ch && (S.node > 0))) || S.cleared; }
+  /* 그 사람의 챕터가 시작됐는가 (옷장은 이때부터 열린다) */
+  function began(id) { if (id === S.av || id === rival()) return true; var c = charById(id); return !!(S.cleared || (c && c.ch && c.ch <= S.ch)); }
+  function cleared(id) { var c = charById(id); return S.cleared || (c && c.ch && c.ch < S.ch) || (id === rival() && S.ch > 15); }
+
+  // ── 일일 ──
+  function daily() {
+    var t = today();
+    if (S.streak.last !== t) {
+      var y = new Date(); y.setDate(y.getDate() - 1);
+      var ys = y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0') + '-' + String(y.getDate()).padStart(2, '0');
+      S.streak.n = S.streak.last === ys ? S.streak.n + 1 : 1; S.streak.last = t;
+      addChalk(5 + Math.min(S.streak.n, 7) * 2); setTimeout(function () { toast('출석 ' + S.streak.n + '일째 · 분필 +' + (5 + Math.min(S.streak.n, 7) * 2)); }, 600);
+    }
+    if (!S.daily || S.daily.date !== t) {
+      var pool = [{ k: 'solve', n: 12, t: '문제 12개 맞히기' }, { k: 'combo', n: 6, t: '전투에서 6콤보' }, { k: 'fix', n: 2, t: '오답노트 2개 극복' }, { k: 'tower', n: 10, t: '무한의 탑 10층' }, { k: 'p', n: 5, t: '확률과 통계 5문제' }, { k: 'a', n: 5, t: '대수 5문제' }, { k: 'c', n: 5, t: '미적분Ⅰ 5문제' }, { k: 'crit', n: 3, t: '빠른 정답(크리티컬) 3번' }];
+      var m = []; while (m.length < 3) { var p = pool[Math.floor(Math.random() * pool.length)]; if (!m.some(function (x) { return x.k === p.k; })) m.push({ k: p.k, n: p.n, t: p.t, v: 0, ok: false }); }
+      S.daily = { date: t, m: m };
+    }
+    save();
+  }
+  function mission(k, v, absolute) {
+    if (!S.daily) return; S.daily.m.forEach(function (m) {
+      if (m.k !== k || m.ok) return; m.v = absolute ? Math.max(m.v, v) : m.v + v;
+      if (m.v >= m.n) { m.ok = true; addChalk(20); toast('오늘의 미션 완료 · 분필 +20'); }
+    });
+  }
+  function master(u, ok) { var m = S.mastery[u] || (S.mastery[u] = { ok: 0, tot: 0 }); m.tot++; if (ok) m.ok++; }
+  function addWrong(q) {
+    if (S.wrong.some(function (w) { return w.q === q.q; })) return;
+    S.wrong.unshift({ q: q.q, a: q.a, sol: q.sol, hint: q.hint, u: q.u, t: q.t, gid: q.gid, when: today(), fixed: false });
+    if (S.wrong.length > 80) S.wrong.pop();
+  }
+
+  // ════════ 이야기 ════════
+  var SV = null, EP = 0;
+  var KEYW = [['방송실', 'broadcast'], ['도서관', 'library'], ['서가', 'library'], ['운동장', 'field'], ['트랙', 'field'], ['체육관', 'gym'], ['코트', 'gym'], ['옥상', 'roof'], ['미술실', 'art'], ['교실', 'class'], ['2학년 3반', 'class'], ['복도', 'hall'], ['동아리', 'club'], ['학생회', 'club'], ['체스', 'club'], ['매점', 'yard'], ['밤', 'night'], ['교문', 'gate'], ['과학실', 'hall']];
+  function story(lines, done, o) {
+    o = o || {};
+    show('story'); SND.bgm(o.music || 'story');
+    SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, last: null, bg: o.bg || 'class', abort: o.abort || null };
+    /* 장면 중간 저장: 도중에 페이지를 떠났다가 돌아오면 보던 줄부터 이어진다. */
+    SV.key = (o.replay || o.keep === false || !S) ? null : [S.ch, S.node, lines.length, String((lines[0] && lines[0].t) || '').slice(0, 14)].join('|');
+    if (SV.key && S.rs && S.rs.key === SV.key && S.rs.q && S.rs.i > 0 && S.rs.i < S.rs.q.length) { SV.q = S.rs.q.slice(); SV.i = S.rs.i - 1; if (S.rs.bg) SV.bg = S.rs.bg; toast('보던 곳부터 이어서 봅니다'); }
+    $('#schip').textContent = o.chip || ''; $('#schip').style.display = o.chip ? '' : 'none';
+    setBg(SV.bg); $('#who').className = 'who off'; $('#sauto').textContent = '자동'; $('#stext').textContent = ''; $('#sname').textContent = '';
+    var me = SV, ids = Object.keys(speakers(SV.q)), started = false;
+    var go = function () { if (started || SV !== me) return; started = true; next(); };
+    Promise.all(ids.map(preChar)).then(go); setTimeout(go, 1500);
+  }
+  function setBg(n) { SV.bg = n; $('#sbg').style.backgroundImage = 'url(' + BGs.draw(n) + ')'; setBackdrop(n); }
+  function bgOf(l, t) { if (l.bg) return l.bg; if (l.w === 'nar') { for (var k = 0; k < KEYW.length; k++) if (t.indexOf(KEYW[k][0]) >= 0 && t.indexOf(KEYW[k][0]) < 14) return KEYW[k][1]; } return null; }
+  function whoId(w) { return w === 'me' ? S.av : w === 'rv' ? rival() : (charById(w) ? w : null); }
+  function setWho(id, e) { var who = $('#who'), src = bust(id), z = (window.BS || {})[id + '_' + wearOf(id)] || [344, 500]; if (who.dataset.src !== src) { who.dataset.src = src; who.style.backgroundImage = 'url(' + src + ')'; who.style.aspectRatio = z[0] + '/' + z[1]; } who.style.backgroundPosition = bpos(e); }
+  /* 건너뛰기: 한 줄씩 넘기지 않고 다음 선택지(또는 놀이, 없으면 장면 끝)로 바로 간다. */
+  function skipAhead() {
+    if (!SV || SV.game) return;
+    if (SV.wait) { if (SV.showOpts) SV.showOpts(); return; }
+    clearInterval(SV.typing); SV.typing = null;
+    var j = SV.i + 1, bg = null, st = null, off = false;
+    while (j < SV.q.length && !(SV.q[j].opts && SV.q[j].opts.length) && !SV.q[j].game) {
+      var l = SV.q[j], b = bgOf(l, fill(l.t || '')), id = whoId(l.w);
+      if (b) bg = b;
+      if (id) { st = { id: id, w: l.w, e: l.e }; off = false; } else if (l.w === 'note' || l.big) off = true;
+      j++;
+    }
+    if (bg && bg !== SV.bg) setBg(bg);
+    var who = $('#who');
+    if (st) { setWho(st.id, st.e); who.className = 'who' + (st.w === 'me' ? ' me' : '') + (off ? ' off' : ''); who.style.filter = ''; SV.last = st.id; }
+    else if (off) who.className = 'who off';
+    SV.i = j - 1; SV.fast = true; next();
+  }
+  function next() {
+    if (!SV) return;
+    if (SV.typing) { clearInterval(SV.typing); SV.typing = null; $('#stext').innerHTML = SV.full; return; }
+    if (SV.wait) { if (SV.showOpts) SV.showOpts(); return; }
+    SV.i++;
+    if (SV.i >= SV.q.length) { var d = SV.done; if (SV.key && S.rs && S.rs.key === SV.key) delete S.rs; SV = null; save(); if (d) d(); return; }
+    var l = SV.q[SV.i];
+    if (l.game) { if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); } SV.fast = false; SV.game = true; clearInterval(SV.typing); SV.typing = null; $('#choices').innerHTML = ''; $('#story').classList.add('gaming'); return mini(l, function (lines) { $('#story').classList.remove('gaming'); if (!SV) return; SV.game = false; SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(lines || [])); next(); }); }
+    var w = l.w, t = fill(l.t);
+    var nb = bgOf(l, t); if (nb) setBg(nb);
+    if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); }
+    var box = $('#sbox'), nm = $('#sname'), who = $('#who');
+    box.className = 'box ' + (['sys', 'note', 'note2', 'nar'].indexOf(w) >= 0 ? w : '') + (l.big ? ' big' : '');
+    var id = whoId(w);
+    if (id) {
+      nm.textContent = w === 'me' ? '나' : nameOf(id); nm.style.background = w === 'me' ? '#fff' : colorOf(id);
+      setWho(id, l.e);
+      who.className = 'who' + (w === 'me' ? ' me' : '') + (SV.last !== id ? ' bump' : ''); who.style.filter = '';
+      SV.last = id; SND.sfx('talk');
+    } else {
+      nm.textContent = w === 'sys' ? '상태창' : w === 'note' ? 'LIMIT 노트' : ''; nm.style.background = w === 'sys' ? '#7fd3f5' : '#f6efdc';
+      if (w === 'note' || l.big) who.className = 'who off'; else who.style.filter = 'brightness(.45)';
+      if (w === 'sys') SND.blip(880, .12, 'square', .04);
+    }
+    SV.full = esc(t);
+    if (SV.fast || l.big) { $('#stext').innerHTML = SV.full; }
+    else {
+      var n = 0, el = $('#stext'); el.textContent = '';
+      var sp = S.opt.speed === 2 ? 8 : S.opt.speed === 0 ? 38 : 22;
+      SV.typing = setInterval(function () { n += 1; el.textContent = t.slice(0, n); if (n >= t.length) { clearInterval(SV.typing); SV.typing = null; el.innerHTML = SV.full; autoNext(); } }, sp);
+    }
+    var ch = $('#choices'); ch.innerHTML = '';
+    var quick = SV.fast; SV.fast = false;
+    if (l.opts && l.opts.length) {
+      var spk = id || w, idx = SV.i, mine = SV;
+      SV.wait = true;
+      SV.showOpts = function () {
+        if (SV !== mine || SV.i !== idx || SV.optsShown === idx) return; SV.optsShown = idx;
+        clearInterval(SV.typing); SV.typing = null; $('#stext').innerHTML = SV.full;
+        ch.innerHTML = l.opts.map(function (op, i) { return '<button data-i="' + i + '">' + esc(fill(op.t)) + '</button>'; }).join('');
+        ch.querySelectorAll('button').forEach(function (b) {
+          b.onclick = function (e) {
+            e.stopPropagation(); if (!SV || SV.i !== idx || !SV.wait) return; SND.sfx('tap'); var op = l.opts[+b.dataset.i]; ch.innerHTML = ''; SV.wait = false;
+            if (SV && !SV.replay && spk) { S.like[spk] = (S.like[spk] || 0) + (op.a || 0); addBond(spk, op.a >= 3 ? 2 : 1); }
+            if (SV) { SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(op.r || [])); next(); }
+          };
+        });
+      };
+      if (quick) SV.showOpts(); else setTimeout(SV.showOpts, Math.min(1400, t.length * 22 + 200));
+    }
+  }
+  function autoNext() { if (SV && SV.auto && !(SV.q[SV.i].opts)) setTimeout(function () { if (SV && SV.auto && !SV.typing && !$('#choices').innerHTML) next(); }, 1300); }
+  $('#story').addEventListener('click', function (e) { if ((SV && SV.game) || e.target.closest('.skip') || e.target.closest('#choices button')) return; if ($('#choices').innerHTML) return; SND.unlock(); next(); });
+  $('#sfast').onclick = function (e) { e.stopPropagation(); SND.unlock(); skipAhead(); };
+  $('#sout').onclick = function (e) { e.stopPropagation(); goBack(); };
+  $('#sauto').onclick = function (e) { e.stopPropagation(); if (!SV) return; SV.auto = !SV.auto; this.textContent = SV.auto ? '자동 ●' : '자동'; if (SV.auto && !SV.typing) next(); };
+  document.addEventListener('keydown', function (e) { if ($('#story').classList.contains('on') && !(SV && SV.game) && (e.key === ' ' || e.key === 'Enter') && !$('#choices').innerHTML) { e.preventDefault(); next(); } });
+
+  // ════════ 이야기 속 놀이 ════════
+  var KINDS = ['pop', 'ox', 'flash'];
+  function withGame(lines, c, n, scope) {
+    lines = (lines || []).slice(); if (lines.length < 4) return lines;
+    var kind = KINDS[((c.ch || 1) + n) % 3], at = Math.max(2, Math.floor(lines.length * 0.55));
+    lines.splice(at, 0, { game: kind, who: c.id, u: scope || REC[c.id] || '전체' });
+    return lines;
+  }
+  var POP = [
+    { t: '3의 배수', f: function (n) { return n % 3 === 0; } }, { t: '4의 배수', f: function (n) { return n % 4 === 0; } },
+    { t: '소수', f: function (n) { if (n < 2) return false; for (var i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; } },
+    { t: '제곱수', f: function (n) { return Math.round(Math.sqrt(n)) ** 2 === n; } }, { t: '2의 거듭제곱', f: function (n) { return (n & (n - 1)) === 0; } },
+    { t: '36의 약수', f: function (n) { return 36 % n === 0; } }, { t: '48의 약수', f: function (n) { return 48 % n === 0; } },
+    { t: 'log₂ 값이 정수인 수', f: function (n) { return (n & (n - 1)) === 0; } }, { t: '₅C₂ 보다 큰 짝수', f: function (n) { return n > 10 && n % 2 === 0; } },
+    { t: '√ 를 씌우면 자연수', f: function (n) { return Math.round(Math.sqrt(n)) ** 2 === n; } }
+  ];
+  function wrongOf(a) {
+    var s = String(a), m = s.match(/^(-?)(\d+)(?:\/(\d+))?$/);
+    if (!m) return null;
+    var num = +m[2], d = [1, 2, 3, -1, -2][Math.floor(Math.random() * 5)], nn = Math.max(0, num + d);
+    if (nn === num) nn = num + 1;
+    if (Math.random() < .2 && num !== 0) return (m[1] ? '' : '-') + m[2] + (m[3] ? '/' + m[3] : '');
+    return m[1] + nn + (m[3] ? '/' + m[3] : '');
+  }
+  function mini(l, done) {
+    var ep = EP;
+    var box = document.createElement('div'); box.className = 'mg'; $('#story').appendChild(box);
+    var who = charById(l.who), tag = { pop: '순간 포착', ox: 'O · X 속공', flash: '한 문제 승부' }[l.game];
+    var close = function (ok, msg) {
+      if (ep !== EP) return;
+      if (ok) { if (who) addBond(who.id, 1); addChalk(3); }
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + '</div><h3 style="margin:6px 0">' + (ok ? '성공' : '아쉽다') + '</h3><p class="small" style="margin:0 0 12px">' + esc(msg) + (ok ? ' · 분필 +3' + (who ? ' · ' + esc(who.name) + '와의 인연 +1' : '') : '') + '</p><button class="btn y" id="mgok" style="width:100%">이야기 계속</button></div>';
+      SND.sfx(ok ? 'win' : 'hurt'); save();
+      $('#mgok', box).onclick = function (e) { e.stopPropagation(); box.remove(); done([]); };
+    };
+    box.addEventListener('click', function (e) { e.stopPropagation(); });
+    if (l.game === 'pop') {
+      var rule = POP[Math.floor(Math.random() * POP.length)], score = 0, miss = 0, T = 12, t0 = Date.now(), live = true;
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 12초</div><div class="mgq"><b>' + esc(rule.t) + '</b>만 눌러라. 틀린 수를 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"></div><div class="small" id="mgs">0개</div></div>';
+      var f = $('#mgf', box);
+      var spawn = setInterval(function () {
+        if (!live) return; var good = Math.random() < .5, n = 0, k = 0;
+        do { n = 1 + Math.floor(Math.random() * 64); k++; } while (rule.f(n) !== good && k < 200);
+        var b = document.createElement('button'); b.className = 'bub'; b.textContent = n;
+        b.style.left = (4 + Math.random() * 76) + '%'; b.style.top = (4 + Math.random() * 70) + '%'; f.appendChild(b);
+        b.onclick = function () { if (!live || b.dataset.x) return; b.dataset.x = 1; if (rule.f(n)) { score++; b.classList.add('yes'); SND.sfx('ok'); } else { miss++; b.classList.add('no'); SND.sfx('bad'); } $('#mgs', box).textContent = (score - miss) + '개'; setTimeout(function () { b.remove(); }, 250); };
+        setTimeout(function () { if (!b.dataset.x) b.remove(); }, 2100);
+      }, 520);
+      var tick = setInterval(function () {
+        var r = 1 - (Date.now() - t0) / 1000 / T; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%';
+        if (r <= 0) { live = false; clearInterval(tick); clearInterval(spawn); var net = score - miss; close(net >= 5, rule.t + ' ' + net + '개 포착'); }
+      }, 100);
+    } else if (l.game === 'ox') {
+      var round = 0, got = 0, N = 4, T2 = 24, t1 = Date.now(), live2 = true, cur = null;
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 네 문제 24초</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgb"></div></div>';
+      var ask = function () {
+        var q = null, k = 0, shown, truth;
+        do { q = MG.gen(l.u, 1); k++; } while (!wrongOf(q.a) && k < 10);
+        truth = Math.random() < .5 || !wrongOf(q.a); shown = truth ? q.a : wrongOf(q.a); cur = q;
+        $('#mgb', box).innerHTML = '<div class="small">' + (round + 1) + ' / ' + N + '</div><div class="qcard" style="margin:6px 0">' + q.q + '</div><div class="mgq">답이 <b>' + esc(String(shown).replace('-', '−')) + '</b> 맞을까?</div><div class="row" style="margin-top:10px"><button class="btn mgo" data-v="1">O</button><button class="btn mgo" data-v="0">X</button></div>';
+        $('#mgb', box).querySelectorAll('.mgo').forEach(function (b) { b.onclick = function () {
+          if (!live2) return; var ok = (b.dataset.v === '1') === truth; master(q.u, ok); if (ok) { got++; SND.sfx('ok'); } else SND.sfx('bad');
+          b.classList.add(ok ? 'good' : 'badc'); round++;
+          setTimeout(function () { if (!live2) return; if (round >= N) { live2 = false; clearInterval(tk); close(got >= 3, N + '문제 중 ' + got + '개 판정'); } else ask(); }, 380);
+        }; });
+      };
+      var tk = setInterval(function () { var r = 1 - (Date.now() - t1) / 1000 / T2; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0 && live2) { live2 = false; clearInterval(tk); close(got >= 3, '시간 끝 · ' + got + '개 판정'); } }, 100);
+      ask();
+    } else {
+      var q2 = MG.gen(l.u, 1), T3 = 25, t2 = Date.now(), over = false;
+      box.innerHTML = '<div class="mgc" style="padding-bottom:4px"><div class="mgt">' + tag + ' · 25초 · 기회 2번</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgsheet" style="display:flex;flex-direction:column"></div></div>';
+      var fin = function (ok) { if (over) return; over = true; clearInterval(tk3); master(q2.u, ok); setTimeout(function () { close(ok, ok ? '정답 ' + q2.a.replace('-', '−') : '정답은 ' + q2.a.replace('-', '−')); }, ok ? 500 : 1400); };
+      var sh = sheet($('#mgsheet', box), q2, { tries: 2, hint: false, onSubmit: function (ok, h, more) { if (ok) fin(true); else if (!more) { addWrong(q2); fin(false); } } });
+      var tk3 = setInterval(function () { if (HELP) { t2 += 100; return; } var r = 1 - (Date.now() - t2) / 1000 / T3; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0) { sh.sol(); fin(false); } }, 100);
+    }
+  }
+
+  // ════════ 개념 ════════
+  var CN = window.CONCEPTS || {}, HELP = false;
+  function typeOf(q) { var u = CN[q.u], k = (q.gid || '').split('.')[1]; return u && u.types[k] ? u.types[k] : null; }
+  function conceptHtml(uid, onlyType) {
+    var u = CN[uid]; if (!u) return '';
+    return (onlyType ? '<div class="cn-h">이 유형 푸는 방법 · ' + onlyType.n + '</div><ol class="cn-how">' + onlyType.how.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' : '') +
+      '<div class="cn-h">핵심 개념</div><ul class="cn-key">' + u.key.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ul>';
+  }
+  function conceptModal(q) {
+    HELP = true; SND.sfx('hint');
+    var un = MG.unit(q.u);
+    modal('<div class="small">' + esc(un.s) + '</div><h2 style="margin:2px 0 8px">' + esc(un.n) + '</h2><div class="cn-scroll">' + conceptHtml(q.u, typeOf(q)) + '</div><p class="small" style="margin:8px 0">보는 동안 시간은 멈춥니다.</p><button class="btn y" id="cnok" style="width:100%">문제로 돌아가기</button>',
+      function (m) { m.classList.add('tall'); $('#cnok', m).onclick = function () { m.remove(); HELP = false; }; });
+    if (!S.read) S.read = {}; S.read[q.u] = 1;
+  }
+  function conceptPage() {
+    var subs = ['대수', '미적분Ⅰ', '확률과 통계']; if (!S.read) S.read = {};
+    var body = '<p class="small" style="padding:10px 14px 0">단원을 고르면 핵심 개념과 유형별 푸는 방법, 예제가 나옵니다. 문제를 풀다가도 ‘개념 · 푸는 방법’ 단추로 같은 내용을 볼 수 있습니다.</p>' +
+      subs.map(function (s) { return '<div class="subh">' + s + '</div><div style="padding:6px 14px;display:grid;gap:6px">' + MG.UNITS.filter(function (u) { return u.s === s; }).map(function (u) { var m = S.mastery[u.id]; return '<button class="btn" data-u="' + u.id + '" style="justify-content:space-between;text-align:left"><span>' + (S.read[u.id] ? '<span style="color:var(--good)">✓</span> ' : '') + esc(u.n) + '</span><span class="small">' + (m && m.tot ? '정답률 ' + Math.round(m.ok / m.tot * 100) + '%' : '유형 ' + MG.G[u.id].length + '개') + ' ▶</span></button>'; }).join('') + '</div>'; }).join('') + '<div style="height:18px"></div>';
+    var el = page('개념 공부', body);
+    el.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { conceptUnit(b.dataset.u); }; });
+  }
+  function conceptUnit(uid) {
+    var un = MG.unit(uid), u = CN[uid]; if (!S.read) S.read = {};
+    if (!S.read[uid]) { S.read[uid] = 1; addChalk(3); toast('새 단원 개념 읽기 · 분필 +3'); save(); }
+    var body = '<div style="padding:12px 14px 0"><div class="small">' + esc(un.s) + '</div><h2 style="margin:2px 0 6px">' + esc(un.n) + '</h2></div><div class="cn-card">' + conceptHtml(uid) + '</div>' +
+      '<div class="subh">유형별 푸는 방법</div>' + MG.G[uid].map(function (g) { var k = g.id.split('.')[1], t = u.types[k]; return '<div class="cn-card"><div class="cn-h"><span class="tag t' + g.t + '" style="position:static;margin-right:6px">' + TNAME[g.t] + '</span>' + t.n + '</div><ol class="cn-how">' + t.how.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol><div class="row"><button class="btn" data-ex="' + g.id + '">예제 보기</button><button class="btn y" data-try="' + g.id + '">직접 풀기</button></div><div class="cn-ex" id="ex-' + k + '"></div></div>'; }).join('') +
+      '<div style="padding:6px 14px 20px"><button class="btn" id="cnb" style="width:100%">이 단원으로 전투 연습</button></div>';
+    var el = page(un.n, body, conceptPage);
+    el.querySelectorAll('[data-ex]').forEach(function (b) { b.onclick = function () { var q = MG.byId(b.dataset.ex), k = b.dataset.ex.split('.')[1]; SND.sfx('tap'); $('#ex-' + k, el).innerHTML = '<div class="qcard" style="margin:10px 0 0">' + q.q + '</div><div class="sol" style="margin:8px 0 0"><h4>풀이 · 정답 ' + esc(q.a.replace('-', '−')) + '</h4>' + q.sol.join('<br>') + '</div>'; b.textContent = '다른 예제'; }; });
+    el.querySelectorAll('[data-try]').forEach(function (b) { b.onclick = function () { practice(b.dataset.try, uid); }; });
+    $('#cnb').onclick = function () { freeBattle(); BT.scope = uid; BT.rec = uid; chooseAct('단원 연습: ' + un.n); };
+  }
+  function practice(gid, uid) {
+    show('play'); var q = MG.byId(gid), n = 0;
+    $('#play').innerHTML = '<div class="top"><button class="back" id="prb">◀ 개념</button><span>직접 풀기 · 시간 제한 없음</span></div><div id="prbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
+    $('#prb').onclick = function () { conceptUnit(uid); };
+    var ask = function () {
+      q = MG.byId(gid);
+      sheet($('#prbody'), q, { tries: 3, hint: true, onSubmit: function (ok, sh, more) {
+        if (ok) { n++; S.stat.solved++; master(q.u, true); addChalk(1); mission('solve', 1); save(); sh.after(ask); var c = $('#cont'); if (c) c.textContent = '같은 유형 한 문제 더 ▶'; }
+        else if (!more) { master(q.u, false); addWrong(q); save(); sh.after(ask); }
+      } });
+    };
+    ask();
+  }
+
+  // ════════ 옷장 ════════
+  function closet(id) {
+    var ids = [S.av, rival()].concat(D.chars.filter(function (c) { return began(c.id); }).map(function (c) { return c.id; }));
+    id = id && ids.indexOf(id) >= 0 ? id : S.av; delete S.fresh[id]; save();
+    var total = 0, got = 0; Object.keys(OUT).forEach(function (o) { for (var k = 1; k <= 6; k++) { total++; if (owns(o, k)) got++; } });
+    var wk = wearOf(id);
+    var body = '<div class="chips">' + ids.map(function (x) { return '<button data-p="' + x + '" class="' + (x === id ? 'on' : '') + '">' + esc(x === S.av ? '나' : given(x)) + (S.fresh[x] ? '<i class="dot"></i>' : '') + '</button>'; }).join('') + '</div>' +
+      '<div class="closet"><div class="mirror"><img src="' + stand(id, wk) + '" alt=""><div class="nm">' + esc(nameOf(id)) + '<br><span class="small">' + esc(wk ? OUT[id][wk] : '교복') + '</span></div></div><div class="racks">' +
+      [0, 1, 2, 3, 4, 5, 6].map(function (k) { var own = owns(id, k); return '<button class="rack' + (k === wk ? ' on' : '') + (own ? '' : ' lock') + '" data-k="' + k + '">' + (own ? '<img src="' + stand(id, k) + '" alt="" loading="lazy">' : '<span class="q">?</span>') + '<span class="nm">' + esc(own ? (k ? OUT[id][k] : '교복') : howTo(id, k)) + '</span></button>'; }).join('') +
+      '</div></div><p class="small" style="padding:4px 14px 18px">모은 옷 ' + got + ' / ' + total + '</p>';
+    var el = page('옷장', body);
+    el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { closet(b.dataset.p); }; });
+    el.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.k; if (!owns(id, k)) { toast(howTo(id, k)); return; } S.wear[id] = k; save(); SND.sfx('tap'); preChar(id); closet(id); }; });
+  }
+
+  // ════════ 챕터 흐름 ════════
+  function introOf(c) {
+    var cm = CH[c.id]; if (!cm || !cm.intro) return c.intro;
+    var k = c.intro.findIndex(function (l) { return l.opts; });
+    return cm.intro.concat(k >= 0 ? c.intro.slice(k) : []);
+  }
+  function nodeList() { if (S.ch <= 14) return NODE_NAMES; if (S.ch === 15) return RIVAL_NODES; return FINAL_NODES; }
+  function chip() { return S.ch <= 14 ? '챕터 ' + S.ch + ' · ' + chapterChar(S.ch).title : S.ch === 15 ? '마지막 챕터 · 2등의 그림자' : '최종장 · 백지'; }
+  function advance() { S.node++; var L = nodeList(); if (S.node >= L.length) { S.node = 0; S.ch++; } save(); }
+  function runNode() {
+    SND.unlock();
+    if (S.cleared && S.ch > 16) return replayEnding();
+    if (S.ch <= 14) return runCharNode(chapterChar(S.ch), S.node);
+    if (S.ch === 15) return runRivalNode(S.node);
+    return runFinalNode(S.node);
+  }
+  function after(fn) { return function () { advance(); fn ? fn() : hub(); }; }
+  function runCharNode(c, n) {
+    var bg = LOC[c.id], o = { chip: chip(), bg: bg };
+    switch (n) {
+      case 0: return story(withGame(EX.open(c).concat([{ w: 'nar', t: '챕터 ' + c.ch + ' · ' + c.name + ' 「' + c.title + '」 — ' + c.theme }]).concat(introOf(c)), c, 0), after(), o);
+      case 1: return story(withGame(c.talks[0], c, 1), after(), o);
+      case 2: return battle({ owner: c.id, strong: false, story: true, onWin: after(), intro: c.name + '의 덮어 둔 문제 「' + c.mon + '」가 나타났다.' });
+      case 3: return card(c, 0, after());
+      case 4: return story(withGame(c.talks[1], c, 4), after(), o);
+      case 5: return activity(c, after());
+      case 6: return story(withGame([{ w: 'nar', t: '의외의 얼굴 · 「' + CH[c.id].gap.title + '」' }].concat(CH[c.id].gap.lines), c, 6), after(), o);
+      case 7: return story(c.rvs[rival()] || [], after(), { chip: chip(), bg: 'class' });
+      case 8: return duel(rivalDef(), S.ch, after());
+      case 9: return battle({ owner: c.id, strong: true, story: true, onWin: after(), intro: '「' + c.mon + '」가 더 커졌다. 노트의 날짜가 다가온다.' });
+      case 10: return card(c, 1, function () {
+        var cl = EX.close(c).concat([{ w: 'sys', t: '챕터 ' + c.ch + ' 「' + c.title + '」 완료. ' + c.name + '의 덮어 둔 문제가 다룰 수 있는 크기가 되었습니다.' }]);
+        addChalk(30); S.xp += 60; giveOutfit(c.id, 1);
+        story(cl, function () {
+          var it = EX.inter[c.ch]; advance();
+          if (it) story([{ w: 'nar', t: it.title }].concat(it.lines), function () { hub(); }, { chip: it.title, bg: 'class', music: 'sad' });
+          else hub();
+        }, o);
+      });
+    }
+  }
+  function card(c, i, done) {
+    var st = c.steps[i];
+    story([{ w: 'nar', t: '기억 카드 ' + (i + 1) + ' · 「' + st.title + '」' }].concat(st.lines), function () {
+      S.cards[c.id] = S.cards[c.id] || [false, false]; if (!S.cards[c.id][i]) { S.cards[c.id][i] = true; addBond(c.id, 3); toast('기억 카드 「' + st.title + '」 획득'); }
+      done();
+    }, { chip: chip(), bg: LOC[c.id], music: i ? 'sad' : 'story' });
+  }
+  function runRivalNode(n) {
+    var r = rivalDef(), o = { chip: chip(), bg: 'class' };
+    switch (n) {
+      case 0: return story(EX.open({ id: 'rival', name: r.name }).map(function (l) { return { w: l.w, t: l.t.replace('rival의', r.name + '의') }; }).concat(r.intro), after(), o);
+      case 1: return duel(r, 15, after());
+      case 2: return story([{ w: 'nar', t: '기억 카드 1 · 「' + r.steps[0].title + '」' }].concat(r.steps[0].lines), after(function () { S.cards[r.id] = [true, (S.cards[r.id] || [])[1] || false]; hub(); }), o);
+      case 3: return battle({ owner: r.id, strong: true, story: true, onWin: after(), intro: '{rv1}의 등 뒤, ‘2’가 적힌 메달을 건 그림자가 일어선다.' });
+      case 4: return story([{ w: 'nar', t: '기억 카드 2 · 「' + r.steps[1].title + '」' }].concat(r.steps[1].lines).concat(EX.close({ id: 'rival' })), function () { S.cards[r.id] = [true, true]; addBond(r.id, 3); addChalk(40); advance(); hub(); }, { chip: chip(), bg: 'class', music: 'sad' });
+    }
+  }
+  function runFinalNode(n) {
+    var F = EX.finale;
+    if (n === 0) return story(withGame(F.pre, { id: null, ch: 16 }, 2, '전체'), after(), { chip: chip(), bg: 'night', music: 'sad' });
+    if (n === 1) return battle({ owner: 'boss', strong: true, story: true, boss: true, onWin: after(), intro: '‘백지’가 빈 시험지를 펼친다.' });
+    return story(F.post.concat(F.epilogue), function () { S.cleared = true; S.ch = 17; S.node = 0; addChalk(100); save(); credits(); }, { chip: '에필로그', bg: 'night', music: 'story' });
+  }
+  function replayEnding() { var F = EX.finale; story(F.post.concat(F.epilogue), credits, { chip: '에필로그', bg: 'night', keep: false }); }
+  function credits() {
+    modal('<h2>LIMIT · 끝까지 풀었다</h2><p>열다섯 사람의 덮어 둔 문제와, 나의 ‘백지’까지.</p><div class="kv"><span>맞힌 문제</span><b>' + S.stat.solved + '</b></div><div class="kv"><span>라이벌 전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="kv"><span>최고 콤보</span><b>' + S.stat.maxCombo + '</b></div><p class="small" style="margin-top:12px">무한의 탑, 오답노트, 기억 카드 다시 보기는 계속 열려 있습니다.</p><button class="btn y" id="cok" style="width:100%;margin-top:12px">학교로 돌아가기</button>',
+      function (m) { $('#cok', m).onclick = function () { m.remove(); hub(); }; });
+  }
+
+  // ════════ 허브 ════════
+  function hub() {
+    show('hub'); SND.bgm('hub'); daily();
+    var L = nodeList(), c, bg, img, title, theme, pred = '', no;
+    if (S.ch <= 14) { c = chapterChar(S.ch); bg = LOC[c.id]; img = stand(c.id); title = c.title; theme = c.theme; no = '챕터 ' + S.ch + ' / 15 · ' + c.name; pred = EX.notes[c.id] ? EX.notes[c.id].date + '. ' + EX.notes[c.id].before : ''; }
+    else if (S.ch === 15) { c = rivalDef(); bg = 'class'; img = stand(c.id); title = c.title; theme = c.theme; no = '마지막 챕터 · ' + c.name; pred = '2027년 11월 17일. (이 장은 찢겨 나가고 없다.)'; }
+    else if (S.ch === 16) { bg = 'night'; img = stand(S.av); title = '백지'; theme = '나의 덮어 둔 문제'; no = '최종장'; pred = 'D-400'; }
+    else { bg = 'gate'; img = stand(S.av); title = '끝까지 풀었다'; theme = '이야기를 모두 마쳤습니다. 탑과 오답노트로 실력을 다듬어요.'; no = '엔딩'; pred = '2027년 11월 17일. 이번에는, 끝까지 풀었다.'; }
+    setBackdrop(bg);
+    var heroId = (S.ch <= 15 && c) ? c.id : S.av;
+    if (S.ch <= 14 && c && !S.cl[c.id]) { S.cl[c.id] = 1; S.fresh[c.id] = 1; save(); toast('옷장에 ' + given(c.id) + '의 칸이 생겼다'); }
+    var nextName = S.ch <= 16 ? L[S.node] : '엔딩 다시 보기';
+    var wrongN = S.wrong.filter(function (w) { return !w.fixed; }).length;
+    var el = $('#hub');
+    el.innerHTML =
+      '<div class="top"><span>Lv.<b>' + lvl() + '</b></span><span>분필 <b>' + S.chalk + '</b></span><span>출석 <b>' + S.streak.n + '일</b></span><button class="back" id="hopt" style="margin-left:auto;margin-right:-6px">⚙ 설정</button></div>' +
+      '<div class="scroll">' +
+      '<div class="hero" style="background-image:url(' + BGs.draw(bg) + ')"><img src="' + img + '" alt="" id="himg"><button class="hcl" id="hcl">옷장' + (S.fresh[heroId] ? '<i class="dot"></i>' : '') + '</button><div class="tx"><div class="no">' + esc(no) + '</div><h2>' + esc(title) + '</h2><div class="q">' + esc(theme) + '</div>' + (pred ? '<div class="pred">' + esc(fill(pred)) + '</div>' : '') + '</div>' +
+      '<button class="btn y go" id="hgo">' + (S.ch <= 16 ? '이어서 · ' + esc(nextName) : '엔딩 다시 보기') + '</button></div>' +
+      (S.ch <= 16 ? '<div class="track">' + L.map(function (n, i) { return '<i class="' + (i < S.node ? 'd' : i === S.node ? 'c' : '') + '"></i>'; }).join('') + '</div><div class="next">다음: <b>' + esc(nextName) + '</b>' + (S.ch <= 14 ? ' · 추천 단원 ' + esc(MG.unit(REC[c.id]).n) : '') + '</div>' : '') +
+      '<div class="daily"><h3>오늘의 미션</h3>' + S.daily.m.map(function (m) { return '<div class="mis' + (m.ok ? ' ok' : '') + '"><span style="flex:1">' + (m.ok ? '완료 · ' : '') + esc(m.t) + '</span><span class="bar"><i style="width:' + Math.min(100, m.v / m.n * 100) + '%"></i></span><span>' + Math.min(m.v, m.n) + '/' + m.n + '</span></div>'; }).join('') + '</div>' +
+      '<div class="grid">' +
+      tile('concept', '✦', '개념 공부', '19단원 핵심 개념 · 유형별 푸는 방법 · 예제').replace('class="tile"', 'class="tile wide"') +
+      tile('free', '⚔', '자유 전투', '단원을 골라 덮어 둔 문제 흩기') +
+      tile('tower', '▲', '무한의 탑', '최고 ' + (S.tower['전체'] || 0) + '층 · 시간과의 싸움') +
+      tile('wrong', '✎', '오답노트', '틀린 문제 다시 풀기', wrongN) +
+      tile('people', '♥', '인연', '만난 사람 · 기억 카드') +
+      tile('stats', '▤', '단원 숙련도', '19단원 정답률') +
+      tile('closet', '♢', '옷장', '모은 옷 입혀 보기', Object.keys(S.fresh).length ? 'N' : '') +
+      '</div><p class="small" style="padding:0 16px 18px">문제는 숫자를 바꿔 끝없이 나옵니다. 범위: 2028 수능 공통(대수 · 미적분Ⅰ · 확률과 통계).</p></div>';
+    $('#hgo').onclick = function () { SND.sfx('tap'); runNode(); }; $('#hopt').onclick = optPage;
+    $('#hcl').onclick = $('#himg').onclick = function () { SND.sfx('tap'); closet(heroId); };
+    el.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); ({ free: freeBattle, tower: towerStart, wrong: wrongPage, people: peoplePage, stats: statsPage, opt: optPage, closet: function () { closet(); }, concept: conceptPage })[b.dataset.t](); }; });
+  }
+  function tile(k, ic, t, p, badge) { return '<button class="tile" data-t="' + k + '"><span class="ic">' + ic + '</span><h3>' + t + '</h3><p>' + esc(p) + '</p>' + (badge ? '<span class="badge">' + badge + '</span>' : '') + '</button>'; }
+
+  // ════════ 전투 ════════
+  var BT = null;
+  function bossSprite() {
+    var c = document.createElement('canvas'); c.width = 32; c.height = 16; var g = c.getContext('2d');
+    for (var f = 0; f < 2; f++) {
+      var ox = f * 16, oy = f;
+      g.fillStyle = '#e9e9f2'; g.fillRect(ox + 5, 2 + oy, 6, 5); g.fillRect(ox + 4, 7 + oy, 8, 7); g.fillStyle = '#c9c9d8'; g.fillRect(ox + 4, 13 + oy, 3, 2); g.fillRect(ox + 9, 13 + oy, 3, 2);
+      g.fillStyle = '#ffffff'; g.fillRect(ox + 11 - f, 6, 5, 7); g.fillStyle = '#aab'; for (var y = 7; y < 12; y += 2) g.fillRect(ox + 12 - f, y, 3, 1);
+      g.fillStyle = '#d0d0e0'; g.fillRect(ox + 6, 4 + oy, 4, 1);
+    }
+    return c.toDataURL();
+  }
+  function monInfo(owner) {
+    if (owner === 'boss') return { name: '백지', sub: '나의 덮어 둔 문제', img: bossSprite(), bg: 'night' };
+    var c = charById(owner), r = owner === rival() ? rivalDef() : null;
+    return { name: (r || c).mon || '덮어 둔 문제', sub: (r || c).name + '의 덮어 둔 문제', img: 'img/mon/' + owner + '.png', bg: LOC[owner] || 'hall' };
+  }
+  function battle(o) {
+    var mi = monInfo(o.owner), rec = o.boss ? '전체' : o.owner === rival() ? REC.rival : (REC[o.owner] || '전체');
+    var hp = o.boss ? 320 : o.strong ? 130 : 100;
+    BT = { o: o, mi: mi, hp: hp, max: hp, hearts: o.boss ? 5 : 3, maxHearts: o.boss ? 5 : 3, combo: 0, best: 0, lost: 0, hints: 0, scope: rec, rec: rec, q: null, tm: null, solved: 0, cheer: 0 };
+    show('battle'); SND.bgm('battle'); setBackdrop(mi.bg);
+    var el = $('#battle');
+    el.innerHTML = '<div class="field" style="background-image:url(' + BGs.draw(mi.bg) + ')"><div class="mname"><span class="small">' + esc(fill(mi.sub)) + '</span><b>' + esc(mi.name) + '</b><div class="hp"><i id="bhp" style="width:100%"></i></div></div><div class="mon" id="mon" style="background-image:url(' + mi.img + ')"></div><div class="combo" id="bcombo"></div><div class="hearts" id="bhearts"></div></div><div class="timer" id="btimer"><i style="width:100%"></i></div><div id="bbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
+    drawStatus(); chooseAct(fill(o.intro || ''));
+  }
+  function drawStatus() {
+    $('#bhp').style.width = Math.max(0, BT.hp / BT.max * 100) + '%';
+    var h = ''; for (var i = 0; i < BT.maxHearts; i++) h += i < BT.hearts ? '♥' : '<span style="opacity:.25">♥</span>'; $('#bhearts').innerHTML = h;
+    var cb = $('#bcombo'); cb.textContent = BT.combo >= 2 ? BT.combo + ' COMBO' + (BT.combo >= 5 ? ' · 몰입!' : '') : ''; cb.className = 'combo' + (BT.combo >= 5 ? ' fever' : '');
+  }
+  function scopeBar() {
+    var opts = [[BT.rec, BT.rec === '전체' ? '전체' : '추천 · ' + MG.unit(BT.rec).n], ['대수', '대수'], ['미적분Ⅰ', '미적분Ⅰ'], ['확률과 통계', '확통'], ['전체', '전체']];
+    var seen = {}; opts = opts.filter(function (x) { if (seen[x[0]]) return false; seen[x[0]] = 1; return true; });
+    return '<div class="scope">' + opts.map(function (x) { return '<button data-s="' + esc(x[0]) + '" class="' + (BT.scope === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+  }
+  function chooseAct(msg) {
+    stopTimer(); BT.q = null; $('#btimer i').style.width = '100%';
+    var owner = BT.o.owner, cheer = '';
+    if (BT.o.boss && BT.solved > 0) { var fr = D.chars[(BT.cheer++) % D.chars.length]; cheer = '<div class="line" style="display:flex;gap:8px;align-items:center"><i style="display:block;flex:none;width:44px;' + bcss(fr.id, 's') + 'border-radius:4px"></i><span><b>' + esc(fr.name) + '</b> · ' + esc(fr.idle[0]) + '</span></div>'; }
+    $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 어려울수록 피해가 크다.</div>' + cheer +
+      '<div class="acts">' + [1, 2, 3].map(function (t) { return '<button class="act t' + t + '" data-t="' + t + '"><b>' + TNAME[t] + '</b><span>피해 ' + DMG[t] + ' · ' + TT[t] + '초</span></button>'; }).join('') + '</div>' + scopeBar() +
+      '<div style="padding:12px;margin-top:auto"><button class="btn" id="bflee" style="width:100%">' + (BT.o.story ? '물러나기 (학교로)' : '그만하기') + '</button></div>';
+    $('#bbody').querySelectorAll('.act').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); ask(+b.dataset.t); }; });
+    $('#bbody').querySelectorAll('.scope button').forEach(function (b) { b.onclick = function () { BT.scope = b.dataset.s; chooseAct(msg); }; });
+    $('#bflee').onclick = function () { stopTimer(); BT = null; save(); hub(); };
+  }
+  function stopTimer() { if (BT && BT.tm) { clearInterval(BT.tm); BT.tm = null; } }
+  function ask(t) {
+    var q = MG.gen(BT.scope, t); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.t0 = Date.now(); BT.limit = TT[t] * (BT.o.boss ? .8 : 1);
+    sheet($('#bbody'), q, { tries: 3, hint: true, onSubmit: grade, onBack: function () { chooseAct(''); } });
+    stopTimer();
+    BT.tm = setInterval(function () {
+      if (HELP) { BT.t0 += 200; return; }
+      var el = (Date.now() - BT.t0) / 1000, r = Math.max(0, 1 - el / BT.limit), bar = $('#btimer');
+      if (!bar) return stopTimer(); bar.firstChild.style.width = r * 100 + '%'; bar.classList.toggle('warn', r < .25);
+      if (r <= 0) { BT.t0 = Date.now(); hurt('시간 초과! ' + BT.mi.name + '의 반격.'); }
+    }, 200);
+  }
+  function hurt(msg) {
+    BT.hearts--; BT.lost++; BT.combo = 0; SND.sfx('hurt'); drawStatus();
+    var st = $('#stage'); st.style.animation = 'shake .3s'; setTimeout(function () { st.style.animation = ''; }, 320);
+    var ln = $('#bmsg'); if (ln) ln.innerHTML = '<b style="color:var(--red)">' + esc(msg) + '</b>';
+    if (BT.hearts <= 0) { stopTimer(); setTimeout(lose, 500); }
+  }
+  function grade(ok, sh) {
+    var q = BT.q, t = q.t, el = (Date.now() - BT.t0) / 1000;
+    if (ok) {
+      stopTimer(); BT.combo++; BT.best = Math.max(BT.best, BT.combo); BT.solved++; S.stat.solved++; S.stat.maxCombo = Math.max(S.stat.maxCombo, BT.combo);
+      var crit = el < BT.limit * .4, mult = Math.max(.2, 1 - .2 * (BT.wrongs + BT.hintN)) * (crit ? 1.5 : 1) * (1 + .08 * Math.min(BT.combo, 5)) * (BT.combo >= 5 ? 1.3 : 1);
+      var dmg = Math.round(DMG[t] * mult); BT.hp -= dmg;
+      addChalk(CHALK[t] + (crit ? 1 : 0)); S.xp += t * 10; master(q.u, BT.wrongs === 0);
+      mission('solve', 1); mission('combo', BT.combo, true); if (crit) mission('crit', 1); var sj = MG.unit(q.u).s; mission(sj === '대수' ? 'a' : sj === '미적분Ⅰ' ? 'c' : 'p', 1);
+      if (BT.o.owner && BT.o.owner !== 'boss') addBond(BT.o.owner, 0.25);
+      SND.sfx('hit'); var m = $('#mon'); m.classList.add('hit'); setTimeout(function () { m.classList.remove('hit'); }, 300);
+      var d = document.createElement('div'); d.className = 'dmg' + (crit ? ' crit' : ''); d.textContent = (crit ? '크리티컬 ' : '') + dmg; $('#battle .field').appendChild(d); setTimeout(function () { d.remove(); }, 1000);
+      document.body.classList.toggle('fever-bg', BT.combo >= 5);
+      drawStatus(); save();
+      if (BT.hp <= 0) { m.classList.add('dead'); SND.sfx('win'); setTimeout(win, 900); return; }
+      sh.after(function () { chooseAct('정답! ' + (crit ? '빠른 풀이로 크리티컬. ' : '') + dmg + ' 피해.'); });
+    } else if (BT.wrongs >= 3) {
+      stopTimer(); master(q.u, false); addWrong(q); hurt('세 번 틀렸다. 풀이를 보고 다음에 다시.'); save();
+      if (BT.hearts > 0) sh.after(function () { chooseAct(''); });
+    }
+  }
+  function win() {
+    if (!BT) return;
+    document.body.classList.remove('fever-bg'); stopTimer();
+    var stars = BT.lost === 0 && BT.hints === 0 ? 3 : BT.lost <= 1 ? 2 : 1, ch = BT.o.boss ? 60 : BT.o.strong ? 18 : 10;
+    addChalk(ch); S.xp += 30; if (BT.o.owner && BT.o.owner !== 'boss') addBond(BT.o.owner, 2); save();
+    var o = BT.o, mi = BT.mi;
+    modal('<h2>' + esc(mi.name) + ' — 흩어졌다</h2><div class="stars">' + [1, 2, 3].map(function (i) { return i <= stars ? '★' : '<span class="o">★</span>'; }).join('') + '</div>' +
+      '<div class="kv"><span>맞힌 문제</span><b>' + BT.solved + '</b></div><div class="kv"><span>최고 콤보</span><b>' + BT.best + '</b></div><div class="kv"><span>분필</span><b>+' + ch + '</b></div>' + (o.owner && o.owner !== 'boss' ? '<div class="kv"><span>' + esc(nameOf(o.owner)) + '와의 인연</span><b>+2</b></div>' : '') +
+      '<button class="btn y" id="wok" style="width:100%;margin-top:14px">계속</button>', function (m) { $('#wok', m).onclick = function () { m.remove(); BT = null; if (o.onWin) o.onWin(); else hub(); }; });
+  }
+  function lose() {
+    if (!BT) return;
+    document.body.classList.remove('fever-bg');
+    var o = BT.o;
+    modal('<h2>집중력이 바닥났다</h2><p>덮어 둔 문제는 도망가지 않는다. 틀린 문제는 오답노트에 남았다. 숨 고르고 다시 해 보자.</p><div class="row" style="margin-top:12px"><button class="btn" id="lback">학교로</button><button class="btn y" id="lre">다시 도전</button></div>',
+      function (m) { $('#lback', m).onclick = function () { m.remove(); BT = null; hub(); }; $('#lre', m).onclick = function () { m.remove(); battle(o); }; });
+  }
+  function freeBattle() {
+    var pool = D.chars.filter(function (c) { return met(c.id); }).map(function (c) { return c.id; }); if (!pool.length) pool = ['c08'];
+    battle({ owner: pool[Math.floor(Math.random() * pool.length)], strong: false, story: false, onWin: hub, intro: '연습 전투. 단원을 골라 원하는 만큼.' });
+    BT.scope = '전체'; chooseAct('연습 전투. 아래에서 단원 묶음을 고를 수 있다.');
+  }
+
+  // ── 문제지(공통) ──
+  function sheet(box, q, o) {
+    var tag = TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n, inp = '', wrongs = 0, done = false, hintShown = false;
+    box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard"><span class="tag t' + q.t + '">' + esc(tag) + '</span>' + q.q + '</div><div class="helpbar"><button id="cbtn">개념 · 푸는 방법 보기</button></div><div id="hint"></div><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div><div id="sol"></div>' +
+      '<div class="pad" id="pad">' + ['7', '8', '9', '/', '⌫', '4', '5', '6', '−', '.', '1', '2', '3', '0', (o.hint ? '힌트' : '←')].map(function (k) { return '<button data-k="' + k + '"' + (k === '힌트' || k === '←' ? ' style="font-size:14px;font-family:Galmuri11"' : '') + '>' + k + '</button>'; }).join('') + '<button data-k="C" style="font-size:15px">지움</button><button class="sub" data-k="OK" style="grid-column:span 4">제출</button></div>';
+    var ans = $('#ans', box), handle = {};
+    if (location.hostname === 'localhost') window.__ans = function () { return q.a; };
+    function draw() { ans.textContent = inp; }
+    function press(k) {
+      if (done) return; SND.blip(520 + Math.random() * 80, .04, 'square', .03);
+      if (k === '⌫') inp = inp.slice(0, -1); else if (k === 'C') inp = '';
+      else if (k === '힌트') { if (!hintShown) { hintShown = true; if (BT) { BT.hintN++; BT.hints++; } SND.sfx('hint'); $('#hint', box).innerHTML = '<div class="hintbox">힌트 · ' + q.hint + '</div>'; } }
+      else if (k === '←') { if (o.onBack) o.onBack(); }
+      else if (k === 'OK') submit();
+      else if (inp.length < 10) inp += k === '−' ? '-' : k;
+      draw();
+    }
+    function submit() {
+      var s = inp.replace(/−/g, '-'); if (!MG.parse(s)) { ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300); return; }
+      if (MG.same(s, q.a)) { done = true; SND.sfx('ok'); ans.style.borderColor = 'var(--good)'; o.onSubmit(true, handle); }
+      else {
+        wrongs++; if (BT) BT.wrongs = wrongs; SND.sfx('bad'); ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300);
+        $('#tries', box).textContent = '기회 ' + Math.max(0, o.tries - wrongs);
+        if (wrongs >= o.tries) { done = true; showSol(); o.onSubmit(false, handle); } else { inp = ''; draw(); o.onSubmit(false, handle, true); }
+      }
+    }
+    function showSol(ok) { $('#sol', box).innerHTML = '<div class="sol"><h4>' + (ok ? '풀이' : '정답 ' + esc(q.a.replace('-', '−')) + ' · 풀이') + '</h4>' + q.sol.join('<br>') + '</div>'; }
+    handle.after = function (fn, ms) {
+      showSol(true); var pad = $('#pad', box);
+      pad.innerHTML = '<button class="sub" style="grid-column:span 5" id="cont">계속 ▶</button>';
+      var go = function () { if (handle.gone) return; handle.gone = true; document.removeEventListener('keydown', key); fn(); };
+      $('#cont', box).onclick = go; if (ms !== 0) handle.auto = setTimeout(function () { if (!$('#sol .sol', box)) return; }, 10);
+    };
+    handle.sol = showSol;
+    box.querySelectorAll('#pad button').forEach(function (b) { b.onclick = function () { press(b.dataset.k); }; });
+    var cb = $('#cbtn', box); if (cb) { if (CN[q.u]) cb.onclick = function () { conceptModal(q); }; else cb.parentNode.remove(); }
+    function key(e) {
+      if (!box.isConnected || !box.offsetParent) { document.removeEventListener('keydown', key); return; }
+      if (handle.gone || HELP) return;
+      if (done) { if (e.key === 'Enter' && $('#cont', box)) $('#cont', box).click(); return; }
+      if (/^[0-9./]$/.test(e.key)) press(e.key); else if (e.key === '-') press('−'); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') press('OK'); else if (e.key === 'Escape' && o.onBack) press('←');
+    }
+    document.addEventListener('keydown', key);
+    return handle;
+  }
+
+  // ════════ 라이벌 승부 ════════
+  function duel(r, ch, done) {
+    var pace = 2.2 - (Math.min(ch, 15) - 1) * (1 / 14), DT = { 1: 20, 2: 30, 3: 60 }, round = 0, me = 0, rv = 0;
+    show('battle'); SND.bgm('battle'); setBackdrop('class');
+    var el = $('#battle');
+    function top() {
+      return '<div class="field" style="background-image:url(' + BGs.draw('class') + ');height:30%"><div class="mname"><span class="small">라이벌 승부 · 세 문제, 두 판 먼저</span><b>' + esc(r.name) + '</b></div><i style="position:absolute;right:8px;bottom:-30px;height:105%;z-index:1;' + bcss(r.id, round ? (rv > me ? 's' : me > rv ? 'a' : 't') : 't') + '"></i><div class="combo" style="font-size:26px">나 ' + me + ' : ' + rv + ' ' + esc(given(r.id)) + '</div></div>';
+    }
+    function intro() {
+      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(fill(r.duelAsk[Math.floor(Math.random() * r.duelAsk.length)])) + '</div><div class="line">' + esc(given(r.id)) + '의 풀이 막대가 다 차기 전에 맞히면 내 점. 힌트는 없다.</div><div style="padding:12px;margin-top:auto"><button class="btn y" id="dgo" style="width:100%">승부 시작</button></div>';
+      $('#dgo').onclick = play;
+    }
+    function play() {
+      round++; var t = round, q = MG.gen('전체', t), limit = DT[t] * pace, t0 = Date.now(), over = false;
+      el.innerHTML = top() + '<div class="timer"><i id="race" style="width:0;background:var(--red)"></i></div><div class="line" style="padding:4px 14px;min-height:0">' + esc(given(r.id)) + '의 풀이 · ' + Math.round(limit) + '초</div><div id="dbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
+      var tm = setInterval(function () { if (HELP) { t0 += 100; return; } var p = (Date.now() - t0) / 1000 / limit; var bar = $('#race'); if (!bar) return clearInterval(tm); bar.style.width = Math.min(100, p * 100) + '%'; if (p >= 1 && !over) { over = true; clearInterval(tm); end(false, '시간 끝. ' + given(r.id) + '이 먼저 풀었다.'); } }, 100);
+      var h = sheet($('#dbody'), q, { tries: 3, hint: false, onSubmit: function (ok, sh, more) { if (over) return; if (ok) { over = true; clearInterval(tm); S.stat.solved++; master(q.u, true); mission('solve', 1); end(true, '내 점!'); } else if (!more) { over = true; clearInterval(tm); master(q.u, false); addWrong(q); end(false, '세 번 틀렸다.'); } } });
+      function end(ok, msg) { if (ok) me++; else rv++; SND.sfx(ok ? 'win' : 'hurt'); var m = $('#bmsg'); if (m) m.innerHTML = '<b>' + esc(msg) + '</b>'; h.sol(true); h.after(function () { if (me >= 2 || rv >= 2) finish(); else play(); }); }
+    }
+    function finish() {
+      var won = me > rv; if (won) S.duel.W++; else S.duel.L++; grantPlayerOutfits(); addChalk(won ? 15 : 5); addBond(r.id, won ? 2 : 1); save();
+      var lines = won ? r.duelWin : r.duelLose;
+      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + (won ? '승리!' : '패배') + '</b> · 전적 ' + S.duel.W + '승 ' + S.duel.L + '패</div><div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(fill(lines[Math.floor(Math.random() * lines.length)])) + '</div><div style="padding:12px;margin-top:auto"><button class="btn y" id="dok" style="width:100%">계속</button></div>';
+      $('#dok').onclick = function () { done(won); };
+    }
+    intro();
+  }
+
+  // ════════ 활동 ════════
+  function activity(c, done) {
+    var a = c.act, ep = EP;
+    story(a.intro, function () { play(); }, { chip: chip() + ' · 활동', bg: LOC[c.id] });
+    var mistakes = 0, allowed = a.type === 'graph' ? 1 : a.type === 'order' ? 3 : 2, ri = 0;
+    function finish() {
+      var perfect = mistakes === 0; addChalk(15 + (perfect ? 10 : 0)); addBond(c.id, perfect ? 3 : 2); S.xp += 40; save();
+      if (perfect) { toast('완벽! 실수 없이 끝냈다 · 분필 +25'); giveOutfit(c.id, 3); }
+      story(a.outro, done, { chip: chip(), bg: LOC[c.id] });
+    }
+    function shell(body) {
+      show('play'); SND.bgm('hub');
+      $('#play').innerHTML = '<div class="top"><span>활동 · <b>' + esc(a.title) + '</b></span><span style="margin-left:auto">실수 ' + mistakes + '/' + allowed + '</span></div><div class="actq">' + esc(a.how) + '</div><div class="scroll" id="pbody">' + body + '</div>';
+    }
+    function miss(cb) {
+      mistakes++; SND.sfx('bad');
+      if (mistakes > allowed) { modal('<h2>처음부터 다시</h2><p>실수가 ' + allowed + '번을 넘었다. 한 번 더!</p><button class="btn y" id="rr" style="width:100%;margin-top:10px">다시</button>', function (m) { $('#rr', m).onclick = function () { m.remove(); mistakes = 0; ri = 0; play(); }; }); return true; }
+      cb && cb(); return false;
+    }
+    function nextRound() { ri++; if (ri >= a.rounds.length) finish(); else play(); }
+    function play() {
+      if (ep !== EP) return;
+      if (a.type === 'hunt') return hunt();
+      var r = a.rounds[ri];
+      if (a.type === 'order') {
+        var idx = r.items.map(function (_, i) { return i; }).sort(function () { return Math.random() - .5; }), want = 0;
+        shell('<div class="cardq">' + esc(r.q) + '</div><div class="items">' + idx.map(function (i) { return '<button data-i="' + i + '"><span class="n"></span>' + esc(r.items[i]) + '</button>'; }).join('') + '</div>');
+        $('#pbody').querySelectorAll('.items button').forEach(function (b) { b.onclick = function () { if (b.classList.contains('done')) return; if (+b.dataset.i === want) { want++; b.classList.add('done'); b.firstChild.textContent = want + '.'; SND.sfx('tap'); if (want === r.items.length) setTimeout(nextRound, 500); } else { b.classList.add('no'); setTimeout(function () { b.classList.remove('no'); }, 300); if (!miss()) $('#play .top span:last-child').textContent = '실수 ' + mistakes + '/' + allowed; } }; });
+      } else if (a.type === 'error') {
+        shell('<div class="cardq">' + esc(r.q) + '</div><div class="items">' + r.items.map(function (t, i) { return '<button data-i="' + i + '"><span class="n">' + (i + 1) + '</span>' + esc(t) + '</button>'; }).join('') + '</div><div id="why"></div>');
+        $('#pbody').querySelectorAll('.items button').forEach(function (b) { b.onclick = function () { if (+b.dataset.i === r.ans) { SND.sfx('ok'); b.classList.add('done'); $('#why').innerHTML = '<div class="sol"><h4>틀린 줄 찾음</h4>' + esc(r.why) + '</div><div style="padding:12px"><button class="btn y" id="nx" style="width:100%">다음</button></div>'; $('#nx').onclick = nextRound; } else { b.classList.add('no'); setTimeout(function () { b.classList.remove('no'); }, 300); if (!miss()) $('#play .top span:last-child').textContent = '실수 ' + mistakes + '/' + allowed; } }; });
+      } else if (a.type === 'sort') {
+        shell('<div class="small" style="padding:0 14px">' + (ri + 1) + ' / ' + a.rounds.length + '</div><div class="cardq">' + esc(r.q) + '</div><div class="bins">' + a.bins.map(function (b, i) { return '<button class="btn" data-i="' + i + '">' + esc(b) + '</button>'; }).join('') + '</div><div id="why"></div>');
+        $('#pbody').querySelectorAll('.bins button').forEach(function (b) { b.onclick = function () { var ok = +b.dataset.i === r.ans; SND.sfx(ok ? 'ok' : 'bad'); if (!ok && miss()) return; $('#play .top span:last-child').textContent = '실수 ' + mistakes + '/' + allowed; $('#pbody .bins').style.pointerEvents = 'none'; $('#why').innerHTML = '<div class="sol"><h4>' + (ok ? '맞아' : '아쉬워 · 답은 ' + esc(a.bins[r.ans])) + '</h4>' + esc(r.why || '') + '</div><div style="padding:12px"><button class="btn y" id="nx" style="width:100%">다음</button></div>'; $('#nx').onclick = nextRound; }; });
+      } else if (a.type === 'graph') {
+        shell('<canvas class="plot" id="pl" width="320" height="220"></canvas><div class="cardq" style="min-height:0">' + esc(r.q) + '</div><div class="bins" style="grid-template-columns:repeat(' + Math.min(r.items.length, 5) + ',1fr)">' + r.items.map(function (b, i) { return '<button class="btn" data-i="' + i + '">' + esc(b) + '</button>'; }).join('') + '</div><div id="why"></div>');
+        plot($('#pl'), a.f, null, a.x0, a.x1, a.marks, a.shade);
+        $('#pbody').querySelectorAll('.bins button').forEach(function (b) { b.onclick = function () { var ok = +b.dataset.i === r.ans; SND.sfx(ok ? 'ok' : 'bad'); if (!ok && miss()) return; $('#pbody .bins').style.pointerEvents = 'none'; $('#why').innerHTML = '<div class="sol"><h4>' + (ok ? '맞아' : '답은 ' + esc(r.items[r.ans])) + '</h4>' + esc(r.why || '') + '</div><div style="padding:12px"><button class="btn y" id="nx" style="width:100%">다음</button></div>'; $('#nx').onclick = nextRound; }; });
+      } else if (a.type === 'timing') {
+        shell('<div class="cardq" style="min-height:0">' + esc(r.q) + '</div><canvas class="plot" id="pl" width="320" height="240"></canvas><div style="padding:12px"><button class="btn y" id="stop" style="width:100%;min-height:64px;font-size:20px">멈춰!</button></div><div id="why"></div>');
+        var target = targetOf(r), x = 0, dir = 1, last = performance.now(), live = true;
+        if (location.hostname === 'localhost') window.__tm = function () { return { x: x, t: target }; };
+        function frame(now) { if (!live || !$('#pl')) return; x += dir * (now - last) / 1000 * .42; last = now; if (x > 1) { x = 1; dir = -1; } if (x < 0) { x = 0; dir = 1; } plot($('#pl'), r.f, r.g && r.g.length ? r.g : null, 0, 1, [], 0, x); requestAnimationFrame(frame); }
+        requestAnimationFrame(frame);
+        $('#stop').onclick = function () {
+          var ok = Math.abs(x - target) <= .07; live = false; plot($('#pl'), r.f, r.g && r.g.length ? r.g : null, 0, 1, [], 0, x, target); SND.sfx(ok ? 'ok' : 'bad');
+          if (!ok) { if (miss()) return; $('#why').innerHTML = '<div class="sol"><h4>조금 빗나갔다 · 초록 점이 목표</h4>다시 한 번.</div>'; setTimeout(function () { play(); }, 1300); return; }
+          $('#why').innerHTML = '<div class="sol"><h4>정확해!</h4>' + ({ steep: '기울기(순간변화율)가 가장 큰 곳.', peak: '접선이 수평, f′(x) = 0 인 곳.', cross: '두 함숫값이 같은 곳.' }[r.goal] || '') + '</div>'; setTimeout(nextRound, 1100);
+        };
+      }
+    }
+    function hunt() {
+      var parts = (a.how.split('. ').pop() || '').replace(/\.$/, '').split(' · '), found = 0, seen = {};
+      function draw() {
+        shell('<div class="items">' + a.hunt.map(function (h, i) { return '<button data-i="' + i + '" class="' + (seen[i] ? 'done' : '') + '"><span class="n">' + (seen[i] ? '✓' : '?') + '</span>' + esc(parts[i] || h.spot) + '</button>'; }).join('') + '</div><p class="small" style="padding:12px">세 곳을 모두 살펴보면 이야기가 이어진다.</p>');
+        $('#pbody').querySelectorAll('.items button').forEach(function (b) { b.onclick = function () { var i = +b.dataset.i; story(a.hunt[i].lines, function () { if (!seen[i]) { seen[i] = 1; found++; } if (found >= a.hunt.length) finish(); else draw(); }, { chip: a.title, bg: LOC[c.id] }); }; });
+      }
+      draw();
+    }
+  }
+  function targetOf(r) {
+    var f = function (x) { return MG.pv(r.f, x); }, g = r.g && r.g.length ? function (x) { return MG.pv(r.g, x); } : null, best = 0, bx = .5;
+    for (var x = .02; x <= .98; x += .002) {
+      var v = r.goal === 'steep' ? (f(x + 1e-4) - f(x - 1e-4)) : r.goal === 'peak' ? f(x) : -Math.abs(f(x) - g(x));
+      if (x === .02 || v > best) { best = v; bx = x; }
+    }
+    return bx;
+  }
+  function plot(cv, F, Gc, x0, x1, marks, shade, dot, tgt) {
+    var g = cv.getContext('2d'), W = cv.width, H = cv.height, P = 18, ys = [];
+    var f = function (x) { return MG.pv(F, x); }, gg = Gc ? function (x) { return MG.pv(Gc, x); } : null;
+    for (var i = 0; i <= 100; i++) { var x = x0 + (x1 - x0) * i / 100; ys.push(f(x)); if (gg) ys.push(gg(x)); }
+    var y0 = Math.min(0, Math.min.apply(null, ys)), y1 = Math.max(0, Math.max.apply(null, ys)); var pad = (y1 - y0) * .12 || 1; y0 -= pad; y1 += pad;
+    var X = function (x) { return P + (x - x0) / (x1 - x0) * (W - 2 * P); }, Y = function (y) { return H - P - (y - y0) / (y1 - y0) * (H - 2 * P); };
+    g.fillStyle = '#0f0e26'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#3b3770'; g.lineWidth = 1; g.beginPath(); g.moveTo(P, Y(0)); g.lineTo(W - P, Y(0)); if (x0 < 0 && x1 > 0) { g.moveTo(X(0), P); g.lineTo(X(0), H - P); } g.stroke();
+    function curve(fn, col) {
+      if (shade) { g.fillStyle = '#f2d45c44'; g.beginPath(); g.moveTo(X(x0), Y(0)); for (var i = 0; i <= 160; i++) { var x = x0 + (x1 - x0) * i / 160; g.lineTo(X(x), Y(fn(x))); } g.lineTo(X(x1), Y(0)); g.fill(); }
+      g.fillStyle = col; for (var j = 0; j <= 160; j++) { var xx = x0 + (x1 - x0) * j / 160; g.fillRect(Math.round(X(xx)) - 1.5, Math.round(Y(fn(xx))) - 1.5, 3, 3); }
+    }
+    curve(f, '#7fd3f5'); if (gg) curve(gg, '#ff9ec7');
+    g.font = '13px Galmuri11'; g.textAlign = 'center';
+    (marks || []).forEach(function (m, i) { g.fillStyle = '#f2d45c'; g.fillRect(X(m) - 4, Y(f(m)) - 4, 8, 8); g.fillText(String.fromCharCode(65 + i), X(m), Y(f(m)) - 9); });
+    if (tgt !== undefined) { g.fillStyle = '#6fe3a5'; g.fillRect(X(tgt) - 5, Y(f(tgt)) - 5, 10, 10); }
+    if (dot !== undefined) { g.fillStyle = '#fff'; g.fillRect(X(dot) - 6, Y(f(dot)) - 6, 12, 12); g.fillStyle = '#ff5a6e'; g.fillRect(X(dot) - 3, Y(f(dot)) - 3, 6, 6); if (gg) { g.fillStyle = '#fff'; g.fillRect(X(dot) - 5, Y(gg(dot)) - 5, 10, 10); } }
+  }
+
+  // ════════ 무한의 탑 ════════
+  function towerStart() {
+    show('play'); SND.bgm('hub');
+    var scopes = ['전체', '대수', '미적분Ⅰ', '확률과 통계'];
+    $('#play').innerHTML = '<div class="top"><button class="back" id="tb">◀ 학교</button><span>무한의 탑</span></div><div class="scroll"><div style="padding:18px;text-align:center"><div class="bigtime">▲</div><h2 style="margin:8px 0">무한의 탑</h2><p class="small">60초로 시작. 맞히면 시간이 늘고 층이 오른다. 높이 오를수록 문제가 어려워진다. 틀리면 4초가 깎인다.</p></div>' +
+      scopes.map(function (s) { return '<div style="padding:0 16px 10px"><button class="btn' + (s === '전체' ? ' y' : '') + '" data-s="' + s + '" style="width:100%;justify-content:space-between"><span>' + s + '</span><span>최고 ' + (S.tower[s] || 0) + '층</span></button></div>'; }).join('') + '<p class="small" style="padding:6px 16px">순위는 이 기기 안의 기록입니다.</p></div>';
+    $('#tb').onclick = hub;
+    $('#play').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { tower(b.dataset.s); }; });
+  }
+  function tower(scope) {
+    SND.bgm('tower'); var time = 60, floor = 1, end = false, last = Date.now(), solvedHere = 0;
+    $('#play').innerHTML = '<div class="top"><span>무한의 탑 · ' + esc(scope) + '</span><span style="margin-left:auto">최고 <b>' + (S.tower[scope] || 0) + '층</b></span></div><div style="display:flex;justify-content:space-around;padding:8px"><div><div class="small">층</div><div class="bigtime" id="tf">1</div></div><div><div class="small">남은 시간</div><div class="bigtime" id="tt">60</div></div></div><div class="timer"><i id="tbar" style="width:100%"></i></div><div id="tbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
+    var tm = setInterval(function () { if (end) return; if (HELP) { last = Date.now(); return; } var now = Date.now(); time -= (now - last) / 1000; last = now; if (!$('#tt')) { clearInterval(tm); return; } $('#tt').textContent = Math.max(0, Math.ceil(time)); $('#tbar').style.width = Math.min(100, time / 60 * 100) + '%'; if (time <= 0) over(); }, 100);
+    function tierOf(f) { if (f < 6) return 1; if (f < 14) return Math.random() < .7 ? 2 : 1; if (f < 22) return Math.random() < .55 ? 2 : 3; return Math.random() < .6 ? 3 : 2; }
+    function next() {
+      if (end) return; var q = MG.gen(scope, tierOf(floor)); $('#tf').textContent = floor;
+      var h = sheet($('#tbody'), q, { tries: 3, hint: false, onSubmit: function (ok, sh, more) {
+        if (end) return;
+        if (ok) { time += { 1: 7, 2: 11, 3: 16 }[q.t]; floor++; solvedHere++; S.stat.solved++; master(q.u, true); addChalk(1); S.xp += 5; mission('solve', 1); next(); }
+        else { time -= 4; if (!more) { master(q.u, false); addWrong(q); sh.after(next); } }
+      } });
+    }
+    function over() {
+      end = true; clearInterval(tm); var f = floor - 1, best = S.tower[scope] || 0, nb = f > best; if (nb) S.tower[scope] = f; mission('tower', f, true); S.tf += f; grantPlayerOutfits(); addChalk(Math.floor(f / 2)); save();
+      var title = f >= 30 ? '수능 만점 후보' : f >= 20 ? '1등급 컷 위' : f >= 12 ? '꾸준한 풀이꾼' : f >= 6 ? '진짜로 푸는 사람' : '푸는 척 탈출 중';
+      modal('<h2>' + f + '층 도달</h2><p style="font-size:18px;color:var(--sky)">' + title + '</p>' + (nb ? '<p style="color:var(--chalk)">최고 기록 경신!</p>' : '<p class="small">최고 ' + best + '층</p>') + '<div class="kv"><span>맞힌 문제</span><b>' + solvedHere + '</b></div><div class="kv"><span>분필</span><b>+' + Math.floor(f / 2) + '</b></div><div class="row" style="margin-top:12px"><button class="btn" id="tq">학교로</button><button class="btn y" id="ta">다시 오르기</button></div>',
+        function (m) { $('#tq', m).onclick = function () { m.remove(); hub(); }; $('#ta', m).onclick = function () { m.remove(); tower(scope); }; });
+    }
+    next();
+  }
+
+  // ════════ 페이지들 ════════
+  function page(title, body, back) {
+    show('page'); var el = $('#page');
+    el.innerHTML = '<div class="top"><button class="back" id="pb">◀ ' + (back ? '뒤로' : '학교') + '</button><span>' + esc(title) + '</span></div><div class="scroll" id="pg">' + body + '</div>';
+    $('#pb').onclick = back || hub; return el;
+  }
+  function wrongPage() {
+    var list = S.wrong.filter(function (w) { return !w.fixed; }), fixedN = S.wrong.length - list.length;
+    var el = page('오답노트', '<p class="small" style="padding:10px 14px 0">세 번 틀린 문제가 모입니다. 다시 맞히면 ‘극복’. 극복 ' + fixedN + '개.</p><div class="list">' + (list.length ? list.map(function (w, i) { return '<div class="wr"><div class="small">' + esc(MG.unit(w.u).n) + ' · ' + w.when + '</div><div class="q">' + w.q + '</div><button class="btn" data-i="' + S.wrong.indexOf(w) + '" style="margin-top:8px;width:100%">다시 풀기</button></div>'; }).join('') : '<p style="padding:20px;text-align:center" class="small">비어 있다. 아직 덮어 둔 문제가 없다는 뜻.</p>') + '</div>');
+    el.querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () { retry(S.wrong[+b.dataset.i]); }; });
+  }
+  function retry(w) {
+    show('play');
+    $('#play').innerHTML = '<div class="top"><button class="back" id="rb">◀ 오답노트</button><span>다시 풀기</span></div><div id="rbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
+    $('#rb').onclick = wrongPage;
+    sheet($('#rbody'), w, { tries: 3, hint: true, onSubmit: function (ok, sh, more) {
+      if (ok) { w.fixed = true; addChalk(8); S.xp += 15; mission('fix', 1); master(w.u, true); save(); toast('극복! 분필 +8'); sh.after(wrongPage); }
+      else if (!more) sh.after(wrongPage);
+    } });
+  }
+  function statsPage() {
+    var subs = ['대수', '미적분Ⅰ', '확률과 통계'], weak = MG.UNITS.filter(function (u) { var m = S.mastery[u.id]; return m && m.tot >= 3; }).sort(function (a, b) { var x = S.mastery[a.id], y = S.mastery[b.id]; return x.ok / x.tot - y.ok / y.tot; }).slice(0, 3);
+    var body = '<div style="padding:12px 14px"><div class="kv"><span>맞힌 문제</span><b>' + S.stat.solved + '</b></div><div class="kv"><span>최고 콤보</span><b>' + S.stat.maxCombo + '</b></div><div class="kv"><span>라이벌 전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="kv"><span>무한의 탑 최고</span><b>' + (S.tower['전체'] || 0) + '층</b></div></div>' +
+      (weak.length ? '<div class="subh">약한 단원</div><div style="padding:6px 14px">' + weak.map(function (u) { return '<button class="btn" data-u="' + u.id + '" style="width:100%;margin-bottom:6px;justify-content:space-between"><span>' + esc(u.n) + '</span><span class="small">연습 ▶</span></button>'; }).join('') + '</div>' : '') +
+      subs.map(function (s) { return '<div class="subh">' + s + '</div><div class="bars" style="padding:4px 14px">' + MG.UNITS.filter(function (u) { return u.s === s; }).map(function (u) { var m = S.mastery[u.id] || { ok: 0, tot: 0 }, r = m.tot ? m.ok / m.tot : 0; return '<div class="b"><span>' + esc(u.n) + '</span><span class="bar"><i style="width:' + r * 100 + '%"></i></span><em>' + (m.tot ? Math.round(r * 100) + '% · ' + m.tot : '—') + '</em></div>'; }).join('') + '</div>'; }).join('') + '<p class="small" style="padding:12px 14px">정답률은 첫 시도에 맞힌 비율입니다.</p>';
+    var el = page('단원 숙련도', body);
+    el.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { freeBattle(); BT.scope = b.dataset.u; BT.rec = b.dataset.u; chooseAct('약한 단원 집중 연습: ' + MG.unit(b.dataset.u).n); }; });
+  }
+  function peoplePage() {
+    var ids = D.chars.map(function (c) { return c.id; }).concat([rival()]);
+    var el = page('인연', '<p class="small" style="padding:10px 14px 0">만난 사람들. 함께 지나온 장면은 기억 카드로 남는다.</p><div class="people">' + ids.map(function (id) { var m = met(id); return '<button class="person' + (m ? '' : ' lock') + '" data-id="' + id + '"><img src="' + stand(id) + '" alt=""><span>' + (m ? esc(nameOf(id)) : '???') + '</span></button>'; }).join('') + '</div>');
+    el.querySelectorAll('.person').forEach(function (b) { b.onclick = function () { if (b.classList.contains('lock')) { toast('아직 만나지 않았다'); return; } profile(b.dataset.id); }; });
+  }
+  function profile(id) {
+    var c = charById(id), cm = CH[id] || {}, isR = id === rival(), r = isR ? rivalDef() : null, b = Math.floor(bond(id)), cards = S.cards[id] || [false, false];
+    var steps = isR ? r.steps : c.steps, likeOpen = b >= 4 || cleared(id), secOpen = cleared(id);
+    var body = '<div class="prof"><img src="' + stand(id) + '" alt=""><div class="tx"><h2 style="color:' + colorOf(id) + '">' + esc(c.name) + '</h2><div class="club">' + esc(isR ? '2학년 3반' : c.club) + '</div><div class="small" style="margin-top:10px">인연 ' + b + '</div><div class="bondbar"><i style="width:' + Math.min(100, b / 30 * 100) + '%"></i></div></div></div>' +
+      '<div class="subh">기억 카드</div><div class="mem">' + steps.map(function (s, i) { return '<button data-c="' + i + '" class="' + (cards[i] ? '' : 'lock') + '">' + (cards[i] ? '「' + esc(s.title) + '」<br><span class="small">다시 보기</span>' : '잠김') + '</button>'; }).join('') + '</div>' +
+      '<div class="row" style="padding:0 14px 18px"><button class="btn" id="pcl">옷장</button><button class="btn" id="ptalk">말 걸기</button><button class="btn y" id="pgift">간식 · 분필 20</button></div>';
+    var el = page(c.name, body, peoplePage);
+    el.querySelectorAll('[data-c]').forEach(function (x) { x.onclick = function () { var st = steps[+x.dataset.c]; story([{ w: 'nar', t: '기억 카드 · 「' + st.title + '」' }].concat(st.lines), function () { profile(id); }, { replay: true, bg: LOC[id] || 'class', chip: '다시 보기' }); }; });
+    var sp = isR ? 'rv' : id, hiList = cm.hi || c.hi || [], tier = b < 6 ? 0 : b < 16 ? 1 : 2;
+    $('#pcl').onclick = function () { closet(id); };
+    $('#ptalk').onclick = function () { var idle = (r || c).idle || []; story([{ w: sp, t: hiList[Math.min(tier, hiList.length - 1)] || '…', e: tier === 2 ? 's' : '' }, { w: sp, t: idle[Math.floor(Math.random() * idle.length)] || '…' }], function () { profile(id); }, { bg: LOC[id] || 'class', chip: '쉬는 시간', keep: false }); };
+    $('#pgift').onclick = function () {
+      if (S.chalk < 20) { toast('분필이 모자라다. 문제를 풀어 모으자'); return; }
+      S.chalk -= 20; addBond(id, 1); save();
+      var lines = [{ w: 'nar', t: '매점에서 산 간식을 건넨다.' }, { w: sp, t: tier === 0 ? '…나한테? 왜. …고마워. 받아는 둘게.' : tier === 1 ? '오, 이거 내가 좋아하는 건데. 어떻게 알았어?' : '또 사 왔어? …다음엔 내가 살게. 진짜로.', e: tier === 0 ? 'f' : 's' }];
+      story(lines, function () { profile(id); }, { bg: LOC[id] || 'class', chip: '매점', keep: false });
+    };
+  }
+  function fact(k, v, open, why) { return '<div class="fact' + (open ? '' : ' lock') + '"><b>' + k + '</b><span>' + (open ? esc(v || '—') : esc(why || '잠김')) + '</span></div>'; }
+  function optPage() {
+    var sp = ['느리게', '보통', '빠르게'];
+    var el = page('설정', '<div style="padding:14px;display:grid;gap:10px">' +
+      '<button class="btn" id="o1">효과음 ' + (S.opt.sfx ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o2">배경 음악 ' + (S.opt.bgm ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o3">글 속도 · ' + sp[S.opt.speed] + '</button>' +
+      '<p class="small">저장은 이 브라우저에 자동으로 됩니다. 다른 기기로 옮길 때는 아래 저장 코드를 복사해 붙여 넣으세요.</p><button class="btn" id="o4">저장 코드 복사</button><button class="btn" id="o5">저장 코드 붙여 넣기</button><textarea id="code" style="width:100%;height:80px;background:#0f0e26;color:#ddd;border:2px solid #3b3770;border-radius:6px;font-size:16px;display:none"></textarea>' +
+      '<button class="btn" id="o7" style="margin-top:20px">게임 나가기</button><button class="btn r" id="o6">처음부터 다시 (저장 지우기)</button></div>');
+    $('#o7').onclick = exitAsk;
+    $('#o1').onclick = function () { S.opt.sfx = !S.opt.sfx; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
+    $('#o2').onclick = function () { S.opt.bgm = !S.opt.bgm; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
+    $('#o3').onclick = function () { S.opt.speed = (S.opt.speed + 1) % 3; save(); optPage(); };
+    $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; })))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
+    $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { var o = JSON.parse(decodeURIComponent(escape(atob(ta.value.trim())))); if (!o.v || !o.av) throw 0; var f0 = fresh(); for (var k0 in f0) if (!(k0 in o)) o[k0] = f0[k0]; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
+    $('#o6').onclick = function () { modal('<h2>정말 지울까요?</h2><p>이야기 진행, 분필, 기록이 모두 사라집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">지우기</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); save(); title(); }; }); };
+  }
+
+  // ════════ 뒤로가기 ════════
+  /* 휴대폰의 뒤로가기는 게임 안의 '이전 화면'으로 동작한다. 게임에서 나가는 것은 '나가기'를 눌렀을 때만.
+     브라우저 기록에 자리표를 몇 장 쌓아 두고, 뒤로가기로 한 장이 빠질 때마다 이전 화면으로 간다. */
+  var HP = 0, HK = 5, SID = Math.random().toString(36).slice(2, 8), EXITING = false;
+  var HASH = false;
+  function hpush() {
+    if (!HASH) { try { history.pushState({ sid: SID, i: HP + 1 }, ''); HP++; return true; } catch (e) { HASH = true; } }
+    try { location.hash = 'v' + SID + '-' + (HP + 1); HP++; return true; } catch (e2) { return false; }
+  }
+  /* 누를 때마다 한 장씩만 쌓는다. 사용자가 누른 직후에 쌓은 기록이어야 브라우저가 뒤로가기에서 건너뛰지 않는다. */
+  function hfill() { if (EXITING) { EXITING = false; } if (HP < HK) hpush(); }
+  window.addEventListener('hashchange', function () {
+    if (!HASH) return; var m = /^#v([a-z0-9]+)-(\d+)$/.exec(location.hash), n = m && m[1] === SID ? +m[2] : 0;
+    if (EXITING || n >= HP) { HP = n; return; }
+    HP = n; goBack(); if (HP === 0) hpush();
+  });
+  window.addEventListener('pagehide', function () { if (S) save(); });
+  document.addEventListener('click', hfill, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { goBack(); return; } hfill(); }, true);
+  window.addEventListener('popstate', function (e) {
+    if (HASH) return; /* 주소 방식일 때는 hashchange가 맡는다 */
+    var st = e.state, n = st && st.sid === SID ? st.i : 0;
+    if (EXITING || n >= HP) { HP = n; return; }
+    HP = n; goBack();
+    if (HP === 0) hpush();
+  });
+  function abortAll() {
+    EP++;
+    document.querySelectorAll('#stage .modal').forEach(function (m) { m.remove(); });
+    var ab = null;
+    if (SV) { clearInterval(SV.typing); ab = SV.abort; SV = null; }
+    var mg = document.querySelector('#story .mg'); if (mg) mg.remove();
+    $('#story').classList.remove('gaming'); $('#choices').innerHTML = '';
+    document.body.classList.remove('fever-bg'); stopTimer(); BT = null; HELP = false;
+    $('#battle').innerHTML = ''; $('#play').innerHTML = '';
+    if (S) save();
+    return ab;
+  }
+  function leaveAsk(h, msg) {
+    modal('<h2>' + h + '</h2><p>' + msg + '</p><div class="row" style="margin-top:12px"><button class="btn y" id="lvn" data-esc="1">계속하기</button><button class="btn" id="lvy">학교로</button></div>', function (m) {
+      $('#lvn', m).onclick = function () { m.remove(); };
+      $('#lvy', m).onclick = function () { var ab = abortAll(); if (ab) ab(); else if (S && S.av) hub(); else title(); };
+    });
+  }
+  function exitAsk() {
+    modal('<h2>게임에서 나갈까요?</h2><p>진행 상황은 이 기기에 저장되어 있습니다.</p><div class="row" style="margin-top:12px"><button class="btn y" id="exn" data-esc="1">계속하기</button><button class="btn" id="exy">나가기</button></div>', function (m) {
+      $('#exn', m).onclick = function () { m.remove(); };
+      $('#exy', m).onclick = function (e) {
+        e.stopPropagation(); abortAll(); title(); toast('뒤로가기를 한 번 더 누르면 게임에서 나갑니다');
+        EXITING = true; var k = HP; try { if (k > 0) history.go(-k); } catch (er) { }
+        setTimeout(function () { if (!EXITING) return; try { history.back(); } catch (er) { } }, 350);
+      };
+    });
+  }
+  function goBack() {
+    var mods = document.querySelectorAll('#stage .modal');
+    if (mods.length) { var b0 = mods[mods.length - 1].querySelector('[data-esc],#cnok,#nn,#lback'); if (b0) b0.click(); return; }
+    var scr = document.querySelector('.scr.on'), id = scr ? scr.id : '';
+    if (id === 'story') { if (SV && SV.game) { toast('놀이가 끝나면 나갈 수 있습니다'); return; } return leaveAsk('이 장면에서 나갈까요?', '다음에 보던 곳부터 이어서 볼 수 있습니다.'); }
+    if (id === 'battle') return leaveAsk('여기서 그만할까요?', '이번 판의 진행은 남지 않습니다.');
+    var b = scr && scr.querySelector('.top .back:not(#hopt)');
+    if (b) { b.click(); return; }
+    if (id === 'play') return leaveAsk('여기서 그만할까요?', '이번 판의 진행은 남지 않습니다.');
+    exitAsk();
+  }
+
+  // ════════ 시작 ════════
+  function title() {
+    show('title'); $('#backdrop').style.backgroundImage = 'none';
+    var has = S && S.av;
+    $('#tmenu').innerHTML = (has ? '<button class="btn y" id="tc">이어하기 · ' + esc(nameOf(S.av)) + '</button>' : '') + '<button class="btn' + (has ? '' : ' y') + '" id="tn">' + (has ? '새로 시작' : '시작하기') + '</button>';
+    if (has) $('#tc').onclick = function () { SND.unlock(); SND.set(S.opt.sfx, S.opt.bgm); if (S.pro) prologue(); else hub(); };
+    $('#tn').onclick = function () {
+      SND.unlock();
+      if (has) modal('<h2>새로 시작할까요?</h2><p>지금까지의 진행이 지워집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">새로 시작</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); pick(); }; });
+      else { S = S || fresh(); pick(); }
+    };
+  }
+  /* 프롤로그를 다 보기 전에 나가면 S.pro가 남아, 이어하기를 눌렀을 때 보던 줄부터 다시 이어진다. */
+  function prologue() { S.pro = 1; save(); story(EX.prologue, function () { delete S.pro; addBond('c08', 1); hub(); }, { chip: '프롤로그', bg: 'night', music: 'sad', abort: function () { title(); } }); }
+  function pick() {
+    show('pick');
+    $('#popts').innerHTML = D.players.map(function (p) { var cm = CH[p.id] || {}; return '<button class="pc" data-id="' + p.id + '"><img src="' + stand(p.id) + '" alt=""><h3>' + esc(p.name) + '</h3></button>'; }).join('');
+    document.querySelectorAll('#pick [data-go]').forEach(function (b) { b.onclick = title; });
+    $('#popts').querySelectorAll('.pc').forEach(function (b) { b.onclick = function () { S.av = b.dataset.id; S.ch = 1; S.node = 0; daily(); prologue(); }; });
+  }
+
+  // 새로 고침해도 이어서
+  if (window.claude && window.claude.hot) { try { window.claude.hot.snapshot(function () { return S || {}; }); } catch (e) {} }
+  fetch('data/story.json').then(function (r) { return r.json(); }).then(function (d) {
+    D = d; S = load(); if (S) { SND.set(S.opt.sfx, S.opt.bgm); if (S.av) setTimeout(function () { preChar(S.av); preChar(rival()); if (S.ch <= 14) preChar(chapterChar(S.ch).id); }, 300); } title();
+  }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
+  window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); } };
+})();
