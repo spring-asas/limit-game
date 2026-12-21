@@ -104,45 +104,67 @@
   }
 
   // ── 소리 ──
-  var A = null, bgmNode = null, bgmTimer = null, sfxOn = true, bgmOn = true, cache = {};
-  function ctx() { if (!A) { try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { A = null; } } if (A && A.state === 'suspended') A.resume(); return A; }
-  function sfx(name) {
-    if (!sfxOn) return; var a = ctx(); if (!a) return;
-    function play(buf) { var s = a.createBufferSource(); s.buffer = buf; var gn = a.createGain(); gn.gain.value = .55; s.connect(gn); gn.connect(a.destination); s.start(); }
+  // 배경음악: bgm/이름.mp3 를 받아 풀어서 끊김 없이 되풀이한다. 파일은 [끝 0.3초 | 한 바퀴 | 처음 0.3초] 꼴이고, LOOP 값이 한 바퀴 길이(초)다.
+  var A = null, master = null, sfxOn = true, bgmOn = true, cache = {};
+  var PRE = 0.3, LOOP = { story: 53.33333, hub: 43.63637, sad: 49.65517, tense: 37.89474, battle: 30.0, urgent: 24.61537, boss: 27.82608, warm: 51.89188, play: 33.10345 };
+  var ALIAS = { tower: 'urgent' }, BVOL = .8, SVOL = .7;
+  var raw = {}, dec = {}, order = [], cur = null, curSong = null, pend = null, token = 0, unlocked = false;
+  function ctx() {
+    if (!A) { try { A = new (window.AudioContext || window.webkitAudioContext)(); master = A.createGain(); master.connect(A.destination); } catch (e) { A = null; } }
+    if (A && A.state !== 'running' && !document.hidden) { try { A.resume(); } catch (e) { } }
+    return A;
+  }
+  function unlock() { unlocked = true; var a = ctx(); if (a && bgmOn && curSong && !cur && pend !== curSong) { var c = curSong; curSong = null; bgm(c); } return a; }
+  function decode(a, buf) { return new Promise(function (ok, no) { var p = a.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); }); }
+  function sfx(name, rate, vol) {
+    if (!sfxOn || !/^[a-z]{2,8}$/.test(name)) return; var a = ctx(); if (!a) return;
+    function play(buf) { var s = a.createBufferSource(); s.buffer = buf; if (rate) s.playbackRate.value = rate; var gn = a.createGain(); gn.gain.value = SVOL * (vol || 1); s.connect(gn); gn.connect(master); s.start(); }
     if (cache[name]) { if (cache[name] !== 'x') play(cache[name]); return; }
     cache[name] = 'x';
-    fetch('sfx/' + name + '.wav').then(function (r) { return r.arrayBuffer(); }).then(function (b) { return a.decodeAudioData(b); }).then(function (buf) { cache[name] = buf; play(buf); }).catch(function () {});
+    fetch('sfx/' + name + '.wav').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return decode(a, b); }).then(function (buf) { cache[name] = buf; play(buf); }).catch(function () { delete cache[name]; });
   }
   function blip(f, d, type, vol) {
     if (!sfxOn) return; var a = ctx(); if (!a) return;
-    var o = a.createOscillator(), g = a.createGain(); o.type = type || 'square'; o.frequency.value = f;
+    var o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.value = f;
     g.gain.setValueAtTime(vol || .06, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d);
-    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + d);
+    o.connect(g); g.connect(master); o.start(); o.stop(a.currentTime + d);
   }
-  var SONGS = {
-    hub: { bpm: 92, wave: 'triangle', notes: [60, 64, 67, 71, 69, 67, 64, 62, 57, 60, 64, 67, 65, 64, 62, 59], bass: [48, 48, 45, 45, 41, 41, 43, 43] },
-    story: { bpm: 70, wave: 'sine', notes: [64, 67, 71, 74, 72, 71, 67, 64, 62, 66, 69, 72, 71, 69, 66, 62], bass: [40, 40, 38, 38, 36, 36, 38, 38] },
-    battle: { bpm: 150, wave: 'square', notes: [69, 72, 76, 72, 69, 72, 77, 76, 74, 71, 67, 71, 74, 76, 74, 71], bass: [45, 45, 43, 43, 41, 41, 40, 40] },
-    tower: { bpm: 168, wave: 'square', notes: [62, 65, 69, 72, 70, 69, 65, 62, 64, 67, 70, 74, 72, 70, 67, 64], bass: [38, 38, 41, 41, 43, 43, 36, 36] },
-    sad: { bpm: 60, wave: 'sine', notes: [69, 0, 72, 71, 69, 0, 67, 64, 65, 0, 69, 67, 65, 64, 62, 0], bass: [41, 41, 40, 40, 38, 38, 40, 40] }
-  };
-  var curSong = null;
+  function getRaw(name) {
+    if (!raw[name]) raw[name] = fetch('bgm/' + name + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(function (e) { delete raw[name]; throw e; });
+    return raw[name];
+  }
+  function getBuf(a, name) {
+    if (dec[name]) { order.splice(order.indexOf(name), 1); order.push(name); return dec[name]; }
+    var p = dec[name] = getRaw(name).then(function (b) { return decode(a, b.slice(0)); });
+    order.push(name); p.catch(function () { delete dec[name]; var i = order.indexOf(name); if (i >= 0) order.splice(i, 1); });
+    while (order.length > 2) delete dec[order.shift()];          // 풀어 둔 소리는 두 곡까지만 쥔다(메모리)
+    return p;
+  }
+  function stopCur(fade) {
+    var c = cur; cur = null; if (!c || !A) return;
+    var t = A.currentTime; try { c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, t + fade); c.s.stop(t + fade + .05); } catch (e) { }
+    setTimeout(function () { try { c.s.disconnect(); c.g.disconnect(); } catch (e) { } }, (fade + .2) * 1000);
+  }
   function bgm(name) {
-    if (name === curSong) return; curSong = name;
-    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-    if (!bgmOn || !name || !SONGS[name]) return;
-    var a = ctx(); if (!a) return; var s = SONGS[name], step = 60 / s.bpm / 2, i = 0, next = a.currentTime + .05;
-    function note(m, t, d, type, vol) { if (!m) return; var o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .02); }
-    bgmTimer = setInterval(function () {
-      while (next < a.currentTime + .3) {
-        note(s.notes[i % s.notes.length], next, step * 1.6, s.wave, s.wave === 'square' ? .018 : .035);
-        if (i % 2 === 0) note(s.bass[(i / 2) % s.bass.length], next, step * 1.9, 'triangle', .04);
-        next += step; i++;
-      }
-    }, 100);
+    name = typeof name === 'string' ? (ALIAS.hasOwnProperty(name) ? ALIAS[name] : name) : null; if (name && !LOOP.hasOwnProperty(name)) name = 'story';
+    if (name === curSong) return; curSong = name || null; var my = ++token;
+    if (!bgmOn || !name || !unlocked) { pend = null; stopCur(.4); return; }
+    var a = ctx(); if (!a) return;
+    stopCur(.7); pend = name;
+    getBuf(a, name).then(function (buf) {
+      if (my !== token || !bgmOn) return; pend = null;
+      var s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + .05;
+      s.buffer = buf; s.loop = true; s.loopStart = PRE; s.loopEnd = Math.min(PRE + LOOP[name], buf.duration);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(BVOL, t + .5);
+      s.connect(g); g.connect(master); s.start(t, PRE); cur = { s: s, g: g, name: name };
+    }).catch(function () { if (my === token) { curSong = null; pend = null; } });
   }
-  function setSound(sf, bg) { sfxOn = sf; bgmOn = bg; var c = curSong; curSong = null; if (bg) bgm(c); else if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } curSong = c; }
+  function setSound(sf, bg) { sfxOn = sf; var was = bgmOn; bgmOn = bg; if (!bg) { stopCur(.3); token++; } else if (!was || !cur) { var c = curSong; curSong = null; bgm(c); } }
+  /* 화면이 가려지면(다른 앱·탭) 소리를 멈추고, 돌아오면 잇는다. */
+  document.addEventListener('visibilitychange', function () { if (!A) return; try { if (document.hidden) A.suspend(); else if (unlocked) A.resume(); } catch (e) { } });
+  window.addEventListener('pagehide', function () { if (A) { try { A.suspend(); } catch (e) { } } });
+  window.addEventListener('pageshow', function () { if (A && unlocked && !document.hidden) { try { A.resume(); } catch (e) { } } });
 
   window.BG = { draw: draw, names: Object.keys(S) };
-  window.SND = { sfx: sfx, blip: blip, bgm: bgm, set: setSound, unlock: ctx };
+  window.SND = { sfx: sfx, blip: blip, bgm: bgm, set: setSound, unlock: unlock, now: function () { return curSong; } };
 })();
