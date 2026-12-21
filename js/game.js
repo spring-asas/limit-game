@@ -101,7 +101,8 @@
   }
 
   // ── 서버 저장 ──
-  /* 이 기기에 먼저 저장하고, 서버에는 1분에 한 번쯤(단계가 넘어가거나 화면을 떠날 때는 바로) 올린다. 서버가 안 되면 이 기기 저장으로 계속하고 나중에 다시 보낸다. */
+  /* 이 기기에 먼저 저장하고, 서버에는 10분에 한 번쯤만 올린다(무료 한도를 아끼려는 값). 화면을 떠날 때, 챕터를 끝냈을 때, 설정에서 직접 누를 때는 바로 올린다. 서버가 안 되면 이 기기 저장으로 계속하고 나중에 다시 보낸다. */
+  var GAP = 600000;
   var CS = { synced: false, last: 0, lastD: null, tm: null, busy: false, again: false, failed: false, base: 0, teacher: false, gen: 0, gone: false };
   function cloudReset() { if (CS.tm) clearTimeout(CS.tm); CS = { synced: false, last: 0, lastD: null, tm: null, busy: false, again: false, failed: false, base: 0, teacher: false, gen: CS.gen + 1, gone: false }; }
   function rank(s) { return s ? (s.ch || 0) * 1e6 + (s.node || 0) * 1e4 + Math.min(9999, (s.stat && s.stat.solved) || 0) : -1; }
@@ -113,23 +114,23 @@
     return CL.pull().then(function (doc) {
       if (gen !== CS.gen) return 'old';
       CS.synced = true; var cs = fromCloud(doc);
-      if (cs && (!local || !local.av || (cs.ts || doc.t || 0) >= (local.ts || 0))) { adopt(doc, cs); BROKEN = false; return 'cloud'; }
+      if (cs && (!local || !local.av || (cs.ts || doc.t || 0) >= (local.ts || 0))) { adopt(doc, cs); CS.last = Date.now(); BROKEN = false; return 'cloud'; }
       S = local; if (doc && !cs && !local) BROKEN = true;
       if (local && local.av) cloudLater(true);
       return 'local';
     });
   }
-  function cloudLater(soon) {
+  function cloudLater(soon, retry) {
     if (!ACCT || !CL || CS.gone) return;
-    if (CS.tm) { if (!soon) return; clearTimeout(CS.tm); CS.tm = null; }
-    var wait = Math.max(soon ? 1500 : 4000, (soon ? 15000 : 60000) - (Date.now() - CS.last));
+    if (CS.tm) { if (!soon && !retry) return; clearTimeout(CS.tm); CS.tm = null; }
+    var wait = retry ? 120000 : Math.max(soon ? 1500 : 4000, (soon ? 15000 : GAP) - (Date.now() - CS.last));
     CS.tm = setTimeout(function () { CS.tm = null; cloudPush(false); }, wait);
   }
   function cloudBody() { var o = JSON.parse(localStorage.getItem(skey()) || 'null'); if (!o || typeof o.d !== 'string') return null; return { d: o.d, h: o.h, ch: S.ch, node: S.node, chalk: S.chalk, solved: S.stat.solved, cleared: !!S.cleared, av: S.av || '', t: S.ts || Date.now(), v: 1 }; }
   function cloudFail(e) {
     if (e && e.code === 'RELOGIN') { if (!CS.gone) toast('로그인이 풀렸습니다. 진행은 이 기기에 저장됩니다. 처음 화면에서 다시 로그인해 주세요.'); CS.gone = true; return; }
     if (!CS.failed) toast(e && e.code === 'DENIED' ? '서버가 저장을 받지 않았습니다. 진행은 이 기기에 저장되어 있습니다.' : '서버에 저장하지 못했습니다. 이 기기에는 저장되어 있고, 연결되면 다시 보냅니다.');
-    CS.failed = true; cloudLater();
+    CS.failed = true; cloudLater(false, true);
   }
   /* 서버 확인을 못 한 채 시작했다면, 처음 올리기 전에 서버에 더 진행한 기록이 있는지 본다. */
   function cloudCheck() {
@@ -498,7 +499,7 @@
   }
   function nodeList() { if (S.ch <= 14) return NODE_NAMES; if (S.ch === 15) return RIVAL_NODES; return FINAL_NODES; }
   function chip() { return S.ch <= 14 ? '챕터 ' + S.ch + ' · ' + chapterChar(S.ch).title : S.ch === 15 ? '마지막 챕터 · 2등의 그림자' : '최종장 · 백지'; }
-  function advance() { S.node++; var L = nodeList(); if (S.node >= L.length) { S.node = 0; S.ch++; } save(); cloudLater(true); }
+  function advance() { S.node++; var L = nodeList(), end = S.node >= L.length; if (end) { S.node = 0; S.ch++; } save(); if (end) cloudLater(true); }
   function runNode() {
     SND.unlock();
     if (S.cleared && S.ch > 16) return replayEnding();
