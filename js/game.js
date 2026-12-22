@@ -229,19 +229,28 @@
   function stand(id, k) { k = k === undefined ? wearOf(id) : k; return k ? 'img/wear/' + id + '_' + k + '_full.webp' : 'img/stand/' + id + '.webp'; }
   // 그림 미리 읽기: 표정이 바뀔 때 기다리지 않게
   var IMG = {};
-  function pre(src) { if (IMG[src]) return IMG[src].p; var im = new Image(); im.src = src; var p = (im.decode ? im.decode() : Promise.resolve()).catch(function () {}); IMG[src] = { im: im, p: p }; return p; }
+  function pre(src) { if (IMG[src]) return IMG[src].p; var im = new Image(); im.src = src; var o = { im: im, ok: false }; var p = (im.decode ? im.decode() : new Promise(function (r) { im.onload = im.onerror = r; })).catch(function () {}).then(function () { o.ok = true; }); o.p = p; IMG[src] = o; return p; }
+  function ready(src) { return !!(IMG[src] && IMG[src].ok); }
+  /* 옷장에 걸리는 그림을 미리 읽어 둔다 (옷장을 열었을 때 늦게 뜨지 않게) */
+  function closetIds() { return [S.av, rival()].concat(D.chars.filter(function (c) { return began(c.id); }).map(function (c) { return c.id; })); }
+  function preCloset(id) {
+    if (id) { for (var k = 0; k <= 6; k++) if (owns(id, k)) pre(stand(id, k)); return; }
+    closetIds().forEach(function (x) { pre(stand(x)); }); preCloset(S.av); preCloset(rival());
+  }
   function preChar(id) { return pre(bust(id)); }
   function speakers(lines, out) { out = out || {}; (lines || []).forEach(function (l) { var id = l.w === 'me' ? S.av : l.w === 'rv' ? rival() : l.w; if (charById(id)) out[id] = 1; (l.opts || []).forEach(function (o) { speakers(o.r, out); }); }); return out; }
   // ── 옷 ──
   var OUT = window.OUTFITS || {};
   function isPlayer(id) { return id === 'c01' || id === 'c16'; }
   function owns(id, k) { return !k || !!S.owned[id + '_' + k]; }
-  function giveOutfit(id, k) {
+  function giveOutfit(id, k, quiet) {
     if (!OUT[id] || !OUT[id][k] || owns(id, k)) return false;
     S.owned[id + '_' + k] = 1; S.fresh[id] = 1; pre(stand(id, k));
-    setTimeout(function () { toast('새 옷 「' + OUT[id][k] + '」 · ' + nameOf(id) + ' · 옷장에서 입혀 보세요'); }, 900);
+    if (!quiet) setTimeout(function () { toast('새 옷 「' + OUT[id][k] + '」 · ' + nameOf(id) + ' · 옷장에서 입혀 보세요'); }, 900);
     return true;
   }
+  /* 학교 화면의 '새 옷' 표시: 옷장에 칸이 있는 사람 것만 센다 */
+  function freshIds() { var v = closetIds(); return Object.keys(S.fresh).filter(function (x) { return v.indexOf(x) >= 0; }); }
   function grantChalkOutfits() {
     var tries = 0;
     while (S.outGot < Math.floor(S.chalkTot / 60) && tries++ < 20) {
@@ -252,12 +261,22 @@
     }
   }
   function playerPoints() { return S.tf + 3 * S.duel.W; }
+  /* 두 주인공의 옷. 나: k번째 옷은 (탑 층수 + 승부 승리×3)이 10k점일 때. 라이벌: 이긴 것과 상관없이 승부를 치른 횟수로 */
+  var RVAT = [1, 3, 6, 10, 15, 21];
+  function duelN() { return S.duel.W + S.duel.L; }
   function grantPlayerOutfits() {
-    var order = [S.av, rival()];
-    while (S.pGot < Math.floor(playerPoints() / 10) && S.pGot < 12) { var id = order[S.pGot < 6 ? 0 : 1], k = (S.pGot % 6) + 1; giveOutfit(id, k); S.pGot++; }
+    var n = Math.min(6, Math.floor(playerPoints() / 10)), got = [], c = 0, k, d = duelN();
+    for (k = 1; k <= n; k++) if (giveOutfit(S.av, k, true)) c++;
+    if (c) got.push(nameOf(S.av) + ' ' + c + '벌');
+    if (n > S.pGot) S.pGot = n;
+    for (c = 0, k = 1; k <= 6; k++) if (d >= RVAT[k - 1] && giveOutfit(rival(), k, true)) c++;
+    if (c) got.push(nameOf(rival()) + ' ' + c + '벌');
+    if (got.length) setTimeout(function () { toast('새 옷 · ' + got.join(', ') + ' · 옷장에서 입혀 보세요'); }, 900);
+    return got.length > 0;
   }
   function howTo(id, k) {
-    if (isPlayer(id)) return '탑 층수 + 승부 승리×3 = 10점마다 (지금 ' + playerPoints() + '점)';
+    if (id === rival()) return '승부를 ' + RVAT[k - 1] + '번 치르면 (지금 ' + duelN() + '번)';
+    if (isPlayer(id)) return '탑 층수 + 승부 승리×3 = ' + (k * 10) + '점이 되면 (지금 ' + playerPoints() + '점)';
     return k === 1 ? '이 사람의 챕터를 마치면' : k === 2 ? '인연 10이 되면' : k === 3 ? '이 사람의 활동을 실수 없이' : '분필 60개를 모을 때마다 한 벌씩 무작위';
   }
   function lvl() { return Math.floor(Math.sqrt(S.xp / 40)) + 1; }
@@ -536,18 +555,38 @@
   }
 
   // ════════ 옷장 ════════
-  function closet(id) {
-    var ids = [S.av, rival()].concat(D.chars.filter(function (c) { return began(c.id); }).map(function (c) { return c.id; }));
-    id = id && ids.indexOf(id) >= 0 ? id : S.av; delete S.fresh[id]; save();
+  var clNew = {};
+  function closet(id, stay) {
+    var ids = closetIds();
+    if (!stay) {                      // 옷장에 들어오면 학교 화면의 표시는 지운다. 어느 칸이 새것인지는 이번 방문 동안만 기억
+      clNew = {}; ids.forEach(function (x) { if (S.fresh[x]) { clNew[x] = 1; delete S.fresh[x]; } });
+      if (!(id && ids.indexOf(id) >= 0)) { var f = ids.filter(function (x) { return clNew[x]; }); id = clNew[S.av] || !f.length ? S.av : f[0]; }
+      save(); preCloset();
+    }
+    id = id && ids.indexOf(id) >= 0 ? id : S.av; delete clNew[id]; delete S.fresh[id]; preCloset(id);
     var total = 0, got = 0; Object.keys(OUT).forEach(function (o) { for (var k = 1; k <= 6; k++) { total++; if (owns(o, k)) got++; } });
     var wk = wearOf(id);
-    var body = '<div class="chips">' + ids.map(function (x) { return '<button data-p="' + x + '" class="' + (x === id ? 'on' : '') + '">' + esc(x === S.av ? '나' : given(x)) + (S.fresh[x] ? '<i class="dot"></i>' : '') + '</button>'; }).join('') + '</div>' +
-      '<div class="closet"><div class="mirror"><img src="' + stand(id, wk) + '" alt=""><div class="nm">' + esc(nameOf(id)) + '<br><span class="small">' + esc(wk ? OUT[id][wk] : '교복') + '</span></div></div><div class="racks">' +
-      [0, 1, 2, 3, 4, 5, 6].map(function (k) { var own = owns(id, k); return '<button class="rack' + (k === wk ? ' on' : '') + (own ? '' : ' lock') + '" data-k="' + k + '">' + (own ? '<img src="' + stand(id, k) + '" alt="" loading="lazy">' : '<span class="q">?</span>') + '<span class="nm">' + esc(own ? (k ? OUT[id][k] : '교복') : howTo(id, k)) + '</span></button>'; }).join('') +
-      '</div></div><p class="small" style="padding:4px 14px 18px">모은 옷 ' + got + ' / ' + total + '</p>';
-    var el = page('옷장', body);
-    el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { closet(b.dataset.p); }; });
-    el.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.k; if (!owns(id, k)) { toast(howTo(id, k)); return; } S.wear[id] = k; save(); SND.sfx('select'); preChar(id); closet(id); }; });
+    function draw() {
+      var body = '<div class="chips">' + ids.map(function (x) { return '<button data-p="' + x + '" class="' + (x === id ? 'on' : '') + '">' + esc(x === S.av ? '나' : given(x)) + (clNew[x] ? '<i class="dot"></i>' : '') + '</button>'; }).join('') + '</div>' +
+        '<div class="closet"><div class="mirror"><img id="mimg" src="' + stand(id, wk) + '" alt="" decoding="sync"><div class="nm">' + esc(nameOf(id)) + '<br><span class="small" id="mnm">' + esc(wk ? OUT[id][wk] : '교복') + '</span></div></div><div class="racks">' +
+        [0, 1, 2, 3, 4, 5, 6].map(function (k) { var own = owns(id, k); return '<button class="rack' + (k === wk ? ' on' : '') + (own ? '' : ' lock') + '" data-k="' + k + '">' + (own ? '<img src="' + stand(id, k) + '" alt="" decoding="sync">' : '<span class="q">?</span>') + '<span class="nm">' + esc(own ? (k ? OUT[id][k] : '교복') : howTo(id, k)) + '</span></button>'; }).join('') +
+        '</div></div><p class="small" style="padding:4px 14px 18px">모은 옷 ' + got + ' / ' + total + '</p>';
+      var el = page('옷장', body);
+      el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { closet(b.dataset.p, true); }; });
+      el.querySelectorAll('[data-k]').forEach(function (b) {
+        b.onclick = function () {
+          var k = +b.dataset.k; if (!owns(id, k)) { toast(howTo(id, k)); return; }
+          S.wear[id] = k; wk = k; save(); SND.sfx('select'); preChar(id);
+          el.querySelectorAll('.rack').forEach(function (r) { r.classList.toggle('on', r === b); });
+          var src = stand(id, k), put = function () { if (wk !== k) return; var m = $('#mimg'), n = $('#mnm'); if (m) m.src = src; if (n) n.textContent = k ? OUT[id][k] : '교복'; };
+          if (ready(src)) put(); else pre(src).then(put);   // 다 읽힌 뒤에 바꿔 끼운다 (빈 거울이 보이지 않게)
+        };
+      });
+    }
+    /* 거울에 걸 그림이 아직 안 읽혔으면 잠깐(길어야 0.6초) 기다렸다가 한 번에 그린다 */
+    var src0 = stand(id, wk), tok = closet.tok = (closet.tok || 0) + 1;
+    if (ready(src0)) draw();
+    else { var done = false, go = function () { if (done || closet.tok !== tok) return; done = true; draw(); }; pre(src0).then(go); setTimeout(go, 600); }
   }
 
   // ════════ 챕터 흐름 ════════
@@ -631,6 +670,8 @@
     else { bg = 'gate'; img = stand(S.av); title = '끝까지 풀었다'; theme = '이야기를 모두 마쳤습니다. 탑과 오답노트로 실력을 다듬어요.'; no = '엔딩'; pred = '2027년 11월 17일. 이번에는, 끝까지 풀었다.'; }
     setBackdrop(bg);
     var heroId = (S.ch <= 15 && c) ? c.id : S.av;
+    if (grantPlayerOutfits()) save();   // 예전 저장에서 못 받은 옷이 있으면 여기서 준다
+    setTimeout(preCloset, 400);
     if (S.ch <= 14 && c && !S.cl[c.id]) { S.cl[c.id] = 1; S.fresh[c.id] = 1; save(); toast('옷장에 ' + given(c.id) + '의 칸이 생겼다'); }
     var nextName = S.ch <= 16 ? L[S.node] : '엔딩 다시 보기';
     var wrongN = S.wrong.filter(function (w) { return !w.fixed; }).length;
@@ -649,7 +690,7 @@
       tile('wrong', '✎', '오답노트', '틀린 문제 다시 풀기', wrongN) +
       tile('people', '♥', '인연', '만난 사람 · 기억 카드 · 받은 물건', keepWaitAll() || '') +
       tile('stats', '▤', '단원 숙련도', '19단원 정답률') +
-      tile('closet', '♢', '옷장', '모은 옷 입혀 보기', Object.keys(S.fresh).length ? 'N' : '') +
+      tile('closet', '♢', '옷장', '모은 옷 입혀 보기', freshIds().length ? 'N' : '') +
       '</div><p class="small" style="padding:0 16px 18px">문제는 숫자를 바꿔 끝없이 나옵니다. 범위: 2028 수능 공통(대수 · 미적분Ⅰ · 확률과 통계).</p></div>';
     $('#hgo').onclick = function () { SND.sfx('tap'); runNode(); }; $('#hopt').onclick = optPage;
     $('#hcl').onclick = $('#himg').onclick = function () { SND.sfx('tap'); closet(heroId); };
@@ -1668,5 +1709,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function () { duel(rivalDef(), S.ch, hub); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
