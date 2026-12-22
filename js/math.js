@@ -1568,6 +1568,352 @@
       sol: ['신뢰구간의 길이는 2 × 1.96 × ' + fr(sd, rt(N)) + ' = ' + fr(dec(3.92 * sd), rt(N)), fr(dec(3.92 * sd), rt(N)) + ' ≤ ' + L + ' 에서 ' + rt(N) + ' ≥ ' + dec(3.92 * sd) + ' ÷ ' + L + ' = ' + rn, '따라서 ' + N + ' ≥ ' + rn * rn + ' 이므로 ' + N + ' 의 최솟값은 ' + rn * rn] };
   });
 
+  // ══════════ 그래프를 읽어 푸는 문제 ══════════
+  /* 문제 카드에 넣는 그래프. 문제 객체의 g 에 아래 꼴의 자료를 넣으면 fig(g) 가 SVG 로 그린다(저장되는 오답노트에도 이 자료가 그대로 들어가므로 숫자·짧은 글뿐이다).
+     g = { x:[x0,x1], y:[y0,y1], uy: y 한 칸의 높이(px, 없으면 x 한 칸과 같게), grid: 0 이면 모눈 없음, nt: 1 이면 눈금 숫자를 저절로 쓰지 않음, ax: 0 이면 y축 없음,
+           xn/yn: 축 이름, xt/yt: [[값,'글']] 눈금 글('π/2' 처럼 '/' 가 있으면 세로 분수), c: 곡선들, sh: 색칠 [{ c: 곡선 번호, a, b }], d: 점선 [[x1,y1,x2,y2]],
+           p: 점 [[x, y, 채움 1 / 빈 점 0, '이름', dx, dy]], t: 글 [[x, y, '글', 's'|'m'|'e']] }
+     곡선 { k:'poly', c:[c0,c1,…] } { k:'exp', b, p, q } { k:'log', b, p, q } { k:'sin'|'cos', A, n, D, pd } (x 한 칸 = π/pd) { k:'seg', p:[x1,y1,x2,y2,…] } { k:'norm', m, s, h }, 공통 d:[a,b] 정의역 */
+  var FIGN = 0;
+  function fnum(x, d) { x = +x; return isFinite(x) ? x : (d || 0); }
+  function fesc(s) { return String(s === null || s === undefined ? '' : s).slice(0, 24).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function fval(c, x) {
+    if (!c) return NaN;
+    var A = c.A === undefined ? 1 : fnum(c.A), p = fnum(c.p), q = fnum(c.q);
+    if (c.k === 'poly') { var s = 0, a = Array.isArray(c.c) ? c.c : []; for (var k = Math.min(a.length, 8) - 1; k >= 0; k--) s = s * x + fnum(a[k]); return s; }
+    if (c.k === 'exp') return A * Math.pow(fnum(c.b, 2), x - p) + q;
+    if (c.k === 'log') return x - p > 0 ? A * Math.log(x - p) / Math.log(fnum(c.b, 2)) + q : NaN;
+    if (c.k === 'sin' || c.k === 'cos') { var th = fnum(c.n, 1) * x * Math.PI / fnum(c.pd, 1); return A * (c.k === 'sin' ? Math.sin(th) : Math.cos(th)) + fnum(c.D); }
+    if (c.k === 'norm') { var m = fnum(c.m), sd = fnum(c.s, 1) || 1; return fnum(c.h, 1) * Math.exp(-(x - m) * (x - m) / (2 * sd * sd)); }
+    if (c.k === 'seg') { var P = Array.isArray(c.p) ? c.p : []; for (var i = 0; i + 3 < P.length; i += 2) { var xa = fnum(P[i]), xb = fnum(P[i + 2]); if (x >= xa && x <= xb && xb > xa) return fnum(P[i + 1]) + (fnum(P[i + 3]) - fnum(P[i + 1])) * (x - xa) / (xb - xa); } return NaN; }
+    return NaN;
+  }
+  function fig(g) {
+    if (!g || !Array.isArray(g.x) || !Array.isArray(g.y)) return '';
+    var x0 = fnum(g.x[0]), x1 = fnum(g.x[1], 1), y0 = fnum(g.y[0]), y1 = fnum(g.y[1], 1); if (!(x1 > x0) || !(y1 > y0) || x1 - x0 > 40 || y1 - y0 > 40) return '';
+    var W = 280, mL = 18, mR = 22, mT = 20, mB = 20, sx = (W - mL - mR) / (x1 - x0), sy = g.uy ? Math.min(90, Math.max(6, fnum(g.uy, sx))) : sx; /* 작은 화면에서 숫자판 위에 들어가도록 키를 누른다 */ if ((y1 - y0) * sy > 176) sy = Math.max(24, 176 / (y1 - y0)); var H = Math.round(mT + mB + (y1 - y0) * sy);
+    var r1 = function (n) { return Math.round(n * 10) / 10; }, PX = function (x) { return r1(mL + (x - x0) * sx); }, PY = function (y) { return r1(mT + (y1 - y) * sy); };
+    var ink = '#221d3d', o = [], i, j, id = 'fg' + (++FIGN), F = "font-family=\"'Times New Roman','Noto Serif KR',serif\"";
+    var ln2 = function (a, b, c, d, col, w, dash) { return '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '" stroke="' + col + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
+    /* 글: '/' 가 있으면 세로 분수로 그린다. it: 기울임 */
+    var FRX = /^(−?)([^\/]+)\/([^\/]+)$/;
+    var tw = function (t, size) { var w = 0, k, ch; t = String(t); for (k = 0; k < t.length; k++) { ch = t.charAt(k); w += ch > '\u3000' ? 1 : /[()′,. ]/.test(ch) ? .32 : /[fltij]/.test(ch) ? .34 : /[−=+A-Z]/.test(ch) ? .64 : .5; } return w * size; };
+    var txt = function (x, y, s, anc, it, size) {
+      s = String(s === null || s === undefined ? '' : s).slice(0, 24); size = size || 11; var m = FRX.exec(s), st = it ? ' font-style="italic"' : '';
+      if (!m) return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="' + (anc === 's' ? 'start' : anc === 'e' ? 'end' : 'middle') + '"' + st + ' fill="' + ink + '" ' + F + '>' + fesc(s) + '</text>';
+      var w = Math.max(m[2].length, m[3].length) * 5.6 + 2, cx = anc === 's' ? x + w / 2 + (m[1] ? 6 : 0) : anc === 'e' ? x - w / 2 : x + (m[1] ? 3 : 0), cy = y - 3;
+      return (m[1] ? '<text x="' + r1(cx - w / 2 - 1) + '" y="' + r1(cy + 3) + '" font-size="10" text-anchor="end" fill="' + ink + '" ' + F + '>−</text>' : '') +
+        '<text x="' + r1(cx) + '" y="' + r1(cy - 2) + '" font-size="10" text-anchor="middle" fill="' + ink + '" ' + F + '>' + fesc(m[2]) + '</text>' + ln2(r1(cx - w / 2), r1(cy + .5), r1(cx + w / 2), r1(cy + .5), ink, .8) +
+        '<text x="' + r1(cx) + '" y="' + r1(cy + 10) + '" font-size="10" text-anchor="middle" fill="' + ink + '" ' + F + '>' + fesc(m[3]) + '</text>';
+    };
+    /* 글이 차지하는 네모 [왼, 위, 오른, 아래] */
+    var tbox = function (x, y, s, anc, size) {
+      s = String(s === null || s === undefined ? '' : s).slice(0, 24); size = size || 11; var m = FRX.exec(s), w, cx;
+      if (m) { w = Math.max(m[2].length, m[3].length) * 5.6 + 2; cx = anc === 's' ? x + w / 2 + (m[1] ? 6 : 0) : anc === 'e' ? x - w / 2 : x + (m[1] ? 3 : 0); return [cx - w / 2 - (m[1] ? 7 : 0), y - 14, cx + w / 2, y + 8]; }
+      w = tw(s, size); cx = anc === 's' ? x + w / 2 : anc === 'e' ? x - w / 2 : x; return [cx - w / 2, y - size * .74, cx + w / 2, y + size * .2];
+    };
+    /* 글자가 곡선·점·점선·먼저 놓은 글자와 겹치는지 */
+    var OB = { seg: [], pt: [], box: [], fn: [] };
+    var hitSeg = function (B, S) { var n = Math.min(240, Math.max(2, Math.ceil(Math.sqrt((S[2] - S[0]) * (S[2] - S[0]) + (S[3] - S[1]) * (S[3] - S[1])) / 2))), k, x, y; for (k = 0; k <= n; k++) { x = S[0] + (S[2] - S[0]) * k / n; y = S[1] + (S[3] - S[1]) * k / n; if (x >= B[0] && x <= B[2] && y >= B[1] && y <= B[3]) return true; } return false; };
+    var hitFn = function (B, c) { var up = false, dn = false, k, px, xx, yy, py; for (k = 0; k <= 8; k++) { px = B[0] - 1 + (B[2] - B[0] + 2) * k / 8; xx = x0 + (px - mL) / sx; if (c.d && (xx < fnum(c.d[0]) || xx > fnum(c.d[1]))) continue; yy = fval(c, xx); if (!isFinite(yy)) continue; py = mT + (y1 - yy) * sy; if (py >= B[1] - 1 && py <= B[3] + 1) return true; if (py < B[1]) up = true; else dn = true; } return up && dn; };
+    var hit = function (B) {
+      var k; if (B[0] < 0 || B[2] > W || B[1] < 0 || B[3] > H) return true;
+      for (k = 0; k < OB.box.length; k++) { var b = OB.box[k]; if (B[0] < b[2] + 1 && b[0] < B[2] + 1 && B[1] < b[3] + 1 && b[1] < B[3] + 1) return true; }
+      for (k = 0; k < OB.pt.length; k++) if (OB.pt[k][0] > B[0] - 4.5 && OB.pt[k][0] < B[2] + 4.5 && OB.pt[k][1] > B[1] - 4.5 && OB.pt[k][1] < B[3] + 4.5) return true;
+      for (k = 0; k < OB.seg.length; k++) if (hitSeg(B, OB.seg[k])) return true;
+      for (k = 0; k < OB.fn.length; k++) if (hitFn(B, OB.fn[k])) return true;
+      return false;
+    };
+    /* 후보 자리 [x, y, 맞춤] 가운데 겹치지 않는 첫 자리에 쓴다. 모두 겹치면 첫 자리(opt 이면 쓰지 않는다) */
+    var put = function (cands, s, it, size, opt) {
+      var k, B, c = null; for (k = 0; k < cands.length; k++) { B = tbox(cands[k][0], cands[k][1], s, cands[k][2], size); if (!hit(B)) { c = cands[k]; break; } }
+      if (!c) { if (opt) return; c = cands[0]; B = tbox(c[0], c[1], s, c[2], size); }
+      OB.box.push(B); o.push(txt(r1(c[0]), r1(c[1]), s, c[2], it, size));
+    };
+    var hasX = y0 <= 0 && y1 >= 0, hasY = x0 <= 0 && x1 >= 0 && g.ax !== 0, ay = hasX ? PY(0) : PY(y0), axx = hasY ? PX(0) : PX(x0);
+    if (g.grid !== 0) {
+      for (i = Math.ceil(x0); i <= x1; i++) o.push(ln2(PX(i), mT - 5, PX(i), H - mB + 5, 'rgba(34,29,61,.13)', .7));
+      for (j = Math.ceil(y0); j <= y1; j++) o.push(ln2(mL - 5, PY(j), W - mR + 5, PY(j), 'rgba(34,29,61,.13)', .7));
+    }
+    /* 색칠: 곡선과 x축 사이 */
+    (Array.isArray(g.sh) ? g.sh : []).slice(0, 6).forEach(function (s) {
+      var c = (g.c || [])[fnum(s.c)], a = fnum(s.a), b = fnum(s.b), pts = [], n = 48, k; if (!c || !(b > a)) return;
+      for (k = 0; k <= n; k++) { var xx = a + (b - a) * k / n, yy = fval(c, xx); if (isFinite(yy)) pts.push(PX(xx) + ',' + PY(Math.max(y0, Math.min(y1, yy)))); }
+      if (pts.length > 1) o.push('<polygon points="' + PX(a) + ',' + PY(0) + ' ' + pts.join(' ') + ' ' + PX(b) + ',' + PY(0) + '" fill="rgba(74,64,160,.24)"/>');
+    });
+    /* 가릴 것 모으기 */
+    (Array.isArray(g.d) ? g.d : []).slice(0, 12).forEach(function (d) { OB.seg.push([PX(fnum(d[0])), PY(fnum(d[1])), PX(fnum(d[2])), PY(fnum(d[3]))]); });
+    (Array.isArray(g.c) ? g.c : []).slice(0, 8).forEach(function (c) { if (!c) return; if (c.k === 'seg') { var P = Array.isArray(c.p) ? c.p.slice(0, 40) : [], k; for (k = 0; k + 3 < P.length; k += 2) OB.seg.push([PX(fnum(P[k])), PY(fnum(P[k + 1])), PX(fnum(P[k + 2])), PY(fnum(P[k + 3]))]); } else OB.fn.push(c); });
+    (Array.isArray(g.p) ? g.p : []).slice(0, 16).forEach(function (p) { OB.pt.push([PX(fnum(p[0])), PY(fnum(p[1]))]); });
+    /* 축 */
+    o.push(ln2(mL - 8, ay, W - mR + 12, ay, ink, 1.1), '<path d="M' + (W - mR + 16) + ' ' + ay + 'l-6 -3v6z" fill="' + ink + '"/>', txt(W - 4, ay + 4, g.xn || 'x', 'm', 1, 12)); OB.box.push(tbox(W - 4, ay + 4, g.xn || 'x', 'm', 12));
+    if (hasY) { o.push(ln2(axx, H - mB + 8, axx, mT - 10, ink, 1.1), '<path d="M' + axx + ' ' + (mT - 14) + 'l-3 6h6z" fill="' + ink + '"/>', txt(axx - (String(g.yn || 'y').length > 1 ? 6 : 8), mT - 8, g.yn || 'y', String(g.yn || 'y').length > 1 ? 'e' : 'm', 1, 12)); OB.box.push(tbox(axx - (String(g.yn || 'y').length > 1 ? 6 : 8), mT - 8, g.yn || 'y', String(g.yn || 'y').length > 1 ? 'e' : 'm', 12)); }
+    OB.seg.push([mL - 8, ay, W - mR + 16, ay]); if (hasY) OB.seg.push([axx, H - mB + 8, axx, mT - 14]);
+    var LAB = [];   /* 글은 곡선 위에 그려야 하므로 모아 두었다가 맨 뒤에 붙인다 */
+    var o0 = o; o = LAB;
+    /* 점 이름 */
+    (Array.isArray(g.p) ? g.p : []).slice(0, 16).forEach(function (p) {
+      if (!p[3]) return; var x = PX(fnum(p[0])), y = PY(fnum(p[1])), dx = fnum(p[4], 8), dy = fnum(p[5], -6);
+      put([[x + dx, y + dy, 'm'], [x + 9, y - 7, 'm'], [x - 9, y - 7, 'm'], [x + 9, y + 14, 'm'], [x - 9, y + 14, 'm'], [x, y - 9, 'm'], [x, y + 16, 'm'], [x + 13, y + 4, 'm'], [x - 13, y + 4, 'm']], p[3], 0, 12);
+    });
+    /* 곡선 이름 같은 글 */
+    (Array.isArray(g.t) ? g.t : []).slice(0, 10).forEach(function (t) {
+      var x = PX(fnum(t[0])), y = PY(fnum(t[1])), an = t[3] || 'm';
+      put([[0, 0], [0, -12], [0, 12], [16, 0], [-16, 0], [16, -12], [-16, -12], [16, 12], [-16, 12], [0, -24], [0, 24], [32, 0], [-32, 0], [32, -14], [-32, -14], [32, 14], [-32, 14]].map(function (q) { return [x + q[0], y + q[1], an]; }), t[2], 1, 12);
+    });
+    /* 눈금 글 */
+    var xt = Array.isArray(g.xt) ? g.xt.slice(0, 16) : null, yt = Array.isArray(g.yt) ? g.yt.slice(0, 16) : null;
+    if (!xt && !g.nt) { xt = []; for (i = Math.ceil(x0); i <= x1; i++) if (i !== 0 || !hasY) xt.push([i, i < 0 ? '−' + (-i) : String(i)]); }
+    if (!yt && !g.nt) { yt = []; for (j = Math.ceil(y0); j <= y1; j++) if (j !== 0) yt.push([j, j < 0 ? '−' + (-j) : String(j)]); }
+    (xt || []).forEach(function (t) {
+      var x = fnum(t[0]); if (x < x0 || x > x1) return; var X2 = PX(x), fr2 = /\//.test(t[1]), lo = ay + (fr2 ? 17 : 13), hi = ay - (fr2 ? 11 : 6), B = tbox(0, 0, t[1], 'm', 10), dx = (B[2] - B[0]) / 2 + 4;
+      o0.push(ln2(X2, ay - 2.5, X2, ay + 2.5, ink, 1)); put([[X2, lo, 'm'], [X2 + dx, lo, 'm'], [X2 - dx, lo, 'm'], [X2 + dx, hi, 'm'], [X2 - dx, hi, 'm'], [X2, hi, 'm'], [X2 + dx + 7, lo, 'm'], [X2 - dx - 7, lo, 'm'], [X2 + dx + 7, hi, 'm'], [X2 - dx - 7, hi, 'm']], t[1], 0, 10);
+    });
+    (yt || []).forEach(function (t) {
+      var y = fnum(t[0]); if (y < y0 || y > y1) return; var Y2 = PY(y) + 3.5, it = /[a-zA-Z]/.test(t[1]) ? 1 : 0;
+      o0.push(ln2(axx - 2.5, PY(y), axx + 2.5, PY(y), ink, 1)); put([[axx - 5, Y2, 'e'], [axx + 6, Y2, 's'], [axx - 5, Y2 - 7, 'e'], [axx - 5, Y2 + 7, 'e'], [axx + 6, Y2 + 7, 's'], [axx + 6, Y2 - 7, 's']], t[1], it, 10);
+    });
+    if (hasX && hasY) put([[axx - 5, ay + 12, 'e'], [axx + 6, ay + 12, 's'], [axx - 5, ay - 5, 'e']], 'O', 0, 11, 1);
+    o = o0;
+    /* 점선 */
+    (Array.isArray(g.d) ? g.d : []).slice(0, 12).forEach(function (d) { o.push(ln2(PX(fnum(d[0])), PY(fnum(d[1])), PX(fnum(d[2])), PY(fnum(d[3])), 'rgba(34,29,61,.75)', 1, '3 3')); });
+    /* 곡선 */
+    o.push('<clipPath id="' + id + '"><rect x="' + (mL - 8) + '" y="' + (mT - 8) + '" width="' + (W - mL - mR + 16) + '" height="' + (H - mT - mB + 16) + '"/></clipPath><g clip-path="url(#' + id + ')" fill="none" stroke-linecap="round" stroke-linejoin="round">');
+    (Array.isArray(g.c) ? g.c : []).slice(0, 8).forEach(function (c) {
+      if (!c) return; var col = c.col ? '#9a3348' : '#2f2a8a', sw = c.thin ? 1.2 : 2, path = '', pen = false, k;
+      if (c.k === 'seg') { var P = Array.isArray(c.p) ? c.p.slice(0, 40) : []; for (k = 0; k + 1 < P.length; k += 2) path += (k ? 'L' : 'M') + PX(fnum(P[k])) + ' ' + PY(fnum(P[k + 1])); }
+      else {
+        var a = Math.max(x0 - .3, c.d ? fnum(c.d[0]) : x0 - .3), b = Math.min(x1 + .3, c.d ? fnum(c.d[1]) : x1 + .3), n = 200;
+        for (k = 0; k <= n; k++) { var xx = a + (b - a) * k / n, yy = fval(c, xx); if (!isFinite(yy) || yy > y1 + 3 || yy < y0 - 3) { pen = false; continue; } path += (pen ? 'L' : 'M') + PX(xx) + ' ' + PY(yy); pen = true; }
+      }
+      if (path) o.push('<path d="' + path + '" stroke="' + col + '" stroke-width="' + sw + '"' + (c.dash ? ' stroke-dasharray="5 4"' : '') + '/>');
+    });
+    o.push('</g>');
+    /* 점과 이름 */
+    (Array.isArray(g.p) ? g.p : []).slice(0, 16).forEach(function (p) {
+      var x = PX(fnum(p[0])), y = PY(fnum(p[1]));
+      o.push('<circle cx="' + x + '" cy="' + y + '" r="3.3" stroke="#2f2a8a" stroke-width="1.6" style="fill:' + (p[2] ? '#2f2a8a' : 'var(--paper,#f6efdc)') + '"/>');
+    });
+    o = o.concat(LAB);
+    return '<svg class="fig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="그래프">' + o.join('') + '</svg>';
+  }
+  var PI = 'π';
+  function jo(n, a, b) { return [1, 1, 0, 1, 0, 0, 1, 1, 1, 0][Math.abs(Math.round(+n)) % 10] ? a : b; }   // 3 을 · 2 를, 1 이 · 2 가
+  function pm(n) { return n < 0 ? ' ' + M + ' ' + (-n) : ' + ' + n; }                 // 식 뒤에 붙이는 ± 상수
+  function xm(p) { return p === 0 ? X : p > 0 ? X + ' ' + M + ' ' + p : X + ' + ' + (-p); } // x − p
+
+  // ── 지수함수와 로그함수 ──
+  add('A2', 'gexp', 1, function () {
+    var o = pick([['2', 2, 2, 4], ['2', 2, 1, 2], ['3', 3, 1, 3], ['1/2', .5, -2, 4], ['1/2', .5, -1, 2], ['1/3', 1 / 3, -1, 3], ['1/4', .25, -1, 4], ['4', 4, 1, 4]]), px = o[2], py = o[3], A = v('a');
+    return { q: '그림과 같이 함수 ' + v('y') + ' = ' + A + sup(X) + ' 의 그래프가 점 ' + up('A') + ' 를 지날 때, 양수 ' + A + ' 의 값은?', a: o[0], p: { a: o[0], px: px },
+      g: { x: [-3, 3], y: [-1, 5], c: [{ k: 'exp', b: o[1] }], d: [[px, 0, px, py], [0, py, px, py]], p: [[px, py, 1, 'A', px > 0 ? 9 : -9, -6]] },
+      hint: '점 ' + up('A') + ' 의 좌표를 그래프에서 읽어 ' + v('y') + ' = ' + A + sup(X) + ' 에 넣어.',
+      sol: ['그래프에서 점 ' + up('A') + ' 의 좌표는 (' + sg(px) + ', ' + py + ') 이다.', px === 1 ? '그래프가 이 점을 지나므로 ' + A + ' = ' + py : A + sup(sg(px)) + ' = ' + py + ' 이고 ' + A + ' &gt; 0 이므로 ' + A + ' = ' + amk(o[0])] };
+  });
+  add('A2', 'gexpq', 2, function () {
+    var b = pick([2, 2, 3]), p = ri(-1, 2), q = pick([-2, -1, 1, 2]), P = v('p'), Qv = v('q'), f = v('f') + '(' + X + ')';
+    return { q: '함수 ' + f + ' = ' + b + sup(X + ' ' + M + ' ' + P) + ' + ' + Qv + ' 의 그래프와 그 점근선(점선)이 그림과 같다. 그래프가 점 ' + up('A') + ' 를 지날 때, 두 상수 ' + P + ', ' + Qv + ' 에 대하여 ' + P + ' + ' + Qv + ' 의 값은?', a: String(p + q), p: { b: b, p: p, q: q },
+      g: { x: [p - 3, p + 3], y: [Math.min(q - 1, -1), q + b + 2], c: [{ k: 'exp', b: b, p: p, q: q }], d: [[p - 3.3, q, p + 3.3, q], [p + 1, 0, p + 1, q + b], [0, q + b, p + 1, q + b]], p: [[p + 1, q + b, 1, 'A', -9, -6]] },
+      hint: '점근선이 직선 ' + v('y') + ' = ' + Qv + ' 야. 점선의 높이에서 ' + Qv + ' 를 먼저 읽어.',
+      sol: ['점근선이 직선 ' + v('y') + ' = ' + sg(q) + ' 이므로 ' + Qv + ' = ' + sg(q), '그래프가 점 ' + up('A') + '(' + sg(p + 1) + ', ' + sg(q + b) + ') ' + jo(q + b, '을', '를') + ' 지나므로 ' + b + sup(sg(p + 1) + ' ' + M + ' ' + P) + pm(q) + ' = ' + sg(q + b) + ', 즉 ' + b + sup(sg(p + 1) + ' ' + M + ' ' + P) + ' = ' + b,
+        sg(p + 1) + ' ' + M + ' ' + P + ' = 1 에서 ' + P + ' = ' + sg(p) + ' 이므로 ' + P + ' + ' + Qv + ' = ' + sg(p + q)] };
+  });
+  add('A2', 'glog', 2, function () {
+    var p = pick([-2, -1, 1]), q = ri(-1, 2), P = v('p'), Qv = v('q'), K = p + 8, f = v('f');
+    return { q: '함수 ' + f + '(' + X + ') = ' + ln(2, par(X + ' ' + M + ' ' + P)) + ' + ' + Qv + ' 의 그래프와 그 점근선(점선)이 그림과 같다. 그래프가 점 ' + up('A') + ' 를 지날 때, ' + f + '(' + K + ') 의 값은? (단, ' + P + ', ' + Qv + ' 는 상수)', a: String(q + 3), p: { p: p, q: q },
+      g: { x: [Math.min(p - 1, -1), p + 6], y: [q - 3, q + 4], c: [{ k: 'log', b: 2, p: p, q: q }], d: [[p, q - 3.3, p, q + 4.3], [p + 4, 0, p + 4, q + 2], [0, q + 2, p + 4, q + 2]], p: [[p + 4, q + 2, 1, 'A', -8, -7]] },
+      hint: '점근선이 직선 ' + X + ' = ' + P + ' 야. 세로 점선의 위치에서 ' + P + ' 를 읽고, 점 ' + up('A') + ' 의 좌표를 식에 넣어.',
+      sol: ['점근선이 직선 ' + X + ' = ' + sg(p) + ' 이므로 ' + P + ' = ' + sg(p), '그래프가 점 ' + up('A') + '(' + sg(p + 4) + ', ' + sg(q + 2) + ') ' + jo(q + 2, '을', '를') + ' 지나므로 ' + ln(2, 4) + ' + ' + Qv + ' = ' + sg(q + 2) + ' 에서 ' + Qv + ' = ' + sg(q),
+        f + '(' + K + ') = ' + ln(2, 8) + pm(q) + ' = ' + sg(q + 3)] };
+  });
+
+  // ── 삼각함수 ──
+  function trigTicks(b) { return b === 1 ? [[1, PI + '/2'], [2, PI], [3, '3' + PI + '/2'], [4, '2' + PI]] : b === 2 ? [[1, PI + '/4'], [2, PI + '/2'], [4, PI], [6, '3' + PI + '/2'], [8, '2' + PI]] : [[1, PI + '/6'], [3, PI + '/2'], [6, PI], [9, '3' + PI + '/2'], [12, '2' + PI]]; }
+  add('A3', 'gamp', 1, function () {
+    var a = ri(1, 3), c = pick([-2, -1, 1, 2]), A = v('a'), Cv = v('c');
+    return { q: '함수 ' + v('y') + ' = ' + A + ' sin ' + X + ' + ' + Cv + ' 의 그래프가 그림과 같을 때, 양수 ' + A + ' 의 값은? (단, ' + Cv + ' 는 상수)', a: String(a), p: { a: a, c: c },
+      g: { x: [0, 4], y: [Math.min(-1, c - a - 1), Math.max(1, c + a + 1)], uy: 24, xt: trigTicks(1), c: [{ k: 'sin', A: a, n: 1, D: c, pd: 2, d: [0, 4] }], d: [[0, c + a, 1, c + a], [0, c - a, 3, c - a]] },
+      hint: '최댓값은 ' + A + ' + ' + Cv + ', 최솟값은 ' + M + A + ' + ' + Cv + ' 야. 두 값의 차가 2' + A + '.',
+      sol: ['그래프에서 최댓값은 ' + sg(c + a) + ', 최솟값은 ' + sg(c - a) + ' 이다.', '최댓값과 최솟값의 차가 2' + A + ' 이므로 2' + A + ' = ' + sg(c + a) + ' ' + M + ' ' + pn(c - a) + ' = ' + 2 * a, '따라서 ' + A + ' = ' + a] };
+  });
+  add('A3', 'gsin', 2, function () {
+    var a = ri(1, 3), b = pick([1, 2, 2]), c = pick([-1, 0, 1, 2]), cs = R() < .4, fn = cs ? 'cos' : 'sin', A = v('a'), Bv = v('b'), Cv = v('c'), T = b === 1 ? '2' + PI : PI, n = 4 * b;
+    var d = cs ? [[0, c - a, 2, c - a], [2, 0, 2, c - a], [4, 0, 4, c + a]] : [[0, c + a, 1, c + a], [1, 0, 1, c + a], [0, c - a, 3, c - a], [3, 0, 3, c - a]];
+    return { q: '0 ≤ ' + X + ' ≤ 2' + PI + ' 에서 함수 ' + v('y') + ' = ' + A + ' ' + fn + ' ' + Bv + X + ' + ' + Cv + ' 의 그래프가 그림과 같을 때, 두 양수 ' + A + ', ' + Bv + ' 와 상수 ' + Cv + ' 에 대하여 ' + A + ' + ' + Bv + ' + ' + Cv + ' 의 값은?', a: String(a + b + c), p: { a: a, b: b, c: c, cs: cs },
+      g: { x: [0, n], y: [Math.min(-1, c - a - 1), Math.max(1, c + a + 1)], uy: 24, xt: trigTicks(b), c: [{ k: fn, A: a, n: 1, D: c, pd: 2, d: [0, n] }], d: d },
+      hint: '최댓값과 최솟값에서 ' + A + ', ' + Cv + ' 를, 같은 모양이 되풀이되는 간격(주기)에서 ' + Bv + ' 를 읽어.',
+      sol: ['최댓값이 ' + sg(c + a) + ', 최솟값이 ' + sg(c - a) + ' 이므로 ' + A + ' + ' + Cv + ' = ' + sg(c + a) + ', ' + M + A + ' + ' + Cv + ' = ' + sg(c - a) + ' 에서 ' + A + ' = ' + a + ', ' + Cv + ' = ' + sg(c),
+        '주기가 ' + T + ' 이므로 ' + fr('2' + PI, Bv) + ' = ' + T + ' 에서 ' + Bv + ' = ' + b, A + ' + ' + Bv + ' + ' + Cv + ' = ' + sg(a + b + c)] };
+  });
+  add('A3', 'gsum', 3, function () {
+    var b = pick([1, 2, 2, 3]), cs = R() < .4, neg = R() < .4, fn = cs ? 'cos' : 'sin', kv = neg ? -.5 : .5, K = v('k'), n = 4 * b, ans = cs ? 2 * b : neg ? 2 * b + 1 : 2 * b - 1, pts = [], sums = [], j;
+    /* 교점의 위치(한 칸 = π/(2b), 곡선은 한 칸에 π/2 씩 나아간다): 한 주기(네 칸) 안의 두 해에 네 칸씩 더한다 */
+    var base = cs ? (neg ? [4 / 3, 8 / 3] : [2 / 3, 10 / 3]) : (neg ? [7 / 3, 11 / 3] : [1 / 3, 5 / 3]);
+    for (j = 0; j < b; j++) pts.push([base[0] + 4 * j, kv, 1], [base[1] + 4 * j, kv, 1]);
+    var ax = function (j2) { return cs ? Q(2 * j2 + 1, b) : Q((neg ? 3 : 1) + 4 * j2, 2 * b); };          /* 대칭축 x = (이 값)π */
+    for (j = 0; j < b; j++) sums.push(fq(Q(2 * ax(j).n, ax(j).d)) + PI);
+    var eq = fn + ' ' + (b === 1 ? '' : b) + X + ' = ' + K;
+    return { q: '그림은 0 ≤ ' + X + ' ≤ 2' + PI + ' 에서 함수 ' + v('y') + ' = ' + fn + ' ' + (b === 1 ? '' : b) + X + ' 의 그래프와 직선 ' + v('y') + ' = ' + K + ' 를 나타낸 것이다. 방정식 ' + eq + ' 의 모든 해의 합이 ' + v('p') + PI + ' 일 때, ' + v('p') + ' 의 값은? (단, ' + (neg ? M + '1 &lt; ' + K + ' &lt; 0' : '0 &lt; ' + K + ' &lt; 1') + ')', a: String(ans), p: { b: b, cs: cs, neg: neg },
+      g: { x: [0, n], y: [-1.5, 1.5], uy: 40, grid: 0, xt: trigTicks(b).filter(function (t) { return t[0] % b === 0; }), yt: [[1, '1'], [-1, '−1'], [kv, 'k']], c: [{ k: fn, A: 1, n: 1, pd: 2, d: [0, n] }, { k: 'poly', c: [kv], col: 1, thin: 1 }], p: pts },
+      hint: '교점은 ' + 2 * b + '개야. 이웃한 두 교점은 그래프의 봉우리(또는 골짜기)를 지나는 세로선에 대하여 대칭이니까 둘씩 묶어 더해.',
+      sol: ['그래프와 직선의 교점이 ' + 2 * b + '개이므로 해는 ' + 2 * b + '개이다.', '해를 작은 것부터 둘씩 묶으면 각 묶음은 직선 ' + X + ' = ' + (function () { var s = []; for (var j3 = 0; j3 < b; j3++) s.push(fq(ax(j3)) + PI); return s.join(', '); })() + ' 에 대하여 대칭이므로 묶음의 합은 ' + (b === 1 ? '' : '차례로 ') + sums.join(', ') + ' 이다.',
+        '따라서 모든 해의 합은 ' + ans + PI + ' 이고 ' + v('p') + ' = ' + ans] };
+  });
+
+  // ── 함수의 극한 · 연속 ──
+  /* 두 곳(a, b)에서 끊어진 그래프: 조각 셋. 값은 정수, 끊어진 곳에서 좌우 극한이 다르다. */
+  function brokenGraph(a, b) {
+    var x0 = a - 2, x1 = b + 2, rv = function () { return ri(-1, 3); }, L0 = rv(), L1 = rv(), M0, M1 = rv(), R0, R1 = rv();
+    do { M0 = rv(); } while (M0 === L1); do { R0 = rv(); } while (R0 === M1);
+    var fa = R() < .5 ? L1 : M0, fb = R() < .5 ? M1 : R0;
+    return { x0: x0, x1: x1, L0: L0, L1: L1, M0: M0, M1: M1, R0: R0, R1: R1, fa: fa, fb: fb,
+      g: { x: [Math.min(x0, -1), Math.max(x1, 1)], y: [-2, 4], c: [{ k: 'seg', p: [x0, L0, a, L1] }, { k: 'seg', p: [a, M0, b, M1] }, { k: 'seg', p: [b, R0, x1, R1] }],
+        p: [[x0, L0, 1], [x1, R1, 1], [a, L1, fa === L1 ? 1 : 0], [a, M0, fa === M0 ? 1 : 0], [b, M1, fb === M1 ? 1 : 0], [b, R0, fb === R0 ? 1 : 0]], t: [[x1 - .2, Math.max(R1, R0) + .8, 'y=f(x)', 'e']] } };
+  }
+  function dom(G2) { return '닫힌구간 [' + sg(G2.x0) + ', ' + G2.x1 + '] 에서 정의된 함수 ' + v('y') + ' = ' + v('f') + '(' + X + ') 의 그래프가 그림과 같다. '; }
+  add('C1', 'glim', 1, function () {
+    var a = pick([-1, -2]), b = pick([1, 2]), G2 = brokenGraph(a, b), f = v('f') + '(' + X + ')';
+    return { q: dom(G2) + lim(X + '→' + sg(a) + '+', f) + ' + ' + lim(X + '→' + b + M, f) + ' 의 값은?', a: String(G2.M0 + G2.M1), p: { a: a, b: b }, g: G2.g,
+      hint: X + ' → ' + sg(a) + '+ 는 ' + X + ' = ' + sg(a) + ' 의 오른쪽에서, ' + X + ' → ' + b + M + ' 는 ' + X + ' = ' + b + ' 의 왼쪽에서 다가가는 거야. 점이 채워졌는지는 극한과 상관없어.',
+      sol: [X + ' = ' + sg(a) + ' 의 오른쪽에서 그래프를 따라가면 ' + lim(X + '→' + sg(a) + '+', f) + ' = ' + sg(G2.M0), X + ' = ' + b + ' 의 왼쪽에서 그래프를 따라가면 ' + lim(X + '→' + b + M, f) + ' = ' + sg(G2.M1), '따라서 구하는 값은 ' + sg(G2.M0) + ' + ' + pn(G2.M1) + ' = ' + sg(G2.M0 + G2.M1)] };
+  });
+  add('C1', 'glim2', 2, function () {
+    var a = pick([-1, -2]), b = pick([1, 2]), G2 = brokenGraph(a, b), f = v('f') + '(' + X + ')', ans = G2.L1 + G2.fb + G2.R0;
+    return { q: dom(G2) + lim(X + '→' + sg(a) + M, f) + ' + ' + v('f') + '(' + b + ') + ' + lim(X + '→' + b + '+', f) + ' 의 값은?', a: String(ans), p: { a: a, b: b }, g: G2.g,
+      hint: '극한은 다가가는 쪽의 선을 따라가서 읽고, 함숫값 ' + v('f') + '(' + b + ') ' + jo(b, '은', '는') + ' 채워진 점의 높이로 읽어.',
+      sol: [X + ' = ' + sg(a) + ' 의 왼쪽에서 그래프를 따라가면 ' + lim(X + '→' + sg(a) + M, f) + ' = ' + sg(G2.L1), X + ' = ' + b + ' 에서 채워진 점의 높이가 ' + sg(G2.fb) + ' 이므로 ' + v('f') + '(' + b + ') = ' + sg(G2.fb) + ', 오른쪽에서 따라가면 ' + lim(X + '→' + b + '+', f) + ' = ' + sg(G2.R0),
+        '따라서 구하는 값은 ' + sg(G2.L1) + ' + ' + pn(G2.fb) + ' + ' + pn(G2.R0) + ' = ' + sg(ans)] };
+  });
+  add('C2', 'gcont', 3, function () {
+    var a = pick([-1, -2]), b = pick([1, 2]), G2 = brokenGraph(a, b), A = v('a'), Bv = v('b'), f = v('f') + '(' + X + ')', s = -(a + b), pr = a * b;
+    return { q: dom(G2) + '함수 (' + X + sup(2) + ' + ' + A + X + ' + ' + Bv + ')' + f + ' 가 이 구간에서 연속이 되도록 하는 두 상수 ' + A + ', ' + Bv + ' 에 대하여 ' + A + ' + ' + Bv + ' 의 값은?', a: String(s + pr), p: { a: a, b: b }, g: G2.g,
+      hint: f + ' 가 끊어진 곳을 그래프에서 찾아. 그곳에서 이차식의 값이 0 이면 곱은 연속이 돼.',
+      sol: [f + ' 는 ' + X + ' = ' + sg(a) + ', ' + X + ' = ' + b + ' 에서만 불연속이고, 두 곳 모두 좌극한과 우극한이 서로 다르다.', '곱이 연속이려면 ' + X + ' = ' + sg(a) + ', ' + X + ' = ' + b + ' 에서 이차식의 값이 0 이어야 하므로 ' + X + sup(2) + ' + ' + A + X + ' + ' + Bv + ' = (' + xm(a) + ')(' + xm(b) + ')',
+        '전개하면 ' + poly([pr, s, 1]) + ' 이므로 ' + A + ' = ' + sg(s) + ', ' + Bv + ' = ' + sg(pr) + ' 이고 ' + A + ' + ' + Bv + ' = ' + sg(s + pr)] };
+  });
+  add('C2', 'gdisc', 2, function () {
+    /* 끊어진 곳(a), 선은 이어지는데 점만 다른 높이에 찍힌 곳(b), 꺾이기만 한 곳(c: 연속). 불연속인 곳은 a, b 뿐이다. */
+    var o = pick([[-1, 1, 2], [-2, 1, 2], [-2, -1, 1], [-1, 1, -2], [1, 2, -1], [-1, 2, 1], [1, -1, -2], [2, -1, 1]]), a = o[0], b = o[1], c = o[2], x0 = -3, x1 = 3, f = v('f') + '(' + X + ')';
+    var left, right, ya, ya2, yb, iso, tries = 0, okc, arr, i;
+    var mk = function (xs) { return xs.map(function () { return ri(-1, 3); }); }, asc = function (p, q) { return p - q; };
+    do {
+      var lx = [x0].concat([b, c].filter(function (x) { return x < a; }).sort(asc), [a]), rx = [a].concat([b, c].filter(function (x) { return x > a; }).sort(asc), [x1]), ly = mk(lx), ry = mk(rx);
+      left = []; right = []; lx.forEach(function (x, k) { left.push(x, ly[k]); }); rx.forEach(function (x, k) { right.push(x, ry[k]); });
+      ya = ly[ly.length - 1]; ya2 = ry[0]; arr = c < a ? left : right; okc = false;
+      for (i = 0; i + 5 < arr.length; i += 2) if (arr[i + 2] === c) okc = Math.abs((arr[i + 3] - arr[i + 1]) / (arr[i + 2] - arr[i]) - (arr[i + 5] - arr[i + 3]) / (arr[i + 4] - arr[i + 2])) >= 1;
+      arr = b < a ? left : right; for (i = 0; i < arr.length; i += 2) if (arr[i] === b) yb = arr[i + 1];
+    } while ((!okc || ya === ya2) && ++tries < 80);
+    do { iso = ri(-1, 3); } while (iso === yb);
+    var jl = R() < .5;
+    return { q: '닫힌구간 [' + sg(x0) + ', ' + x1 + '] 에서 정의된 함수 ' + v('y') + ' = ' + f + ' 의 그래프가 그림과 같다. 열린구간 (' + sg(x0) + ', ' + x1 + ') 에서 함수 ' + f + ' 가 불연속이 되는 모든 ' + X + ' 의 값의 합은?', a: String(a + b), p: { a: a, b: b, c: c },
+      g: { x: [x0, x1], y: [-2, 4], c: [{ k: 'seg', p: left }, { k: 'seg', p: right }], p: [[x0, left[1], 1], [x1, right[right.length - 1], 1], [a, ya, jl ? 1 : 0], [a, ya2, jl ? 0 : 1], [b, yb, 0], [b, iso, 1]] },
+      hint: '그래프가 끊어진 곳, 그리고 선은 이어져 보여도 점이 다른 높이에 찍힌 곳을 찾아. 꺾이기만 한 곳은 연속이야.',
+      sol: [X + ' = ' + sg(a) + ' 에서는 좌극한 ' + sg(ya) + ' ' + jo(ya, '과', '와') + ' 우극한 ' + sg(ya2) + ' ' + jo(ya2, '이', '가') + ' 서로 달라 극한값이 없으므로 불연속이다.', X + ' = ' + sg(b) + ' 에서는 극한값이 ' + sg(yb) + ' 인데 함숫값이 ' + sg(iso) + ' 이므로 불연속이다.',
+        X + ' = ' + sg(c) + ' 에서는 그래프가 꺾일 뿐 이어져 있으므로 연속이다.', '따라서 구하는 합은 ' + sg(a) + ' + ' + pn(b) + ' = ' + sg(a + b)] };
+  });
+
+  // ── 미분 ──
+  /* [이차항 계수(분자, 분모), 꼭짓점 h, k, 접점 x, 지나는 점 B 의 x] : 접점과 B 가 모두 격자점 */
+  var TANG = [[1, 2, 0, 0, 2, 1], [1, 2, 0, -1, 2, 1], [-1, 2, 0, 3, 2, 3], [1, 4, 0, 0, 2, 0], [-1, 4, 0, 3, 2, 4], [1, 2, 1, 0, 3, 2], [-1, 2, 1, 2, -1, 0], [1, 4, -1, 0, 1, 0], [1, 2, -1, -1, 1, 0], [-1, 4, 1, 3, -1, 1]];
+  function tangFig() {
+    var o = pick(TANG), an = o[0] / o[1], h = o[2], k = o[3], t = o[4], bx = o[5], ft = an * (t - h) * (t - h) + k, s = 2 * an * (t - h), by = ft + s * (bx - t);
+    var c = [k + an * h * h, -2 * an * h, an], ys = [ft, by, k, 0], ylo = Math.min.apply(null, ys) - 1, yhi = Math.max.apply(null, ys) + 2, xlo = Math.min(h - 3, bx - 1, -1), xhi = Math.max(h + 3, t + 1, bx + 1, 1);
+    return { t: t, ft: ft, s: s, bx: bx, by: by, g: { x: [xlo, xhi], y: [Math.floor(ylo), Math.ceil(yhi)], c: [{ k: 'poly', c: c }, { k: 'poly', c: [ft - s * t, s], col: 1, thin: 1 }], p: [[t, ft, 1, 'A', s > 0 ? 9 : -9, 12], [bx, by, 1, 'B', s > 0 ? 9 : -9, 12]], t: [[bx + (bx > t ? .7 : -.7), by + s * (bx > t ? .7 : -.7) + .25, 'l', bx > t ? 's' : 'e']] } };
+  }
+  add('C3', 'gtan', 2, function () {
+    var T = tangFig(), f = v('f');
+    return { q: '그림과 같이 곡선 ' + v('y') + ' = ' + f + '(' + X + ') 위의 점 ' + up('A') + ' 에서의 접선 ' + v('l') + ' 이 점 ' + up('B') + ' 를 지난다. ' + f + "′(" + sg(T.t) + ') 의 값은?', a: String(T.s), p: { t: T.t, s: T.s, bx: T.bx }, g: T.g,
+      hint: f + "′(" + sg(T.t) + ') ' + jo(T.t, '은', '는') + ' 점 ' + up('A') + ' 에서의 접선의 기울기야. 두 점 ' + up('A') + ', ' + up('B') + ' 의 좌표를 읽어 기울기를 구해.',
+      sol: [f + "′(" + sg(T.t) + ') ' + jo(T.t, '은', '는') + ' ' + X + ' 좌표가 ' + sg(T.t) + ' 인 점 ' + up('A') + ' 에서의 접선 ' + v('l') + ' 의 기울기이다.', '직선 ' + v('l') + ' 이 두 점 ' + up('A') + '(' + sg(T.t) + ', ' + sg(T.ft) + '), ' + up('B') + '(' + sg(T.bx) + ', ' + sg(T.by) + ') ' + jo(T.by, '을', '를') + ' 지나므로 기울기는 ' + fr(sg(T.ft) + ' ' + M + ' ' + pn(T.by), sg(T.t) + ' ' + M + ' ' + pn(T.bx)) + ' = ' + sg(T.s)] };
+  });
+  add('C3', 'gprod', 3, function () {
+    var T; do { T = tangFig(); } while (T.t === 0); var f = v('f'), gg = v('g'), ans = T.ft + T.t * T.s;
+    return { q: '그림과 같이 곡선 ' + v('y') + ' = ' + f + '(' + X + ') 위의 점 ' + up('A') + ' 에서의 접선 ' + v('l') + ' 이 점 ' + up('B') + ' 를 지난다. 함수 ' + gg + '(' + X + ') = ' + X + f + '(' + X + ') 에 대하여 ' + gg + "′(" + sg(T.t) + ') 의 값은?', a: String(ans), p: { t: T.t, s: T.s, bx: T.bx }, g: T.g,
+      hint: '곱의 미분법으로 ' + gg + "′(" + X + ') = ' + f + '(' + X + ') + ' + X + f + "′(" + X + ') 야. ' + f + '(' + sg(T.t) + ') ' + jo(T.t, '은', '는') + ' 점 ' + up('A') + ' 의 높이, ' + f + "′(" + sg(T.t) + ') ' + jo(T.t, '은', '는') + ' 접선의 기울기.',
+      sol: [gg + "′(" + X + ') = ' + f + '(' + X + ') + ' + X + f + "′(" + X + ')', '점 ' + up('A') + '(' + sg(T.t) + ', ' + sg(T.ft) + ') 에서 ' + f + '(' + sg(T.t) + ') = ' + sg(T.ft) + ' 이고, 접선이 점 ' + up('B') + '(' + sg(T.bx) + ', ' + sg(T.by) + ') ' + jo(T.by, '을', '를') + ' 지나므로 ' + f + "′(" + sg(T.t) + ') = ' + fr(sg(T.ft) + ' ' + M + ' ' + pn(T.by), sg(T.t) + ' ' + M + ' ' + pn(T.bx)) + ' = ' + sg(T.s),
+        gg + "′(" + sg(T.t) + ') = ' + sg(T.ft) + ' + ' + pn(T.t) + ' × ' + pn(T.s) + ' = ' + sg(ans)] };
+  });
+  add('C4', 'gder', 2, function () {
+    var ty = pick(['q', 'q', 'd', 't']), sgn = pick([1, -1]), f = v('f'), fp = f + "′(" + X + ')', p, q, r, c, ask, ans, sol, deg, g2, mx = 0, xx, xlo, xhi;
+    var mul = function (rs) { var cf = [1]; rs.forEach(function (z) { var n = [0].concat(cf); for (var i = 0; i < cf.length; i++) n[i] -= z * cf[i]; cf = n; }); return cf; };
+    if (ty === 'q') { p = ri(-2, 0); q = p + pick([2, 3, 4]); c = mul([p, q]); deg = '삼차함수'; var big = pick([true, false]);
+      ask = '함수 ' + f + '(' + X + ') 가 ' + (big ? '극대' : '극소') + '가 되는 ' + X + ' 의 값은?'; ans = (sgn > 0) === big ? p : q;
+      sol = [fp + ' = 0 인 ' + X + ' 는 ' + sg(p) + ', ' + sg(q) + ' 이다.', X + ' = ' + sg(p) + ' 의 좌우에서 ' + fp + ' 의 부호가 ' + (sgn > 0 ? '양에서 음으로' : '음에서 양으로') + ' 바뀌므로 ' + (sgn > 0 ? '극대' : '극소') + ', ' + X + ' = ' + sg(q) + ' 의 좌우에서 ' + (sgn > 0 ? '음에서 양으로' : '양에서 음으로') + ' 바뀌므로 ' + (sgn > 0 ? '극소' : '극대') + '이다.', '따라서 구하는 값은 ' + sg(ans)]; xlo = p - 1; xhi = q + 1; }
+    else if (ty === 'd') { p = ri(-2, 1); q = p + pick([-2, 2, 3]); c = mul([p, q, q]); deg = '사차함수';
+      ask = '함수 ' + f + '(' + X + ') 가 극값을 갖는 모든 ' + X + ' 의 값의 합은?'; ans = p;
+      sol = [fp + ' = 0 인 ' + X + ' 는 ' + sg(Math.min(p, q)) + ', ' + sg(Math.max(p, q)) + ' 이다.', X + ' = ' + sg(q) + ' 에서는 그래프가 ' + X + ' 축에 닿기만 하여 좌우에서 ' + fp + ' 의 부호가 바뀌지 않으므로 극값을 갖지 않는다.', X + ' = ' + sg(p) + ' 의 좌우에서는 부호가 바뀌므로 극값을 갖는다. 따라서 구하는 합은 ' + sg(p)]; xlo = Math.min(p, q) - 1; xhi = Math.max(p, q) + 1; }
+    else { p = ri(-3, -1); q = p + pick([1, 2]); r = q + pick([1, 2]); c = mul([p, q, r]); deg = '사차함수';
+      ask = '함수 ' + f + '(' + X + ') 가 극소가 되는 모든 ' + X + ' 의 값의 합은?'; ans = sgn > 0 ? p + r : q;
+      sol = [fp + ' = 0 인 ' + X + ' 는 ' + sg(p) + ', ' + sg(q) + ', ' + sg(r) + ' 이다.', fp + ' 의 부호가 음에서 양으로 바뀌는 곳에서 극소이다. 그래프에서 그런 곳은 ' + (sgn > 0 ? X + ' = ' + sg(p) + ', ' + X + ' = ' + sg(r) : X + ' = ' + sg(q)) + ' 이다.', '따라서 구하는 합은 ' + sg(ans)]; xlo = p - 1; xhi = r + 1; }
+    for (xx = xlo + .4; xx <= xhi - .4; xx += .05) mx = Math.max(mx, Math.abs(pv(c, xx)));
+    c = c.map(function (z) { return Math.round(sgn * z * 2.6 / mx * 1e5) / 1e5; });
+    return { q: deg + ' ' + f + '(' + X + ') 의 도함수 ' + v('y') + ' = ' + fp + ' 의 그래프가 그림과 같다. ' + ask, a: String(ans), p: { ty: ty, sgn: sgn, p: p, q: q, r: r || 0 },
+      g: { x: [Math.min(xlo, -1), Math.max(xhi, 1)], y: [-4, 4], uy: 20, yt: [], c: [{ k: 'poly', c: c }], t: [[Math.max(xhi, 1) - .1, 3.2, "y=f′(x)", 'e']] },
+      hint: fp + ' 의 그래프가 ' + X + ' 축을 뚫고 지나가는 곳에서만 ' + f + '(' + X + ') 의 증가와 감소가 바뀌어. 위에서 아래로 지나가면 극대, 아래에서 위로 지나가면 극소.', sol: sol };
+  });
+  add('C4', 'groot', 3, function () {
+    var o = pick([[1, 1], [1, 1], [3, 2], [1, 2], [-1, 1], [-3, 2], [-1, 2]]), cn = o[0] / o[1], h = ri(-1, 1), d = ri(-1, 1), Mx = d + 2 * Math.abs(cn), mn = d - 2 * Math.abs(cn), two = R() < .4, K = v('k'), f = v('f') + '(' + X + ')';
+    var c = [d + cn * (-h * h * h + 3 * h), cn * (3 * h * h - 3), -3 * cn * h, cn], xa = cn > 0 ? h - 1 : h + 1, xb = cn > 0 ? h + 1 : h - 1, ans = two ? 2 * d : Mx - mn - 1;
+    return { q: '삼차함수 ' + v('y') + ' = ' + f + ' 의 그래프가 그림과 같고, 함수 ' + f + ' 는 점 ' + up('A') + ' 에서 극대, 점 ' + up('B') + ' 에서 극소이다. ' + (two ? '방정식 ' + f + ' = ' + K + ' 가 서로 다른 두 실근을 갖도록 하는 모든 실수 ' + K + ' 의 값의 합은?' : '방정식 ' + f + ' = ' + K + ' 가 서로 다른 세 실근을 갖도록 하는 정수 ' + K + ' 의 개수는?'), a: String(ans), p: { c: o[0] + '/' + o[1], h: h, d: d, two: two },
+      g: { x: [Math.min(h - 3, -1), Math.max(h + 3, 1)], y: [Math.floor(mn) - 1, Math.ceil(Mx) + 1], uy: 22, c: [{ k: 'poly', c: c }], d: [[0, Mx, xa, Mx], [0, mn, xb, mn]], p: [[xa, Mx, 1, 'A', 0, -8], [xb, mn, 1, 'B', 0, 15]] },
+      hint: '방정식 ' + f + ' = ' + K + ' 의 실근의 개수는 곡선과 가로선 ' + v('y') + ' = ' + K + ' 가 만나는 점의 개수야. 가로선을 위아래로 움직여 봐.',
+      sol: ['그래프에서 극댓값은 ' + sg(Mx) + ', 극솟값은 ' + sg(mn) + ' 이다.', two ? '직선 ' + v('y') + ' = ' + K + ' 가 곡선과 서로 다른 두 점에서 만나는 것은 ' + K + ' 가 극댓값 또는 극솟값과 같을 때이므로 ' + K + ' = ' + sg(Mx) + ' 또는 ' + K + ' = ' + sg(mn) : '직선 ' + v('y') + ' = ' + K + ' 가 곡선과 서로 다른 세 점에서 만나려면 ' + sg(mn) + ' &lt; ' + K + ' &lt; ' + sg(Mx),
+        two ? '따라서 구하는 합은 ' + sg(Mx) + ' + ' + pn(mn) + ' = ' + sg(ans) : '따라서 정수 ' + K + ' 의 개수는 ' + ans] };
+  });
+
+  // ── 적분 ──
+  /* 꺾은선: 처음에는 x축 위, z 에서 0, 그 뒤로는 x축 아래. 꼭짓점은 모두 격자점. [점들, 위 넓이×2, 아래 넓이×2] */
+  function humps() {
+    var n = pick([4, 5]), z = pick([2, 3]), ys = [], i, up2 = 0, dn2 = 0, pts = [];
+    for (i = 0; i <= n; i++) ys.push(i === z ? 0 : i < z ? ri(i === 0 ? 0 : 1, 3) : 0 - ri(i === n && n - z > 1 ? 0 : 1, 2));
+    for (i = 0; i < n; i++) { var s = ys[i] + ys[i + 1]; if (i < z) up2 += s; else dn2 -= s; }
+    for (i = 0; i <= n; i++) pts.push(i, ys[i]);
+    return { n: n, z: z, ys: ys, pts: pts, up2: up2, dn2: dn2 };
+  }
+  function hq(n2) { return amk(qs(Q(n2, 2))); }
+  add('C5', 'gint', 2, function () {
+    var Hh = humps(), f = v('f') + '(' + X + ')', ans = qs(Q(Hh.up2 - Hh.dn2, 2));
+    return { q: '닫힌구간 [0, ' + Hh.n + '] 에서 정의된 함수 ' + v('y') + ' = ' + f + ' 의 그래프가 그림과 같이 꺾은선일 때, ' + intg(0, Hh.n, f) + ' 의 값은?', a: ans, p: { ys: Hh.ys.join(',') },
+      g: { x: [-1, Hh.n + 1], y: [-3, 4], c: [{ k: 'seg', p: Hh.pts }], sh: [{ c: 0, a: 0, b: Hh.n }] },
+      hint: '정적분은 ' + X + ' 축 위쪽 부분의 넓이에서 아래쪽 부분의 넓이를 뺀 값이야. 모눈으로 넓이를 세.',
+      sol: ['0 ≤ ' + X + ' ≤ ' + Hh.z + ' 에서 그래프와 ' + X + ' 축 사이의 넓이는 ' + hq(Hh.up2) + ', ' + Hh.z + ' ≤ ' + X + ' ≤ ' + Hh.n + ' 에서 그래프와 ' + X + ' 축 사이의 넓이는 ' + hq(Hh.dn2) + ' 이다.', X + ' 축 아래쪽 부분은 정적분의 값이 음수이므로 ' + intg(0, Hh.n, f) + ' = ' + hq(Hh.up2) + ' ' + M + ' ' + hq(Hh.dn2) + ' = ' + amk(ans)] };
+  });
+  add('C6', 'gvel', 3, function () {
+    var Hh = humps(), T = v('t'), dist = R() < .6, ans = qs(Q(dist ? Hh.up2 + Hh.dn2 : Hh.up2 - Hh.dn2, 2));
+    return { q: '수직선 위를 움직이는 점 ' + up('P') + ' 의 시각 ' + T + ' (0 ≤ ' + T + ' ≤ ' + Hh.n + ') 에서의 속도 ' + v('v') + '(' + T + ') 의 그래프가 그림과 같이 꺾은선이다. ' + (dist ? '시각 ' + T + ' = 0 에서 ' + T + ' = ' + Hh.n + ' 까지 점 ' + up('P') + ' 가 움직인 거리는?' : '시각 ' + T + ' = 0 에서의 위치가 0 일 때, 시각 ' + T + ' = ' + Hh.n + ' 에서의 점 ' + up('P') + ' 의 위치는?'), a: ans, p: { ys: Hh.ys.join(','), dist: dist },
+      g: { x: [-1, Hh.n + 1], y: [-3, 4], xn: 't', yn: 'v(t)', c: [{ k: 'seg', p: Hh.pts }], sh: [{ c: 0, a: 0, b: Hh.n }] },
+      hint: dist ? '움직인 거리는 속도 그래프와 ' + T + ' 축 사이의 넓이를 위아래 가리지 않고 모두 더한 값이야.' : '위치의 변화량은 ' + T + ' 축 위쪽 넓이에서 아래쪽 넓이를 뺀 값이야.',
+      sol: ['0 ≤ ' + T + ' ≤ ' + Hh.z + ' 에서 그래프와 ' + T + ' 축 사이의 넓이는 ' + hq(Hh.up2) + ', ' + Hh.z + ' ≤ ' + T + ' ≤ ' + Hh.n + ' 에서 그래프와 ' + T + ' 축 사이의 넓이는 ' + hq(Hh.dn2) + ' 이다.',
+        dist ? '시각 ' + T + ' = ' + Hh.z + ' 에서 운동 방향이 바뀌므로 움직인 거리는 두 넓이의 합 ' + hq(Hh.up2) + ' + ' + hq(Hh.dn2) + ' = ' + amk(ans) : '위치의 변화량은 ' + hq(Hh.up2) + ' ' + M + ' ' + hq(Hh.dn2) + ' = ' + amk(ans) + ' 이고 처음 위치가 0 이므로 구하는 위치는 ' + amk(ans)] };
+  });
+  add('C6', 'garea', 3, function () {
+    var p = ri(-2, 1), d = pick([2, 3, 4]), q = p + d, f = v('f') + '(' + X + ')', ans = qs(Q(d * d * d, 6)), c = [-p * q, p + q, -1], Fc = [0, Q(-p * q, 1), Q(p + q, 2), Q(-1, 3)], top = d * d / 4;
+    return { q: '최고차항의 계수가 ' + M + '1 인 이차함수 ' + v('y') + ' = ' + f + ' 의 그래프가 그림과 같을 때, 색칠한 부분의 넓이는?', a: ans, p: { p: p, q: q },
+      g: { x: [Math.min(p - 1, -1), Math.max(q + 1, 1)], y: [-2, Math.ceil(top) + 1], uy: 22, c: [{ k: 'poly', c: c }], sh: [{ c: 0, a: p, b: q }], t: [[q + .9, -1.4, 'y=f(x)', 'e']] },
+      hint: '그래프가 ' + X + ' 축과 만나는 두 점의 ' + X + ' 좌표를 읽으면 ' + f + ' 의 식을 세울 수 있어.',
+      sol: ['그래프가 ' + X + ' 축과 ' + X + ' = ' + sg(p) + ', ' + X + ' = ' + sg(q) + ' 에서 만나고 최고차항의 계수가 ' + M + '1 이므로 ' + f + ' = ' + M + '(' + xm(p) + ')(' + xm(q) + ') = ' + poly(c), '색칠한 부분의 넓이는 ' + intg(sg(p), sg(q), par(poly(c))) + ' = [' + poly(Fc) + ']<sub>' + sg(p) + '</sub><sup>' + sg(q) + '</sup> = ' + amk(ans)] };
+  });
+
+  // ── 확률분포 ──
+  add('P5', 'gpdf', 2, function () {
+    var tri = R() < .5, o = tri ? pick([[2, 4], [1, 4], [1, 3], [2, 3], [3, 4], [1, 2], [2, 5], [3, 5]]) : pick([[1, 3], [2, 4], [1, 2], [2, 3], [1, 4], [3, 5]]), a = o[0], b = o[1], K = v('k'), big = R() < .5, Xv = v('X');
+    var kq = tri ? Q(2, b) : Q(2, a + b), pl = tri ? Q(a, b) : Q(2 * a, a + b), ans = big ? Q(pl.d - pl.n, pl.d) : pl;
+    return { q: '0 ≤ ' + Xv + ' ≤ ' + b + ' 인 모든 실수 값을 가지는 연속확률변수 ' + Xv + ' 의 확률밀도함수 ' + v('y') + ' = ' + v('f') + '(' + X + ') 의 그래프가 그림과 같을 때, P(' + (big ? Xv + ' ≥ ' + a : Xv + ' ≤ ' + a) + ') 의 값은? (단, ' + K + ' 는 상수)', a: qs(ans), p: { tri: tri, a: a, b: b, big: big },
+      g: { x: [-1, b + 1], y: [0, 1.4], uy: 62, grid: 0, yt: [[1, 'k']], xt: [[a, String(a)], [b, String(b)]], c: [{ k: 'seg', p: tri ? [0, 0, a, 1, b, 0] : [0, 1, a, 1, b, 0] }], d: tri ? [[0, 1, a, 1], [a, 0, a, 1]] : [[a, 0, a, 1]], sh: [{ c: 0, a: big ? a : 0, b: big ? b : a }] },
+      hint: '확률밀도함수의 그래프와 ' + X + ' 축 사이의 넓이는 1 이야. 이것으로 ' + K + ' 를 먼저 구하고, 색칠한 부분의 넓이를 구해.',
+      sol: [tri ? '그래프와 ' + X + ' 축 사이의 넓이가 1 이므로 ' + fr(1, 2) + ' × ' + b + ' × ' + K + ' = 1 에서 ' + K + ' = ' + fq(kq) : '그래프와 ' + X + ' 축 사이의 넓이가 1 이므로 ' + (a === 1 ? '' : a) + K + ' + ' + fr(1, 2) + ' × ' + (b - a) + ' × ' + K + ' = 1 에서 ' + K + ' = ' + fq(kq),
+        'P(' + Xv + ' ≤ ' + a + ') ' + jo(a, '은', '는') + ' 0 ≤ ' + X + ' ≤ ' + a + ' 인 부분의 넓이이므로 ' + (tri ? fr(1, 2) + ' × ' + a + ' × ' + fq(kq) : a + ' × ' + fq(kq)) + ' = ' + fq(pl)].concat(big ? ['P(' + Xv + ' ≥ ' + a + ') = 1 ' + M + ' ' + fq(pl) + ' = ' + fq(ans)] : []) };
+  });
+  add('P5', 'gnorm', 2, function () {
+    var m = pick([10, 20, 30, 50, 60, 100]), d = pick([2, 4, 5, 10]), s = pick([34, 19, 43, 38, 29, 45]), ty = ri(0, 3), Xv = v('X');
+    var asks = ['P(' + Xv + ' ≥ ' + (m + d) + ')', 'P(' + Xv + ' ≤ ' + (m - d) + ')', 'P(' + (m - d) + ' ≤ ' + Xv + ' ≤ ' + (m + d) + ')', 'P(' + Xv + ' ≥ ' + (m - d) + ')'][ty], val = [50 - s, 50 - s, 2 * s, 50 + s][ty], dec = function (n) { return String(Math.round(n) / 100); };
+    return { q: '정규분포를 따르는 확률변수 ' + Xv + ' 의 확률밀도함수의 그래프가 그림과 같이 점선에 대하여 대칭이고, 색칠한 부분의 넓이가 ' + dec(s) + ' 일 때, ' + asks + ' 의 값은?', a: dec(val), p: { m: m, d: d, s: s, ty: ty },
+      g: { x: [-3, 3], y: [0, 1.3], uy: 70, grid: 0, ax: 0, yt: [], xt: [[-1, String(m - d)], [0, String(m)], [1, String(m + d)]], c: [{ k: 'norm', m: 0, s: 1, h: 1 }], d: [[0, 0, 0, 1.15], [1, 0, 1, .607], [-1, 0, -1, .607]], sh: [{ c: 0, a: 0, b: 1 }] },
+      hint: '정규분포 곡선은 평균을 지나는 세로선에 대하여 대칭이고, 한쪽 절반의 넓이는 0.5 야.',
+      sol: ['그래프가 직선 ' + X + ' = ' + m + ' 에 대하여 대칭이므로 평균은 ' + m + ' 이고 P(' + Xv + ' ≥ ' + m + ') = P(' + Xv + ' ≤ ' + m + ') = 0.5', '색칠한 부분의 넓이에서 P(' + m + ' ≤ ' + Xv + ' ≤ ' + (m + d) + ') = ' + dec(s) + ' 이고, 대칭이므로 P(' + (m - d) + ' ≤ ' + Xv + ' ≤ ' + m + ') = ' + dec(s),
+        ['P(' + Xv + ' ≥ ' + (m + d) + ') = 0.5 ' + M + ' ' + dec(s) + ' = ' + dec(val), 'P(' + Xv + ' ≤ ' + (m - d) + ') = 0.5 ' + M + ' ' + dec(s) + ' = ' + dec(val), asks + ' = 2 × ' + dec(s) + ' = ' + dec(val), 'P(' + Xv + ' ≥ ' + (m - d) + ') = ' + dec(s) + ' + 0.5 = ' + dec(val)][ty]] };
+  });
+
   // ── 고르기 ──
   function unitsOf(subj) { return UNITS.filter(function (u) { return !subj || subj === '전체' || u.s === subj || u.id === subj; }); }
   function gens(units, tier) {
@@ -1606,5 +1952,5 @@
   function byId(gid) { for (var u in G) for (var i = 0; i < G[u].length; i++) if (G[u][i].id === gid) return make(G[u][i]); return null; }
   function unit(id) { for (var i = 0; i < UNITS.length; i++) if (UNITS[i].id === id) return UNITS[i]; return null; }
 
-  window.MathGen = { UNITS: UNITS, G: G, gen: gen, byId: byId, unit: unit, same: same, parse: parse, val: val, tree: tree, num: num, amk: amk, Q: Q, qs: qs, C: C, P: P, fact: fact, pv: pv, pd: pd };
+  window.MathGen = { fig: fig, UNITS: UNITS, G: G, gen: gen, byId: byId, unit: unit, same: same, parse: parse, val: val, tree: tree, num: num, amk: amk, Q: Q, qs: qs, C: C, P: P, fact: fact, pv: pv, pd: pd };
 })();
