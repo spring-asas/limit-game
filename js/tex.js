@@ -258,6 +258,14 @@
     if (!Array.isArray(lines)) lines = String(lines == null ? '' : lines).split(/<br\s*\/?>/);
     return lines.map(function (l) { return '<div class="sl">' + line(l) + '</div>'; }).join('');
   }
+  // LaTeX 가 든 글("…$식$…", 기출 풀이·힌트): 달러 사이만 수식으로 그린다. 줄바꿈은 단을 나눈다.
+  function tex1(src) {
+    return String(src == null ? '' : src).split('$').map(function (seg, i) {
+      if (i % 2 === 0) return esc(seg);
+      var h = rend(seg); return h === null ? esc(seg) : '<span class="mx' + (seg.replace(/\\[a-zA-Z]+|[{}_^\s]/g, '').length <= 22 ? ' nb' : '') + '">' + h + '</span>';
+    }).join('');
+  }
+  function texs(src) { return String(src == null ? '' : src).split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<div class="sl">' + tex1(l) + '</div>'; }).join(''); }
   // 답 나무 → LaTeX
   function ttex(t) { return t.map(function (it) { return typeof it === 'string' ? (it === '−' ? '-' : it) : it.t === 'f' ? '\\dfrac{' + ttex(it.n) + '}{' + ttex(it.d) + '}' : '\\sqrt{' + ttex(it.r) + '}'; }).join(''); }
   function ans(a) {
@@ -358,5 +366,5 @@
     return (function go(seq) { return seq.map(function (it) { return typeof it === 'string' ? (it === '−' ? '-' : it) : it.t === 'f' ? go(it.n) + '/' + go(it.d) + '>' : 'r' + go(it.r) + '>'; }).join(''); })(t);
   }
 
-  window.MX = { ok: !!K, html: html, sol: sol, ans: ans, fit: fit, field: field, keysOf: keysOf, conv: conv, parse: parse, flat: flat };
+  window.MX = { ok: !!K, html: html, sol: sol, tex: tex1, texs: texs, ans: ans, fit: fit, field: field, keysOf: keysOf, conv: conv, parse: parse, flat: flat };
 })();
