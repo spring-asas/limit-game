@@ -729,20 +729,26 @@
     var h = ''; for (var i = 0; i < BT.maxHearts; i++) h += i < BT.hearts ? '♥' : '<span style="opacity:.25">♥</span>'; $('#bhearts').innerHTML = h;
     var cb = $('#bcombo'); cb.textContent = BT.combo >= 2 ? BT.combo + ' COMBO' + (BT.combo >= 5 ? ' · 몰입!' : '') : ''; cb.className = 'combo' + (BT.combo >= 5 ? ' fever' : '');
   }
-  function scopeBar() {
-    var opts = [[BT.rec, BT.rec === '전체' ? '전체' : '추천 · ' + MG.unit(BT.rec).n], ['대수', '대수'], ['미적분Ⅰ', '미적분Ⅰ'], ['확률과 통계', '확통'], ['전체', '전체']];
-    var seen = {}; opts = opts.filter(function (x) { if (seen[x[0]]) return false; seen[x[0]] = 1; return true; });
-    return '<div class="scope">' + opts.map(function (x) { return '<button data-s="' + esc(x[0]) + '" class="' + (BT.scope === x[0] ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+  /* 문제 범위 고르기: 첫 줄은 교과, 교과를 고르면 둘째 줄에 그 교과의 단원이 나온다. 값은 '전체' · 교과 이름 · 단원 id */
+  function scopeHtml(cur, rec) {
+    var u = MG.unit(cur), subj = u ? u.s : cur, viaRec = !!(rec && rec !== '전체' && cur === rec);
+    var opts = (rec && rec !== '전체' ? [[rec, '추천 · ' + MG.unit(rec).n]] : []).concat([['대수', '대수'], ['미적분Ⅰ', '미적분Ⅰ'], ['확률과 통계', '확률과 통계'], ['전체', '전체']]);
+    var h = '<div class="scope">' + opts.map(function (x) { var on = x[0] === cur || (!viaRec && x[0] === subj); return '<button data-s="' + esc(x[0]) + '" class="' + (on ? 'on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    if (subj !== '전체' && !viaRec) h += '<div class="scope units"><button data-s="' + esc(subj) + '" class="' + (cur === subj ? 'on' : '') + '">모든 단원</button>' + MG.UNITS.filter(function (x) { return x.s === subj; }).map(function (x) { return '<button data-s="' + x.id + '" class="' + (cur === x.id ? 'on' : '') + '">' + esc(x.n) + '</button>'; }).join('') + '</div>';
+    return h;
   }
+  function scopeBind(root, onPick) { root.querySelectorAll('.scope button').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); onPick(b.dataset.s); }; }); }
+  function scopeName(cur) { var u = MG.unit(cur); return u ? u.s + ' · ' + u.n : cur; }
+  function scopeBar() { return scopeHtml(BT.scope, BT.rec); }
   function chooseAct(msg) {
     stopTimer(); BT.q = null; $('#btimer i').style.width = '100%';
     var owner = BT.o.owner, cheer = '';
     if (BT.o.boss && BT.solved > 0) { var fr = D.chars[(BT.cheer++) % D.chars.length]; cheer = '<div class="line" style="display:flex;gap:8px;align-items:center"><i style="display:block;flex:none;width:44px;' + bcss(fr.id, 's') + 'border-radius:4px"></i><span><b>' + esc(fr.name) + '</b> · ' + esc(fr.idle[0]) + '</span></div>'; }
-    $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 어려울수록 피해가 크다.</div>' + cheer +
+    $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 어려울수록 피해가 크다. 문제 범위는 아래에서 고른다.</div>' + cheer +
       '<div class="acts">' + [1, 2, 3].map(function (t) { return '<button class="act t' + t + '" data-t="' + t + '"><b>' + TNAME[t] + '</b><span>피해 ' + DMG[t] + ' · ' + TT[t] + '초</span></button>'; }).join('') + '</div>' + scopeBar() +
       '<div style="padding:12px;margin-top:auto"><button class="btn" id="bflee" style="width:100%">' + (BT.o.story ? '물러나기 (학교로)' : '그만하기') + '</button></div>';
     $('#bbody').querySelectorAll('.act').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); ask(+b.dataset.t); }; });
-    $('#bbody').querySelectorAll('.scope button').forEach(function (b) { b.onclick = function () { BT.scope = b.dataset.s; chooseAct(msg); }; });
+    scopeBind($('#bbody'), function (v) { BT.scope = v; chooseAct(msg); });
     $('#bflee').onclick = function () { stopTimer(); BT = null; save(); hub(); };
   }
   function stopTimer() { if (BT && BT.tm) { clearInterval(BT.tm); BT.tm = null; } }
@@ -809,7 +815,7 @@
   // ── 문제지(공통) ──
   function sheet(box, q, o) {
     var tag = TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n, wrongs = 0, done = false, won = false, hintShown = false;
-    box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard"><span class="tag t' + q.t + '">' + esc(tag) + '</span>' + MX.html(q.q) + '</div><div class="helpbar"><button id="cbtn">개념 · 푸는 방법 보기</button></div><div id="hint"></div><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div><div id="sol"></div>' +
+    box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard"><span class="tag t' + q.t + '">' + esc(tag) + '</span>' + MX.html(q.q) + '</div><div class="helpbar"><button id="memob">✎ 필기장</button><button id="cbtn">개념 · 푸는 방법 보기</button></div><div id="hint"></div><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div><div id="sol"></div>' +
       /* 자판: 분수(F)·근호(R)는 칸을 만들고, 다음 칸(N)은 분자 → 분모 → 밖으로 옮긴다. 칸을 눌러도 그 칸으로 간다. */
       '<div class="pad" id="pad">' + [['7'], ['8'], ['9'], ['F', '분수'], ['⌫'], ['4'], ['5'], ['6'], ['R', '근호'], ['C', '지움'], ['1'], ['2'], ['3'], ['−'], ['N', '다음 칸'], ['0'], ['.'], o.hint ? ['힌트', '힌트'] : ['←', '뒤로']].map(function (k) { return '<button data-k="' + k[0] + '"' + (k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK" style="grid-column:span 2">제출</button></div>';
     var ans = $('#ans', box), handle = {}, fld = MX.field(ans);
@@ -841,7 +847,43 @@
     };
     handle.sol = showSol;
     box.querySelectorAll('#pad button').forEach(function (b) { b.onclick = function () { press(b.dataset.k); }; });
-    var cb = $('#cbtn', box); if (cb) { if (CN[q.u]) cb.onclick = function () { conceptModal(q); }; else cb.parentNode.remove(); }
+    var cb = $('#cbtn', box); if (cb) { if (CN[q.u]) cb.onclick = function () { conceptModal(q); }; else cb.remove(); }
+    /* 필기장: 문제 아래쪽을 덮는 종이. 손가락·펜·마우스로 쓴다. 문제와 시간 막대는 가리지 않는다. 같은 문제 동안은 닫았다 열어도 남는다. */
+    var memo = null, mcv, mctx, strokes = [], mcur = null, mmode = 'pen';
+    function mdraw(st, from) {
+      var p = st.p, i; mctx.globalCompositeOperation = st.e ? 'destination-out' : 'source-over'; mctx.lineWidth = st.e ? 24 : 2.6; mctx.strokeStyle = mctx.fillStyle = '#20244a'; mctx.lineCap = mctx.lineJoin = 'round';
+      if (p.length === 1) { mctx.beginPath(); mctx.arc(p[0][0], p[0][1], st.e ? 12 : 1.4, 0, 7); mctx.fill(); return; }
+      mctx.beginPath(); i = Math.max(1, from || 1); mctx.moveTo(p[i - 1][0], p[i - 1][1]); for (; i < p.length; i++) mctx.lineTo(p[i][0], p[i][1]); mctx.stroke();
+    }
+    function msize() { var r = mcv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); if (!r.width) return; mcv.width = Math.round(r.width * d); mcv.height = Math.round(r.height * d); mctx.setTransform(d, 0, 0, d, 0, 0); strokes.forEach(function (st) { mdraw(st); }); }
+    function mredraw() { mctx.save(); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, mcv.width, mcv.height); mctx.restore(); strokes.forEach(function (st) { mdraw(st); }); }
+    function memoOpen() {
+      if (!memo) {
+        box.style.position = 'relative';
+        memo = document.createElement('div'); memo.className = 'memo'; memo.id = 'memo';
+        memo.innerHTML = '<canvas></canvas><div class="memobar"><button data-m="pen" class="on">펜</button><button data-m="era">지우개</button><button data-m="undo">한 획 취소</button><button data-m="clr">모두 지움</button><button data-m="x" class="x">닫기</button></div>';
+        box.appendChild(memo); mcv = memo.firstChild; mctx = mcv.getContext('2d');
+        var pt = function (e) { var r = mcv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; };
+        mcv.addEventListener('pointerdown', function (e) { e.preventDefault(); try { mcv.setPointerCapture(e.pointerId); } catch (x) {} mcur = { e: mmode === 'era', p: [pt(e)], id: e.pointerId }; strokes.push(mcur); mdraw(mcur); });
+        mcv.addEventListener('pointermove', function (e) { if (!mcur || e.pointerId !== mcur.id) return; e.preventDefault(); var q2 = pt(e), l = mcur.p[mcur.p.length - 1]; if (Math.abs(q2[0] - l[0]) + Math.abs(q2[1] - l[1]) < 1) return; mcur.p.push(q2); mdraw(mcur, mcur.p.length - 1); });
+        var up = function (e) { if (mcur && e.pointerId === mcur.id) mcur = null; };
+        mcv.addEventListener('pointerup', up); mcv.addEventListener('pointercancel', up);
+        memo.querySelectorAll('[data-m]').forEach(function (b) {
+          b.onclick = function () {
+            var m = b.dataset.m; SND.sfx('tap');
+            if (m === 'x') { memo.hidden = true; return; }
+            if (m === 'undo') { strokes.pop(); mredraw(); return; }
+            if (m === 'clr') { strokes = []; mredraw(); return; }
+            mmode = m; memo.querySelectorAll('[data-m="pen"],[data-m="era"]').forEach(function (x) { x.classList.toggle('on', x === b); });
+          };
+        });
+      }
+      var qc = $('.qcard', box), top = qc.offsetTop + qc.offsetHeight + 6 - box.scrollTop, room = box.clientHeight - top;
+      if (room < 230) top = Math.max(0, box.clientHeight - 230);
+      box.scrollTop = 0; memo.style.top = top + 'px'; memo.hidden = false; msize();
+    }
+    var mb = $('#memob', box); if (mb) mb.onclick = function () { SND.sfx('tap'); if (memo && !memo.hidden) memo.hidden = true; else memoOpen(); };
+    if (DEV) window.__memo = function () { return { open: !!(memo && !memo.hidden), strokes: strokes.length, ink: mcv ? (function () { var d = mctx.getImageData(0, 0, mcv.width, mcv.height).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; })() : 0 }; };
     function key(e) {
       if (!box.isConnected || !box.offsetParent) { document.removeEventListener('keydown', key); return; }
       if (handle.gone || HELP) return;
@@ -866,19 +908,20 @@
     var el = page('라이벌 승부', body);
     el.querySelectorAll('[data-l]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.l; if (k > (S.rvl || 0) + 1) { toast((k - 1) + '단계를 먼저 이겨야 한다'); return; } SND.sfx('tap'); duel(r, 15, rivalPage, k); }; });
   }
+  var DSCOPE = '전체';   // 승부에서 마지막으로 고른 문제 범위
   function duel(r, ch, done, lv) {
-    var LV = lv ? RLV[lv - 1] : null, pace = LV ? LV.pace : 2.2 - (Math.min(ch, 15) - 1) * (1 / 14), DT = DUT, round = 0, me = 0, rv = 0;
+    var LV = lv ? RLV[lv - 1] : null, pace = LV ? LV.pace : 2.2 - (Math.min(ch, 15) - 1) * (1 / 14), DT = DUT, round = 0, me = 0, rv = 0, scope = DSCOPE, askLine = fill(r.duelAsk[Math.floor(Math.random() * r.duelAsk.length)]);
     show('battle'); SND.bgm('tense'); setBackdrop('class');
     var el = $('#battle');
     function top() {
       return '<div class="field" style="background-image:url(' + BGs.draw('class') + ');height:30%"><div class="mname"><span class="small">라이벌 승부 · ' + (LV ? lv + '단계 ' + LV.n + ' · ' : '') + '세 문제, 두 판 먼저</span><b>' + esc(r.name) + '</b></div><i style="position:absolute;right:8px;bottom:-30px;height:105%;z-index:1;' + bcss(r.id, round ? (rv > me ? 's' : me > rv ? 'a' : 't') : 't') + '"></i><div class="combo" style="font-size:26px">나 ' + me + ' : ' + rv + ' ' + esc(given(r.id)) + '</div></div>';
     }
     function intro() {
-      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(fill(r.duelAsk[Math.floor(Math.random() * r.duelAsk.length)])) + '</div><div class="line">' + esc(given(r.id)) + '의 풀이 막대가 다 차기 전에 맞히면 내 점. 힌트는 없다.</div><div style="padding:12px;margin-top:auto"><button class="btn y" id="dgo" style="width:100%">승부 시작</button></div>';
-      $('#dgo').onclick = play;
+      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(askLine) + '</div><div class="line">' + esc(given(r.id)) + '의 풀이 막대가 다 차기 전에 맞히면 내 점. 힌트는 없다.</div><div class="line" style="min-height:0;padding-bottom:4px">문제 범위 · <b>' + esc(scopeName(scope)) + '</b></div>' + scopeHtml(scope, null) + '<div style="padding:12px;margin-top:auto"><button class="btn y" id="dgo" style="width:100%">승부 시작</button></div>';
+      $('#dgo').onclick = play; scopeBind(el, function (v) { scope = DSCOPE = v; intro(); });
     }
     function play() {
-      SND.bgm('urgent'); round++; var t = LV ? LV.t[round - 1] : round, q = MG.gen('전체', t), limit = DT[t] * pace, t0 = Date.now(), over = false;
+      SND.bgm('urgent'); round++; var t = LV ? LV.t[round - 1] : round, q = MG.gen(scope, t), limit = DT[t] * pace, t0 = Date.now(), over = false;
       el.innerHTML = top() + '<div class="timer"><i id="race" style="width:0;background:var(--red)"></i></div><div class="line" style="padding:4px 14px;min-height:0">' + esc(given(r.id)) + '의 풀이 · ' + Math.round(limit) + '초</div><div id="dbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
       var tm = setInterval(function () { if (HELP) { t0 += 100; return; } var p = (Date.now() - t0) / 1000 / limit; var bar = $('#race'); if (!bar) return clearInterval(tm); bar.style.width = Math.min(100, p * 100) + '%'; if (p >= 1 && !over) { over = true; clearInterval(tm); end(false, '시간 끝. ' + given(r.id) + '이 먼저 풀었다.'); } }, 100);
       var h = sheet($('#dbody'), q, { tries: 3, hint: false, onSubmit: function (ok, sh, more) { if (over) return; if (ok) { over = true; clearInterval(tm); S.stat.solved++; master(q.u, true); mission('solve', 1); end(true, '내 점!'); } else if (!more) { over = true; clearInterval(tm); master(q.u, false); addWrong(q); end(false, '세 번 틀렸다.'); } } });

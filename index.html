@@ -87,7 +87,8 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 
 /* 개념 */
 .tile.wide{grid-column:span 2;min-height:0;border-color:var(--chalk)}
-.helpbar{padding:0 12px;display:flex;justify-content:flex-end}
+.helpbar{padding:0 12px;display:flex;justify-content:space-between;gap:10px}.helpbar #cbtn{margin-left:auto}
+.memo{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;background-color:#f6f0dd;background-image:linear-gradient(#d9dff0 1px,transparent 1px),linear-gradient(90deg,#d9dff0 1px,transparent 1px);background-size:22px 22px;border-top:3px solid var(--chalk);box-shadow:0 -6px 16px rgba(0,0,0,.35)}.memo[hidden]{display:none}.memo canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:crosshair}.memobar{display:flex;gap:5px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#1c1a40}.memobar button{flex:1;height:38px;border:2px solid var(--line);border-radius:6px;font-size:12px;color:#e9e4ff;background:#27245a;white-space:nowrap}.memobar button.on{background:var(--chalk);color:#1a1630;border-color:var(--chalk)}.memobar button.x{background:#3a2a4a}
 .helpbar button{font-size:13px;color:var(--sky);padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
 .modal.tall .card{max-height:88%;display:flex;flex-direction:column}
 .cn-scroll{overflow-y:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}
@@ -219,6 +220,7 @@ sup,sub{font-size:.68em;line-height:0}
 .act.t1 b{color:var(--sky)}.act.t2 b{color:var(--good)}.act.t3 b{color:#ff8ea0}
 .scope{display:flex;gap:6px;padding:0 12px;overflow-x:auto}
 .scope button{flex:none;padding:6px 10px;border:2px solid var(--line);border-radius:14px;font-size:12px;color:var(--dim)}
+.scope.units{flex-wrap:wrap;overflow:visible;margin-top:6px}.scope.units button{border-radius:8px;font-size:11.5px;padding:5px 8px}
 .scope button.on{background:var(--chalk);color:#1a1630;border-color:var(--chalk)}
 .line{font-size:13px;color:var(--dim);padding:8px 14px;min-height:40px}
 .line b{color:var(--ink);font-weight:400}
