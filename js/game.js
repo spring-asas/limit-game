@@ -1547,7 +1547,7 @@
     el.querySelectorAll('[data-ku]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.unit = b.dataset.ku; kicePage(); }; });
     el.querySelectorAll('[data-kg]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.g = b.dataset.kg; kicePage(); }; });
     $('#kgo').onclick = function () { SND.sfx('tap'); kiceRun(); };
-    var on = el.querySelector('.kwho .on'); if (on && on.scrollIntoView) try { on.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+    var on = el.querySelector('.kwho .on'); if (on) { var kw = on.parentNode; kw.scrollLeft = on.offsetLeft - kw.offsetLeft - (kw.clientWidth - on.offsetWidth) / 2; }
   }
   function kiceRun() {
     var who = KSEL.who, me = who === S.av, x = KFORCE && KBY[KFORCE] ? KBY[KFORCE] : kpick(KSEL.p, KSEL.unit || null, null, 0, KSEL.g);
@@ -1614,8 +1614,10 @@
 
   // ════════ 페이지들 ════════
   function page(title, body, back) {
-    show('page'); var el = $('#page');
+    var el = $('#page'), old = $('#pg'), keep = el.classList.contains('on') && el.getAttribute('data-t') === title && old ? old.scrollTop : 0;
+    show('page'); el.setAttribute('data-t', title);
     el.innerHTML = '<div class="top"><button class="back" id="pb">◀ ' + (back ? '뒤로' : '학교') + '</button><span>' + esc(title) + '</span></div><div class="scroll" id="pg">' + body + '</div>';
+    if (keep) { $('#pg').scrollTop = keep; var pg = $('#pg'); requestAnimationFrame(function () { if (pg.isConnected && pg.scrollTop !== keep) pg.scrollTop = keep; }); }
     $('#pb').onclick = back || hub; return el;
   }
   function wrongPage() {
