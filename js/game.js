@@ -855,13 +855,13 @@
 
   // ════════ 라이벌 승부 ════════
   /* 따로 하는 라이벌 승부의 단계: 세 문제의 난이도와 상대의 빠르기(작을수록 빠르다) */
-  var RLV = [{ n: '몸풀기', t: [1, 1, 2], pace: 2 }, { n: '기본기', t: [1, 2, 2], pace: 1.7 }, { n: '맞수', t: [2, 2, 3], pace: 1.5 }, { n: '진검승부', t: [2, 3, 3], pace: 1.3 }, { n: '한 수 위', t: [3, 3, 3], pace: 1.15 }, { n: '끝장', t: [3, 3, 3], pace: .9 }], DUT = { 1: 20, 2: 30, 3: 60 };
+  var RLV = [{ n: '몸풀기', t: [1, 1, 1], pace: 2 }, { n: '기본기', t: [2, 1, 2], pace: 1.8 }, { n: '맞수', t: [2, 2, 2], pace: 1.5 }, { n: '진검승부', t: [3, 2, 3], pace: 1.35 }, { n: '한 수 위', t: [3, 3, 3], pace: 1.15 }, { n: '끝장', t: [3, 3, 3], pace: .9 }], DUT = { 1: 20, 2: 30, 3: 60 };
   function rivalPage() {
     var r = rivalDef(), top = S.rvl || 0, g = given(r.id);
     var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">세 문제 가운데 두 판을 먼저 따면 이긴다. 단계가 오를수록 문제가 어려워지고 ' + esc(g) + '의 풀이가 빨라진다. 한 단계를 이기면 다음 단계가 열리고, 처음 이긴 단계마다 ' + esc(g) + '의 옷을 한 벌 받는다.</p><div class="kv" style="margin:0 16px 8px"><span>전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="rlvs">' +
       RLV.map(function (L, i) {
         var k = i + 1, won = k <= top, open = k <= top + 1;
-        return '<button class="rlv' + (won ? ' won' : open ? ' open' : ' lock') + '" data-l="' + k + '"><b>' + k + '단계 · ' + L.n + '</b><span>' + L.t.map(function (t) { return TNAME[t] + ' ' + Math.round(DUT[t] * L.pace) + '초'; }).join(' · ') + '</span><em>' + (won ? '✓ 이김 · 다시 겨루기' : open ? '이기면 옷 「' + esc((OUT[r.id] || {})[k] || '') + '」' : (k - 1) + '단계를 이기면 열린다') + '</em></button>';
+        return '<button class="rlv' + (won ? ' won' : open ? ' open' : ' lock') + '" data-l="' + k + '"><b>' + k + '단계 · ' + L.n + '</b><span>' + L.t.map(function (t) { return TNAME[t] + ' ' + Math.round(DUT[t] * L.pace) + '초'; }).join(' · ') + '</span><em>' + (won ? '✓ 이김 · 다시 겨루기' : open ? (owns(r.id, k) ? '이기면 다음 단계가 열린다' : '이기면 옷 「' + esc((OUT[r.id] || {})[k] || '') + '」') : (k - 1) + '단계를 이기면 열린다') + '</em></button>';
       }).join('') + '</div>';
     var el = page('라이벌 승부', body);
     el.querySelectorAll('[data-l]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.l; if (k > (S.rvl || 0) + 1) { toast((k - 1) + '단계를 먼저 이겨야 한다'); return; } SND.sfx('tap'); duel(r, 15, rivalPage, k); }; });
