@@ -22,7 +22,7 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, snk: {} }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, snk: {}, rvl: 0 }; }
   /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
      문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
   function strip(v) { return String(v).replace(/[<>"'`]/g, ''); }
@@ -101,6 +101,7 @@
     /* 받은 물건: 인물마다 0/1 다섯 칸. 간식 기록: 인물마다 간식별 반응. 모양이 다르면 버린다. */
     Object.keys(r.keeps).forEach(function (k3) { var a = r.keeps[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.keeps[k3]; return; } r.keeps[k3] = [0, 1, 2, 3, 4].map(function (i) { return a[i] ? 1 : 0; }); });
     Object.keys(r.snk).forEach(function (k3) { var a = r.snk[k3]; if (!/^c\d\d$/.test(k3) || !a || typeof a !== 'object' || Array.isArray(a)) delete r.snk[k3]; });
+    r.rvl = Math.max(0, Math.min(6, Math.floor(r.rvl) || 0));
     r.ch = Math.max(1, Math.min(17, Math.floor(r.ch) || 1)); r.node = Math.max(0, Math.min(20, Math.floor(r.node) || 0));
     /* 지은 이름: 규칙에 맞지 않으면 버리고 기본 이름으로 돌아간다. */
     if ('name' in r && (typeof r.name !== 'string' || !r.av || NM.check(r.name, r.av))) delete r.name;
@@ -261,21 +262,19 @@
     }
   }
   function playerPoints() { return S.tf + 3 * S.duel.W; }
-  /* 두 주인공의 옷. 나: k번째 옷은 (탑 층수 + 승부 승리×3)이 10k점일 때. 라이벌: 이긴 것과 상관없이 승부를 치른 횟수로 */
-  var RVAT = [1, 3, 6, 10, 15, 21];
-  function duelN() { return S.duel.W + S.duel.L; }
+  /* 두 주인공의 옷. 나: k번째 옷은 (탑 층수 + 승부 승리×3)이 10k점일 때. 라이벌: 따로 하는 승부의 k단계를 처음 이겼을 때 */
   function grantPlayerOutfits() {
-    var n = Math.min(6, Math.floor(playerPoints() / 10)), got = [], c = 0, k, d = duelN();
+    var n = Math.min(6, Math.floor(playerPoints() / 10)), got = [], c = 0, k;
     for (k = 1; k <= n; k++) if (giveOutfit(S.av, k, true)) c++;
     if (c) got.push(nameOf(S.av) + ' ' + c + '벌');
     if (n > S.pGot) S.pGot = n;
-    for (c = 0, k = 1; k <= 6; k++) if (d >= RVAT[k - 1] && giveOutfit(rival(), k, true)) c++;
+    for (c = 0, k = 1; k <= (S.rvl || 0); k++) if (giveOutfit(rival(), k, true)) c++;
     if (c) got.push(nameOf(rival()) + ' ' + c + '벌');
     if (got.length) setTimeout(function () { toast('새 옷 · ' + got.join(', ') + ' · 옷장에서 입혀 보세요'); }, 900);
     return got.length > 0;
   }
   function howTo(id, k) {
-    if (id === rival()) return '승부를 ' + RVAT[k - 1] + '번 치르면 (지금 ' + duelN() + '번)';
+    if (id === rival()) return '라이벌 승부 ' + k + '단계에서 이기면';
     if (isPlayer(id)) return '탑 층수 + 승부 승리×3 = ' + (k * 10) + '점이 되면 (지금 ' + playerPoints() + '점)';
     return k === 1 ? '이 사람의 챕터를 마치면' : k === 2 ? '인연 10이 되면' : k === 3 ? '이 사람의 활동을 실수 없이' : '분필 60개를 모을 때마다 한 벌씩 무작위';
   }
@@ -690,11 +689,12 @@
       tile('wrong', '✎', '오답노트', '틀린 문제 다시 풀기', wrongN) +
       tile('people', '♥', '인연', '만난 사람 · 기억 카드 · 받은 물건', keepWaitAll() || '') +
       tile('stats', '▤', '단원 숙련도', '19단원 정답률') +
+      tile('rival', '⚑', '라이벌 승부', '단계를 골라 겨루기 · ' + ((S.rvl || 0) ? S.rvl + '단계까지 이김' : '6단계')) +
       tile('closet', '♢', '옷장', '모은 옷 입혀 보기', freshIds().length ? 'N' : '') +
       '</div><p class="small" style="padding:0 16px 18px">문제는 숫자를 바꿔 끝없이 나옵니다. 범위: 2028 수능 공통(대수 · 미적분Ⅰ · 확률과 통계).</p></div>';
     $('#hgo').onclick = function () { SND.sfx('tap'); runNode(); }; $('#hopt').onclick = optPage;
     $('#hcl').onclick = $('#himg').onclick = function () { SND.sfx('tap'); closet(heroId); };
-    el.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); ({ free: freeBattle, tower: towerStart, wrong: wrongPage, people: peoplePage, stats: statsPage, opt: optPage, closet: function () { closet(); }, concept: conceptPage })[b.dataset.t](); }; });
+    el.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); ({ free: freeBattle, tower: towerStart, wrong: wrongPage, people: peoplePage, stats: statsPage, opt: optPage, closet: function () { closet(); }, rival: rivalPage, concept: conceptPage })[b.dataset.t](); }; });
   }
   function tile(k, ic, t, p, badge) { return '<button class="tile" data-t="' + k + '"><span class="ic">' + ic + '</span><h3>' + t + '</h3><p>' + esc(p) + '</p>' + (badge ? '<span class="badge">' + badge + '</span>' : '') + '</button>'; }
 
@@ -854,28 +854,40 @@
   }
 
   // ════════ 라이벌 승부 ════════
-  function duel(r, ch, done) {
-    var pace = 2.2 - (Math.min(ch, 15) - 1) * (1 / 14), DT = { 1: 20, 2: 30, 3: 60 }, round = 0, me = 0, rv = 0;
+  /* 따로 하는 라이벌 승부의 단계: 세 문제의 난이도와 상대의 빠르기(작을수록 빠르다) */
+  var RLV = [{ n: '몸풀기', t: [1, 1, 2], pace: 2 }, { n: '기본기', t: [1, 2, 2], pace: 1.7 }, { n: '맞수', t: [2, 2, 3], pace: 1.5 }, { n: '진검승부', t: [2, 3, 3], pace: 1.3 }, { n: '한 수 위', t: [3, 3, 3], pace: 1.15 }, { n: '끝장', t: [3, 3, 3], pace: .9 }], DUT = { 1: 20, 2: 30, 3: 60 };
+  function rivalPage() {
+    var r = rivalDef(), top = S.rvl || 0, g = given(r.id);
+    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">세 문제 가운데 두 판을 먼저 따면 이긴다. 단계가 오를수록 문제가 어려워지고 ' + esc(g) + '의 풀이가 빨라진다. 한 단계를 이기면 다음 단계가 열리고, 처음 이긴 단계마다 ' + esc(g) + '의 옷을 한 벌 받는다.</p><div class="kv" style="margin:0 16px 8px"><span>전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="rlvs">' +
+      RLV.map(function (L, i) {
+        var k = i + 1, won = k <= top, open = k <= top + 1;
+        return '<button class="rlv' + (won ? ' won' : open ? ' open' : ' lock') + '" data-l="' + k + '"><b>' + k + '단계 · ' + L.n + '</b><span>' + L.t.map(function (t) { return TNAME[t] + ' ' + Math.round(DUT[t] * L.pace) + '초'; }).join(' · ') + '</span><em>' + (won ? '✓ 이김 · 다시 겨루기' : open ? '이기면 옷 「' + esc((OUT[r.id] || {})[k] || '') + '」' : (k - 1) + '단계를 이기면 열린다') + '</em></button>';
+      }).join('') + '</div>';
+    var el = page('라이벌 승부', body);
+    el.querySelectorAll('[data-l]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.l; if (k > (S.rvl || 0) + 1) { toast((k - 1) + '단계를 먼저 이겨야 한다'); return; } SND.sfx('tap'); duel(r, 15, rivalPage, k); }; });
+  }
+  function duel(r, ch, done, lv) {
+    var LV = lv ? RLV[lv - 1] : null, pace = LV ? LV.pace : 2.2 - (Math.min(ch, 15) - 1) * (1 / 14), DT = DUT, round = 0, me = 0, rv = 0;
     show('battle'); SND.bgm('tense'); setBackdrop('class');
     var el = $('#battle');
     function top() {
-      return '<div class="field" style="background-image:url(' + BGs.draw('class') + ');height:30%"><div class="mname"><span class="small">라이벌 승부 · 세 문제, 두 판 먼저</span><b>' + esc(r.name) + '</b></div><i style="position:absolute;right:8px;bottom:-30px;height:105%;z-index:1;' + bcss(r.id, round ? (rv > me ? 's' : me > rv ? 'a' : 't') : 't') + '"></i><div class="combo" style="font-size:26px">나 ' + me + ' : ' + rv + ' ' + esc(given(r.id)) + '</div></div>';
+      return '<div class="field" style="background-image:url(' + BGs.draw('class') + ');height:30%"><div class="mname"><span class="small">라이벌 승부 · ' + (LV ? lv + '단계 ' + LV.n + ' · ' : '') + '세 문제, 두 판 먼저</span><b>' + esc(r.name) + '</b></div><i style="position:absolute;right:8px;bottom:-30px;height:105%;z-index:1;' + bcss(r.id, round ? (rv > me ? 's' : me > rv ? 'a' : 't') : 't') + '"></i><div class="combo" style="font-size:26px">나 ' + me + ' : ' + rv + ' ' + esc(given(r.id)) + '</div></div>';
     }
     function intro() {
       el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(fill(r.duelAsk[Math.floor(Math.random() * r.duelAsk.length)])) + '</div><div class="line">' + esc(given(r.id)) + '의 풀이 막대가 다 차기 전에 맞히면 내 점. 힌트는 없다.</div><div style="padding:12px;margin-top:auto"><button class="btn y" id="dgo" style="width:100%">승부 시작</button></div>';
       $('#dgo').onclick = play;
     }
     function play() {
-      SND.bgm('urgent'); round++; var t = round, q = MG.gen('전체', t), limit = DT[t] * pace, t0 = Date.now(), over = false;
+      SND.bgm('urgent'); round++; var t = LV ? LV.t[round - 1] : round, q = MG.gen('전체', t), limit = DT[t] * pace, t0 = Date.now(), over = false;
       el.innerHTML = top() + '<div class="timer"><i id="race" style="width:0;background:var(--red)"></i></div><div class="line" style="padding:4px 14px;min-height:0">' + esc(given(r.id)) + '의 풀이 · ' + Math.round(limit) + '초</div><div id="dbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
       var tm = setInterval(function () { if (HELP) { t0 += 100; return; } var p = (Date.now() - t0) / 1000 / limit; var bar = $('#race'); if (!bar) return clearInterval(tm); bar.style.width = Math.min(100, p * 100) + '%'; if (p >= 1 && !over) { over = true; clearInterval(tm); end(false, '시간 끝. ' + given(r.id) + '이 먼저 풀었다.'); } }, 100);
       var h = sheet($('#dbody'), q, { tries: 3, hint: false, onSubmit: function (ok, sh, more) { if (over) return; if (ok) { over = true; clearInterval(tm); S.stat.solved++; master(q.u, true); mission('solve', 1); end(true, '내 점!'); } else if (!more) { over = true; clearInterval(tm); master(q.u, false); addWrong(q); end(false, '세 번 틀렸다.'); } } });
       function end(ok, msg) { if (ok) me++; else rv++; SND.sfx(ok ? 'ok' : 'hurt'); var m = $('#bmsg'); if (m) m.innerHTML = '<b>' + esc(msg) + '</b>'; h.sol(true); h.after(function () { if (me >= 2 || rv >= 2) finish(); else play(); }); }
     }
     function finish() {
-      var won = me > rv; SND.bgm(null); SND.sfx(won ? 'win' : 'lose'); if (won) S.duel.W++; else S.duel.L++; grantPlayerOutfits(); addChalk(won ? 15 : 5); addBond(r.id, won ? 2 : 1); save();
+      var won = me > rv; SND.bgm(null); SND.sfx(won ? 'win' : 'lose'); if (won) S.duel.W++; else S.duel.L++; var first = !!(LV && won && lv > (S.rvl || 0)); if (first) S.rvl = lv; grantPlayerOutfits(); addChalk(LV ? (won ? 6 + 2 * lv : 2) : won ? 15 : 5); if (!LV || won) addBond(r.id, LV ? 1 : won ? 2 : 1); save();
       var lines = won ? r.duelWin : r.duelLose;
-      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + (won ? '승리!' : '패배') + '</b> · 전적 ' + S.duel.W + '승 ' + S.duel.L + '패</div><div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(fill(lines[Math.floor(Math.random() * lines.length)])) + '</div><div style="padding:12px;margin-top:auto"><button class="btn y" id="dok" style="width:100%">계속</button></div>';
+      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + (won ? '승리!' : '패배') + '</b> · 전적 ' + S.duel.W + '승 ' + S.duel.L + '패</div><div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(fill(lines[Math.floor(Math.random() * lines.length)])) + '</div>' + (first ? '<div class="line" style="font-size:14px;color:var(--chalk)">' + lv + '단계를 처음 이겼다. ' + (lv < 6 ? (lv + 1) + '단계가 열렸다.' : '마지막 단계까지 이겼다.') + '</div>' : '') + '<div style="padding:12px;margin-top:auto"><button class="btn y" id="dok" style="width:100%">계속</button></div>';
       $('#dok').onclick = function () { done(won); };
     }
     intro();
@@ -1406,7 +1418,7 @@
       '<div class="subh">기억 카드</div><div class="mem">' + steps.map(function (s, i) { return '<button data-c="' + i + '" class="' + (cards[i] ? '' : 'lock') + '">' + (cards[i] ? '「' + esc(s.title) + '」<br><span class="small">다시 보기</span>' : '잠김') + '</button>'; }).join('') + '</div>' +
       '<div class="subh">받은 물건 <span class="small">' + keepHave(id) + ' / 5</span></div><div class="keeps">' + (KEEPS[id] || []).map(function (it, k) {
         var got = keepGot(id, k), open = !got && keepOpen(id, k), need = Math.floor(bond(id)) < KAT[k] ? '인연 ' + KAT[k] : '이야기를 마친 뒤';
-        return '<button data-k="' + k + '" class="' + (got ? 'got' : open ? 'open' : 'lock') + '"><b>' + (got ? it.i : open ? '!' : '?') + '</b><span>' + (got ? esc(it.n) : open ? '건네줄 것이 있다' : need) + '</span></button>';
+        return '<button data-k="' + k + '" class="' + (got ? 'got' : open ? 'open' : 'lock') + '">' + (got ? keepArt(id, k, 'kart sm').a : '<b>' + (open ? '!' : '?') + '</b>') + '<span>' + (got ? esc(it.n) : open ? '건네줄 것이 있다' : need) + '</span></button>';
       }).join('') + '</div>' +
       '<div class="row" style="padding:0 14px 18px"><button class="btn" id="pcl">옷장</button><button class="btn" id="ptalk">말 걸기</button><button class="btn y" id="pgift">매점 간식</button></div>';
     var el = page(c.name, body, peoplePage);
@@ -1435,11 +1447,18 @@
   function keepIds() { return D.chars.map(function (c) { return c.id; }).concat([rival()]); }
   function keepWaitAll() { var n = 0; keepIds().forEach(function (id) { if (met(id)) n += keepWait(id); }); return n; }
   function keepCount() { var n = 0; keepIds().forEach(function (id) { n += keepHave(id); }); return n; }
+  /* 물건 그림 (설명에 적힌 모습대로 그린 것). 주인공이 나오는 물건에는 지금의 주인공 이름과 모습이 들어간다 */
+  function keepArt(id, k, cls) {
+    var z = (window.BS || {})[S.av + '_' + wearOf(S.av)] || [344, 500];
+    var r = window.KART && KART.draw(id, k, { me: nameOf(S.av), me1: given(S.av), who: nameOf(id), who1: given(id), bust: { src: bust(S.av), w: z[0], h: z[1] }, stand: stand(S.av) }, cls);
+    return r || { a: '<b class="ki">' + KEEPS[id][k].i + '</b>', b: null };
+  }
   function keepCard(id, k) {
-    var it = KEEPS[id][k];
-    var m = modal('<div class="kcard"><div class="ki">' + it.i + '</div><h3>' + esc(it.n) + '</h3><div class="kf">' + esc(nameOf(id)) + ' · ' + (k + 1) + ' / 5</div><p>' + esc(fill(it.m)) + '</p></div><div class="row"><button class="btn" id="kre">그날 다시 보기</button><button class="btn y" id="kok">닫기</button></div>', function (m) {
+    var it = KEEPS[id][k], art = keepArt(id, k, 'kart');
+    var m = modal('<div class="kcard"><div class="kpic' + (art.b ? ' flip' : '') + '" id="kpic">' + art.a + '</div>' + (art.b ? '<div class="kturn" id="kturn">그림을 누르면 뒤집힌다</div>' : '') + '<h3>' + esc(it.n) + '</h3><div class="kf">' + esc(nameOf(id)) + ' · ' + (k + 1) + ' / 5</div><p>' + esc(fill(it.m)) + '</p></div><div class="row"><button class="btn" id="kre">그날 다시 보기</button><button class="btn y" id="kok">닫기</button></div>', function (m) {
       m.querySelector('#kok').onclick = function () { m.remove(); };
       m.querySelector('#kre').onclick = function () { m.remove(); story(it.s, function () { profile(id); }, { bg: LOC[id] || 'class', chip: '다시 보기', replay: true }); };
+      if (art.b) { var side = 0, pic = m.querySelector('#kpic'); pic.onclick = function () { side = 1 - side; SND.sfx('tap'); pic.classList.add('turn'); setTimeout(function () { pic.innerHTML = side ? art.b : art.a; pic.classList.remove('turn'); }, 140); }; }
     });
     return m;
   }
@@ -1709,5 +1728,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function () { duel(rivalDef(), S.ch, hub); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();

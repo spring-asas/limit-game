@@ -10,7 +10,7 @@
 <meta name="claude:search" content="고등학생을 위한 수학 스토리 게임. 미래에서 온 노트를 따라 친구들의 덮어 둔 문제를 수학 문제로 흩어 놓으며 이야기를 진행하고, 라이벌과 풀이 승부를 겨루고, 무한의 탑에서 기록을 세운다. 픽셀 배경과 애니메이션풍 캐릭터 그림의 비주얼 노벨 겸 퀴즈 전투 게임. 2028 수능 대수·미적분Ⅰ·확률과 통계 범위.">
 <style>@font-face{font-family:Galmuri11;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}@font-face{font-family:Galmuri14;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gaegu&family=Noto+Serif+KR:wght@500;700&display=swap">
 <link rel="stylesheet" href="lib/katex/katex.min.css">
 <style>
 :root{color-scheme:dark;--ink:#f3efe6;--dim:#a9a6c4;--bg:#12112a;--panel:#1d1b3d;--panel2:#262350;--line:#3b3770;--chalk:#f2d45c;--red:#ff5a6e;--sky:#7fd3f5;--good:#6fe3a5;--paper:#f6efdc;--pink:#ff9ec7;
@@ -266,6 +266,8 @@ sup,sub{font-size:.68em;line-height:0}
 .keeps button.open{border-color:var(--chalk);color:var(--chalk);animation:kpulse 1.2s infinite}.keeps button.open b{font-family:Galmuri14;color:var(--chalk)}
 @keyframes kpulse{50%{box-shadow:0 0 0 3px #ffd86b44}}
 .kcard{text-align:center;padding:4px 2px 12px}.kcard .ki{font-size:64px;line-height:1.2;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}
+.kart{display:block;width:100%;max-width:300px;height:auto;margin:0 auto}.kart.sm{max-width:64px;margin:-2px auto 0}.kpic{transition:transform .14s ease-in}.kpic.flip{cursor:pointer}.kpic.turn{transform:scaleX(.04)}.kturn{font-size:11px;color:var(--dim);margin-top:2px}
+.rlvs{display:flex;flex-direction:column;gap:8px;padding:0 14px 18px}.rlv{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:var(--panel2);color:#e9e4ff}.rlv b{font-size:16px;font-weight:400}.rlv span{font-size:12px;color:var(--sky)}.rlv em{font-size:12px;font-style:normal;color:var(--dim)}.rlv.open{border-color:var(--chalk)}.rlv.open em{color:var(--chalk)}.rlv.won b{color:#9bd48f}.rlv.lock{opacity:.55}
 .kcard h3{font-size:19px;margin:6px 0 2px;color:var(--chalk)}.kcard .kf{font-size:12px;color:var(--dim)}
 .kcard p{margin:12px 0 0;font-family:'Noto Serif KR',serif;font-size:14px;line-height:1.7;text-align:left;word-break:keep-all;border-left:3px solid var(--pink);padding-left:10px;color:#e9e4ff}
 .snacks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;max-height:60vh;overflow:auto}
@@ -408,6 +410,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 <script src="js/outfits.js"></script>
 <script src="js/sheets.js"></script>
 <script src="js/items.js"></script>
+<script src="js/keepart.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/game.js"></script>
 </body>
