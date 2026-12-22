@@ -1501,11 +1501,17 @@
     return String(t).split('\n').map(function (l) { l = l.trim(); if (!l) return ''; if (l === '[[') return '<div class="kbox">'; if (l === ']]') return '</div>'; var c = l.indexOf('>>') === 0; return '<div class="sl' + (c ? ' kc' : '') + '">' + MX.tex(c ? l.slice(2).trim() : l) + '</div>'; }).join('');
   }
   var KFORCE = null;
+  /* 그림 묶음(js/ki/<이름>.js): 문항에 c 가 있으면 그림이 묶음 안에 있다. 처음 쓸 때 한 번 읽고, 다 읽히면 화면의 그림을 채운다. */
+  var KCH = {}, KBLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  function kfill() { var K = window.KIMG || {}; document.querySelectorAll('img[data-kid]').forEach(function (im) { var u = K[im.getAttribute('data-kid')]; if (u && im.getAttribute('src') !== u) im.src = u; }); }
+  function kchunk(c) { if (KCH[c]) return; KCH[c] = 1; var sc = document.createElement('script'); sc.src = 'js/ki/' + c + '.js'; sc.onload = function () { KCH[c] = 2; kfill(); }; sc.onerror = function () { KCH[c] = 0; sc.remove(); }; document.head.appendChild(sc); }
+  function ksrc(x) { if (!x.c) return 'img/kice/' + x.id + '.webp'; var u = (window.KIMG || {})[x.id]; if (u) return u; kchunk(x.c); return KBLANK; }
+  function kwarm() { var seen = {}; KI.forEach(function (x) { if (x.c && !seen[x.c]) { seen[x.c] = 1; kchunk(x.c); } }); }
   function kopt(x, o) {
     if (!x) return o;
     o.tag = x.src + ' · ' + x.p + '점'; o.kq = x.w || 1; o.stage = x.p === 3 ? 4 : 5;
     if (x.t) o.qhtml = '<div class="kqs kqt">' + ktext(x.t) + '</div><div class="kqn">참고한 기출: ' + esc(x.ref) + ' · 답은 숫자로 쓴다</div>';
-    else o.qhtml = '<div class="kqs"><img src="img/kice/' + x.id + '.webp" alt="' + esc(x.src) + '" width="' + x.w + '" height="' + x.h + '" style="width:min(100%,' + Math.round(x.w * .7) + 'px)"></div><div class="kqn">그림을 누르면 크게 볼 수 있다 · 답은 숫자로 쓴다</div>';
+    else o.qhtml = '<div class="kqs"><img data-kid="' + x.id + '" src="' + ksrc(x) + '" alt="' + esc(x.src) + '" width="' + x.w + '" height="' + x.h + '" style="width:min(100%,' + Math.round(x.w * .7) + 'px)"></div><div class="kqn">그림을 누르면 크게 볼 수 있다 · 답은 숫자로 쓴다</div>';
     o.hints = x.hs.map(function (h) { return MX.tex(h); }); o.solHtml = MX.texs(x.s);
     return o;
   }
@@ -1535,7 +1541,7 @@
       '<div class="subh">단원</div><div class="scope units"><button data-ku="" class="' + (!KSEL.unit ? 'on' : '') + '">모든 단원</button>' + units.map(function (u) { return '<button data-ku="' + u.id + '" class="' + (KSEL.unit === u.id ? 'on' : '') + '">' + esc(u.n) + '</button>'; }).join('') + '</div>' +
       '<p class="small" style="padding:8px 16px 0;line-height:1.6">' + (KSEL.p === 4 ? '4점은 쉬운 문항부터 나온다. ' : '') + '풀이를 본 문항은 내일부터 다시 나오고, 맞힌 문항은 7일 뒤에 다시 풀면 또 인정된다.</p>' +
       '<div style="padding:14px 16px 22px"><button class="btn y" id="kgo" style="width:100%">' + (left ? KSEL.p + '점 문항 풀기 · 남은 ' + left + '문항' : '오늘 풀 수 있는 새 문항이 없다 · 맞힌 문항으로 연습') + '</button></div>';
-    var el = page('수능 기출', body);
+    var el = page('수능 기출', body); setTimeout(kwarm, 600);
     el.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.who = b.dataset.w; kicePage(); }; });
     el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.p = +b.dataset.p; kicePage(); }; });
     el.querySelectorAll('[data-ku]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.unit = b.dataset.ku; kicePage(); }; });
