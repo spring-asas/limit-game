@@ -1509,11 +1509,11 @@
   function kstate(x) { var r = S.kc[x.id]; if (!r) return 'new'; if (r.s === 0 || r.s === 3) return r.d === today() ? 'wait' : 'again'; return daysSince(r.d) >= 7 ? 'review' : 'done'; }
   /* 낼 문항 고르기: 새 문항 → 틀렸던 문항 → 오래전에 맞힌 문항 → (연습으로) 맞힌 문항. dmax: 4점에서 쉬운 것만(2) */
   var KG = [['', '전체'], ['s', '수능'], ['m', '평가원 모의평가'], ['e', '교육청 학력평가'], ['v', '기출 변형']];
-  function kpick(p, unit, skip, dmax, grp) {
-    var pool = KI.filter(function (x) { return x.p === p && (!unit || x.u === unit) && (!grp || x.g === grp) && !(skip && skip[x.id]) && (!dmax || x.d <= dmax); }), by = { 'new': [], again: [], review: [], done: [], wait: [] };
+  function kpick(p, unit, skip, dmax, grp, dmin) {
+    var pool = KI.filter(function (x) { return x.p === p && (!unit || x.u === unit) && (!grp || x.g === grp) && !(skip && skip[x.id]) && (!dmax || x.d <= dmax) && (!dmin || x.d >= dmin); }), by = { 'new': [], again: [], review: [], done: [], wait: [] };
     pool.forEach(function (x) { by[kstate(x)].push(x); });
     var src = by['new'].length ? by['new'] : by.again.length ? by.again : by.review.length ? by.review : by.done.length ? by.done : by.wait; if (!src.length) return null;
-    if (p === 4 && !dmax) { var easy = src.filter(function (x) { return x.d === 2; }), lv5 = unit ? zdone(unit, 5) : false; if (easy.length && !lv5) src = easy; }
+    if (p === 4 && !dmax && !dmin) { var easy = src.filter(function (x) { return x.d === 2; }), lv5 = unit ? zdone(unit, 5) : false; if (easy.length && !lv5) src = easy; }
     return src[Math.floor(Math.random() * src.length)];
   }
   function kq(x) { return { u: x.u, t: 3, a: x.a, q: '', hint: '', sol: '', kid: x.id }; }
@@ -1546,31 +1546,35 @@
     }
     S.kc[x.id] = kept ? { s: prev.s, d: prev.d } : { s: prev && prev.s === 3 ? 3 : 0, d: today() }; return false;
   }
-  var KSEL = { who: null, p: 3, unit: '', g: '', pile: false };
+  var KSEL = { who: null, p: 3, unit: '', g: '', pile: false, hard: false };
   function kicePage() {
     var ids = [S.av].concat(D.chars.filter(function (c) { return began(c.id); }).map(function (c) { return c.id; }));
     if (!KSEL.who || ids.indexOf(KSEL.who) < 0) KSEL.who = ids.filter(function (id) { var a = kcount(id); return a[0] < KNEED[0] || a[1] < KNEED[1]; })[0] || S.av;
     var gs = KG.filter(function (g) { return !g[0] || KI.some(function (x) { return x.g === g[0]; }); }); if (!gs.some(function (g) { return g[0] === KSEL.g; })) KSEL.g = '';
-    var inSel = function (x) { return x.p === KSEL.p && (!KSEL.g || x.g === KSEL.g); };
+    var hardOn = KSEL.p === 4 && KSEL.hard, khard = function (x) { return !hardOn || x.d === 3; };
+    if (KSEL.g && !KI.some(function (x) { return x.p === KSEL.p && khard(x) && x.g === KSEL.g; })) KSEL.g = '';
+    var inSel = function (x) { return x.p === KSEL.p && khard(x) && (!KSEL.g || x.g === KSEL.g); };
     if (KSEL.unit && !KI.some(function (x) { return inSel(x) && x.u === KSEL.unit; })) KSEL.unit = '';
     var n3 = 0, n4 = 0, t3 = 0, t4 = 0; KI.forEach(function (x) { var ok = kgot(x); if (x.p === 3) { t3++; if (ok) n3++; } else { t4++; if (ok) n4++; } });
     KSEL.pile = false; var pile = KI.filter(khint), pready = pile.filter(function (x) { return kstate(x) !== 'wait'; }).length;
     var units = MG.UNITS.filter(function (u) { return KI.some(function (x) { return inSel(x) && x.u === u.id; }); }), who = KSEL.who, me = who === S.av, kc = kcount(who), i5 = KSEL.p === 3 ? 0 : 1;
     var left = KI.filter(function (x) { return inSel(x) && (!KSEL.unit || x.u === KSEL.unit) && kstate(x) !== 'done' && kstate(x) !== 'wait'; }).length;
-    var gcnt = function (g) { return KI.filter(function (x) { return x.p === KSEL.p && (!g || x.g === g); }).length; };
+    var gcnt = function (g) { return KI.filter(function (x) { return x.p === KSEL.p && khard(x) && (!g || x.g === g); }).length; }, nhard = KI.filter(function (x) { return x.p === 4 && x.d === 3; }).length;
     var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">수능, 평가원 모의평가, 교육청 학력평가 문항을 그대로 실었다. 「기출 변형」은 기출을 참고해 새로 만든 문항이고, 참고한 기출을 문제 아래에 적었다. 객관식이었던 문항도 선택지 없이 답을 숫자로 쓴다. 기회는 세 번, 힌트는 세 단계, 시간 제한은 없다. 힌트를 보고 맞힌 문항은 맞힌 개수와 옷에 넣지 않고 따로 모아 두며, 다음 날부터 다시 풀 수 있다.</p>' +
       '<div class="kv" style="margin:0 16px"><span>맞힌 문항</span><b>3점 ' + n3 + '/' + t3 + ' · 4점 ' + n4 + '/' + t4 + '</b></div>' +
       (pile.length ? '<div class="kv" style="margin:6px 16px 0"><span>힌트를 보고 푼 문항</span><b>' + pile.length + '문항</b></div><div style="padding:8px 16px 0"><button class="btn" id="kpile" style="width:100%"' + (pready ? '' : ' disabled') + '>' + (pready ? '힌트 없이 다시 풀기 · ' + pready + '문항' : '오늘 힌트를 본 문항은 내일부터 다시 풀 수 있다') + '</button></div>' : '') +
       '<div class="subh">함께 풀 사람</div><div class="kwho">' + ids.map(function (id) { var a = kcount(id); return '<button data-w="' + id + '" class="' + (id === who ? 'on' : '') + '"><i style="' + bcss(id, 'n') + '"></i><b>' + esc(id === S.av ? '혼자 풀기' : given(id)) + '</b><span>3점 ' + Math.min(a[0], KNEED[0]) + '/' + KNEED[0] + ' · 4점 ' + Math.min(a[1], KNEED[1]) + '/' + KNEED[1] + '</span></button>'; }).join('') + '</div>' +
       '<p class="small" style="padding:6px 16px 0;line-height:1.6">' + (me ? '혼자' : esc(gwa(given(who))) + ' 함께') + ' 3점 ' + KNEED[0] + '문제를 맞히면 옷 「' + esc((OUT[who] || {})[5] || '') + '」, 4점 ' + KNEED[1] + '문제를 맞히면 옷 「' + esc((OUT[who] || {})[6] || '') + '」을 받는다.</p>' +
       '<div class="subh">배점</div><div class="scope"><button data-p="3" class="' + (KSEL.p === 3 ? 'on' : '') + '">3점</button><button data-p="4" class="' + (KSEL.p === 4 ? 'on' : '') + '">4점</button></div>' +
-      '<div class="subh">출처</div><div class="scope units">' + gs.map(function (g) { return '<button data-kg="' + g[0] + '" class="' + (KSEL.g === g[0] ? 'on' : '') + '">' + g[1] + ' ' + gcnt(g[0]) + '</button>'; }).join('') + '</div>' +
+      (KSEL.p === 4 ? '<div class="subh">난이도</div><div class="scope"><button data-kh="0" class="' + (hardOn ? '' : 'on') + '">쉬운 문항부터</button><button data-kh="1" class="' + (hardOn ? 'on' : '') + '">최고난도만 ' + nhard + '</button></div>' : '') +
+      '<div class="subh">출처</div><div class="scope units">' + gs.filter(function (g) { return !g[0] || gcnt(g[0]); }).map(function (g) { return '<button data-kg="' + g[0] + '" class="' + (KSEL.g === g[0] ? 'on' : '') + '">' + g[1] + ' ' + gcnt(g[0]) + '</button>'; }).join('') + '</div>' +
       '<div class="subh">단원</div><div class="scope units"><button data-ku="" class="' + (!KSEL.unit ? 'on' : '') + '">모든 단원</button>' + units.map(function (u) { return '<button data-ku="' + u.id + '" class="' + (KSEL.unit === u.id ? 'on' : '') + '">' + esc(u.n) + '</button>'; }).join('') + '</div>' +
-      '<p class="small" style="padding:8px 16px 0;line-height:1.6">' + (KSEL.p === 4 ? '4점은 쉬운 문항부터 나온다. ' : '') + '풀이를 본 문항은 내일부터 다시 나오고, 맞힌 문항은 7일 뒤에 다시 풀면 또 인정된다.</p>' +
-      '<div style="padding:14px 16px 22px"><button class="btn y" id="kgo" style="width:100%">' + (left ? KSEL.p + '점 문항 풀기 · 남은 ' + left + '문항' : '오늘 풀 수 있는 새 문항이 없다 · 맞힌 문항으로 연습') + '</button></div>';
+      '<p class="small" style="padding:8px 16px 0;line-height:1.6">' + (hardOn ? '최고난도는 수능과 모의평가에서 끝 번호로 나오던 문항이다. 힌트 세 단계를 차례로 열어 가며 풀어도 된다. ' : KSEL.p === 4 ? '4점은 쉬운 문항부터 나온다. ' : '') + '풀이를 본 문항은 내일부터 다시 나오고, 맞힌 문항은 7일 뒤에 다시 풀면 또 인정된다.</p>' +
+      '<div style="padding:14px 16px 22px"><button class="btn y" id="kgo" style="width:100%">' + (left ? (hardOn ? '최고난도 문항 풀기' : KSEL.p + '점 문항 풀기') + ' · 남은 ' + left + '문항' : '오늘 풀 수 있는 새 문항이 없다 · 맞힌 문항으로 연습') + '</button></div>';
     var el = page('수능 기출', body); setTimeout(kwarm, 600);
     el.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.who = b.dataset.w; kicePage(); }; });
     el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.p = +b.dataset.p; kicePage(); }; });
+    el.querySelectorAll('[data-kh]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.hard = b.dataset.kh === '1'; kicePage(); }; });
     el.querySelectorAll('[data-ku]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.unit = b.dataset.ku; kicePage(); }; });
     el.querySelectorAll('[data-kg]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.g = b.dataset.kg; kicePage(); }; });
     $('#kgo').onclick = function () { SND.sfx('tap'); kiceRun(); };
@@ -1579,7 +1583,7 @@
   }
   function kpile() { var a = KI.filter(function (x) { return khint(x) && kstate(x) !== 'wait'; }); return a.length ? a[Math.floor(Math.random() * a.length)] : null; }
   function kiceRun() {
-    var who = KSEL.who, me = who === S.av, x = KFORCE && KBY[KFORCE] ? KBY[KFORCE] : KSEL.pile ? kpile() : kpick(KSEL.p, KSEL.unit || null, null, 0, KSEL.g);
+    var who = KSEL.who, me = who === S.av, x = KFORCE && KBY[KFORCE] ? KBY[KFORCE] : KSEL.pile ? kpile() : kpick(KSEL.p, KSEL.unit || null, null, 0, KSEL.g, KSEL.p === 4 && KSEL.hard ? 3 : 0);
     if (!x) { if (KSEL.pile) { kicePage(); toast('힌트를 보고 푼 문항을 모두 다시 풀었다'); } else toast('이 조건에 맞는 문항이 없다'); return; }
     show('play'); SND.bgm('hub');
     $('#play').innerHTML = '<div class="top"><button class="back" id="kb">◀ 기출</button><span>수능 기출 · ' + esc(me ? '혼자 풀기' : gwa(given(who)) + ' 함께') + '</span><i id="kface" style="margin-left:auto;display:block;flex:none;width:30px;border-radius:4px;' + bcss(who, 'n') + '"></i></div><div id="kbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
