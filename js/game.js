@@ -22,7 +22,7 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {} }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {} }; }
   /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
      문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
   function strip(v) { return String(v).replace(/[<>"'`]/g, ''); }
@@ -106,6 +106,12 @@
     Object.keys(r.kc).forEach(function (k3) { var a = r.kc[k3]; if (!/^[a-z]\d{3,4}$/.test(k3) || !a || typeof a !== 'object' || Array.isArray(a)) { delete r.kc[k3]; return; } r.kc[k3] = { s: a.s === 1 || a.s === 2 ? a.s : 0, d: typeof a.d === 'string' ? a.d.slice(0, 10) : '' }; });
     Object.keys(r.kp).forEach(function (k3) { var a = r.kp[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.kp[k3]; return; } r.kp[k3] = [0, 1].map(function (i) { return Math.max(0, Math.min(999, Math.floor(a[i]) || 0)); }); });
     Object.keys(r.zp).forEach(function (k3) { var a = r.zp[k3]; if (!MG.unit(k3) || !Array.isArray(a)) { delete r.zp[k3]; return; } r.zp[k3] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (i) { return i % 2 ? Math.max(0, Math.min(99999, Math.floor(a[i]) || 0)) : Math.max(0, Math.min(1, +a[i] || 0)); }); });
+    /* 말 걸기 기록: 인물마다 횟수·날짜·본 옷·승부 수·이미 한 말(비트)·질문 대답 세 칸 */
+    Object.keys(r.tk).forEach(function (k3) {
+      var a = r.tk[k3]; if (!/^c\d\d$/.test(k3) || !a || typeof a !== 'object' || Array.isArray(a)) { delete r.tk[k3]; return; }
+      var iv = function (v, lo, hi) { v = Math.floor(v); return v >= lo && v <= hi ? v : lo; };
+      r.tk[k3] = { n: iv(a.n, 0, 99999), d: typeof a.d === 'string' ? a.d.slice(0, 10) : '', c: iv(a.c, 0, 999), w: iv(a.w, -1, 6), y: iv(a.y, -1, 6), dw: iv(a.dw, -1, 99999), dl: iv(a.dl, -1, 99999), st: iv(a.st, 0, 15), kp: iv(a.kp, 0, 31), a: [0, 1, 2].map(function (i) { return iv((Array.isArray(a.a) ? a.a : [])[i], 0, 3); }), cb: iv(a.cb, 0, 7), sn: a.sn ? 1 : 0, r: (Array.isArray(a.r) ? a.r : []).slice(-6).map(function (x) { return String(x).slice(0, 8); }), qd: typeof a.qd === 'string' ? a.qd.slice(0, 10) : '', g: iv(a.g, -1, 3) };
+    });
     r.ch = Math.max(1, Math.min(17, Math.floor(r.ch) || 1)); r.node = Math.max(0, Math.min(20, Math.floor(r.node) || 0));
     /* 지은 이름: 규칙에 맞지 않으면 버리고 기본 이름으로 돌아간다. */
     if ('name' in r && (typeof r.name !== 'string' || !r.av || NM.check(r.name, r.av))) delete r.name;
@@ -436,6 +442,7 @@
           b.onclick = function (e) {
             e.stopPropagation(); if (!SV || SV.i !== idx || !SV.wait) return; SND.sfx('select'); var op = l.opts[+b.dataset.i]; ch.innerHTML = ''; SV.wait = false;
             if (SV && !SV.replay && spk) { S.like[spk] = (S.like[spk] || 0) + (op.a || 0); addBond(spk, op.a >= 3 ? 2 : 1); }
+            if (typeof op.on === 'function') op.on();
             if (SV) { SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(op.r || [])); next(); }
           };
         });
@@ -1631,7 +1638,7 @@
         var got = keepGot(id, k), open = !got && keepOpen(id, k), need = Math.floor(bond(id)) < KAT[k] ? '인연 ' + KAT[k] : '이야기를 마친 뒤';
         return '<button data-k="' + k + '" class="' + (got ? 'got' : open ? 'open' : 'lock') + '">' + (got ? keepArt(id, k, 'kart sm').a : '<b>' + (open ? '!' : '?') + '</b>') + '<span>' + (got ? esc(it.n) : open ? '건네줄 것이 있다' : need) + '</span></button>';
       }).join('') + '</div>' +
-      '<div class="row" style="padding:0 14px 18px"><button class="btn" id="pcl">옷장</button><button class="btn" id="ptalk">말 걸기</button><button class="btn y" id="pgift">매점 간식</button></div>';
+      '<div class="row" style="padding:0 14px 18px"><button class="btn" id="pcl">옷장</button><button class="btn" id="ptalk">말 걸기' + (tkNew(id) ? '<i class="tdot"></i>' : '') + '</button><button class="btn y" id="pgift">매점 간식</button></div>';
     var el = page(c.name, body, peoplePage);
     el.querySelectorAll('[data-c]').forEach(function (x) { x.onclick = function () { var st = steps[+x.dataset.c]; story([{ w: 'nar', t: '기억 카드 · 「' + st.title + '」' }].concat(st.lines), function () { profile(id); }, { replay: true, bg: LOC[id] || 'class', chip: '다시 보기' }); }; });
     var sp = isR ? 'rv' : id, hiList = cm.hi || c.hi || [], tier = b < 6 ? 0 : b < 16 ? 1 : 2;
@@ -1643,8 +1650,92 @@
       story(it.s, function () { keepFreeze(); S.keeps[id] = S.keeps[id] || [0, 0, 0, 0, 0]; S.keeps[id][k] = 1 + keepWearNow(S.av) + 8 * keepWearNow(id); save(); SND.sfx('win'); toast('「' + it.n + '」' + eul(it.n) + ' 받았다'); profile(id); keepCard(id, k); }, { bg: LOC[id] || 'class', chip: '받은 물건', keep: false, music: 'warm' });
     }; });
     $('#pcl').onclick = function () { closet(id); };
-    $('#ptalk').onclick = function () { var idle = (r || c).idle || []; story([{ w: sp, t: hiList[Math.min(tier, hiList.length - 1)] || '…', e: tier === 2 ? 's' : '' }, { w: sp, t: idle[Math.floor(Math.random() * idle.length)] || '…' }], function () { profile(id); }, { bg: LOC[id] || 'class', chip: '쉬는 시간', keep: false }); };
+    $('#ptalk').onclick = function () {
+      if (TK[id]) { SND.sfx('tap'); talk(id); return; }
+      var idle = (r || c).idle || []; story([{ w: sp, t: hiList[Math.min(tier, hiList.length - 1)] || '…', e: tier === 2 ? 's' : '' }, { w: sp, t: idle[Math.floor(Math.random() * idle.length)] || '…' }], function () { profile(id); }, { bg: LOC[id] || 'class', chip: '쉬는 시간', keep: false });
+    };
     $('#pgift').onclick = function () { snackMenu(id, sp, tier); };
+  }
+  /* ════════ 말 걸기 ════════
+     한 번 말을 걸면 세 마디가 이어진다.
+     ① 인사: 인연 단계, 오늘 몇 번째인지, 며칠 만인지, 지금 시각에 따라 달라진다.
+     ② 상황 반응: 새로 받은 물건, 바뀐 옷, 승부 결과, 이야기 진행, 예전에 내가 한 대답 → 없으면 공부 상태·다른 사람 얘기·풀이 요령을 돌아가며.
+     ③ 되묻기: 하루에 한 번, 인연 단계에 맞는 질문을 하고 대답을 기억한다. 다른 날에 그 대답을 다시 꺼낸다.
+     대사는 js/talk.js, 기록은 S.tk[인물]. */
+  var TK = window.TALK || {};
+  var TKS = { pre: 1, mid: 2, done: 4, end: 8 };
+  function tkOf(id) { S.tk = S.tk || {}; if (!S.tk[id]) S.tk[id] = { n: 0, d: '', c: 0, w: -1, y: -1, dw: -1, dl: -1, st: 0, kp: 0, a: [0, 0, 0], cb: 0, sn: 0, r: [], qd: '', g: -1 }; return S.tk[id]; }
+  function tkLines(s, sp) {
+    return String(s || '…').split(' // ').map(function (p) {
+      var w = sp, e = '', m = p.match(/\s#([nafsdtx])$/);
+      if (m) { e = m[1]; p = p.slice(0, m.index); }
+      if (p.indexOf('me:') === 0) { w = 'me'; p = p.slice(3); } else if (p.indexOf('nar:') === 0) { w = 'nar'; p = p.slice(4); }
+      var l = { w: w, t: p.replace(/\{n\}/g, S.streak.n) }; if (e && e !== 'n') l.e = e; return l;
+    });
+  }
+  function tkStage(id) { var c = S.cards[id] || []; if (S.cleared) return 'end'; if (id === rival()) return (c[1] || S.ch > 15) ? 'done' : c[0] ? 'mid' : 'pre'; return cleared(id) ? 'done' : c[0] ? 'mid' : 'pre'; }
+  function tkDays(a, b) { var x = Date.parse(a + 'T00:00:00'), y = Date.parse(b + 'T00:00:00'); return isFinite(x) && isFinite(y) ? Math.round((y - x) / 864e5) : 0; }
+  /* 먼저 꺼낼 일: 처음 한 번만 말한다. 없으면 null. */
+  function tkEvent(id) {
+    var T = TK[id], t = tkOf(id), td = today(), k, i;
+    for (k = 4; k >= 0; k--) if (keepGot(id, k) && !(t.kp >> k & 1)) return { s: T.keep[k], mark: (function (j) { return function () { t.kp |= 31 >> (4 - j); }; })(k) };
+    if (t.w >= 0 && (S.wear[S.av] || 0) !== t.w) return { s: T.wearMe, mark: function () { } };
+    if (t.y >= 0 && (S.wear[id] || 0) !== t.y && (S.wear[id] || 0) > 0) return { s: T.wearYou, mark: function () { } };
+    if (t.dw >= 0 && S.duel.W > t.dw) return { s: T.duelW, mark: function () { } };
+    if (t.dl >= 0 && S.duel.L > t.dl) return { s: T.duelL, mark: function () { } };
+    var st = tkStage(id); if (!(t.st & TKS[st])) return { s: T.story[st], mark: function () { t.st |= TKS[st]; } };
+    for (i = 0; i < 3; i++) if (t.a[i] && !(t.cb >> i & 1) && t.qd !== td) return { s: T.ask[i].o[t.a[i] - 1][3], mark: (function (j) { return function () { t.cb |= 1 << j; }; })(i) };
+    var fav = (STALK[id] || {}).fav; if (!t.sn && fav && S.snk[id] && S.snk[id][fav] === 2) return { s: T.snack, mark: function () { t.sn = 1; } };
+    return null;
+  }
+  /* 오늘 물어볼 질문 번호(없으면 -1): 인연 단계까지의 질문 중 아직 안 물은 것, 하루에 하나. */
+  function tkAsk(id) { var t = tkOf(id), b = Math.floor(bond(id)), tier = b < 6 ? 0 : b < 16 ? 1 : 2; if (t.qd === today()) return -1; for (var i = 0; i <= tier; i++) if (!t.a[i]) return i; return -1; }
+  function tkNew(id) { if (!TK[id] || !S) return false; var t = tkOf(id); if (t.d === today() && t.c >= 3) return false; return !!tkEvent(id) || tkAsk(id) >= 0; }
+  /* 돌아가며 하는 말: 공부 상태, 다른 사람 얘기, 풀이 요령. 최근에 한 말은 피한다. */
+  function tkRotate(id, tipOnly) {
+    var T = TK[id], t = tkOf(id), isR = id === rival(), src = isR ? rivalDef() : charById(id), idle = src.idle || [], pool = [], tips = [];
+    var m = S.mastery[REC[isR ? 'rival' : id]], kc = kcount(id);
+    if (!tipOnly) {
+      if (S.streak.n >= 3) pool.push(['streak', T.streak]);
+      if (S.wrong.filter(function (w) { return !w.fixed; }).length >= 3) pool.push(['wrongs', T.wrongs]);
+      if (S.stat.maxCombo >= 8 || (m && m.tot >= 6 && m.ok / m.tot >= .8)) pool.push(['sharp', T.sharp]);
+      if ((S.tower['전체'] || 0) >= 10) pool.push(['tower', T.tower]);
+      if (isR ? S.rvl >= 5 : kc[0] + kc[1] >= 1) pool.push(['kice', T.kice]);
+      T.other.forEach(function (o, i) { if (met(o.id)) pool.push(['other' + i, o.t]); });
+      T.keep.forEach(function (x, k) { if (keepGot(id, k)) pool.push(['keep' + k, x]); });
+    }
+    idle.forEach(function (x, i) { tips.push(['tip' + i, x]); });
+    var fresh1 = function (a) { var f = a.filter(function (x) { return t.r.indexOf(x[0]) < 0; }); return f.length ? f : a; };
+    var from = pool.filter(function (x) { return t.r.indexOf(x[0]) < 0; });
+    var pick = (from.length && (Math.random() < .65 || !tips.length)) ? from : fresh1(tips.length ? tips : pool);
+    if (!pick.length) return { key: '', s: '…' };
+    var x = pick[Math.floor(Math.random() * pick.length)]; return { key: x[0], s: x[1] };
+  }
+  function talk(id) {
+    var T = TK[id], isR = id === rival(), sp = isR ? 'rv' : id, t = tkOf(id), td = today(), b = Math.floor(bond(id)), tier = b < 6 ? 0 : b < 16 ? 1 : 2;
+    var first = t.d !== td, cnt = first ? 1 : t.c + 1, now = new Date(), h = now.getHours(), wd = now.getDay(), night = h >= 23 || h < 5, chip = night ? '늦은 밤' : '쉬는 시간', g, marks = [], lines;
+    if (cnt === 2) g = T.again[tier === 2 ? 1 : 0];
+    else if (cnt >= 3) g = T.many;
+    else if (t.n > 0 && tkDays(t.d, td) >= 3) g = T.long;
+    else if (night) g = T.late;
+    else if (h < 9 && Math.random() < .6) { g = T.morning; chip = '아침'; }
+    else if ((wd === 0 || wd === 6) && Math.random() < .5) { g = T.weekend; chip = '쉬는 날'; }
+    else { var hi = T.hi[tier], gi = t.g === 0 ? 1 : t.g === 1 ? 0 : Math.floor(Math.random() * hi.length); if (gi >= hi.length) gi = 0; g = hi[gi]; marks.push(function () { t.g = gi; }); }
+    lines = tkLines(g, sp);
+    var ev = cnt >= 3 ? null : tkEvent(id), rot = ev ? null : tkRotate(id, cnt >= 3);
+    if (ev) { lines = lines.concat(tkLines(ev.s, sp)); marks.push(ev.mark); }
+    else { lines = lines.concat(tkLines(rot.s, sp)); marks.push(function () { if (rot.key) { t.r.push(rot.key); if (t.r.length > 6) t.r.shift(); } }); }
+    var qi = cnt === 1 ? tkAsk(id) : -1;
+    if (qi >= 0) {
+      var q = T.ask[qi], ql = tkLines(q.q, sp), last = ql[ql.length - 1];
+      last.opts = q.o.map(function (o, j) { return { t: o[0], a: o[1], r: tkLines(o[2], sp), on: function () { t.a[qi] = j + 1; t.qd = td; save(); } }; });
+      lines = lines.concat(ql);
+    }
+    story(lines, function () {
+      marks.forEach(function (f) { f(); });
+      t.n++; t.d = td; t.c = cnt; t.w = S.wear[S.av] || 0; t.y = S.wear[id] || 0; t.dw = S.duel.W; t.dl = S.duel.L;
+      save(); profile(id);
+    }, { bg: LOC[id] || 'class', chip: chip, keep: false });
   }
   /* ════════ 매점 · 받은 물건 ════════
      간식은 여덟 가지. 인물마다 유난히 반기는 것(인연 +2)과 곤란해하는 것(+0)이 하나씩 있고, 건네 보기 전에는 알 수 없다.
@@ -1951,5 +2042,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, fit: function (u) { fitRun(u); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, fit: function (u) { fitRun(u); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, talk: function (id) { talk(id); }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
