@@ -334,11 +334,14 @@
   var ZN = ['암산', '개념', '계산', '수능 3점', '수능 4점'];
   function zrec(u, st, clean) { if (!MG.unit(u) || !(st >= 1 && st <= 5)) return; var a = S.zp[u] || (S.zp[u] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), i = (st - 1) * 2, v = clean ? 1 : 0; a[i] = Math.round((a[i + 1] ? a[i] + .35 * (v - a[i]) : v) * 1000) / 1000; a[i + 1]++; }
   function zdone(u, st) { var a = S.zp[u]; return !!a && a[(st - 1) * 2 + 1] >= 3 && a[(st - 1) * 2] >= .7; }
-  function ztop(u) { return KUN[u] ? 5 : 3; }
+  /* 기출이 실린 단계만 있다고 본다(3점이 없는 단원, 4점이 없는 단원이 있다). */
+  function zhas(u, st) { return st <= 3 || !!((KUN[u] || 0) & (st === 4 ? 1 : 2)); }
+  function ztop(u) { return zhas(u, 5) ? 5 : zhas(u, 4) ? 4 : 3; }
+  function znext(u) { for (var k = zlevel(u) + 1; k <= 5; k++) if (zhas(u, k)) return k; return ztop(u); }
   /* 도달한 가장 높은 단계. 위 단계에 도달했으면 아래 단계는 된 것으로 본다(잘하는 학생이 쉬운 단계를 다시 채울 필요가 없다). */
   function zlevel(u) { for (var k = ztop(u); k >= 1; k--) if (zdone(u, k)) return k; return 0; }
   function zunits(scope) { return MG.UNITS.filter(function (u) { return scope === '전체' || u.s === scope || u.id === scope; }); }
-  function zfit(scope) { var us = zunits(scope).filter(function (u) { return S.zp[u.id]; }), m = 9; if (!us.length) return 1; us.forEach(function (u) { m = Math.min(m, Math.min(ztop(u.id), zlevel(u.id) + 1)); }); return m; }
+  function zfit(scope) { var us = zunits(scope).filter(function (u) { return S.zp[u.id]; }), m = 9; if (!us.length) return 1; us.forEach(function (u) { m = Math.min(m, znext(u.id)); }); return m; }
   function master(u, ok) { var m = S.mastery[u] || (S.mastery[u] = { ok: 0, tot: 0 }); m.tot++; if (ok) m.ok++; }
   function addWrong(q) {
     if (S.wrong.some(function (w) { return w.q === q.q; })) return;
@@ -884,7 +887,7 @@
         }
       }
     }
-    function showSol(ok) { $('#sol', box).innerHTML = '<div class="sol"><h4>' + (ok ? '풀이' : '정답 ' + MX.ans(q.a) + ' · 풀이') + '</h4>' + (o.solHtml || MX.sol(q.sol)) + '</div>'; MX.fit($('#sol', box)); }
+    function showSol(ok) { var qc = $('.qcard', box); if (qc) qc.classList.add('fin'); $('#sol', box).innerHTML = '<div class="sol"><h4>' + (ok ? '풀이' : '정답 ' + MX.ans(q.a) + ' · 풀이') + '</h4>' + (o.solHtml || MX.sol(q.sol)) + '</div>'; MX.fit($('#sol', box)); }
     handle.after = function (fn, ms) {
       showSol(won); var pad = $('#pad', box);
       pad.innerHTML = '<button class="sub" style="grid-column:span 5" id="cont">계속 ▶</button>';
@@ -1472,7 +1475,7 @@
   /* 평가원 문항을 그림 그대로 싣는다(객관식은 선택지 줄을 잘라 내고 답을 숫자로 쓴다). 문항마다 힌트 셋과 풀이가 있다.
      기록 S.kc[id] = { s: 0 풀이를 봄 · 1 도움 받아 맞힘 · 2 혼자 한 번에 맞힘, d: 날짜 }.
      옷으로 세는 문항: 처음 맞힌 것, 또는 맞힌 지 7일이 지나 다시 맞힌 것. 풀이를 본 문항은 그날에는 다시 나오지 않는다. */
-  var KI = window.KICE || [], KBY = {}, KUN = {}; KI.forEach(function (x) { KBY[x.id] = x; KUN[x.u] = 1; });
+  var KI = window.KICE || [], KBY = {}, KUN = {}; KI.forEach(function (x) { KBY[x.id] = x; KUN[x.u] = (KUN[x.u] || 0) | (x.p === 4 ? 2 : 1); });
   function ksolved() { var n = 0; KI.forEach(function (x) { var r = S.kc[x.id]; if (r && r.s > 0) n++; }); return n; }
   function daysSince(d) { var a = new Date(d + 'T00:00:00'), b = new Date(today() + 'T00:00:00'); return isNaN(a) ? 999 : Math.round((b - a) / 864e5); }
   function kstate(x) { var r = S.kc[x.id]; if (!r) return 'new'; if (r.s === 0) return r.d === today() ? 'wait' : 'again'; return daysSince(r.d) >= 7 ? 'review' : 'done'; }
@@ -1502,8 +1505,9 @@
   function kicePage() {
     var ids = [S.av].concat(D.chars.filter(function (c) { return began(c.id); }).map(function (c) { return c.id; }));
     if (!KSEL.who || ids.indexOf(KSEL.who) < 0) KSEL.who = ids.filter(function (id) { var a = kcount(id); return a[0] < KNEED[0] || a[1] < KNEED[1]; })[0] || S.av;
+    if (KSEL.unit && !zhas(KSEL.unit, KSEL.p === 3 ? 4 : 5)) KSEL.unit = '';
     var n3 = 0, n4 = 0, t3 = 0, t4 = 0; KI.forEach(function (x) { var ok = S.kc[x.id] && S.kc[x.id].s > 0; if (x.p === 3) { t3++; if (ok) n3++; } else { t4++; if (ok) n4++; } });
-    var units = MG.UNITS.filter(function (u) { return KUN[u.id]; }), who = KSEL.who, me = who === S.av, kc = kcount(who), i5 = KSEL.p === 3 ? 0 : 1;
+    var units = MG.UNITS.filter(function (u) { return zhas(u.id, KSEL.p === 3 ? 4 : 5); }), who = KSEL.who, me = who === S.av, kc = kcount(who), i5 = KSEL.p === 3 ? 0 : 1;
     var left = KI.filter(function (x) { return x.p === KSEL.p && (!KSEL.unit || x.u === KSEL.unit) && kstate(x) !== 'done' && kstate(x) !== 'wait'; }).length;
     var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">평가원 수능·모의평가 문항을 그대로 실었다. 객관식이었던 문항도 선택지 없이 답을 숫자로 쓴다. 기회는 세 번, 힌트는 세 단계, 시간 제한은 없다.</p>' +
       '<div class="kv" style="margin:0 16px"><span>맞힌 문항</span><b>3점 ' + n3 + '/' + t3 + ' · 4점 ' + n4 + '/' + t4 + '</b></div>' +
@@ -1511,7 +1515,7 @@
       '<p class="small" style="padding:6px 16px 0;line-height:1.6">' + (me ? '혼자' : esc(gwa(given(who))) + ' 함께') + ' 3점 ' + KNEED[0] + '문제를 맞히면 옷 「' + esc((OUT[who] || {})[5] || '') + '」, 4점 ' + KNEED[1] + '문제를 맞히면 옷 「' + esc((OUT[who] || {})[6] || '') + '」을 받는다.</p>' +
       '<div class="subh">배점</div><div class="scope"><button data-p="3" class="' + (KSEL.p === 3 ? 'on' : '') + '">3점</button><button data-p="4" class="' + (KSEL.p === 4 ? 'on' : '') + '">4점</button></div>' +
       '<div class="subh">단원</div><div class="scope units"><button data-ku="" class="' + (!KSEL.unit ? 'on' : '') + '">모든 단원</button>' + units.map(function (u) { return '<button data-ku="' + u.id + '" class="' + (KSEL.unit === u.id ? 'on' : '') + '">' + esc(u.n) + '</button>'; }).join('') + '</div>' +
-      '<p class="small" style="padding:8px 16px 0;line-height:1.6">지금 실린 문항은 미적분Ⅰ이다. ' + (KSEL.p === 4 ? '4점은 쉬운 문항부터 나온다. ' : '') + '풀이를 본 문항은 내일부터 다시 나오고, 맞힌 문항은 7일 뒤에 다시 풀면 또 인정된다.</p>' +
+      '<p class="small" style="padding:8px 16px 0;line-height:1.6">' + (KSEL.p === 4 ? '4점은 쉬운 문항부터 나온다. ' : '') + '풀이를 본 문항은 내일부터 다시 나오고, 맞힌 문항은 7일 뒤에 다시 풀면 또 인정된다.</p>' +
       '<div style="padding:14px 16px 22px"><button class="btn y" id="kgo" style="width:100%">' + (left ? KSEL.p + '점 문항 풀기 · 남은 ' + left + '문항' : '오늘 풀 수 있는 새 문항이 없다 · 맞힌 문항으로 연습') + '</button></div>';
     var el = page('수능 기출', body);
     el.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.who = b.dataset.w; kicePage(); }; });
@@ -1560,7 +1564,7 @@
       n++;
       /* 가장 낮은 단계의 단원부터. 같은 단원이 이어지지 않게 섞는다. */
       var cand = us.filter(function (u) { return us.length === 1 || u !== last; }), low = 9; cand.forEach(function (u) { low = Math.min(low, zlevel(u)); });
-      var pickU = cand.filter(function (u) { return zlevel(u) <= low + 1; }), u = pickU[Math.floor(Math.random() * pickU.length)], st = Math.min(ztop(u), zlevel(u) + 1), x = null, q;
+      var pickU = cand.filter(function (u) { return zlevel(u) <= low + 1; }), u = pickU[Math.floor(Math.random() * pickU.length)], st = znext(u), x = null, q;
       if (st >= 4) { x = kpick(st === 4 ? 3 : 4, u, used, 0); if (x && (kstate(x) === 'wait')) x = null; if (!x) st = 3; else used[x.id] = 1; }
       last = u; q = x ? kq(x) : MG.gen(u, st);
       $('#fhd').textContent = '맞춤 연습 ' + n + '/' + N + ' · ' + MG.unit(u).n + ' · ' + ZN[st - 1] + ' 단계';
@@ -1581,7 +1585,7 @@
     }
     next();
   }
-  function zdots(u) { var top = ztop(u), lv = zlevel(u), h = ''; for (var k = 1; k <= 5; k++) h += '<i class="zd' + (k > top ? ' no' : k <= lv ? ' on' : '') + '"></i>'; return '<span class="zds">' + h + '</span>'; }
+  function zdots(u) { var top = ztop(u), lv = zlevel(u), h = ''; for (var k = 1; k <= 5; k++) h += '<i class="zd' + (!zhas(u, k) ? ' no' : k <= lv ? ' on' : '') + '"></i>'; return '<span class="zds">' + h + '</span>'; }
 
   // ════════ 페이지들 ════════
   function page(title, body, back) {
@@ -1608,7 +1612,7 @@
     var subs = ['대수', '미적분Ⅰ', '확률과 통계'], weak = MG.UNITS.filter(function (u) { var m = S.mastery[u.id]; return m && m.tot >= 3; }).sort(function (a, b) { var x = S.mastery[a.id], y = S.mastery[b.id]; return x.ok / x.tot - y.ok / y.tot; }).slice(0, 3);
     var body = '<div style="padding:12px 14px"><div class="kv"><span>맞힌 문제</span><b>' + S.stat.solved + '</b></div><div class="kv"><span>최고 콤보</span><b>' + S.stat.maxCombo + '</b></div><div class="kv"><span>라이벌 전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="kv"><span>무한의 탑 최고</span><b>' + (S.tower['전체'] || 0) + '층</b></div></div>' +
       (weak.length ? '<div class="subh">약한 단원</div><div style="padding:6px 14px">' + weak.map(function (u) { return '<button class="btn" data-u="' + u.id + '" style="width:100%;margin-bottom:6px;justify-content:space-between"><span>' + esc(u.n) + '</span><span class="small">연습 ▶</span></button>'; }).join('') + '</div>' : '') +
-      subs.map(function (s) { return '<div class="subh">' + s + '</div><div class="bars" style="padding:4px 14px">' + MG.UNITS.filter(function (u) { return u.s === s; }).map(function (u) { var m = S.mastery[u.id] || { ok: 0, tot: 0 }, r = m.tot ? m.ok / m.tot : 0; var lv = zlevel(u.id), top = ztop(u.id); return '<button class="b zrow" data-z="' + u.id + '"><span>' + esc(u.n) + '</span>' + zdots(u.id) + '<em>' + (lv >= top ? '모두 도달' : (S.zp[u.id] ? '다음 ' : '처음 ') + ZN[lv]) + (m.tot ? ' · ' + Math.round(r * 100) + '%' : '') + '</em></button>'; }).join('') + '</div>'; }).join('') + '<p class="small" style="padding:12px 14px;line-height:1.7">단계는 암산 → 개념 → 계산 → 수능 3점 → 수능 4점 순서다. 힌트 없이 한 번에 맞히는 일이 이어지면 그 단계의 칸이 찬다. 단원을 누르면 지금 단계에 맞는 문제로 연습한다. 빗금 친 칸은 아직 기출 문항이 실리지 않은 단계다. 오른쪽 숫자는 첫 시도에 맞힌 비율이다.</p>';
+      subs.map(function (s) { return '<div class="subh">' + s + '</div><div class="bars" style="padding:4px 14px">' + MG.UNITS.filter(function (u) { return u.s === s; }).map(function (u) { var m = S.mastery[u.id] || { ok: 0, tot: 0 }, r = m.tot ? m.ok / m.tot : 0; var lv = zlevel(u.id), top = ztop(u.id); return '<button class="b zrow" data-z="' + u.id + '"><span>' + esc(u.n) + '</span>' + zdots(u.id) + '<em>' + (lv >= top ? '모두 도달' : (S.zp[u.id] ? '다음 ' : '처음 ') + ZN[znext(u.id) - 1]) + (m.tot ? ' · ' + Math.round(r * 100) + '%' : '') + '</em></button>'; }).join('') + '</div>'; }).join('') + '<p class="small" style="padding:12px 14px;line-height:1.7">단계는 암산 → 개념 → 계산 → 수능 3점 → 수능 4점 순서다. 힌트 없이 한 번에 맞히는 일이 이어지면 그 단계의 칸이 찬다. 단원을 누르면 지금 단계에 맞는 문제로 연습한다. 빗금 친 칸은 기출 문항이 실리지 않은 단계다. 오른쪽 숫자는 첫 시도에 맞힌 비율이다.</p>';
     var el = page('단원 숙련도', body);
     el.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { freeBattle(); BT.scope = b.dataset.u; BT.rec = b.dataset.u; chooseAct('약한 단원 집중 연습: ' + MG.unit(b.dataset.u).n); }; });
     el.querySelectorAll('[data-z]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); fitRun(b.dataset.z); }; });
