@@ -22,7 +22,7 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {} }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {} }; }
   /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
      문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
   function strip(v) { return String(v).replace(/[<>"'`]/g, ''); }
@@ -98,8 +98,8 @@
       if (typeof v !== typeof dv || Array.isArray(v) !== Array.isArray(dv) || v === null) { r[k] = dv; continue; }
       if (typeof dv === 'object' && !Array.isArray(dv)) for (var k2 in dv) if (typeof v[k2] !== typeof dv[k2]) v[k2] = dv[k2];
     }
-    /* 받은 물건: 인물마다 0/1 다섯 칸. 간식 기록: 인물마다 간식별 반응. 모양이 다르면 버린다. */
-    Object.keys(r.keeps).forEach(function (k3) { var a = r.keeps[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.keeps[k3]; return; } r.keeps[k3] = [0, 1, 2, 3, 4].map(function (i) { return a[i] ? 1 : 0; }); });
+    /* 받은 물건: 인물마다 다섯 칸. 0 = 아직, 1 이상 = 받음 (받은 날의 옷: 1 + 주인공 옷 번호 + 8 × 준 사람 옷 번호, 옷 번호는 0~6). 간식 기록: 인물마다 간식별 반응. 모양이 다르면 버린다. */
+    Object.keys(r.keeps).forEach(function (k3) { var a = r.keeps[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.keeps[k3]; return; } r.keeps[k3] = [0, 1, 2, 3, 4].map(function (i) { var n = a[i]; if (!n) return 0; return typeof n === 'number' && n === Math.floor(n) && n >= 1 && n <= 55 && (n - 1) % 8 <= 6 ? n : 1; }); });
     Object.keys(r.snk).forEach(function (k3) { var a = r.snk[k3]; if (!/^c\d\d$/.test(k3) || !a || typeof a !== 'object' || Array.isArray(a)) delete r.snk[k3]; });
     r.rvl = Math.max(0, Math.min(6, Math.floor(r.rvl) || 0));
     /* 기출 기록(문항마다 상태와 날짜), 함께 푼 사람별 기출 수[3점, 4점], 단원별 단계 기록[맞힌 비율, 횟수]×5 */
@@ -226,7 +226,7 @@
   function rivalDef() { var r = rival(); for (var i = 0; i < D.rivals.length; i++) if (D.rivals[i].id === r) return D.rivals[i]; return D.rivals[0]; }
   function colorOf(id) { var c = charById(id); return c && c.color ? c.color : '#fff'; }
   function fill(t) { return String(t).replace(/\{rv1\}/g, given(rival())).replace(/\{me1\}/g, given(S.av)).replace(/\{me0\}/g, nameOf(S.av)); }
-  function wearOf(id) { return (S && S.wear && S.wear[id]) || 0; }
+  function wearOf(id) { if (SV && SV.wov && SV.wov[id] !== undefined) return SV.wov[id]; return (S && S.wear && S.wear[id]) || 0; }   // 그날 다시 보기에서는 그날의 옷
   function bust(id) { return 'img/bs/' + id + '_' + wearOf(id) + '.webp'; }
   /* 표정 7장이 한 파일에 가로로 붙어 있다. 표정을 바꿀 때는 보이는 칸만 옮긴다. */
   function bpos(e) { var i = EXPR.indexOf(e); return (Math.max(0, i) / 6 * 100) + '% 0'; }
@@ -355,7 +355,7 @@
   function story(lines, done, o) {
     o = o || {};
     show('story');
-    SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, last: null, bg: o.bg || 'class', abort: o.abort || null };
+    SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, last: null, bg: o.bg || 'class', abort: o.abort || null, wov: o.wov || null };
     /* 장면 중간 저장: 도중에 페이지를 떠났다가 돌아오면 보던 줄부터 이어진다. */
     SV.key = (o.replay || o.keep === false || !S) ? null : [S.ch, S.node, lines.length, String((lines[0] && lines[0].t) || '').slice(0, 14)].join('|');
     if (SV.key && S.rs && S.rs.key === SV.key && S.rs.q && S.rs.i > 0 && S.rs.i < S.rs.q.length) { SV.q = S.rs.q.slice(); SV.i = S.rs.i - 1; if (S.rs.bg) SV.bg = S.rs.bg; toast('보던 곳부터 이어서 봅니다'); }
@@ -1640,7 +1640,7 @@
       if (keepGot(id, k)) { keepCard(id, k); return; }
       if (!keepOpen(id, k)) { toast(Math.floor(bond(id)) < KAT[k] ? '인연 ' + KAT[k] + '부터 받을 수 있다' : given(id) + '의 이야기를 끝까지 본 뒤에 받을 수 있다'); return; }
       SND.sfx('tap');
-      story(it.s, function () { S.keeps[id] = S.keeps[id] || [0, 0, 0, 0, 0]; S.keeps[id][k] = 1; save(); SND.sfx('win'); toast('「' + it.n + '」' + eul(it.n) + ' 받았다'); profile(id); keepCard(id, k); }, { bg: LOC[id] || 'class', chip: '받은 물건', keep: false, music: 'warm' });
+      story(it.s, function () { keepFreeze(); S.keeps[id] = S.keeps[id] || [0, 0, 0, 0, 0]; S.keeps[id][k] = 1 + keepWearNow(S.av) + 8 * keepWearNow(id); save(); SND.sfx('win'); toast('「' + it.n + '」' + eul(it.n) + ' 받았다'); profile(id); keepCard(id, k); }, { bg: LOC[id] || 'class', chip: '받은 물건', keep: false, music: 'warm' });
     }; });
     $('#pcl').onclick = function () { closet(id); };
     $('#ptalk').onclick = function () { var idle = (r || c).idle || []; story([{ w: sp, t: hiList[Math.min(tier, hiList.length - 1)] || '…', e: tier === 2 ? 's' : '' }, { w: sp, t: idle[Math.floor(Math.random() * idle.length)] || '…' }], function () { profile(id); }, { bg: LOC[id] || 'class', chip: '쉬는 시간', keep: false }); };
@@ -1659,17 +1659,28 @@
   function keepIds() { return D.chars.map(function (c) { return c.id; }).concat([rival()]); }
   function keepWaitAll() { var n = 0; keepIds().forEach(function (id) { if (met(id)) n += keepWait(id); }); return n; }
   function keepCount() { var n = 0; keepIds().forEach(function (id) { n += keepHave(id); }); return n; }
-  /* 물건 그림 (설명에 적힌 모습대로 그린 것). 주인공이 나오는 물건에는 지금의 주인공 이름과 모습이 들어간다 */
+  /* 받은 날의 옷. 물건을 받는 순간 주인공과 준 사람이 입고 있던 옷을 함께 적어 둔다. 옷을 나중에 갈아입어도 사진과 "그날 다시 보기"는 그날 그대로다.
+     이 기록이 생기기 전에 받은 물건(값 1)은 교복으로 본다. */
+  function keepWearNow(who) { var w = (S.wear && S.wear[who]) || 0; return w >= 0 && w <= 6 && w === Math.floor(w) ? w : 0; }
+  function keepWear(id, k) { var n = (S.keeps[id] && S.keeps[id][k]) || 0; if (!n) return { me: keepWearNow(S.av), who: keepWearNow(id) }; return { me: (n - 1) % 8, who: Math.floor((n - 1) / 8) }; }
+  /* 옷 기록이 생기기 전에 받아 둔 물건은 받은 날의 옷을 알 수 없다. 처음 한 번, 그때 입고 있는 옷으로 굳힌다. */
+  function keepFreeze() {
+    if (!S || S.kw) return;
+    if (S.av) Object.keys(S.keeps).forEach(function (id) { S.keeps[id] = S.keeps[id].map(function (v) { return v ? 1 + keepWearNow(S.av) + 8 * keepWearNow(id) : 0; }); });
+    S.kw = 1; save();
+  }
+  function keepWov(id, k) { var w = keepWear(id, k), o = {}; o[id] = w.who; o[S.av] = w.me; return o; }
+  /* 물건 그림 (설명에 적힌 모습대로 그린 것). 주인공이 나오는 물건에는 주인공의 이름과, 그 물건을 받은 날의 옷차림이 들어간다 */
   function keepArt(id, k, cls) {
-    var z = (window.BS || {})[S.av + '_' + wearOf(S.av)] || [344, 500];
-    var r = window.KART && KART.draw(id, k, { me: nameOf(S.av), me1: given(S.av), who: nameOf(id), who1: given(id), bust: { src: bust(S.av), w: z[0], h: z[1] }, stand: stand(S.av) }, cls);
+    var hw = keepWear(id, k).me, z = (window.BS || {})[S.av + '_' + hw] || [344, 500];
+    var r = window.KART && KART.draw(id, k, { me: nameOf(S.av), me1: given(S.av), who: nameOf(id), who1: given(id), bust: { src: 'img/bs/' + S.av + '_' + hw + '.webp', w: z[0], h: z[1] }, stand: stand(S.av, hw) }, cls);
     return r || { a: '<b class="ki">' + KEEPS[id][k].i + '</b>', b: null };
   }
   function keepCard(id, k) {
     var it = KEEPS[id][k], art = keepArt(id, k, 'kart');
     var m = modal('<div class="kcard"><div class="kpic' + (art.b ? ' flip' : '') + '" id="kpic">' + art.a + '</div>' + (art.b ? '<div class="kturn" id="kturn">그림을 누르면 뒤집힌다</div>' : '') + '<h3>' + esc(it.n) + '</h3><div class="kf">' + esc(nameOf(id)) + ' · ' + (k + 1) + ' / 5</div><p>' + esc(fill(it.m)) + '</p></div><div class="row"><button class="btn" id="kre">그날 다시 보기</button><button class="btn y" id="kok">닫기</button></div>', function (m) {
       m.querySelector('#kok').onclick = function () { m.remove(); };
-      m.querySelector('#kre').onclick = function () { m.remove(); story(it.s, function () { profile(id); }, { bg: LOC[id] || 'class', chip: '다시 보기', replay: true }); };
+      m.querySelector('#kre').onclick = function () { m.remove(); story(it.s, function () { profile(id); }, { bg: LOC[id] || 'class', chip: '다시 보기', replay: true, wov: keepWov(id, k) }); };
       if (art.b) { var side = 0, pic = m.querySelector('#kpic'); pic.onclick = function () { side = 1 - side; SND.sfx('tap'); pic.classList.add('turn'); setTimeout(function () { pic.innerHTML = side ? art.b : art.a; pic.classList.remove('turn'); }, 140); }; }
     });
     return m;
@@ -1789,7 +1800,7 @@
   }
 
   // ════════ 시작 ════════
-  function warm() { if (S) { SND.set(S.opt.sfx, S.opt.bgm); if (S.av) setTimeout(function () { if (!S || !S.av) return; preChar(S.av); preChar(rival()); if (S.ch <= 14) preChar(chapterChar(S.ch).id); }, 300); } }
+  function warm() { if (S) { SND.set(S.opt.sfx, S.opt.bgm); if (S.av) keepFreeze(); if (S.av) setTimeout(function () { if (!S || !S.av) return; preChar(S.av); preChar(rival()); if (S.ch <= 14) preChar(chapterChar(S.ch).id); }, 300); } }
   function title() {
     show('title'); SND.bgm(null); $('#backdrop').style.backgroundImage = 'none';
     if (ACCT && CL && !CL.id()) { ACCT = null; cloudReset(); S = load(); warm(); toast('로그인이 풀렸습니다. 다시 로그인해 주세요.'); }
