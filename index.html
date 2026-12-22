@@ -373,13 +373,15 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .bars .b.zrow{width:100%;text-align:left;padding:7px 0;border-bottom:1px dashed #2b2858}.bars .b.zrow span:first-child{flex:1 1 auto}.bars .b.zrow em{flex:0 0 auto;min-width:96px}
 .zds{display:inline-flex;gap:3px;flex:none!important;vertical-align:middle}.zd{display:block;width:13px;height:13px;border-radius:3px;border:2px solid #4a468c;background:transparent}.zd.on{background:var(--good);border-color:var(--good)}.zd.no{border-style:dashed;border-color:#34315f;background:repeating-linear-gradient(45deg,transparent 0 3px,#34315f 3px 4px)}
 .act{position:relative}.act.fit{border-color:var(--chalk)}.act em{display:block;font-style:normal;font-size:10.5px;color:var(--chalk);margin-top:2px}
-.qcard.kq{background:#fff;padding:16px 8px 6px;min-height:120px;display:flex;flex-direction:column;flex:0 1 auto}.qcard.kq.fin{flex:none}.kqs{flex:0 1 auto;min-height:0;max-height:40vh;overflow:auto}.qcard.kq img{display:block;height:auto;cursor:zoom-in}.kqn{font:11px Galmuri11;color:#8a86a8;margin-top:6px}.kqt{color:#1c1a2e;font:15px/1.8 'Noto Serif KR','AppleMyungjo','Batang',serif;text-align:left;padding:0 8px 4px;word-break:keep-all}.kqt .sl{margin:3px 0}.kqt .kc{text-align:center;margin:10px 0}.kqt .kbox{border:1px solid #55536a;padding:8px 10px;margin:10px 0}
+.qcard.kq{background:#fff;padding:16px 8px 6px;min-height:120px;display:flex;flex-direction:column;flex:none}.qcard.kq.fin{flex:none}.kqs{flex:none}.qcard.kq img{display:block;height:auto;cursor:zoom-in}.kqn{font:11px Galmuri11;color:#8a86a8;margin-top:6px}.kqt{color:#1c1a2e;font:15px/1.8 'Noto Serif KR','AppleMyungjo','Batang',serif;text-align:left;padding:0 8px 4px;word-break:keep-all}.kqt .sl{margin:3px 0}.kqt .kc{text-align:center;margin:10px 0}.kqt .kbox{border:1px solid #55536a;padding:8px 10px;margin:10px 0}
 .kzoom{overflow:auto;max-height:70vh;background:#fff;border-radius:6px;padding:8px}.kzoom img{display:block;max-width:none;height:auto}
 .kwho{display:flex;gap:8px;padding:6px 14px;overflow-x:auto}.kwho button{flex:none;width:92px;padding:6px 4px 7px;border:2px solid var(--line);border-radius:8px;background:var(--panel);text-align:center}.kwho button.on{border-color:var(--chalk)}.kwho i{display:block;width:52px;margin:0 auto 3px;border-radius:4px}.kwho b{display:block;font-size:13px;font-weight:400}.kwho span{display:block;font-size:10.5px;color:var(--dim);margin-top:1px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-height:820px){#story .box{font-size:17px}}
 /* 문제지: 화면이 낮아도 문제 카드가 눌려 잘리지 않게 한다. 넘치면 문제지 칸이 스크롤된다. */
-#bbody>*,#dbody>*,#tbody>*,#rbody>*,#pbody>*,#cbody>*{flex-shrink:0}
+#bbody>*,#dbody>*,#tbody>*,#rbody>*,#pbody>*,#cbody>*,#kbody>*,#fbody>*,#prbody>*,#mgsheet>*{flex-shrink:0}
+.shb{position:sticky;bottom:0;z-index:3;margin-top:auto;padding-top:3px;background:#0d0c22;box-shadow:0 -8px 10px -8px #000c}
+.shb .pad{margin-top:0}
 @media (max-height:740px){#battle .field{height:24%!important;min-height:132px}.line{min-height:0;padding-top:5px;padding-bottom:5px}.qcard{margin-top:12px;padding:11px 12px;font-size:16px;line-height:1.65;min-height:72px}.pad{gap:5px;padding-bottom:8px}.pad button{height:44px}.ans{min-height:44px}.helpbar button{padding:3px 4px}}
 @media (max-height:620px){#battle .field{height:18%!important;min-height:96px}.pad button{height:40px;font-size:18px}.qcard{font-size:15px}}
 </style>
