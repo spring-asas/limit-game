@@ -1518,8 +1518,8 @@
   }
   function kq(x) { return { u: x.u, t: 3, a: x.a, q: '', hint: '', sol: '', kid: x.id }; }
   /* 기출 변형 문항의 본문: 줄마다 한 단. '[[' 와 ']]' 사이는 조건 상자, '>>' 로 시작하는 줄은 가운데에 놓는 식. */
-  function ktext(t) {
-    return String(t).split('\n').map(function (l) { l = l.trim(); if (!l) return ''; if (l === '[[') return '<div class="kbox">'; if (l === ']]') return '</div>'; var c = l.indexOf('>>') === 0; return '<div class="sl' + (c ? ' kc' : '') + '">' + MX.tex(c ? l.slice(2).trim() : l) + '</div>'; }).join('');
+  function ktext(t, fg) {
+    return String(t).split('\n').map(function (l) { l = l.trim(); if (!l) return ''; if (l === '[[') return '<div class="kbox">'; if (l === ']]') return '</div>'; if (l === '@@') { var f = fg && MG.fig ? MG.fig(fg) : ''; return f ? '<div class="qfig">' + f + '</div>' : ''; } var c = l.indexOf('>>') === 0; return '<div class="sl' + (c ? ' kc' : '') + '">' + MX.tex(c ? l.slice(2).trim() : l) + '</div>'; }).join('');
   }
   var KFORCE = null;
   /* 그림 묶음(js/ki/<이름>.js): 문항에 c 가 있으면 그림이 묶음 안에 있다. 처음 쓸 때 한 번 읽고, 다 읽히면 화면의 그림을 채운다. */
@@ -1531,7 +1531,7 @@
   function kopt(x, o) {
     if (!x) return o;
     o.tag = x.src + ' · ' + x.p + '점'; o.kq = x.w || 1; o.stage = x.p === 3 ? 4 : 5;
-    if (x.t) o.qhtml = '<div class="kqs kqt">' + ktext(x.t) + '</div><div class="kqn">참고한 기출: ' + esc(x.ref) + ' · 답은 숫자로 쓴다</div>';
+    if (x.t) o.qhtml = '<div class="kqs kqt" data-kid="' + x.id + '">' + ktext(x.t, x.fg) + '</div><div class="kqn">참고한 기출: ' + esc(x.ref) + ' <span class="nw">· 답은 숫자로 쓴다</span></div>';
     else o.qhtml = '<div class="kqs"><img data-kid="' + x.id + '" src="' + ksrc(x) + '" alt="' + esc(x.src) + '" width="' + x.w + '" height="' + x.h + '" style="width:min(100%,' + Math.round(x.w * .7) + 'px)"></div><div class="kqn">그림을 누르면 크게 볼 수 있다 · 답은 숫자로 쓴다</div>';
     o.hints = x.hs.map(function (h) { return MX.tex(h); }); o.solHtml = MX.texs(x.s);
     return o;
@@ -1558,7 +1558,7 @@
     var units = MG.UNITS.filter(function (u) { return KI.some(function (x) { return inSel(x) && x.u === u.id; }); }), who = KSEL.who, me = who === S.av, kc = kcount(who), i5 = KSEL.p === 3 ? 0 : 1;
     var left = KI.filter(function (x) { return inSel(x) && (!KSEL.unit || x.u === KSEL.unit) && kstate(x) !== 'done' && kstate(x) !== 'wait'; }).length;
     var gcnt = function (g) { return KI.filter(function (x) { return x.p === KSEL.p && (!g || x.g === g); }).length; };
-    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">수능, 평가원 모의평가, 교육청 학력평가 문항을 그대로 실었다. 객관식이었던 문항도 선택지 없이 답을 숫자로 쓴다. 기회는 세 번, 힌트는 세 단계, 시간 제한은 없다. 힌트를 보고 맞힌 문항은 맞힌 개수와 옷에 넣지 않고 따로 모아 두며, 다음 날부터 다시 풀 수 있다.</p>' +
+    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">수능, 평가원 모의평가, 교육청 학력평가 문항을 그대로 실었다. 「기출 변형」은 기출을 참고해 새로 만든 문항이고, 참고한 기출을 문제 아래에 적었다. 객관식이었던 문항도 선택지 없이 답을 숫자로 쓴다. 기회는 세 번, 힌트는 세 단계, 시간 제한은 없다. 힌트를 보고 맞힌 문항은 맞힌 개수와 옷에 넣지 않고 따로 모아 두며, 다음 날부터 다시 풀 수 있다.</p>' +
       '<div class="kv" style="margin:0 16px"><span>맞힌 문항</span><b>3점 ' + n3 + '/' + t3 + ' · 4점 ' + n4 + '/' + t4 + '</b></div>' +
       (pile.length ? '<div class="kv" style="margin:6px 16px 0"><span>힌트를 보고 푼 문항</span><b>' + pile.length + '문항</b></div><div style="padding:8px 16px 0"><button class="btn" id="kpile" style="width:100%"' + (pready ? '' : ' disabled') + '>' + (pready ? '힌트 없이 다시 풀기 · ' + pready + '문항' : '오늘 힌트를 본 문항은 내일부터 다시 풀 수 있다') + '</button></div>' : '') +
       '<div class="subh">함께 풀 사람</div><div class="kwho">' + ids.map(function (id) { var a = kcount(id); return '<button data-w="' + id + '" class="' + (id === who ? 'on' : '') + '"><i style="' + bcss(id, 'n') + '"></i><b>' + esc(id === S.av ? '혼자 풀기' : given(id)) + '</b><span>3점 ' + Math.min(a[0], KNEED[0]) + '/' + KNEED[0] + ' · 4점 ' + Math.min(a[1], KNEED[1]) + '/' + KNEED[1] + '</span></button>'; }).join('') + '</div>' +
