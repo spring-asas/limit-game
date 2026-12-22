@@ -381,6 +381,319 @@
       a: String(x), p: { a: a, k: k }, hint: '짝수인지 홀수인지 확인하며 하나씩 구해.', sol: [sb(v('a'), 1) + ' 부터 차례로 구하면 ' + path.join(', ')] };
   });
 
+  // ════════ 대수 · 교과서 유형 보강 (미래엔 대수 교과서의 문제 유형을 보고 넣음) ════════
+  function an(i) { return sb(v('a'), i); }
+  function rootAns(n, d, rad) { var q = Q(n, d); return (q.n === 1 ? '' : q.n) + '√' + rad + (q.d > 1 ? '/' + q.d : ''); }   // (n/d)√rad
+  function simpRoot(n) { var k = 1; for (var i = 2; i * i <= n; i++) if (n % (i * i) === 0) k = i; var m = n / (k * k); return m === 1 ? String(k) : (k === 1 ? '' : k) + '√' + m; }
+  function pm(n) { return n < 0 ? ' ' + M + ' ' + (-n) : ' + ' + n; }                    // 뒤에 붙는 상수항
+  // A1
+  add('A1', 'exp', 1, function () {
+    var k = pick([2, 3, 5]), n = pick([2, 3, 4]), e, p, q, r;
+    do { e = k === 2 ? ri(1, 4) : k === 3 ? ri(1, 3) : ri(1, 2); p = ri(1, 2 * n + 1); q = ri(1, 2 * n + 1); r = p + q - e * n; } while (r < 1 || r === n || p % n === 0 || q % n === 0 || r > 3 * n);
+    var val = Math.pow(k, e), E = function (x) { return k + sup(fq(Q(x, n))); };
+    return { q: E(p) + ' × ' + E(q) + ' ÷ ' + E(r) + ' 의 값은?', a: String(val), p: { k: k, p: p, q: q, r: r, n: n },
+      hint: '밑이 같으면 곱셈은 지수의 덧셈, 나눗셈은 지수의 뺄셈이야.',
+      sol: ['(주어진 식) = ' + k + sup(fq(Q(p, n)) + ' + ' + fq(Q(q, n)) + ' ' + M + ' ' + fq(Q(r, n))), '지수를 계산하면 ' + e + ' 이므로 구하는 값은 ' + (e > 1 ? k + sup(e) + ' = ' + val : val)] };
+  });
+  add('A1', 'logdef', 1, function () {
+    var p, i, j;
+    do { p = pick([2, 3, 5]); i = pick([-2, -1, 1, 2, 3]); j = nz(-4, 5); } while (i === j || (i === 1 && j > 0) || Math.pow(p, Math.abs(i)) > 27 || Math.pow(p, Math.abs(j)) > 81);
+    var S = function (e) { return e > 0 ? String(Math.pow(p, e)) : fr(1, Math.pow(p, -e)); }, t = Q(j, i);
+    return { q: ln(S(i), S(j)) + ' 의 값은?', a: qs(t), p: { b: Math.pow(p, i), x: Math.pow(p, j) },
+      hint: '구하는 값을 ' + v('t') + ' 라 하면 (밑)' + sup(v('t')) + ' = (진수) 야. 밑과 진수를 ' + p + '의 거듭제곱으로 바꿔 봐.',
+      sol: ['구하는 값을 ' + v('t') + ' 라 하면 ' + par(S(i)) + sup(v('t')) + ' = ' + S(j), '밑과 진수를 ' + p + '의 거듭제곱으로 나타내면 ' + p + sup(sg(i) + v('t')) + ' = ' + p + sup(sg(j)), '따라서 ' + sg(i) + v('t') + ' = ' + sg(j) + ' 에서 ' + v('t') + ' = ' + fq(t)] };
+  });
+  add('A1', 'chain', 2, function () {
+    var a = pick([2, 3]), m = a === 2 ? ri(2, 5) : ri(2, 4), mids = a === 2 ? pick([[3], [5], [3, 5], [7], [3, 7]]) : pick([[2], [5], [2, 5], [7]]), c = Math.pow(a, m);
+    var seq = [a].concat(mids).concat([c]), parts = [], fs = [];
+    for (var i = 0; i + 1 < seq.length; i++) { parts.push(ln(seq[i], seq[i + 1])); fs.push(fr('log ' + seq[i + 1], 'log ' + seq[i])); }
+    return { q: parts.join(' × ') + ' 의 값은?', a: String(m), p: { seq: seq },
+      hint: '밑의 변환으로 밑을 모두 같게 만들면 가운데가 약분돼.',
+      sol: ['밑의 변환을 쓰면 (주어진 식) = ' + fs.join(' × '), '약분하면 ' + fr('log ' + c, 'log ' + a) + ' = ' + ln(a, c), c + ' = ' + a + sup(m) + ' 이므로 구하는 값은 ' + m] };
+  });
+  add('A1', 'comm', 2, function () {
+    var o = pick([[5, -1, 1], [20, 1, 1], [50, -1, 2], [0.2, 1, -1], [200, 1, 2], [0.5, -1, 0], [500, -1, 3], [4, 2, 0], [8, 3, 0], [40, 2, 1], [25, -2, 2], [0.05, -1, -1], [2000, 1, 3], [80, 3, 1], [0.4, 2, -1], [2.5, -2, 1]]);
+    var N = o[0], a = o[1], b = o[2], t = a * 3010 + b * 10000, as = (t < 0 ? '-' : '') + String(Math.abs(t) / 10000);
+    var P2 = function (e) { return e === 1 ? '2' : '2' + sup(e); }, P10 = function (e) { return e === 1 ? '10' : '10' + sup(e); };
+    var nu = [], de = []; if (b > 0) nu.push(P10(b)); if (a > 0) nu.push(P2(a)); if (b < 0) de.push(P10(-b)); if (a < 0) de.push(P2(-a));
+    var dec = de.length ? fr(nu.join(' × ') || '1', de.join(' × ')) : nu.join(' × ');
+    var terms = (a === 1 ? 'log 2' : a === -1 ? M + ' log 2' : sg(a) + ' log 2'), expr = b ? b + (a < 0 ? ' ' + M + ' ' + (a === -1 ? '' : -a + ' ') + 'log 2' : ' + ' + (a === 1 ? '' : a + ' ') + 'log 2') : terms;
+    if (b < 0) expr = (a === 1 ? '' : a === -1 ? M : sg(a) + ' ') + 'log 2 ' + M + ' ' + (-b);
+    return { q: 'log 2 = 0.3010 으로 계산할 때, log ' + N + ' 의 값은?', a: as, p: { N: N },
+      hint: N + ' 을 2 와 10 의 거듭제곱의 곱이나 몫으로 나타내 봐. log 10 = 1 이야.',
+      sol: [N + ' = ' + dec + ' 이므로 log ' + N + ' = ' + expr, '따라서 log ' + N + ' = ' + as.replace('-', M)] };
+  });
+  add('A1', 'digits', 3, function () {
+    var o = pick([[2, 3010, [10, 20, 30, 40, 50]], [3, 4771, [10, 20, 30]], [5, 6990, [10, 20, 30]], [6, 7781, [10, 20]], [7, 8451, [10, 20]]]);
+    var b = o[0], n = pick(o[2]), t = o[1] * n, ip = Math.floor(t / 10000), lg = '0.' + o[1];
+    return { q: 'log ' + b + ' = ' + lg + ' 으로 계산할 때, ' + b + sup(n) + ' 은 몇 자리 자연수인가?', a: String(ip + 1), p: { b: b, n: n },
+      hint: 'log ' + b + sup(n) + ' 의 값을 구해서 정수 부분을 봐. 10' + sup(v('m')) + ' ≤ ' + v('N') + ' &lt; 10' + sup(v('m') + ' + 1') + ' 이면 ' + v('N') + ' 은 (' + v('m') + ' + 1)자리 수야.',
+      sol: ['log ' + b + sup(n) + ' = ' + n + ' × ' + lg + ' = ' + t / 10000, ip + ' ≤ log ' + b + sup(n) + ' &lt; ' + (ip + 1) + ' 이므로 10' + sup(ip) + ' ≤ ' + b + sup(n) + ' &lt; 10' + sup(ip + 1), '따라서 ' + b + sup(n) + ' 은 ' + (ip + 1) + '자리 자연수이다.'] };
+  });
+  add('A1', 'sym2', 3, function () {
+    var k = ri(2, 5), a = v('a'), x = v('x'), t = Q(k * k - k + 1, k);
+    return { q: a + ' &gt; 0 이고 ' + a + sup('2' + x) + ' = ' + k + ' 일 때, ' + fr(a + sup('3' + x) + ' + ' + a + sup(M + '3' + x), a + sup(x) + ' + ' + a + sup(M + x)) + ' 의 값은?', a: qs(t), p: { k: k },
+      hint: '분모와 분자에 ' + a + sup(x) + ' 을 곱하면 ' + a + sup('2' + x) + ' 만 남아.',
+      sol: ['분모와 분자에 ' + a + sup(x) + ' 을 곱하면 (주어진 식) = ' + fr(a + sup('4' + x) + ' + ' + a + sup(M + '2' + x), a + sup('2' + x) + ' + 1'), a + sup('4' + x) + ' = ' + k * k + ', ' + a + sup(M + '2' + x) + ' = ' + fr(1, k) + ' 이므로 (주어진 식) = ' + fr(k * k + ' + ' + fr(1, k), k + ' + 1') + ' = ' + fq(t)] };
+  });
+  // A2
+  add('A2', 'logeq', 1, function () {
+    var b = pick([2, 3]), m = b === 2 ? ri(1, 5) : ri(1, 3), c = nz(-5, 5), val = Math.pow(b, m);
+    return { q: '방정식 ' + ln(b, par(X + pm(-c))) + ' = ' + m + ' 의 해는?', a: String(val + c), p: { b: b, c: c, m: m },
+      hint: '로그의 정의에서 (진수) = (밑)' + sup('(로그의 값)') + ' 이야.',
+      sol: ['로그의 정의에서 ' + X + pm(-c) + ' = ' + b + sup(m) + ' = ' + val, '따라서 ' + X + ' = ' + (val + c) + ' (이때 진수는 양수이다.)'] };
+  });
+  add('A2', 'asym', 2, function () {
+    var b = pick([2, 3]), m = nz(-3, 4), j = ri(1, b === 2 ? 3 : 2), n = nz(-4, 5), px = m + Math.pow(b, j), py = j + n, mm = v('m'), nn = v('n');
+    return { q: '함수 ' + v('y') + ' = ' + ln(b, par(X + ' ' + M + ' ' + mm)) + ' + ' + nn + ' 의 그래프의 점근선이 직선 ' + X + ' = ' + sg(m) + ' 이고, 그래프가 점 (' + sg(px) + ', ' + sg(py) + ') 를 지난다. ' + mm + ' + ' + nn + ' 의 값은? (단, ' + mm + ', ' + nn + ' 은 상수)', a: String(m + n), p: { b: b, m: m, px: px, py: py },
+      hint: v('y') + ' = ' + ln(b, par(X + ' ' + M + ' ' + mm)) + ' + ' + nn + ' 의 점근선은 직선 ' + X + ' = ' + mm + ' 이야.',
+      sol: ['점근선이 직선 ' + X + ' = ' + mm + ' 이므로 ' + mm + ' = ' + sg(m), '점 (' + sg(px) + ', ' + sg(py) + ') 를 지나므로 ' + sg(py) + ' = ' + ln(b, Math.pow(b, j)) + ' + ' + nn + ' = ' + j + ' + ' + nn + ' 에서 ' + nn + ' = ' + sg(n), '따라서 ' + mm + ' + ' + nn + ' = ' + sg(m + n)] };
+  });
+  add('A2', 'logmax', 2, function () {
+    var b = pick([2, 3]), s = pick([1, -1]), p = ri(-2, 3), i = ri(0, 1), j = i + ri(1, b === 2 ? 2 : 1), q = nz(-3, 4), lo = p + Math.pow(b, i), hi = p + Math.pow(b, j), want = pick(['M', 'm']);
+    var base = s > 0 ? b : fr(1, b), val = want === 'M' ? (s > 0 ? j + q : -i + q) : (s > 0 ? i + q : -j + q), at = (want === 'M') === (s > 0) ? hi : lo;
+    var body = ln(base, p ? par(X + pm(-p)) : X) + pm(q);
+    return { q: sg(lo) + ' ≤ ' + X + ' ≤ ' + sg(hi) + ' 에서 함수 ' + v('y') + ' = ' + body + ' 의 ' + (want === 'M' ? '최댓값' : '최솟값') + '은?', a: String(val), p: { b: b, s: s, p: p, q: q, lo: lo, hi: hi, want: want },
+      hint: '밑이 1보다 ' + (s > 0 ? '크면 증가' : '작으면 감소') + '하는 함수야. 구간의 어느 끝에서 ' + (want === 'M' ? '가장 큰지' : '가장 작은지') + ' 봐.',
+      sol: ['밑이 1보다 ' + (s > 0 ? '크므로 ' + X + ' 의 값이 커지면 ' + v('y') + ' 의 값도 커진다.' : '작으므로 ' + X + ' 의 값이 커지면 ' + v('y') + ' 의 값은 작아진다.'), '따라서 ' + X + ' = ' + sg(at) + ' 일 때 ' + (want === 'M' ? '최댓값' : '최솟값') + '을 가지고, 그 값은 ' + ln(base, at - p) + pm(q) + ' = ' + sg(val)] };
+  });
+  add('A2', 'subst', 3, function () {
+    var b = pick([2, 3]), i = ri(0, b === 2 ? 2 : 1), j = i + ri(1, b === 2 ? 3 - i : 2 - i), r1 = Math.pow(b, i), r2 = Math.pow(b, j), S = r1 + r2, P = r1 * r2, t = v('t');
+    return { q: '방정식 ' + b * b + sup(X) + ' ' + M + ' ' + S + '·' + b + sup(X) + ' + ' + P + ' = 0 의 두 실근의 합은?', a: String(i + j), p: { b: b, S: S, P: P },
+      hint: b * b + sup(X) + ' = (' + b + sup(X) + ')' + sup(2) + ' 이야. ' + b + sup(X) + ' = ' + t + ' 로 놓아 봐.',
+      sol: [b + sup(X) + ' = ' + t + ' (' + t + ' &gt; 0) 로 놓으면 ' + t + sup(2) + ' ' + M + ' ' + S + t + ' + ' + P + ' = 0', '(' + t + ' ' + M + ' ' + r1 + ')(' + t + ' ' + M + ' ' + r2 + ') = 0 에서 ' + t + ' = ' + r1 + ' 또는 ' + t + ' = ' + r2, b + sup(X) + ' = ' + r1 + ' 에서 ' + X + ' = ' + i + ', ' + b + sup(X) + ' = ' + r2 + ' 에서 ' + X + ' = ' + j, '따라서 두 실근의 합은 ' + (i + j)] };
+  });
+  add('A2', 'quadineq', 3, function () {
+    var b = pick([2, 3, 5]), inv = R() < 0.6, r1 = ri(-3, 3), r2 = r1 + ri(2, 6), s = r1 + r2, p = r1 * r2, base = inv ? par(fr(1, b)) : String(b), rhs = poly([-p, s]), cnt = r2 - r1 - 1;
+    return { q: '부등식 ' + base + sup(X + sup(2)) + ' ' + (inv ? '&gt;' : '&lt;') + ' ' + base + sup(rhs) + ' 을 만족시키는 정수 ' + X + ' 의 개수는?', a: String(cnt), p: { b: b, inv: inv, s: s, p: p },
+      hint: '밑이 같으니 지수끼리 비교해. 밑이 1보다 작으면 부등호의 방향이 바뀌어.',
+      sol: [(inv ? '밑이 1보다 작으므로 부등호의 방향이 바뀌어 ' : '밑이 1보다 크므로 ') + X + sup(2) + ' &lt; ' + rhs, '정리하면 ' + poly([p, -s, 1]) + ' &lt; 0, 곧 (' + X + pm(-r1) + ')(' + X + pm(-r2) + ') &lt; 0 이므로 ' + sg(r1) + ' &lt; ' + X + ' &lt; ' + sg(r2), '따라서 정수 ' + X + ' 의 개수는 ' + cnt] };
+  });
+  // A3
+  var TH = v('θ');
+  add('A3', 'sector', 1, function () {
+    var kind = ri(0, 2), r = ri(2, 9), l = ri(2, 12);
+    if (kind === 1 && (r * l) % 2) l++;
+    var S = r * l / 2;
+    if (kind === 0) return { q: '반지름의 길이가 ' + r + ', 호의 길이가 ' + l + ' 인 부채꼴의 넓이는?', a: qs(Q(r * l, 2)), p: { kind: 0, r: r, l: l },
+      hint: '부채꼴의 넓이는 ' + fr(1, 2) + v('r') + v('l') + ' 이야.', sol: ['부채꼴의 넓이는 ' + fr(1, 2) + v('r') + v('l') + ' = ' + fr(1, 2) + ' × ' + r + ' × ' + l + ' = ' + fq(Q(r * l, 2))] };
+    if (kind === 1) return { q: '반지름의 길이가 ' + r + ', 넓이가 ' + S + ' 인 부채꼴의 호의 길이는?', a: String(l), p: { kind: 1, r: r, S: S },
+      hint: '부채꼴의 넓이는 ' + fr(1, 2) + v('r') + v('l') + ' 이야.', sol: [fr(1, 2) + ' × ' + r + ' × ' + v('l') + ' = ' + S + ' 에서 ' + v('l') + ' = ' + l] };
+    return { q: '반지름의 길이가 ' + r + ', 호의 길이가 ' + l + ' 인 부채꼴의 중심각의 크기는 몇 라디안인가?', a: qs(Q(l, r)), p: { kind: 2, r: r, l: l },
+      hint: '호의 길이는 ' + v('l') + ' = ' + v('r') + TH + ' 야. (' + TH + ' 는 라디안)', sol: [v('l') + ' = ' + v('r') + TH + ' 에서 ' + l + ' = ' + r + TH + ' 이므로 ' + TH + ' = ' + fq(Q(l, r))] };
+  });
+  add('A3', 'quad', 2, function () {
+    var tr = pick([[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [8, 15, 17], [15, 8, 17]]), a = tr[0], b = tr[1], c = tr[2], qd = pick([2, 3, 4]);
+    var ss = qd === 2 ? 1 : -1, cs = qd === 4 ? 1 : -1, V = { sin: Q(ss * a, c), cos: Q(cs * b, c), tan: Q(ss * cs * a, b) };
+    var given = pick(['sin', 'cos']), want = pick(given === 'sin' ? ['cos', 'tan'] : ['sin', 'tan']), other = given === 'sin' ? 'cos' : 'sin';
+    var sol = [other + sup(2) + ' ' + TH + ' = 1 ' + M + ' ' + given + sup(2) + ' ' + TH + ' = 1 ' + M + ' ' + fr(V[given].n * V[given].n, c * c) + ' = ' + fr(V[other].n * V[other].n, c * c), TH + ' 가 제' + qd + '사분면의 각이므로 ' + other + ' ' + TH + ' ' + (V[other].n > 0 ? '&gt;' : '&lt;') + ' 0 이고, ' + other + ' ' + TH + ' = ' + fq(V[other])];
+    if (want === 'tan') sol.push('따라서 tan ' + TH + ' = ' + fr('sin ' + TH, 'cos ' + TH) + ' = ' + fq(V.tan));
+    return { q: TH + ' 가 제' + qd + '사분면의 각이고 ' + given + ' ' + TH + ' = ' + fq(V[given]) + ' 일 때, ' + want + ' ' + TH + ' 의 값은?', a: qs(V[want]), p: { qd: qd, given: given, gv: [V[given].n, V[given].d], want: want },
+      hint: 'sin' + sup(2) + ' ' + TH + ' + cos' + sup(2) + ' ' + TH + ' = 1 로 크기를 구하고, 사분면으로 부호를 정해.', sol: sol };
+  });
+  add('A3', 'per', 2, function () {
+    var f = pick(['sin', 'cos']), a = nz(-5, 5), c = ri(-3, 4), k = ri(2, 6), inv = R() < 0.35, T = inv ? Q(2, k) : Q(2 * k, 1), Mx = Math.abs(a) + c, w = inv ? k + 'π' + X : fr('π' + X, k);
+    if (Math.abs(a) === 1) a = a * 2, Mx = Math.abs(a) + c;
+    return { q: '함수 ' + v('y') + ' = ' + sg(a) + ' ' + f + ' ' + w + pm(c).replace(/ \+ 0$/, '') + ' 의 주기를 ' + v('p') + ', 최댓값을 ' + v('M') + ' 이라 할 때, ' + v('p') + ' + ' + v('M') + ' 의 값은?', a: qs(qadd(T, Q(Mx, 1))), p: { f: f, a: a, c: c, k: k, inv: inv },
+      hint: v('y') + ' = ' + v('a') + ' ' + f + ' ' + v('b') + X + ' + ' + v('c') + ' 의 주기는 ' + fr('2π', '|' + v('b') + '|') + ', 최댓값은 |' + v('a') + '| + ' + v('c') + ' 야.',
+      sol: [X + ' 의 계수가 ' + (inv ? k + 'π' : fr('π', k)) + ' 이므로 주기는 ' + v('p') + ' = 2π ÷ ' + (inv ? k + 'π' : fr('π', k)) + ' = ' + fq(T), '최댓값은 ' + v('M') + ' = |' + sg(a) + '|' + pm(c) + ' = ' + sg(Mx), '따라서 ' + v('p') + ' + ' + v('M') + ' = ' + fq(qadd(T, Q(Mx, 1)))] };
+  });
+  add('A3', 'tanfr', 2, function () {
+    var t, a, b, c, d, num, den;
+    do { t = pick([Q(2, 1), Q(3, 1), Q(-2, 1), Q(-3, 1), Q(1, 2), Q(-1, 2), Q(1, 3), Q(-1, 3)]); a = nz(-3, 3); b = nz(-3, 3); c = nz(-3, 3); d = nz(-3, 3); num = qadd(qmul(Q(a, 1), t), Q(b, 1)); den = qadd(qmul(Q(c, 1), t), Q(d, 1)); } while (den.n === 0 || a * d === b * c);
+    var L = function (x, y) { return co(x) + (Math.abs(x) === 1 ? '' : ' ') + 'sin ' + TH + (y < 0 ? ' ' + M + ' ' : ' + ') + (Math.abs(y) === 1 ? '' : Math.abs(y) + ' ') + 'cos ' + TH; };
+    var Lt = function (x, y) { return co(x) + (Math.abs(x) === 1 ? '' : ' ') + 'tan ' + TH + pm(y); }, res = Q(num.n * den.d, num.d * den.n);
+    return { q: 'tan ' + TH + ' = ' + fq(t) + ' 일 때, ' + fr(L(a, b), L(c, d)) + ' 의 값은?', a: qs(res), p: { t: [t.n, t.d], a: a, b: b, c: c, d: d },
+      hint: '분모와 분자를 cos ' + TH + ' 로 나누면 tan ' + TH + ' 만 남아.',
+      sol: ['분모와 분자를 cos ' + TH + ' 로 나눈다.', '(주어진 식) = ' + fr(Lt(a, b), Lt(c, d)), 'tan ' + TH + ' = ' + fq(t) + ' 를 넣으면 분자는 ' + fq(num) + ', 분모는 ' + fq(den) + ' 이므로 구하는 값은 ' + fq(res)] };
+  });
+  add('A3', 'sq', 3, function () {
+    var f = pick(['sin', 'cos']), g = f === 'sin' ? 'cos' : 'sin', a = pick([1, -1, 2, -2, 3, -3]), c = ri(-3, 3), want = pick(['M', 'm']), t = v('t'), k0 = 1 + c;
+    var Mx = Math.abs(a) === 1 ? Q(4 * k0 + 1, 4) : Q(Math.abs(a) + c, 1), mn = Q(c - Math.abs(a), 1), val = want === 'M' ? Mx : mn;
+    var atM = Math.abs(a) === 1 ? fq(Q(a, 2)) : sg(a > 0 ? 1 : -1), atm = sg(a > 0 ? -1 : 1);
+    return { q: '함수 ' + v('y') + ' = ' + g + sup(2) + ' ' + X + ' ' + (a < 0 ? M : '+') + ' ' + (Math.abs(a) === 1 ? '' : Math.abs(a) + ' ') + f + ' ' + X + (c ? pm(c) : '') + ' 의 ' + (want === 'M' ? '최댓값' : '최솟값') + '은?', a: qs(val), p: { f: f, a: a, c: c, want: want },
+      hint: g + sup(2) + ' ' + X + ' = 1 ' + M + ' ' + f + sup(2) + ' ' + X + ' 로 바꾸고 ' + f + ' ' + X + ' = ' + t + ' 로 놓아. ' + t + ' 의 범위는 ' + M + '1 ≤ ' + t + ' ≤ 1 이야.',
+      sol: [g + sup(2) + ' ' + X + ' = 1 ' + M + ' ' + f + sup(2) + ' ' + X + ' 이므로 ' + f + ' ' + X + ' = ' + t + ' (' + M + '1 ≤ ' + t + ' ≤ 1) 로 놓으면 ' + v('y') + ' = ' + poly([k0, a, -1], t), '이 이차함수의 그래프는 위로 볼록하고 꼭짓점의 ' + t + '좌표는 ' + fq(Q(a, 2)) + ' 이다.', want === 'M' ? t + ' = ' + atM + ' 일 때 최댓값 ' + fq(Mx) + ' 을 가진다.' : '꼭짓점에서 먼 쪽 끝인 ' + t + ' = ' + atm + ' 일 때 최솟값 ' + fq(mn) + ' 을 가진다.'] };
+  });
+  add('A3', 'cnt', 3, function () {
+    var f = pick(['sin', 'cos']), a = pick([1, -1]), t2 = pick([1, -1, 0, 2, -2]), lin = -(2 * t2 + a), cst = a * t2, t = v('t'), n2 = Math.abs(t2) === 1 ? 1 : t2 === 0 ? 2 : 0;
+    var eq = '2 ' + f + sup(2) + ' ' + X + ' ' + (lin < 0 ? M : '+') + ' ' + (Math.abs(lin) === 1 ? '' : Math.abs(lin) + ' ') + f + ' ' + X + (cst ? pm(cst) : '') + ' = 0';
+    return { q: '0 ≤ ' + X + ' &lt; 2π 일 때, 방정식 ' + eq + ' 의 서로 다른 실근의 개수는?', a: String(2 + n2), p: { f: f, a: a, t2: t2 },
+      hint: f + ' ' + X + ' = ' + t + ' 로 놓고 인수분해해. ' + M + '1 ≤ ' + f + ' ' + X + ' ≤ 1 을 벗어나는 값은 버려.',
+      sol: [f + ' ' + X + ' = ' + t + ' 로 놓으면 ' + poly([cst, lin, 2], t) + ' = 0, 곧 (2' + t + pm(-a) + ')' + (t2 === 0 ? t : '(' + t + pm(-t2) + ')') + ' = 0', t + ' = ' + fq(Q(a, 2)) + ' 또는 ' + t + ' = ' + sg(t2), f + ' ' + X + ' = ' + fq(Q(a, 2)) + ' 인 ' + X + ' 는 2개, ' + f + ' ' + X + ' = ' + sg(t2) + ' 인 ' + X + ' 는 ' + (n2 ? n2 + '개' : '없다 (' + M + '1 ≤ ' + f + ' ' + X + ' ≤ 1)'), '따라서 서로 다른 실근의 개수는 ' + (2 + n2)] };
+  });
+  // A4
+  add('A4', 'aR', 1, function () {
+    if (R() < 0.5) { var k = ri(3, 16), s = pick([['a', 'A'], ['b', 'B'], ['c', 'C']]);
+      return { q: '삼각형 ABC 에서 ' + v(s[0]) + ' = ' + k + ' sin ' + v(s[1]) + ' 일 때, 삼각형 ABC 의 외접원의 반지름의 길이는?', a: qs(Q(k, 2)), p: { kind: 0, k: k },
+        hint: '사인법칙 ' + fr(v(s[0]), 'sin ' + v(s[1])) + ' = 2' + v('R') + ' 이야.', sol: [fr(v(s[0]), 'sin ' + v(s[1])) + ' = ' + k + ' 이고 사인법칙에서 이 값은 2' + v('R') + ' 이다.', '따라서 ' + v('R') + ' = ' + fq(Q(k, 2))] }; }
+    var Rr = ri(2, 9);
+    return { q: '외접원의 반지름의 길이가 ' + Rr + ' 인 삼각형 ABC 에서 ' + fr(v('a') + ' + ' + v('b'), 'sin ' + v('A') + ' + sin ' + v('B')) + ' 의 값은?', a: String(2 * Rr), p: { kind: 1, R: Rr },
+      hint: '사인법칙에서 ' + v('a') + ' = 2' + v('R') + ' sin ' + v('A') + ', ' + v('b') + ' = 2' + v('R') + ' sin ' + v('B') + ' 야.',
+      sol: [v('a') + ' + ' + v('b') + ' = 2' + v('R') + '(sin ' + v('A') + ' + sin ' + v('B') + ')', '따라서 (주어진 식) = 2' + v('R') + ' = ' + 2 * Rr] };
+  });
+  add('A4', 'ratio', 2, function () {
+    var t = pick([[2, 3, 4], [4, 5, 6], [3, 5, 7], [5, 6, 7], [3, 4, 6], [2, 4, 5], [4, 7, 8], [5, 7, 8], [3, 6, 7], [6, 7, 8], [4, 5, 7]]), w = pick(['A', 'B', 'C']), i = 'ABC'.indexOf(w);
+    var o = t[i], x = t[(i + 1) % 3], y = t[(i + 2) % 3], cs = Q(x * x + y * y - o * o, 2 * x * y), k = v('k'), nm = ['a', 'b', 'c'];
+    return { q: '삼각형 ABC 에서 sin ' + v('A') + ' : sin ' + v('B') + ' : sin ' + v('C') + ' = ' + t.join(' : ') + ' 일 때, cos ' + v(w) + ' 의 값은?', a: qs(cs), p: { t: t, w: w },
+      hint: '사인법칙에서 세 변의 길이의 비가 sin 값의 비와 같아. 코사인법칙으로 이어 가.',
+      sol: ['사인법칙에서 ' + v('a') + ' : ' + v('b') + ' : ' + v('c') + ' = ' + t.join(' : ') + ' 이므로 ' + v('a') + ' = ' + t[0] + k + ', ' + v('b') + ' = ' + t[1] + k + ', ' + v('c') + ' = ' + t[2] + k + ' (' + k + ' &gt; 0) 로 놓는다.', '코사인법칙에서 cos ' + v(w) + ' = ' + fr(v(nm[(i + 1) % 3]) + sup(2) + ' + ' + v(nm[(i + 2) % 3]) + sup(2) + ' ' + M + ' ' + v(nm[i]) + sup(2), '2' + v(nm[(i + 1) % 3]) + v(nm[(i + 2) % 3])) + ' = ' + fr(x * x + ' + ' + y * y + ' ' + M + ' ' + o * o, '2·' + x + '·' + y) + ' = ' + fq(cs)] };
+  });
+  add('A4', 'sinsum', 2, function () {
+    var Rr = pick([3, 4, 5, 6, 8, 10]), p = ri(4 * Rr + 1, 5 * Rr), res = Q(p, 2 * Rr);
+    return { q: '외접원의 반지름의 길이가 ' + Rr + ' 인 삼각형 ABC 의 둘레의 길이가 ' + p + ' 일 때, sin ' + v('A') + ' + sin ' + v('B') + ' + sin ' + v('C') + ' 의 값은?', a: qs(res), p: { R: Rr, p: p },
+      hint: '사인법칙에서 sin ' + v('A') + ' = ' + fr(v('a'), '2' + v('R')) + ' 야. 세 개를 더해 봐.',
+      sol: ['사인법칙에서 sin ' + v('A') + ' = ' + fr(v('a'), '2' + v('R')) + ', sin ' + v('B') + ' = ' + fr(v('b'), '2' + v('R')) + ', sin ' + v('C') + ' = ' + fr(v('c'), '2' + v('R')), '따라서 (주어진 식) = ' + fr(v('a') + ' + ' + v('b') + ' + ' + v('c'), '2' + v('R')) + ' = ' + fr(p, 2 * Rr) + (res.d === 2 * Rr ? '' : ' = ' + fq(res))] };
+  });
+  add('A4', 'para', 2, function () {
+    var a = ri(2, 8), b = ri(2, 8), th = pick([30, 45, 60, 120, 135, 150]), rad = th === 30 || th === 150 ? 1 : th === 45 || th === 135 ? 2 : 3;
+    var as = rad === 1 ? qs(Q(a * b, 2)) : rootAns(a * b, 2, rad), sn = rad === 1 ? fr(1, 2) : fr(rt(rad), 2);
+    return { q: '평행사변형 ABCD 에서 ' + up('AB') + ' = ' + a + ', ' + up('BC') + ' = ' + b + ', ∠' + up('B') + ' = ' + th + '° 일 때, 평행사변형 ABCD 의 넓이는?', a: as, p: { a: a, b: b, th: th },
+      hint: '대각선 AC 를 그으면 넓이가 같은 삼각형 두 개로 나뉘어. 삼각형의 넓이는 ' + fr(1, 2) + v('a') + v('c') + ' sin ' + v('B') + ' 야.',
+      sol: ['평행사변형의 넓이는 삼각형 ABC 의 넓이의 2배이다.', '삼각형 ABC 의 넓이는 ' + fr(1, 2) + ' × ' + a + ' × ' + b + ' × sin ' + th + '° 이고 sin ' + th + '° = ' + sn, '따라서 구하는 넓이는 ' + a + ' × ' + b + ' × ' + sn + ' = ' + amk(as)] };
+  });
+  add('A4', 'tri3', 3, function () {
+    var o = pick([[5, 8, 7, '1/2', '√3/2', '10√3'], [3, 8, 7, '1/2', '√3/2', '6√3'], [7, 8, 13, '-1/2', '√3/2', '14√3'], [3, 5, 7, '-1/2', '√3/2', '15√3/4'], [14, 15, 13, '3/5', '4/5', '84'], [5, 5, 6, '7/25', '24/25', '12'], [5, 5, 8, '-7/25', '24/25', '12'], [13, 15, 4, '63/65', '16/65', '24'], [9, 10, 17, '-3/5', '4/5', '36'], [7, 15, 20, '-3/5', '4/5', '42'], [6, 25, 29, '-3/5', '4/5', '60'], [13, 13, 10, '119/169', '120/169', '60'], [8, 15, 13, '1/2', '√3/2', '30√3'], [5, 6, 5, '3/5', '4/5', '12'], [10, 17, 21, '-3/5', '4/5', '84']]);
+    var a = o[0], b = o[1], c = o[2];
+    return { q: '삼각형 ABC 에서 ' + v('a') + ' = ' + a + ', ' + v('b') + ' = ' + b + ', ' + v('c') + ' = ' + c + ' 일 때, 삼각형 ABC 의 넓이는?', a: o[5], p: { a: a, b: b, c: c },
+      hint: '코사인법칙으로 cos ' + v('C') + ' 를 구하고, sin ' + v('C') + ' 로 바꾼 다음 ' + fr(1, 2) + v('a') + v('b') + ' sin ' + v('C') + ' 를 써.',
+      sol: ['코사인법칙에서 cos ' + v('C') + ' = ' + fr(a + sup(2) + ' + ' + b + sup(2) + ' ' + M + ' ' + c + sup(2), '2·' + a + '·' + b) + ' = ' + amk(o[3]).replace('−', M), 'sin ' + v('C') + ' &gt; 0 이므로 sin ' + v('C') + ' = ' + rt('1 ' + M + ' cos' + sup(2) + ' ' + v('C')) + ' = ' + amk(o[4]), '따라서 넓이는 ' + fr(1, 2) + ' × ' + a + ' × ' + b + ' × ' + amk(o[4]) + ' = ' + amk(o[5])] };
+  });
+  add('A4', 'Sa', 3, function () {
+    var b, c, obt = R() < 0.4, n;
+    do { b = ri(2, 8); c = ri(2, 8); } while (b === c);
+    n = b * b + c * c + (obt ? 1 : -1) * b * c;
+    var S = rootAns(b * c, 4, 3), as = simpRoot(n), A = obt ? 120 : 60;
+    return { q: '삼각형 ABC 에서 ' + v('b') + ' = ' + b + ', ' + v('c') + ' = ' + c + ' 이고 넓이가 ' + amk(S) + ' 이다. ' + v('A') + ' 가 ' + (obt ? '둔각' : '예각') + '일 때, ' + v('a') + ' 의 값은?', a: as, p: { b: b, c: c, obt: obt },
+      hint: '넓이 ' + fr(1, 2) + v('b') + v('c') + ' sin ' + v('A') + ' 에서 sin ' + v('A') + ' 를 구하고, 각을 정한 뒤 코사인법칙을 써.',
+      sol: [fr(1, 2) + ' × ' + b + ' × ' + c + ' × sin ' + v('A') + ' = ' + amk(S) + ' 에서 sin ' + v('A') + ' = ' + fr(rt(3), 2), v('A') + ' 가 ' + (obt ? '둔각' : '예각') + '이므로 ' + v('A') + ' = ' + A + '°', '코사인법칙에서 ' + v('a') + sup(2) + ' = ' + b + sup(2) + ' + ' + c + sup(2) + ' ' + M + ' 2·' + b + '·' + c + '·cos ' + A + '° = ' + n, v('a') + ' &gt; 0 이므로 ' + v('a') + ' = ' + amk(as)] };
+  });
+  // A5
+  add('A5', 'mid', 1, function () {
+    var x = ri(-5, 9), d = nz(-4, 5), y = x + 2 * d, a = x + d, b = x + 3 * d;
+    return { q: '네 수 ' + sg(x) + ', ' + v('a') + ', ' + sg(y) + ', ' + v('b') + ' 가 이 순서대로 등차수열을 이룰 때, ' + v('a') + ' + ' + v('b') + ' 의 값은?', a: String(a + b), p: { x: x, y: y },
+      hint: v('a') + ' 는 양옆 두 수의 평균(등차중항)이야.',
+      sol: [v('a') + ' 는 ' + sg(x) + ' 와 ' + sg(y) + ' 의 등차중항이므로 ' + v('a') + ' = ' + fr(sg(x) + ' + ' + pn(y), 2) + ' = ' + sg(a), '공차는 ' + sg(y) + ' ' + M + ' ' + pn(a) + ' = ' + sg(d) + ' 이므로 ' + v('b') + ' = ' + sg(y) + ' + ' + pn(d) + ' = ' + sg(b), '따라서 ' + v('a') + ' + ' + v('b') + ' = ' + sg(a + b)] };
+  });
+  add('A5', 'gmid', 2, function () {
+    var o = pick([[1, 2], [2, 2], [3, 2], [5, 2], [1, 3], [2, 3], [3, 3], [1, 4], [2, 4], [8, Q(1, 2)], [16, Q(1, 2)], [24, Q(1, 2)], [27, Q(1, 3)], [54, Q(1, 3)]]), x = o[0], r = typeof o[1] === 'number' ? Q(o[1], 1) : o[1];
+    var a = qmul(Q(x, 1), r), y = qmul(a, r), b = qmul(y, r), s = qadd(a, b);
+    return { q: '네 양수 ' + x + ', ' + v('a') + ', ' + qs(y) + ', ' + v('b') + ' 가 이 순서대로 등비수열을 이룰 때, ' + v('a') + ' + ' + v('b') + ' 의 값은?', a: qs(s), p: { x: x, y: y.n },
+      hint: v('a') + ' 는 양옆 두 수의 등비중항이야. ' + v('a') + sup(2) + ' = (양옆 두 수의 곱).',
+      sol: [v('a') + sup(2) + ' = ' + x + ' × ' + qs(y) + ' = ' + x * y.n + ' 이고 ' + v('a') + ' &gt; 0 이므로 ' + v('a') + ' = ' + qs(a), '공비는 ' + fr(qs(a), x) + ' = ' + fq(r) + ' 이므로 ' + v('b') + ' = ' + qs(y) + ' × ' + fq(r) + ' = ' + qs(b), '따라서 ' + v('a') + ' + ' + v('b') + ' = ' + qs(s)] };
+  });
+  add('A5', 'when', 2, function () {
+    var neg = R() < 0.65, a = ri(10, 40), d = ri(2, 7), N = Math.floor(a / d) + 2, a1 = neg ? a : -a, dd = neg ? -d : d, n = v('n');
+    return { q: '첫째항이 ' + sg(a1) + ', 공차가 ' + sg(dd) + ' 인 등차수열에서 처음으로 ' + (neg ? '음수' : '양수') + '가 되는 항은 제몇 항인가?', a: String(N), p: { a: a1, d: dd },
+      hint: '일반항 ' + an(n) + ' 을 구해서 ' + an(n) + ' ' + (neg ? '&lt;' : '&gt;') + ' 0 을 풀어. ' + n + ' 은 자연수야.',
+      sol: [an(n) + ' = ' + sg(a1) + ' + (' + n + ' ' + M + ' 1)·' + pn(dd) + ' = ' + poly([a1 - dd, dd], n), an(n) + ' ' + (neg ? '&lt;' : '&gt;') + ' 0 에서 ' + n + ' &gt; ' + fq(Q(a + d, d)), '이를 만족시키는 가장 작은 자연수는 ' + N + ' 이므로 제' + N + '항'] };
+  });
+  add('A5', 'Sn2an', 2, function () {
+    var p = ri(1, 3), q = nz(-4, 5), m = ri(3, 9), n = v('n'), S = function (t) { return p * t * t + q * t; };
+    return { q: '수열 {' + an(n) + '} 의 첫째항부터 제' + n + '항까지의 합 ' + sb(v('S'), n) + ' 이 ' + sb(v('S'), n) + ' = ' + poly([0, q, p], n) + ' 일 때, ' + an(m) + ' 의 값은?', a: String(S(m) - S(m - 1)), p: { p: p, q: q, m: m },
+      hint: an(n) + ' = ' + sb(v('S'), n) + ' ' + M + ' ' + sb(v('S'), n + ' ' + M + ' 1') + ' (' + n + ' ≥ 2) 야.',
+      sol: [an(m) + ' = ' + sb(v('S'), m) + ' ' + M + ' ' + sb(v('S'), m - 1), sb(v('S'), m) + ' = ' + S(m) + ', ' + sb(v('S'), m - 1) + ' = ' + S(m - 1) + ' 이므로 ' + an(m) + ' = ' + (S(m) - S(m - 1))] };
+  });
+  add('A5', 'sys', 3, function () {
+    var a = ri(-4, 8), d = nz(-3, 4), ij = pick([[2, 4], [1, 5], [3, 5], [2, 6], [1, 3]]), i = ij[0], j = ij[1], k = ri(6, 9), m = k + ri(1, 4), T = function (n) { return a + (n - 1) * d; };
+    var s = T(i) + T(j), t = T(k), A = v('a'), Dd = v('d');
+    return { q: '등차수열 {' + an(v('n')) + '} 에서 ' + an(i) + ' + ' + an(j) + ' = ' + sg(s) + ', ' + an(k) + ' = ' + sg(t) + ' 일 때, ' + an(m) + ' 의 값은?', a: String(T(m)), p: { i: i, j: j, s: s, k: k, t: t, m: m },
+      hint: '첫째항을 ' + A + ', 공차를 ' + Dd + ' 로 놓고 두 조건을 식으로 써서 연립해.',
+      sol: ['첫째항을 ' + A + ', 공차를 ' + Dd + ' 라 하면 2' + A + ' + ' + (i + j - 2) + Dd + ' = ' + sg(s) + ', ' + A + ' + ' + (k - 1) + Dd + ' = ' + sg(t), '두 식을 연립하여 풀면 ' + A + ' = ' + sg(a) + ', ' + Dd + ' = ' + sg(d), '따라서 ' + an(m) + ' = ' + sg(a) + ' + ' + (m - 1) + '·' + pn(d) + ' = ' + sg(T(m))] };
+  });
+  add('A5', 'Smax', 3, function () {
+    var a = ri(10, 30), d = ri(2, 5), N = Math.floor(a / d) + 1, n = v('n'), S = N * (2 * a - (N - 1) * d) / 2, last = a - (N - 1) * d;
+    return { q: '첫째항이 ' + a + ', 공차가 ' + sg(-d) + ' 인 등차수열의 첫째항부터 제' + n + '항까지의 합을 ' + sb(v('S'), n) + ' 이라 할 때, ' + sb(v('S'), n) + ' 의 최댓값은?', a: String(S), p: { a: a, d: -d },
+      hint: '양수인 항만 모두 더했을 때 합이 가장 커. 몇째 항까지 양수인지부터 찾아.',
+      sol: [an(n) + ' = ' + poly([a + d, -d], n) + ' 이므로 ' + an(n) + ' &gt; 0 에서 ' + n + ' &lt; ' + fq(Q(a + d, d)), last === 0 ? '제' + (N - 1) + '항까지는 양수, 제' + N + '항은 0, 그 뒤로는 음수이므로 ' + sb(v('S'), N - 1) + ' = ' + sb(v('S'), N) + ' 이 최댓값이다.' : '제' + N + '항까지는 양수이고 그 뒤로는 음수이므로 ' + sb(v('S'), N) + ' 이 최댓값이다.', sb(v('S'), N) + ' = ' + fr(N + '{2·' + a + ' + ' + (N - 1) + '·' + pn(-d) + '}', 2) + ' = ' + S] };
+  });
+  add('A5', 'gsum', 3, function () {
+    var r = pick([2, 3, -2]), a = r === 3 ? ri(1, 2) : ri(1, 5), s3 = a * (1 + r + r * r), s6 = s3 * (1 + r * r * r), Rv = v('r'), A = v('a');
+    return { q: '공비가 실수인 등비수열 {' + an(v('n')) + '} 의 첫째항부터 제3항까지의 합이 ' + sg(s3) + ', 첫째항부터 제6항까지의 합이 ' + sg(s6) + ' 일 때, ' + an(4) + ' 의 값은?', a: String(a * r * r * r), p: { s3: s3, s6: s6 },
+      hint: an(4) + ' + ' + an(5) + ' + ' + an(6) + ' = ' + Rv + sup(3) + '(' + an(1) + ' + ' + an(2) + ' + ' + an(3) + ') 이야.',
+      sol: ['첫째항을 ' + A + ', 공비를 ' + Rv + ' 라 하면 ' + an(4) + ' + ' + an(5) + ' + ' + an(6) + ' = ' + Rv + sup(3) + '(' + an(1) + ' + ' + an(2) + ' + ' + an(3) + ') 이므로 ' + sg(s6) + ' ' + M + ' ' + pn(s3) + ' = ' + Rv + sup(3) + ' × ' + pn(s3), Rv + sup(3) + ' = ' + sg(r * r * r) + ' 이고 ' + Rv + ' 는 실수이므로 ' + Rv + ' = ' + sg(r), A + '(1 + ' + Rv + ' + ' + Rv + sup(2) + ') = ' + sg(s3) + ' 에서 ' + (1 + r + r * r) + A + ' = ' + sg(s3) + ', ' + A + ' = ' + a, '따라서 ' + an(4) + ' = ' + A + Rv + sup(3) + ' = ' + sg(a * r * r * r)] };
+  });
+  // A6
+  add('A6', 'from', 2, function () {
+    var a = nz(-2, 3), b = ri(-3, 4), m = ri(3, 6), n = m + ri(3, 6), k = v('k'), F = function (t) { return a * t * (t + 1) / 2 + b * t; }, body = par(poly([b, a], k));
+    return { q: sig(k + '=' + m, n, body) + ' 의 값은?', a: String(F(n) - F(m - 1)), p: { a: a, b: b, m: m, n: n },
+      hint: k + ' = 1 부터 더한 것에서 ' + k + ' = 1 부터 ' + (m - 1) + ' 까지 더한 것을 빼.',
+      sol: ['(주어진 식) = ' + sig(k + '=1', n, body) + ' ' + M + ' ' + sig(k + '=1', m - 1, body), sig(k + '=1', n, body) + ' = ' + sg(F(n)) + ', ' + sig(k + '=1', m - 1, body) + ' = ' + sg(F(m - 1)) + ' 이므로 구하는 값은 ' + sg(F(n) - F(m - 1))] };
+  });
+  add('A6', 'cube', 2, function () {
+    var n = ri(3, 6), c = pick([0, 0, 1, -1, 2]), k = v('k'), h = n * (n + 1) / 2, val = h * h + c * h;
+    return { q: sig(k + '=1', n, c ? par(poly([0, c, 0, 1], k)) : k + sup(3)) + ' 의 값은?', a: String(val), p: { n: n, c: c },
+      hint: sig(k + '=1', v('n'), k + sup(3)) + ' = ' + '{' + fr(v('n') + '(' + v('n') + ' + 1)', 2) + '}' + sup(2) + ' 을 써.',
+      sol: [sig(k + '=1', n, k + sup(3)) + ' = ' + par(fr(n + '·' + (n + 1), 2)) + sup(2) + ' = ' + h + sup(2) + ' = ' + h * h].concat(c ? [sig(k + '=1', n, k) + ' = ' + h + ' 이므로 구하는 값은 ' + h * h + ' + ' + pn(c) + '·' + h + ' = ' + val] : []) };
+  });
+  add('A6', 'tlog', 2, function () {
+    var o = pick([[2, 3, 2], [2, 7, 3], [2, 15, 4], [2, 31, 5], [3, 2, 1], [3, 8, 2], [3, 26, 3], [5, 4, 1], [5, 24, 2]]), b = o[0], n = o[1], e = o[2], k = v('k');
+    return { q: sig(k + '=1', n, ln(b, par('1 + ' + fr(1, k)))) + ' 의 값은?', a: String(e), p: { b: b, n: n },
+      hint: '1 + ' + fr(1, k) + ' = ' + fr(k + ' + 1', k) + ' 이야. 로그의 합은 진수의 곱으로 합쳐져.',
+      sol: ['1 + ' + fr(1, k) + ' = ' + fr(k + ' + 1', k) + ' 이다.', '(주어진 식) = ' + ln(b, fr(2, 1)) + ' + ' + ln(b, fr(3, 2)) + ' + … + ' + ln(b, fr(n + 1, n)), '로그의 합은 진수의 곱의 로그이므로 ' + ln(b, par(fr(2, 1) + ' × ' + fr(3, 2) + ' × … × ' + fr(n + 1, n))) + ' = ' + ln(b, n + 1), (n + 1) + ' = ' + b + sup(e) + ' 이므로 구하는 값은 ' + e] };
+  });
+  add('A6', 'rat', 3, function () {
+    var s = ri(2, 10), n = s * s - 1, k = v('k');
+    return { q: sig(k + '=1', n, fr(1, rt(k + ' + 1') + ' + ' + rt(k))) + ' 의 값은?', a: String(s - 1), p: { n: n },
+      hint: '분모를 유리화하면 ' + rt(k + ' + 1') + ' ' + M + ' ' + rt(k) + ' 가 돼. 차례로 써 보면 중간 항이 지워져.',
+      sol: ['분모를 유리화하면 ' + fr(1, rt(k + ' + 1') + ' + ' + rt(k)) + ' = ' + rt(k + ' + 1') + ' ' + M + ' ' + rt(k), '(주어진 식) = (' + rt(2) + ' ' + M + ' 1) + (' + rt(3) + ' ' + M + ' ' + rt(2) + ') + … + (' + rt(n + 1) + ' ' + M + ' ' + rt(n) + ')', '중간 항이 모두 지워지므로 ' + rt(n + 1) + ' ' + M + ' 1 = ' + s + ' ' + M + ' 1 = ' + (s - 1)] };
+  });
+  add('A6', 'even', 3, function () {
+    var c = nz(-2, 4), m = ri(4, 8), n = v('n'), k = v('k'), val = 2 * m * (m + 1) + (c - 1) * m;
+    return { q: '수열 {' + an(n) + '} 에 대하여 ' + sig(k + '=1', n, an(k)) + ' = ' + poly([0, c, 1], n) + ' 일 때, ' + sig(k + '=1', m, an('2' + k)) + ' 의 값은?', a: String(val), p: { c: c, m: m },
+      hint: '합에서 일반항을 구해: ' + an(n) + ' = ' + sb(v('S'), n) + ' ' + M + ' ' + sb(v('S'), n + ' ' + M + ' 1') + '. 그다음 ' + n + ' 자리에 2' + k + ' 를 넣어.',
+      sol: [sb(v('S'), n) + ' = ' + poly([0, c, 1], n) + ' 이라 하면 ' + n + ' ≥ 2 일 때 ' + an(n) + ' = ' + sb(v('S'), n) + ' ' + M + ' ' + sb(v('S'), n + ' ' + M + ' 1') + ' = ' + poly([c - 1, 2], n) + ' 이고, ' + an(1) + ' = ' + sb(v('S'), 1) + ' = ' + sg(1 + c) + ' 도 이 식을 만족시킨다.', an('2' + k) + ' = ' + poly([c - 1, 4], k), '따라서 ' + sig(k + '=1', m, par(poly([c - 1, 4], k))) + ' = 4·' + fr(m + '·' + (m + 1), 2) + (c - 1 ? ' + ' + pn(c - 1) + '·' + m : '') + ' = ' + val] };
+  });
+  // A7
+  add('A7', 'arec', 1, function () {
+    var kind = ri(0, 3), n = v('n'), a1, a2, k, val, rule, why;
+    if (kind < 2) { a1 = ri(-4, 8); var d = nz(-3, 5); a2 = a1 + d; k = ri(6, 12); val = a1 + (k - 1) * d;
+      rule = kind === 0 ? an(n + '+1') + ' ' + M + ' ' + an(n) + ' = ' + sg(d) : '2' + an(n + '+1') + ' = ' + an(n) + ' + ' + an(n + '+2');
+      why = kind === 0 ? '이웃한 두 항의 차가 ' + sg(d) + ' 로 일정하므로 공차가 ' + sg(d) + ' 인 등차수열이다.' : '가운데 항이 양옆 두 항의 평균이므로 등차수열이고, 공차는 ' + an(2) + ' ' + M + ' ' + an(1) + ' = ' + sg(d);
+      return { q: an(1) + ' = ' + sg(a1) + (kind === 1 ? ', ' + an(2) + ' = ' + sg(a2) : '') + ' 이고 모든 자연수 ' + n + ' 에 대하여 ' + rule + ' 일 때, ' + an(k) + ' 의 값은?', a: String(val), p: { kind: kind, a1: a1, a2: a2, k: k },
+        hint: '이 관계식이 등차수열을 뜻하는지 등비수열을 뜻하는지부터 읽어.', sol: [why, '따라서 ' + an(k) + ' = ' + sg(a1) + ' + ' + (k - 1) + '·' + pn(d) + ' = ' + sg(val)] }; }
+    a1 = ri(1, 3); var r = pick([2, 3, -2]); a2 = a1 * r; k = r === 3 ? ri(4, 5) : ri(4, 6); val = a1 * Math.pow(r, k - 1);
+    rule = kind === 2 ? an(n + '+1') + ' = ' + sg(r) + an(n) : an(n + '+1') + sup(2) + ' = ' + an(n) + an(n + '+2');
+    why = kind === 2 ? '뒤의 항이 앞의 항의 ' + sg(r) + '배로 일정하므로 공비가 ' + sg(r) + ' 인 등비수열이다.' : '가운데 항의 제곱이 양옆 두 항의 곱과 같으므로 등비수열이고, 공비는 ' + fr(an(2), an(1)) + ' = ' + sg(r);
+    return { q: an(1) + ' = ' + a1 + (kind === 3 ? ', ' + an(2) + ' = ' + sg(a2) : '') + ' 이고 모든 자연수 ' + n + ' 에 대하여 ' + rule + ' 일 때, ' + an(k) + ' 의 값은?', a: String(val), p: { kind: kind, a1: a1, a2: a2, k: k },
+      hint: '이 관계식이 등차수열을 뜻하는지 등비수열을 뜻하는지부터 읽어.', sol: [why, '따라서 ' + an(k) + ' = ' + a1 + ' × ' + pn(r) + sup(k - 1) + ' = ' + sg(val)] };
+  });
+  add('A7', 'nrat', 2, function () {
+    var up2 = R() < 0.5, c = pick([2, 3, 4, 6, 12]), m = ri(5, 10), n = v('n'), res = up2 ? Q(c * m, 1) : Q(c, m);
+    var f = up2 ? fr(n + ' + 1', n) : fr(n, n + ' + 1'), chain = up2 ? fr(2, 1) + ' × ' + fr(3, 2) + ' × … × ' + fr(m, m - 1) : fr(1, 2) + ' × ' + fr(2, 3) + ' × … × ' + fr(m - 1, m);
+    return { q: an(1) + ' = ' + c + ' 이고 모든 자연수 ' + n + ' 에 대하여 ' + an(n + '+1') + ' = ' + f + an(n) + ' 일 때, ' + an(m) + ' 의 값은?', a: qs(res), p: { c: c, m: m, up: up2 },
+      hint: n + ' = 1, 2, 3, … 을 차례로 넣어 곱해 봐. 분모와 분자가 줄줄이 약분돼.',
+      sol: [n + ' = 1, 2, …, ' + (m - 1) + ' 을 차례로 넣어 곱하면 ' + an(m) + ' = ' + an(1) + ' × ' + chain, '약분하면 ' + an(m) + ' = ' + c + ' × ' + (up2 ? String(m) : fr(1, m)) + ' = ' + fq(res)] };
+  });
+  add('A7', 'ind', 2, function () {
+    var id = ri(0, 4), c = ri(2, 5), n = v('n'), k = v('k');
+    var L = ['1 + 2 + 3 + … + ' + n, '1 + 3 + 5 + … + (2' + n + ' ' + M + ' 1)', '1 + 2 + 2' + sup(2) + ' + … + 2' + sup(n + ' ' + M + ' 1'), '1·2 + 2·3 + 3·4 + … + ' + n + '(' + n + ' + 1)', '1' + sup(2) + ' + 2' + sup(2) + ' + 3' + sup(2) + ' + … + ' + n + sup(2)][id];
+    var Rr = [fr(n + '(' + n + ' + 1)', 2), n + sup(2), '2' + sup(n) + ' ' + M + ' 1', fr(n + '(' + n + ' + 1)(' + n + ' + 2)', 3), fr(n + '(' + n + ' + 1)(2' + n + ' + 1)', 6)][id];
+    var T = [k + ' + 1', '2' + k + ' + 1', '2' + sup(k), '(' + k + ' + 1)(' + k + ' + 2)', '(' + k + ' + 1)' + sup(2)][id], val = [c + 1, 2 * c + 1, Math.pow(2, c), (c + 1) * (c + 2), (c + 1) * (c + 1)][id];
+    return { q: '모든 자연수 ' + n + ' 에 대하여 등식 ' + L + ' = ' + Rr + ' 이 성립함을 수학적 귀납법으로 증명하려고 한다. ' + n + ' = ' + k + ' 일 때 등식이 성립한다고 가정하고, 그 양변에 식 ' + v('f') + '(' + k + ') 를 더하여 ' + n + ' = ' + k + ' + 1 일 때도 성립함을 보인다. ' + v('f') + '(' + c + ') 의 값은?', a: String(val), p: { id: id, c: c },
+      hint: n + ' = ' + k + ' + 1 일 때의 좌변은 ' + n + ' = ' + k + ' 일 때의 좌변보다 항이 하나 더 많아. 그 항이 ' + v('f') + '(' + k + ') 야.',
+      sol: [n + ' = ' + k + ' + 1 일 때의 좌변은 ' + n + ' = ' + k + ' 일 때의 좌변에 (' + k + ' + 1)번째 항을 더한 것이다.', '좌변의 ' + n + '번째 항에 ' + n + ' = ' + k + ' + 1 을 넣으면 ' + v('f') + '(' + k + ') = ' + T, '따라서 ' + v('f') + '(' + c + ') = ' + val] };
+  });
+  add('A7', 'cyc', 3, function () {
+    var n = v('n'), kind = ri(0, 1), m, seq, per, q;
+    if (kind === 0) { var p = nz(-3, 5), q2; do { q2 = nz(-3, 6); } while (q2 === p); seq = [p, q2, q2 - p, -p, -q2, p - q2]; per = 6; m = ri(20, 60);
+      q = an(1) + ' = ' + sg(p) + ', ' + an(2) + ' = ' + sg(q2) + ' 이고 모든 자연수 ' + n + ' 에 대하여 ' + an(n + '+2') + ' = ' + an(n + '+1') + ' ' + M + ' ' + an(n) + ' 일 때, ' + an(m) + ' 의 값은?';
+      seq = seq.map(function (x) { return Q(x, 1); }); }
+    else { var a1 = pick([Q(2, 1), Q(3, 1), Q(-1, 1), Q(-2, 1), Q(1, 2), Q(1, 3), Q(4, 1)]), f = function (x) { return Q(x.d, x.d - x.n); }; seq = [a1, f(a1), f(f(a1))]; per = 3; m = ri(15, 50);
+      q = an(1) + ' = ' + fq(a1) + ' 이고 모든 자연수 ' + n + ' 에 대하여 ' + an(n + '+1') + ' = ' + fr(1, '1 ' + M + ' ' + an(n)) + ' 일 때, ' + an(m) + ' 의 값은?'; }
+    var r = (m - 1) % per, val = seq[r], qq = Math.floor((m - 1) / per);
+    return { q: q, a: qs(val), p: { kind: kind, s: seq.slice(0, 2).map(function (x) { return [x.n, x.d]; }), m: m },
+      hint: '앞에서부터 몇 항을 직접 구해 봐. 같은 값이 되풀이되는 마디를 찾으면 돼.',
+      sol: ['차례로 구하면 ' + seq.map(fq).join(', ') + ', ' + fq(seq[0]) + ', … 로 ' + per + '개의 값이 되풀이된다.', m + ' = ' + per + ' × ' + qq + ' + ' + (r + 1) + ' 이므로 ' + an(m) + ' = ' + an(r + 1) + ' = ' + fq(val)] };
+  });
+  add('A7', 'Sn', 3, function () {
+    var r = pick([2, 3]), c = ri(1, 4), k = r === 2 ? ri(4, 7) : ri(3, 5), n = v('n'), Sn = sb(v('S'), n), val = c * Math.pow(r, k - 1);
+    var rel = r === 2 ? Sn + ' = 2' + an(n) + ' ' + M + ' ' + c : '2' + Sn + ' = 3' + an(n) + ' ' + M + ' ' + c;
+    return { q: '수열 {' + an(n) + '} 의 첫째항부터 제' + n + '항까지의 합 ' + Sn + ' 이 모든 자연수 ' + n + ' 에 대하여 ' + rel + ' 를 만족시킬 때, ' + an(k) + ' 의 값은?', a: String(val), p: { r: r, c: c, k: k },
+      hint: n + ' = 1 을 넣어 ' + an(1) + ' 을 구하고, ' + an(n + '+1') + ' = ' + sb(v('S'), n + '+1') + ' ' + M + ' ' + Sn + ' 으로 이웃한 두 항의 관계를 찾아.',
+      sol: [n + ' = 1 을 넣으면 ' + sb(v('S'), 1) + ' = ' + an(1) + ' 이므로 ' + an(1) + ' = ' + c, (r === 2 ? an(n + '+1') + ' = ' + sb(v('S'), n + '+1') + ' ' + M + ' ' + Sn + ' = 2' + an(n + '+1') + ' ' + M + ' 2' + an(n) : '2' + an(n + '+1') + ' = 2' + sb(v('S'), n + '+1') + ' ' + M + ' 2' + Sn + ' = 3' + an(n + '+1') + ' ' + M + ' 3' + an(n)) + ' 에서 ' + an(n + '+1') + ' = ' + r + an(n), '첫째항이 ' + c + ', 공비가 ' + r + ' 인 등비수열이므로 ' + an(k) + ' = ' + c + ' × ' + r + sup(k - 1) + ' = ' + val] };
+  });
+
   // ════════ 미적분Ⅰ ════════
   add('C1', 'sub', 1, function () {
     var c = [ri(-5, 5), ri(-4, 4), nz(-3, 3)], a = ri(-3, 3);
