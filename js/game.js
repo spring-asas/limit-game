@@ -1705,7 +1705,8 @@
       T.keep.forEach(function (x, k) { if (keepGot(id, k)) pool.push(['keep' + k, x]); });
     }
     idle.forEach(function (x, i) { tips.push(['tip' + i, x]); });
-    var fresh1 = function (a) { var f = a.filter(function (x) { return t.r.indexOf(x[0]) < 0; }); return f.length ? f : a; };
+    /* 새 말이 다 떨어져도 바로 앞에 한 말만은 피한다 */
+    var fresh1 = function (a) { var f = a.filter(function (x) { return t.r.indexOf(x[0]) < 0; }); if (f.length) return f; var last = t.r[t.r.length - 1]; f = a.filter(function (x) { return x[0] !== last; }); return f.length ? f : a; };
     var from = pool.filter(function (x) { return t.r.indexOf(x[0]) < 0; });
     var pick = (from.length && (Math.random() < .65 || !tips.length)) ? from : fresh1(tips.length ? tips : pool);
     if (!pick.length) return { key: '', s: '…' };
