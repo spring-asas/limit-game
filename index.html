@@ -167,9 +167,9 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 #battle{background:#0d0c22}
 #battle .field{position:relative;height:34%;min-height:200px;background-size:cover;background-position:center bottom;image-rendering:pixelated;overflow:hidden}
 #battle .field::after{content:'';position:absolute;inset:0;background:linear-gradient(#0000 50%,#0d0c22)}
-.mon{position:absolute;left:50%;top:44%;width:144px;height:144px;margin:-72px 0 0 -72px;background-size:200% 100%;image-rendering:pixelated;animation:monf .6s steps(1) infinite,hover 2.2s ease-in-out infinite;z-index:1;filter:drop-shadow(0 8px 0 #0006)}
+.mon{position:absolute;left:50%;top:calc(50% + 35px);width:144px;height:144px;margin:-72px 0 0 -72px;background-size:200% 100%;image-rendering:pixelated;animation:monf .6s steps(1) infinite,hover 2.2s ease-in-out infinite;z-index:1;filter:drop-shadow(0 8px 0 #0006)}
 @keyframes monf{50%{background-position:100% 0}}
-@keyframes hover{50%{margin-top:-80px}}
+@keyframes hover{50%{transform:translateY(-8px)}}
 .mon.hit{animation:shake .3s;filter:brightness(3)}
 .mon.dead{animation:poof .8s forwards}
 @keyframes poof{to{transform:scale(1.8);opacity:0;filter:blur(6px) brightness(3)}}
@@ -390,6 +390,12 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 #battle.figq .field{height:150px!important;min-height:0!important}
 @media (max-height:800px){#battle.figq .field{height:108px!important;min-height:108px!important}#play.figq .bigtime{font-size:24px;line-height:1.15}}
 @media (max-height:620px){#battle .field{height:18%!important;min-height:96px}.pad button{height:40px;font-size:18px}.qcard{font-size:15px}}
+/* 전투 칸이 낮을 때: 괴물이 이름·체력 줄에 가리지 않게 줄여서 아래에 둔다. 더 낮으면 오른쪽으로 비켜 세우고 이름 칸을 좁힌다. */
+@media (max-height:740px){#battle .field:not(.wvf) .mon{top:auto;bottom:6px;margin:0 0 0 -48px;width:96px;height:96px}}
+@media (max-height:700px){#battle .field:not(.wvf) .mon{width:80px;height:80px;margin-left:-40px}}
+@media (max-height:660px){#battle .field:not(.wvf) .mon{width:72px;height:72px;margin-left:-36px}}
+@media (max-height:620px){#battle .field:not(.wvf) .mon{left:auto;right:92px;margin:0;bottom:4px}#battle .field:not(.wvf) .mname{right:176px}}
+#battle.figq .field:not(.wvf) .mon{top:auto;left:auto;right:92px;bottom:4px;margin:0;width:72px;height:72px}#battle.figq .field:not(.wvf) .mname{right:176px}
 /* ── 받아치기 ── */
 #battle .field.wvf{flex:1 1 auto;height:auto!important;min-height:0!important;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
 #battle .field.wvf::after{background:linear-gradient(#0d0c2266 0,#0d0c22b0 55%,#0d0c22 100%);pointer-events:none}
