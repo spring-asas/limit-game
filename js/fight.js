@@ -3,6 +3,7 @@
 //   치기  : 값을 자판으로 치고 「치기」. 답이 같은 식은 함께 터진다.
 //   가르기: 두 식 사이에 들어갈 부등호(<, >)나 등호(가로줄)를 화면에 긋는다.
 //   긋기  : 식의 그래프가 오르내리는 모양을 왼쪽에서 오른쪽으로 긋는다(증감표가 곧 손동작).
+//   가리기: 적힌 말이 늘 맞으면 ○, 그렇지 않으면 ✕ 를 카드에서 누른다. 한 번 누르면 바로 판정한다.
 // 이 파일은 화면과 손동작만 맡는다. 어떤 식이 나오는지, 맞히고 놓쳤을 때 무슨 일이 생기는지는 game.js 가 정한다.
 (function () {
   'use strict';
@@ -93,8 +94,11 @@
   function make(env) {
     var $ = env.$, esc = env.esc, MX = env.MX, MG = env.MG, SND = env.SND, buzz = env.buzz || function () { };
 
+    var OXI = ['<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>', '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3.2"/></svg>'];
     function cardHtml(c, solved) {
       var cond = c.c ? '<div class="enc">' + MX.html(c.c) + '</div>' : '';
+      // 가리기(○✕): 글이 늘 맞으면 ○, 그렇지 않으면 ✕ 를 카드에서 누른다
+      if (c.k === 'o') return cond + '<div class="enq">' + MX.html(c.q) + '</div>' + (solved ? '<div class="ens oxr ' + (c.ok ? 'o' : 'x') + '">' + OXI[c.ok ? 1 : 0] + '<span>' + (c.ok ? '맞는 말' : '틀린 말') + '</span></div>' : '<div class="eno"><button class="ob o" data-ox="1" aria-label="맞다">' + OXI[1] + '</button><button class="ob x" data-ox="0" aria-label="틀리다">' + OXI[0] + '</button></div>');
       if (c.k === 'v') return cond + '<div class="enq">' + MX.html(c.q) + (c.nq ? '' : '<span class="eq"> = ' + (solved ? '<b>' + MX.ans(c.a) + '</b>' : '?') + '</span>') + (c.nq && solved ? '<span class="eq"> → <b>' + MX.ans(c.a) + '</b></span>' : '') + '</div>';
       if (c.k === 'c') return cond + '<div class="enq cmp"><span>' + MX.html(c.l) + '</span><span class="bx' + (solved ? ' on' : '') + '">' + (solved ? (c.rel === '<' ? '&lt;' : c.rel === '>' ? '&gt;' : '=') : '') + '</span><span>' + MX.html(c.r) + '</span></div>';
       return cond + '<div class="enq">' + MX.html(c.q) + '</div><div class="ens">' + (solved ? svgPath(c.pat, 64, 26, 'eng on') + '<span>' + arrows(c.pat) + '</span>' : '<span>〰 모양을 그어라</span>') + '</div>';
@@ -106,7 +110,7 @@
       var nextSpawn = o.first == null ? 700 : o.first, lockUntil = 0, slowUntil = 0, sayUntil = 0, saidAt = -9999, frozen = null;
       var N = o.n, T = o.fall, GAP = o.gap, lanes = [0.2, 0.5, 0.8], lastLane = -1, DESK = 40;   // 화면 맨 아래 40px 는 책상: 식이 여기 닿으면 진다
       var gauge = o.gauge || 0, need = o.need || 6, markLeft = 0, freezeUntil = 0, dblLeft = 0, shield = false, graceUntil = 0, pending = null, fever = false;
-      var fld, W = 0, H = 0, cv, cx, dpr = 1, strokePts = null, strokeId = null, trail = [], parts = [], flashes = [];
+      var fld, W = 0, H = 0, cv, cx, dpr = 1, strokePts = null, strokeId = null, trail = [], parts = [], flashes = [], eid = 0;
       var keys = [['7'], ['8'], ['9'], ['⌫'], ['4'], ['5'], ['6'], ['−'], ['1'], ['2'], ['3'], ['F', '분수'], ['0'], ['.']];
       box.innerHTML =
         '<div class="field wvf" id="wvf" style="background-image:url(' + o.bg + ')">' +
@@ -153,7 +157,9 @@
         else { var cand = [0, 1, 2].sort(function () { return Math.random() - .5; }).sort(function (p, q) { return (p === lastLane) - (q === lastLane); }); for (var ci = 0; ci < 3 && lane < 0; ci++) if (!clash(xs(cand[ci]), w, h)) lane = cand[ci]; }
         if (lane < 0 || (lane === 1 && clash(xs(1), w, h))) { el.remove(); pending = it; return false; }     // 자리가 없으면 조금 뒤에 다시
         lastLane = lane;
-        var e = { el: el, card: c, w: w, h: h, x: xs(lane), y: 58, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: c.lv >= 3 ? 1.3 : c.lv === 2 ? 1.15 : 1, tx: null, hopAt: t + 1500 + Math.random() * 900, enb: el.querySelector('.enb') };
+        var e = { el: el, card: c, w: w, h: h, x: xs(lane), y: 58, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: c.lv >= 3 ? 1.3 : c.lv === 2 ? 1.15 : 1, tx: null, hopAt: t + 1500 + Math.random() * 900, enb: el.querySelector('.enb'), id: ++eid };
+        el.dataset.e = e.id;
+        if (c.k === 'o') el.querySelectorAll('.ob').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); oxTap(e, b.dataset.ox === '1'); }; });
         if (o.mod === 'fade') e.enb.style.opacity = 0;
         e.tx = e.x; ens.push(e); spawned++; place(e);
         var m = $('#mon', box); if (m) { m.classList.remove('spit'); void m.offsetWidth; m.classList.add('spit'); }
@@ -170,6 +176,7 @@
       function ghost(e) {         // 도움: 답의 모양(또는 실마리)을 식 아래에 보여 준다
         if (e.ghosted || e.dead) return; e.ghosted = true;
         var c = e.card, g = document.createElement('div'); g.className = 'eng1';
+        if (c.k === 'o' && !e.hint) { var hb = e.el.querySelector('.ob.' + (c.ok ? 'o' : 'x')); if (hb) hb.classList.add('hint'); else e.ghosted = false; return; }   // 가리기: 눌러야 할 쪽이 깜박인다
         if (e.hint) g.innerHTML = MX.html(e.hint);
         else if (c.k === 's') g.innerHTML = '<span class="gfx">' + svgPath(c.pat, 64, 26, 'eng on') + '<span>' + arrows(c.pat) + '</span></span>';
         else if (c.k === 'c') g.innerHTML = '<span class="gsg">' + (c.rel === '<' ? '&lt;' : c.rel === '>' ? '&gt;' : '=') + '</span>';
@@ -185,8 +192,8 @@
         list.forEach(function (e) {
           if (e.dead) return; e.dead = true; n++; kills++; combo++; best = Math.max(best, combo); frSum += e.fr; if (e.fr >= .7) close++;
           var clean = !e.ghosted && !e.tut; if (!clean) helped++;
-          e.enb.style.opacity = ''; e.el.classList.add(how === 'v' ? 'pop' : 'cut'); var el = e.el; setTimeout(function () { el.remove(); }, 380);
-          burst(e.x + e.w / 2, e.y + e.h / 2, 14, e.card.k === 'v' ? '#f2d45c' : e.card.k === 'c' ? '#7fd3f5' : '#ff9ec7');
+          e.enb.style.opacity = ''; e.el.classList.add(how === 'g' ? 'cut' : 'pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380);
+          burst(e.x + e.w / 2, e.y + e.h / 2, 14, e.card.k === 'v' ? '#f2d45c' : e.card.k === 'c' ? '#7fd3f5' : e.card.k === 'o' ? '#6fe3a5' : '#ff9ec7');
           var dbl = dblLeft > 0; if (dbl) dblLeft--;
           var pts = 10 * (1 + Math.min(combo, 10) * .1) * (e.elite ? 2 : 1) * (dbl ? 2 : 1), d = document.createElement('div'); d.className = 'wvpt1'; d.textContent = '+' + Math.round(pts) + (dbl ? ' ×2' : ''); d.style.left = (e.x + e.w / 2) + 'px'; d.style.top = (e.y + 4) + 'px'; fld.appendChild(d); setTimeout(function () { d.remove(); }, 700);
           if (frozen === e) { frozen = null; tip(''); }
@@ -196,8 +203,8 @@
         if (!n) return;
         // 콤보가 오를수록 한 음씩 올라간다(도 레 미 솔 라 도 …). 그어서 받아치면 다른 음색.
         var SC = [0, 2, 4, 7, 9, 12, 14, 16], st = SC[Math.min(SC.length - 1, Math.max(0, combo - 1))];
-        SND.sfx(how === 'v' ? 'pop' : 'slash', Math.pow(2, st / 12)); buzz(n > 1 ? 30 : 16); holdUntil = performance.now() + (n > 1 ? 95 : 55);
-        if (how !== 'v') graceUntil = t + 650;
+        SND.sfx(how === 'g' ? 'slash' : 'pop', Math.pow(2, st / 12)); buzz(n > 1 ? 30 : 16); holdUntil = performance.now() + (n > 1 ? 95 : 55);
+        if (how === 'g') graceUntil = t + 650;
         if (n > 1) { multi++; banner(n === 2 ? '더블!' : n === 3 ? '트리플!' : n + '연쇄!', 'gold'); setTimeout(function () { SND.sfx('multi'); }, 90); }
         else if (combo === 5 || combo === 10 || (combo > 10 && combo % 10 === 0)) { banner(combo + ' COMBO', 'gold'); setTimeout(function () { SND.sfx('combo'); }, 120); }
         var cb = $('#wvcombo', box); cb.textContent = combo >= 2 ? combo + ' COMBO' : ''; cb.classList.toggle('fever', combo >= 5);
@@ -238,15 +245,23 @@
         else if (any && t >= graceUntil) miss(lab);
       }
 
+      // 가리기: 한 번 누르면 바로 판정한다. 틀리게 누르면 그 식은 놓친 것으로 친다(처음 배울 때만 다시 묻는다)
+      function oxTap(e, val) {
+        if (ended || e.dead || t < lockUntil || open().indexOf(e) < 0) return;
+        if (!!val === !!e.card.ok) { killAll([e], 'o'); return; }
+        if (e.tut) { SND.sfx('miss'); buzz(30); e.el.classList.add('jolt'); setTimeout(function () { e.el.classList.remove('jolt'); }, 260); banner('다시 생각해 보자', 'bad'); return; }
+        land(e, true);
+      }
+
       // ── 닿음 ──
-      function land(e) {
+      function land(e, wrong) {
         var blocked = shield; shield = false; fld.classList.remove('shd');
         e.dead = true; lands++; combo = 0; missed.push(e.card); fever = false; fld.classList.remove('fev');
         var cb = $('#wvcombo', box); cb.textContent = ''; cb.classList.remove('fever');
         e.el.classList.add('landed'); e.enb.style.opacity = ''; e.enb.innerHTML = cardHtml(e.card, true); fitCard(e.el); e.x = Math.max(6, Math.min(W - e.el.offsetWidth - 6, e.x)); place(e);
         var el = e.el; setTimeout(function () { el.classList.add('gone'); setTimeout(function () { el.remove(); }, 300); }, 1500);
         if (blocked) { SND.sfx('assist', 1.3, .7); banner('막았다', 'sky'); }
-        else { SND.sfx('hurt'); buzz(60); var st = env.stage; if (st) { st.style.animation = 'shake .3s'; setTimeout(function () { st.style.animation = ''; }, 320); } say('hurt', true); }
+        else { if (wrong) banner('틀렸다', 'bad'); SND.sfx('hurt'); buzz(60); var st = env.stage; if (st) { st.style.animation = 'shake .3s'; setTimeout(function () { st.style.animation = ''; }, 320); } say('hurt', true); }
         var alive = o.onLand ? o.onLand(e.card, { elite: e.elite, blocked: blocked }) : true;
         if (alive === false) finish(true);
       }
@@ -349,6 +364,7 @@
       function key(e) {
         if (dead || paused()) return;
         if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === '/') press('F'); else if (e.key === '-') press('−'); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') { e.preventDefault(); press('OK'); } else if (e.key === ' ') { e.preventDefault(); assist(); }
+        else if (/^[oOxX]$/.test(e.key)) { var ol = open().filter(function (q) { return q.card.k === 'o'; }), low = ol[0]; ol.forEach(function (q) { if (q.y > low.y) low = q; }); if (low) oxTap(low, /o/i.test(e.key)); }   // 자판: O · X 는 가장 아래의 가리기 식에
       }
       document.addEventListener('keydown', key); window.addEventListener('resize', size);
       function pt(e) { var r = fld.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
@@ -365,7 +381,7 @@
       fld.addEventListener('pointerup', up); fld.addEventListener('pointercancel', up);
 
       if (env.DEV) {
-        window.__wave = function () { return { ended: ended, dead: dead, t: Math.round(t), W: W, H: H, spawned: spawned, n: N, kills: kills, lands: lands, combo: combo, gauge: gauge, need: need, frozen: !!frozen, lock: t < lockUntil, ens: live().map(function (e) { var c = e.card; return { k: c.k, gid: c.gid, a: c.a, keys: c.k === 'v' ? MX.keysOf(c.a) : '', rel: c.rel, pat: c.pat, y: Math.round(e.y), h: Math.round(e.h), open: open().indexOf(e) >= 0, elite: e.elite, tut: e.tut, ghosted: e.ghosted }; }) }; };
+        window.__wave = function () { return { ended: ended, dead: dead, t: Math.round(t), W: W, H: H, spawned: spawned, n: N, kills: kills, lands: lands, combo: combo, gauge: gauge, need: need, frozen: !!frozen, lock: t < lockUntil, ens: live().map(function (e) { var c = e.card; return { id: e.id, k: c.k, gid: c.gid, a: c.a, ok: c.ok, keys: c.k === 'v' ? MX.keysOf(c.a) : '', rel: c.rel, pat: c.pat, y: Math.round(e.y), h: Math.round(e.h), open: open().indexOf(e) >= 0, elite: e.elite, tut: e.tut, ghosted: e.ghosted }; }) }; };
         window.__wdemo = function (what, w, h) { return demoPath(what, w, h); };
       }
       if (!o.quiet) SND.sfx('wstart');

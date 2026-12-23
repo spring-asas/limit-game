@@ -71,6 +71,10 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 .bub.yes{background:var(--good);border-color:#fff;transform:scale(1.2);transition:.2s}.bub.no{background:var(--red);border-color:#fff}
 @keyframes bubin{from{transform:scale(.3)}}
 .mgo{flex:1;font-size:26px;font-family:Galmuri14;min-height:58px}.mgo.good{background:var(--good);color:#111}.mgo.badc{background:var(--red)}
+.mgcd{background:#191638;border:2px solid var(--chalk);border-radius:10px;padding:12px 12px 13px;text-align:center;margin:8px 0;color:#fff;min-height:74px;display:flex;flex-direction:column;justify-content:center}.mgcd.no{border-color:var(--red);background:#3a1220}
+.mgcd .enq{font-size:20px;white-space:normal;word-break:keep-all;line-height:1.5;text-wrap:balance}.mgcd .enq.cmp{gap:9px;flex-wrap:nowrap;white-space:nowrap}.mgcd .enc{font-size:13.5px;margin-bottom:2px}
+.mgwhy{margin-top:6px;padding-top:6px;border-top:1px dashed #ffffff40;font-size:13px;color:#ffe9a8;line-height:1.55;word-break:keep-all}
+#story .mgc .wvmiss{margin:0 0 12px;max-height:32vh}
 /* 옷장 */
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
 .chips button{position:relative;flex-shrink:0;padding:7px 12px;border:2px solid var(--line);border-radius:16px;font-size:13px;background:var(--panel2)}
@@ -420,7 +424,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .wvban{position:absolute;left:0;right:0;top:36%;z-index:6;text-align:center;font-family:Galmuri14;font-size:30px;color:#fff;opacity:0;pointer-events:none;text-shadow:3px 3px 0 #000b}
 .wvban.on{animation:wvban .9s forwards}.wvban.gold{color:var(--chalk)}.wvban.bad{color:var(--red);font-size:21px}.wvban.sky{color:var(--sky);font-size:24px}.wvban.red{color:#ff8a98;font-size:22px}
 @keyframes wvban{0%{opacity:0;transform:scale(.5)}18%{opacity:1;transform:scale(1.12)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
-.wvtip{position:absolute;left:10px;right:10px;bottom:50px;z-index:6;display:none;background:#fffbe9;color:#1e1a33;border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.6;text-align:center;box-shadow:0 4px 0 #0008;pointer-events:none}
+.wvtip{position:absolute;left:10px;right:10px;bottom:50px;z-index:6;display:none;background:#fffbe9;color:#1e1a33;border-radius:10px;padding:9px 12px;font-size:14px;line-height:1.6;text-align:center;box-shadow:0 4px 0 #0008;pointer-events:none;word-break:keep-all}
 .wvtip.on{display:block}.wvtip b{color:#c2410c;font-weight:400}
 .wvtip svg{display:block;margin:4px auto 0}.wvtip svg path{fill:none;stroke:#c2410c;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;animation:wvdraw 1.5s ease-in-out infinite}
 @keyframes wvdraw{0%{stroke-dashoffset:100}70%,100%{stroke-dashoffset:0}}
@@ -442,20 +446,27 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .pad.wvpad{grid-template-columns:repeat(4,1fr);margin-top:0;padding-top:6px}
 .en{position:absolute;left:0;top:0;max-width:min(64%,236px);will-change:transform;pointer-events:none}
 .enb{background:#191638f2;border:2px solid var(--chalk);border-radius:10px;padding:5px 10px 6px;text-align:center;box-shadow:0 4px 0 #0009;color:#fff}
-.en.ek-c .enb{border-color:var(--sky)}.en.ek-s .enb{border-color:var(--pink)}
+.en.ek-c .enb{border-color:var(--sky)}.en.ek-s .enb{border-color:var(--pink)}.en.ek-o .enb{border-color:var(--good)}
+.en.ek-o{min-width:138px}.en.ek-o .enq{font-size:16px}
+.eno{display:flex;gap:8px;justify-content:center;margin:5px 0 1px}
+.ob{pointer-events:auto;flex:1 1 0;min-width:52px;height:38px;padding:0;border-radius:9px;border:2px solid var(--sky);background:#0f0d28;color:var(--sky);font:inherit;line-height:0;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 #0009;display:flex;align-items:center;justify-content:center}
+.ob.x{border-color:#ff9aa8;color:#ff9aa8}.ob:active{transform:translateY(2px);box-shadow:0 1px 0 #0009;background:#2a2660}
+.ob.hint{animation:obhint .7s ease-in-out infinite}@keyframes obhint{50%{background:#f2d45c;color:#1a1630;border-color:#f2d45c}}
+.en.lock .ob{pointer-events:none}
+.ens.oxr{font-size:13px;gap:4px;color:var(--sky)}.ens.oxr.x{color:#ff9aa8}.ens.oxr svg{width:17px;height:17px;flex:none}
 .en.rv .enb{border-color:var(--red);box-shadow:0 4px 0 #0009,0 0 12px #ff5a6e}
 .enr{font-size:10.5px;line-height:1.5;color:#1a1630;background:var(--red);border-radius:7px 7px 0 0;padding:0 8px;width:max-content;margin:0 auto -1px}
-.enc{font-size:12.5px;line-height:1.55;color:#d6d2f5;white-space:normal;word-break:keep-all}
+.enc{font-size:12.5px;line-height:1.55;color:#d6d2f5;white-space:normal;word-break:keep-all;text-wrap:balance}
 .enq{font-size:18px;line-height:1.5;white-space:nowrap}
 .enq .eq{color:var(--chalk)}.enq .eq b{font-weight:400}
 .enq.cmp{display:flex;align-items:center;justify-content:center;gap:7px}.enq.cmp>*{flex:none}
-.enq.wrp{white-space:normal;word-break:keep-all;line-height:1.4}.en.wide{max-width:min(92%,330px)}
+.enq.wrp{white-space:normal;word-break:keep-all;line-height:1.4;text-wrap:balance}.en.wide{max-width:min(92%,330px)}
 .enq.cmp .bx{flex:none;width:24px;height:24px;border:2px dashed var(--sky);border-radius:5px;line-height:20px;font-size:17px;color:var(--sky);text-align:center}.wvmiss .enq.cmp .bx.on{color:var(--chalk);border-color:var(--chalk);font-weight:700}.enq.cmp .bx.on{border-style:solid;background:#7fd3f522}
 .ens{font-size:11.5px;color:var(--pink);line-height:1.5;display:flex;align-items:center;justify-content:center;gap:5px}
 .eng path,.eng1 svg path{fill:none;stroke:var(--pink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .eng1{margin-top:3px;padding-top:3px;border-top:1px dashed #ffffff40;font-size:12.5px;color:#ffe9a8;line-height:1.5;text-align:center;white-space:normal;word-break:keep-all}.eng1 .gfx{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
 .eng1 .gsg{font-size:19px;color:var(--sky);line-height:1}
-.en.sm .enq{font-size:15.5px}.en.sm .enb{padding:3px 8px 4px}.en.big .enq{font-size:21px}.en.big .enb{padding:8px 14px}
+.en.sm .enq{font-size:15.5px}.en.sm .enb{padding:3px 8px 4px}.en.big .enq{font-size:21px}.en.big .enb{padding:8px 14px}.en.big.ek-o .enq{font-size:18px}.en.sm.ek-o .enq{font-size:14.5px}.en.sm .ob{height:34px}
 .en.lock .enb{opacity:.45;border-style:dashed}
 .en.pop .enb{animation:wvpop .36s forwards}.en.cut .enb{animation:wvcut .36s forwards}
 @keyframes wvpop{30%{transform:scale(1.22);filter:brightness(2.4)}100%{transform:scale(.2);opacity:0}}

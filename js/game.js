@@ -489,31 +489,44 @@
     if (mk >= 0) { if (lines[mk].ok) g.ok = lines[mk].ok; if (lines[mk].no) g.no = lines[mk].no; lines.splice(mk, 1, g); } else lines.splice(at, 0, g);
     return lines;
   }
+  /* m: 나오는 수의 가장 큰 값. 보자마자 가릴 수 있는 크기까지만 낸다 */
   var POP = [
-    { t: '3의 배수', f: function (n) { return n % 3 === 0; } }, { t: '4의 배수', f: function (n) { return n % 4 === 0; } },
-    { t: '소수', f: function (n) { if (n < 2) return false; for (var i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; } },
-    { t: '제곱수', f: function (n) { return Math.round(Math.sqrt(n)) ** 2 === n; } }, { t: '2의 거듭제곱', f: function (n) { return (n & (n - 1)) === 0; } },
-    { t: '36의 약수', f: function (n) { return 36 % n === 0; } }, { t: '48의 약수', f: function (n) { return 48 % n === 0; } },
-    { t: 'log₂ 값이 정수인 수', f: function (n) { return (n & (n - 1)) === 0; } }, { t: '₅C₂ 보다 큰 짝수', f: function (n) { return n > 10 && n % 2 === 0; } },
-    { t: '√ 를 씌우면 자연수', f: function (n) { return Math.round(Math.sqrt(n)) ** 2 === n; } }
+    { t: '3의 배수', m: 30, f: function (n) { return n % 3 === 0; } }, { t: '4의 배수', m: 40, f: function (n) { return n % 4 === 0; } },
+    { t: '소수', m: 30, f: function (n) { if (n < 2) return false; for (var i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; } },
+    { t: '제곱수', m: 50, f: function (n) { return Math.round(Math.sqrt(n)) ** 2 === n; } }, { t: '2의 거듭제곱', m: 40, f: function (n) { return (n & (n - 1)) === 0; } },
+    { t: '36의 약수', m: 36, f: function (n) { return 36 % n === 0; } }, { t: '24의 약수', m: 30, f: function (n) { return 24 % n === 0; } },
+    { t: 'log₂ 값이 정수인 수', m: 40, f: function (n) { return (n & (n - 1)) === 0; } }, { t: '₅C₂ 보다 큰 짝수', m: 30, f: function (n) { return n > 10 && n % 2 === 0; } },
+    { t: '√ 를 씌우면 자연수', m: 50, f: function (n) { return Math.round(Math.sqrt(n)) ** 2 === n; } }
   ];
-  function wrongOf(a) {
-    var s = String(a), m = s.match(/^(-?)(\d+)(?:\/(\d+))?$/), r = s.match(/^(-?)(\d*)(√.+)$/);
-    if (r) { var c = +(r[2] || 1), c2 = Math.random() < .25 ? c : Math.max(1, c + [1, 2, -1][Math.floor(Math.random() * 3)]); if (c2 === c && Math.random() < .5) c2 = c + 1; return (c2 === c ? (r[1] ? '' : '-') : r[1]) + (c2 === 1 ? '' : c2) + r[3]; }
-    if (!m) return null;
-    var num = +m[2], d = [1, 2, 3, -1, -2][Math.floor(Math.random() * 5)], nn = Math.max(0, num + d);
-    if (nn === num) nn = num + 1;
-    if (Math.random() < .2 && num !== 0) return (m[1] ? '' : '-') + m[2] + (m[3] ? '/' + m[3] : '');
-    return m[1] + nn + (m[3] ? '/' + m[3] : '');
+  /* 속공에 쓸 '그럴듯하게 틀린 값': 정수 또는 기약분수만 */
+  function wrongVal(a) {
+    var m = String(a).match(/^(-?)(\d+)(?:\/(\d+))?$/); if (!m) return null;
+    var num = +m[2], den = m[3] ? +m[3] : 0, lo = den ? 1 : 0, nn, i, gc = function (x, y) { while (y) { var t = x % y; x = y; y = t; } return x; }, bad = function (v) { return v < lo || v === num || (den && gc(v, den) > 1); };
+    if (num !== 0 && Math.random() < .2) return (m[1] ? '' : '-') + m[2] + (den ? '/' + den : '');
+    for (i = 0; i < 20; i++) { nn = num + [1, 2, 3, -1, -2][Math.floor(Math.random() * 5)]; if (!bad(nn)) break; }
+    if (bad(nn)) for (nn = num + 1; bad(nn); nn++) { }
+    return m[1] + nn + (den ? '/' + den : '');
+  }
+  /* 속공: 받아치기 카드에서 뽑아, 한눈에 맞다 · 틀리다를 가릴 수 있는 주장 하나로 만든다 */
+  function claimOf(scope, avoid) {
+    var c, k = 0, lv = function (u) { return Math.min(2, lvCap(u)); }, unfit = function (x) { return x.k === 'v' && (x.nq || !wrongVal(x.a)); };
+    do { c = MG.card(scope, { kinds: 'ovc', lv: lv, avoid: avoid }); k++; } while (k < 14 && unfit(c));
+    if (unfit(c)) c = MG.card(scope, { kinds: 'o' });
+    var F = fight(), ok, shown, html;
+    if (c.k === 'o') { ok = !!c.ok; html = (c.c ? '<div class="enc">' + MX.html(c.c) + '</div>' : '') + '<div class="enq">' + MX.html(c.q) + '</div>'; }
+    else if (c.k === 'c') { ok = Math.random() < .5; shown = ok ? c.rel : c.rel === '=' ? (Math.random() < .5 ? '<' : '>') : Math.random() < .7 ? (c.rel === '<' ? '>' : '<') : '='; html = F.cardHtml({ k: 'c', c: c.c, l: c.l, r: c.r, rel: shown }, true); }
+    else { ok = Math.random() < .5; shown = ok ? c.a : wrongVal(c.a); html = F.cardHtml({ k: 'v', c: c.c, q: c.q, a: shown }, true); }
+    return { card: c, ok: ok, html: html };
   }
   function mini(l, done) {
     var ep = EP; SND.bgm('play');
     var box = document.createElement('div'); box.className = 'mg'; $('#story').appendChild(box);
     var who = charById(l.who), tag = { pop: '순간 포착', ox: 'O · X 속공', flash: '한 문제 승부' }[l.game];
-    var close = function (ok, msg) {
+    var close = function (ok, msg, ans, extra) {   /* ans: 답(수식으로 조판해 붙인다), extra: 아래에 붙일 목록 */
       if (ep !== EP) return;
       if (ok) { if (who) addBond(who.id, 1); addChalk(3); }
-      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + '</div><h3 style="margin:6px 0">' + (ok ? '성공' : '아쉽다') + '</h3><p class="small" style="margin:0 0 12px">' + esc(msg) + (ok ? ' · 분필 +3' + (who ? ' · ' + esc(who.name) + wa(who.name) + '의 인연 +1' : '') : '') + '</p>' + (ok ? '<button class="btn y" id="mgok" style="width:100%">이야기 계속</button>' : '<div class="row"><button class="btn" id="mgok">이야기 계속</button><button class="btn y" id="mgre">다시 도전</button></div>') + '</div>';
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + '</div><h3 style="margin:6px 0">' + (ok ? '성공' : '아쉽다') + '</h3><p class="small" style="margin:0 0 12px">' + esc(msg) + (ans != null ? ' ' + MX.ans(ans) : '') + (ok ? ' · 분필 +3' + (who ? ' · ' + esc(who.name) + wa(who.name) + '의 인연 +1' : '') : '') + '</p>' + (extra || '') + (ok ? '<button class="btn y" id="mgok" style="width:100%">이야기 계속</button>' : '<div class="row"><button class="btn" id="mgok">이야기 계속</button><button class="btn y" id="mgre">다시 도전</button></div>') + '</div>';
+      if (extra && FIGHT) fight().fit(box);
       SND.sfx(ok ? 'win' : 'bad'); save();
       $('#mgok', box).onclick = function (e) { e.stopPropagation(); box.remove(); done((ok ? l.ok : l.no) || []); };
       /* 실패했을 때는 새 문제로 다시 해 볼 수 있다. 보상은 성공했을 때 한 번만. */
@@ -521,42 +534,71 @@
     };
     box.addEventListener('click', function (e) { e.stopPropagation(); });
     if (l.game === 'pop') {
-      var rule = POP[Math.floor(Math.random() * POP.length)], score = 0, miss = 0, T = 12, t0 = Date.now(), live = true;
-      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 12초</div><div class="mgq"><b>' + esc(rule.t) + '</b>만 눌러라. 틀린 수를 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"></div><div class="small" id="mgs">0개</div></div>';
+      var rule = POP[Math.floor(Math.random() * POP.length)], score = 0, miss = 0, T = 14, t0 = Date.now(), live = true;
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 14초</div><div class="mgq"><b>' + esc(rule.t) + '</b>만 눌러라. 틀린 수를 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"></div><div class="small" id="mgs">0개</div></div>';
       var f = $('#mgf', box);
       var spawn = setInterval(function () {
         if (!live) return; var good = Math.random() < .5, n = 0, k = 0;
-        do { n = 1 + Math.floor(Math.random() * 64); k++; } while (rule.f(n) !== good && k < 200);
+        do { n = 1 + Math.floor(Math.random() * rule.m); k++; } while (rule.f(n) !== good && k < 200);
         var b = document.createElement('button'); b.className = 'bub'; b.textContent = n;
         b.style.left = (4 + Math.random() * 76) + '%'; b.style.top = (4 + Math.random() * 70) + '%'; f.appendChild(b);
         b.onclick = function () { if (!live || b.dataset.x) return; b.dataset.x = 1; if (rule.f(n)) { score++; b.classList.add('yes'); SND.sfx('ok'); } else { miss++; b.classList.add('no'); SND.sfx('bad'); } $('#mgs', box).textContent = (score - miss) + '개'; setTimeout(function () { b.remove(); }, 250); };
-        setTimeout(function () { if (!b.dataset.x) b.remove(); }, 2100);
-      }, 520);
+        setTimeout(function () { if (!b.dataset.x) b.remove(); }, 2800);
+      }, 650);
       var tick = setInterval(function () {
         var r = 1 - (Date.now() - t0) / 1000 / T; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%';
         if (r <= 0) { live = false; clearInterval(tick); clearInterval(spawn); var net = score - miss; close(net >= 5, rule.t + ' ' + net + '개 포착'); }
       }, 100);
     } else if (l.game === 'ox') {
-      var round = 0, got = 0, N = 4, T2 = 24, t1 = Date.now(), live2 = true, cur = null;
-      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 네 문제 24초</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgb"></div></div>';
+      /* 한눈에 가릴 수 있는 주장 넷(개념 · 값 · 크기 비교). 받아치기 카드에서 뽑는다. 틀리게 가린 것은 끝에 풀이와 함께 보여 주고 「덮어 둔 문제」로 남긴다. */
+      var round = 0, got = 0, N = 4, T2 = 30, t1 = Date.now(), live2 = true, busy = false, used = [], wrongs = [];
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 네 문제 30초</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgb"></div></div>';
+      var endOx = function (msg) { live2 = false; clearInterval(tk); close(got >= 3, msg, null, missList(wrongs, '틀리게 가린 것')); };
       var ask = function () {
-        var q = null, k = 0, shown, truth;
-        do { q = MG.gen(l.u, 1); k++; } while ((q.g || !wrongOf(q.a)) && k < 10);   /* 여섯 초에 하나씩 가리는 놀이라 그래프 문제는 뺀다 */
-        truth = Math.random() < .5 || !wrongOf(q.a); shown = truth ? q.a : wrongOf(q.a); cur = q;
-        $('#mgb', box).innerHTML = '<div class="small">' + (round + 1) + ' / ' + N + '</div><div class="qcard" style="margin:6px 0">' + QH(q) + '</div><div class="mgq">답이 <b>' + MX.ans(shown) + '</b> 맞을까?</div><div class="row" style="margin-top:10px"><button class="btn mgo" data-v="1">O</button><button class="btn mgo" data-v="0">X</button></div>';
-        MX.fit($('#mgb', box));
+        var cl = claimOf(l.u, used); used.push(cl.card.gid); busy = false;
+        $('#mgb', box).innerHTML = '<div class="small">' + (round + 1) + ' / ' + N + '</div><div class="mgcd" id="mgcd">' + cl.html + '</div><div class="mgq">맞는 말일까?</div><div class="row" style="margin-top:10px"><button class="btn mgo" data-v="1">O</button><button class="btn mgo" data-v="0">X</button></div>';
+        fight().fitCard($('#mgcd', box));
+        if (DEV) window.__claim = function () { return { ok: cl.ok, gid: cl.card.gid, k: cl.card.k, round: round, got: got }; };
         $('#mgb', box).querySelectorAll('.mgo').forEach(function (b) { b.onclick = function () {
-          if (!live2) return; var ok = (b.dataset.v === '1') === truth; master(q.u, ok); if (ok) { got++; SND.sfx('ok'); } else SND.sfx('bad');
+          if (!live2 || busy) return; busy = true; var ok = (b.dataset.v === '1') === cl.ok; if (ok) { got++; SND.sfx('ok'); } else { SND.sfx('bad'); wrongs.push(cl.card); waveLand(cl.card); $('#mgcd', box).classList.add('no'); }
           b.classList.add(ok ? 'good' : 'badc'); round++;
-          setTimeout(function () { if (!live2) return; if (round >= N) { live2 = false; clearInterval(tk); close(got >= 3, N + '문제 중 ' + got + '개 판정'); } else ask(); }, 380);
+          setTimeout(function () { if (!live2) return; if (round >= N) endOx(N + '문제 중 ' + got + '개를 바르게 가렸다'); else ask(); }, ok ? 380 : 650);
         }; });
       };
-      var tk = setInterval(function () { var r = 1 - (Date.now() - t1) / 1000 / T2; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0 && live2) { live2 = false; clearInterval(tk); close(got >= 3, '시간 끝 · ' + got + '개 판정'); } }, 100);
+      var tk = setInterval(function () { var r = 1 - (Date.now() - t1) / 1000 / T2; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0 && live2) endOx('시간 끝 · ' + got + '개를 바르게 가렸다'); }, 100);
       ask();
+    } else if (!l.sec && !noWave()) {
+      /* 한 문제 승부: 한 번에 답이 나오는 식 하나를 자판으로 답한다. 틀리면 그 종류가 「덮어 둔 문제」로 남는다. */
+      var fc = MG.card(l.u, { kinds: 'v', lv: function (u) { return Math.min(2, lvCap(u)); } }), T4 = 20, t4 = Date.now(), over4 = false, left4 = 2, F4 = fight();
+      var keys4 = [['7'], ['8'], ['9'], ['⌫'], ['4'], ['5'], ['6'], ['−'], ['1'], ['2'], ['3'], ['F', '분수'], ['0'], ['.']];
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + T4 + '초 · 기회 2번</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgcd" id="mgcd">' + F4.cardHtml(fc) + '</div><div class="ansrow" style="margin:8px 0 0"><div class="ans" id="mgans"></div><div class="tries" id="mgtr">기회 2</div></div>' +
+        '<div class="pad wvpad" id="mgpad" style="padding:8px 0 0">' + keys4.map(function (k) { return '<button data-k="' + k[0] + '"' + (k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK">답하기</button></div></div>';
+      F4.fitCard($('#mgcd', box));
+      var ans4 = $('#mgans', box), fl4 = MX.field(ans4);
+      if (DEV) window.__ans = function () { return MX.keysOf(fc.a); };
+      var end4 = function (ok) {
+        if (over4) return; over4 = true; clearInterval(tk4); document.removeEventListener('keydown', key4);
+        if (ok) { SND.sfx('ok'); ans4.style.borderColor = 'var(--good)'; }
+        else { waveLand(fc); var cdb = $('#mgcd', box); cdb.classList.add('no'); cdb.innerHTML = F4.cardHtml(fc, true) + (fc.why ? '<div class="mgwhy">' + MX.html(fc.why) + '</div>' : ''); F4.fitCard(cdb); }
+        setTimeout(function () { close(ok, ok ? '정답' : '정답은', fc.a, ok ? '' : missList([fc])); }, ok ? 500 : 1900);
+      };
+      var press4 = function (k) {
+        if (over4) return; SND.sfx('key', .92 + Math.random() * .2);
+        if (k === 'F') { if (fl4.press('F') === false) fl4.press('N'); return; }
+        if (k !== 'OK') { fl4.press(k); return; }
+        var tree = fl4.tree(); if (!tree.length || !MG.val(tree)) { ans4.classList.add('bad'); setTimeout(function () { ans4.classList.remove('bad'); }, 300); return; }
+        if (MG.same(tree, fc.a)) return end4(true);
+        left4--; SND.sfx('bad'); ans4.classList.add('bad'); setTimeout(function () { ans4.classList.remove('bad'); }, 300); $('#mgtr', box).textContent = '기회 ' + left4; fl4.clear();
+        if (left4 <= 0) end4(false);
+      };
+      var key4 = function (e) { if (over4 || !box.isConnected) { document.removeEventListener('keydown', key4); return; } if (/^[0-9.]$/.test(e.key)) press4(e.key); else if (e.key === '/') press4('F'); else if (e.key === '-') press4('−'); else if (e.key === 'Backspace') press4('⌫'); else if (e.key === 'Enter') { e.preventDefault(); press4('OK'); } };
+      document.addEventListener('keydown', key4);
+      box.querySelectorAll('#mgpad button').forEach(function (b) { b.onclick = function () { press4(b.dataset.k); }; });
+      var tk4 = setInterval(function () { if (!box.isConnected) { clearInterval(tk4); document.removeEventListener('keydown', key4); return; } var r = 1 - (Date.now() - t4) / 1000 / T4; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0) end4(false); }, 100);
     } else {
       var q2 = MG.gen(l.u, 1), T3 = l.sec || 25, t2 = Date.now(), over = false;
       box.innerHTML = '<div class="mgc" style="padding-bottom:4px"><div class="mgt">' + tag + ' · ' + T3 + '초 · 기회 2번</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgsheet" style="display:flex;flex-direction:column"></div></div>';
-      var fin = function (ok) { if (over) return; over = true; clearInterval(tk3); master(q2.u, ok); setTimeout(function () { close(ok, ok ? '정답 ' + q2.a.replace('-', '−') : '정답은 ' + q2.a.replace('-', '−')); }, ok ? 500 : 1400); };
+      var fin = function (ok) { if (over) return; over = true; clearInterval(tk3); master(q2.u, ok); setTimeout(function () { close(ok, ok ? '정답' : '정답은', q2.a); }, ok ? 500 : 1400); };
       var sh = sheet($('#mgsheet', box), q2, { tries: 2, hint: false, onSubmit: function (ok, h, more) { if (ok) fin(true); else if (!more) { addWrong(q2); fin(false); } } });
       var tk3 = setInterval(function () { if (HELP) { t2 += 100; return; } var r = 1 - (Date.now() - t2) / 1000 / T3; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0) { sh.sol(); fin(false); } }, 100);
     }
@@ -890,7 +932,7 @@
     if (!BT) return;
     document.body.classList.remove('fever-bg'); SND.bgm(null); SND.sfx('lose');
     var o = BT.o;
-    modal('<h2>집중력이 바닥났다</h2><p>덮어 둔 문제는 도망가지 않는다. ' + (missHtml != null ? '책상에 닿은 식은 다음에 다시 온다.' : '틀린 문제는 오답노트에 남았다.') + ' 숨 고르고 다시 해 보자.</p>' + (missHtml || '') + '<div class="row" style="margin-top:12px"><button class="btn" id="lback">학교로</button><button class="btn y" id="lre">다시 도전</button></div>',
+    modal('<h2>집중력이 바닥났다</h2><p>덮어 둔 문제는 도망가지 않는다. ' + (missHtml != null ? '놓친 식은 다음에 다시 온다.' : '틀린 문제는 오답노트에 남았다.') + ' 숨 고르고 다시 해 보자.</p>' + (missHtml || '') + '<div class="row" style="margin-top:12px"><button class="btn" id="lback">학교로</button><button class="btn y" id="lre">다시 도전</button></div>',
       function (m) { if (missHtml) { m.classList.add('wvres'); fight().fit(m); } $('#lback', m).onclick = function () { m.remove(); BT = null; hub(); }; $('#lre', m).onclick = function () { m.remove(); battle(o); }; });
   }
   function freeBattle() {
@@ -915,13 +957,14 @@
   function unitClean(u) { var n = 0; (MG.cards[u] || []).forEach(function (g) { var r = S.cd[g.id]; if (r) n += r[0]; }); return n; }
   function lvCap(u) { var n = unitClean(u), cap = n < 8 ? 1 : n < 24 ? 2 : 3; while (cap < 3 && (MG.cards[u] || []).filter(function (g) { return g.lv <= cap; }).length < 5) cap++; return cap; }   // 쉬운 종류가 다섯이 안 되는 단원은 한 단계 더 연다
   function hasKind(scope, k) { var us = zunits(scope).map(function (u) { return u.id; }); return MG.cardList.some(function (g) { return g.k === k && us.indexOf(g.u) >= 0; }); }
-  function learned() { return 'v' + (S.wt & 2 ? 'c' : '') + (S.wt & 4 ? 's' : ''); }
+  function learned() { return 'v' + (S.wt & 16 ? 'o' : '') + (S.wt & 2 ? 'c' : '') + (S.wt & 4 ? 's' : ''); }
   function shuf(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
   /* 처음 만나는 손동작은 첫 식을 멈춰 세우고 하는 법을 알려 준다 */
-  function tutKind(scope) { return !(S.wt & 1) ? 'v' : !(S.wt & 2) && hasKind(scope, 'c') ? 'c' : !(S.wt & 4) && hasKind(scope, 's') ? 's' : ''; }
+  function tutKind(scope) { return !(S.wt & 1) ? 'v' : !(S.wt & 16) && hasKind(scope, 'o') ? 'o' : !(S.wt & 2) && hasKind(scope, 'c') ? 'c' : !(S.wt & 4) && hasKind(scope, 's') ? 's' : ''; }
   function tutItem(scope, k) {
     var c = MG.card(scope, { kinds: k, lv: 1 }), tip;
     if (k === 'v') tip = '이 식의 값을 자판으로 치고 <b>「치기」</b>.<br>식이 아래 책상에 닿기 전에 받아친다.';
+    else if (k === 'o') tip = '적힌 말이 <b>늘 맞으면 ○</b>, 아니면 <b>✕</b> 를 누른다.<br>한 번 누르면 바로 판정된다.';
     else if (k === 'c') tip = '두 식을 견주어 빈칸에 들어갈 <b>부등호</b>를 화면에 크게 긋는다.<br>값이 같으면 가로줄을 긋는다.' + fight().svgPath(c.rel, 110, 50, 'wvd');
     else tip = '이 함수의 그래프가 <b>오르내리는 모양</b>을<br>왼쪽에서 오른쪽으로 긋는다.' + fight().svgPath(c.pat, 130, 50, 'wvd');
     return { card: c, tut: k, tip: tip };
@@ -942,7 +985,7 @@
   }
   function waveKill(card, k) {
     var r = cdOf(card.gid); r[4]++;
-    if (k.tut) S.wt |= k.tut === 'v' ? 1 : k.tut === 'c' ? 2 : 4;
+    if (k.tut) S.wt |= k.tut === 'v' ? 1 : k.tut === 'c' ? 2 : k.tut === 's' ? 4 : 16;
     if (k.clean) { r[0]++; if (k.elite && r[2] > 0) { if (r[2] >= 5) { r[2] = 0; r[3] = 0; GRAD++; addChalk(3); } else { r[2]++; r[3] = dayNo() + CGAP[r[2]]; } } }
     S.stat.wk++; S.stat.wc = Math.max(S.stat.wc, k.combo); mission('wk', 1);
   }
@@ -952,10 +995,10 @@
   function fdOf(id) { return !id ? null : isPlayer(id) ? FD.rival : FD[id] || null; }
   function needOf(id) { var b = bond(id); return b >= 20 ? 4 : b >= 10 ? 5 : 6; }
   function barkOf(id, ev) { var fd = fdOf(id), a = fd && fd.b && fd.b[ev]; if (!a || !a.length) return null; var k = id + ev, x = a[(BK[k] = (BK[k] || 0) + 1) % a.length]; return typeof x === 'string' ? { t: fill(x), e: EVE[ev] || 'n' } : { t: fill(x[0]), e: x[1] }; }
-  function missList(cards) {
+  function missList(cards, label) {
     var seen = {}, h = '';
     (cards || []).forEach(function (c) { var key = c.gid + '|' + (c.q || c.l + c.r) + '|' + (c.c || ''); if (seen[key]) return; seen[key] = 1; h += '<div class="m1">' + fight().cardHtml(c, true) + (c.why ? '<span class="w">' + MX.html(c.why) + '</span>' : '') + '</div>'; });
-    return h ? '<div class="wvmiss"><div class="small" style="color:var(--red)">닿은 식 · 「덮어 둔 문제」가 되어 다시 온다</div>' + h + '</div>' : '';
+    return h ? '<div class="wvmiss"><div class="small" style="color:var(--red)">' + (label || '놓친 식') + ' · 「덮어 둔 문제」가 되어 다시 온다</div>' + h + '</div>' : '';
   }
   function fullTip(W) { if (!W || (S.wt & 8)) return; S.wt |= 8; var d = Math.max(0, 3500 - W.state().t); setTimeout(function () { if (WV === W) W.whisper('', 4600, '도움이 찼다 · 왼쪽 아래 얼굴을 누른다'); }, d); }
   function waveN() { var o = BT.o; return !(S.wt & 1) ? 4 : o.boss ? 7 : o.strong ? 6 : 5; }
@@ -995,7 +1038,7 @@
     var msg, ev;
     if (res.perfect) { BT.boost = 1.3; addChalk(2); if (pid && !BT.o.boss) addBond(pid, .25); msg = '식 ' + res.kills + '개를 하나도 놓치지 않았다. 다음 공격이 30% 강해진다.'; ev = 'perf'; }
     else if (!res.lands) { msg = '몰려온 식을 모두 넘겼다.'; ev = 'ok'; }
-    else { if (res.kills * 2 >= res.spawned) addChalk(1); msg = '식 ' + res.lands + '개가 책상에 닿았다. ' + BT.mi.name + iga(BT.mi.name) + ' 조금 자랐다.'; ev = res.lands >= 2 ? 'bad' : 'ok'; }
+    else { if (res.kills * 2 >= res.spawned) addChalk(1); msg = '식 ' + res.lands + '개를 놓쳤다. ' + BT.mi.name + iga(BT.mi.name) + ' 조금 자랐다.'; ev = res.lands >= 2 ? 'bad' : 'ok'; }
     if (GRAD) { msg += ' 덮어 둔 문제 ' + GRAD + '개를 끝까지 받아쳤다(분필 +' + GRAD * 3 + ').'; GRAD = 0; }
     var b = barkOf(pid, ev); BT.say = b ? { id: pid, t: b.t, e: b.e } : null; BT.missHtml = missList(res.missed);
     save(); battleFrame(); BT.lock = Date.now() + 500; chooseAct(msg); fight().fit($('#bbody'));
@@ -1005,7 +1048,7 @@
   function rushPage() {
     var due = cdDue(learned()), pile = cdPile(), sc = RUS.scope, ms = rushMates();
     var pid = ms.indexOf(S.rp) >= 0 ? S.rp : ms.length > 1 ? ms[ms.length - 2] : (ms[0] || ''); RUS.pid = pid;
-    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">식이 끝없이 몰려온다. 하트는 셋이고, 식이 책상에 닿을 때마다 하나씩 준다. 받아칠수록 빨라지고, 이어서 받아칠수록 점수가 커진다.</p>' +
+    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">식이 끝없이 몰려온다. 하트는 셋이고, 식이 책상에 닿거나 ○✕ 를 틀리게 누를 때마다 하나씩 준다. 받아칠수록 빨라지고, 이어서 받아칠수록 점수가 커진다.</p>' +
       '<div class="kv" style="margin:0 16px 6px"><span>최고 점수 · ' + esc(scopeName(sc)) + '</span><b>' + (S.ru[sc] || 0) + '</b></div>' +
       (pile ? '<div class="kv" style="margin:0 16px 6px"><span>덮어 둔 문제</span><b>' + pile + '개' + (due.length ? ' · 오늘 다시 올 것 ' + due.length : '') + '</b></div>' : '') +
       '<h3 class="rh">범위</h3>' + scopeHtml(sc, null) +
