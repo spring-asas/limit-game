@@ -18,14 +18,14 @@
   var EXPR = ['n', 'a', 'f', 's', 'd', 't', 'x'];
   var LOC = { c08: 'broadcast', c05: 'club', c07: 'club', c12: 'hall', c13: 'hall', c03: 'field', c06: 'field', c09: 'gym', c14: 'gym', c02: 'library', c10: 'library', c15: 'library', c04: 'art', c11: 'roof', c01: 'class', c16: 'class' };
   var REC = { c08: 'C1', c05: 'A1', c07: 'C2', c12: 'P1', c13: 'A3', c03: 'C3', c06: 'P3', c09: 'C4', c14: 'A5', c02: 'P4', c10: 'C5', c15: 'A6', c04: 'C6', c11: 'P5', rival: 'A4', boss: '전체' };
-  var NODE_NAMES = ['첫 만남', '이야기', '덮어 둔 문제', '기억 카드 1', '이야기', '활동', '의외의 얼굴', '라이벌', '승부', '덮어 둔 문제', '기억 카드 2'];
-  var RIVAL_NODES = ['라이벌', '승부', '기억 카드 1', '덮어 둔 문제', '기억 카드 2'];
-  var FINAL_NODES = ['마지막 장', '백지', '수능 날 아침'];
+  /* 이야기의 단계는 세 가지로만 나눈다: t 대화 · b 전투 · r 라이벌.
+     인물의 장 열한 단계 = 첫 만남, 이야기, 덮어 둔 문제(전투), 기억 카드 1, 이야기, 활동, 의외의 얼굴, 라이벌의 말, 라이벌 승부, 덮어 둔 문제(전투), 기억 카드 2 */
+  var NODE_KINDS = 'ttbttttrrbt', RIVAL_KINDS = 'rrtbt', FINAL_KINDS = 'tbt', KIND_NAME = { t: '대화', b: '전투', r: '라이벌' };
   var TT = { 1: 25, 2: 45, 3: 75 }, DMG = { 1: 28, 2: 38, 3: 60 }, CHALK = { 1: 2, 2: 3, 3: 5 }, TNAME = { 1: '암산', 2: '개념', 3: '계산' };
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.25, wt: 0, cd: {}, ru: {}, rp: '' }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '' }; }
   /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
      문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
   function strip(v) { return String(v).replace(/[<>"'`]/g, ''); }
@@ -116,7 +116,8 @@
       r.tk[k3] = { n: iv(a.n, 0, 99999), d: typeof a.d === 'string' ? a.d.slice(0, 10) : '', c: iv(a.c, 0, 999), w: iv(a.w, -1, 6), y: iv(a.y, -1, 6), dw: iv(a.dw, -1, 99999), dl: iv(a.dl, -1, 99999), st: iv(a.st, 0, 15), kp: iv(a.kp, 0, 31), a: [0, 1, 2].map(function (i) { return iv((Array.isArray(a.a) ? a.a : [])[i], 0, 3); }), cb: iv(a.cb, 0, 7), sn: a.sn ? 1 : 0, r: (Array.isArray(a.r) ? a.r : []).slice(-6).map(function (x) { return String(x).slice(0, 8); }), qd: typeof a.qd === 'string' ? a.qd.slice(0, 10) : '', g: iv(a.g, -1, 3) };
     });
     /* 받아치기: 빠르기(0.6~1.6), 익힌 손동작(비트), 카드 종류별 기록 다섯 칸, 러시 최고 점수, 러시에 같이 가는 사람 */
-    r.pc = Math.max(.6, Math.min(1.6, +r.pc || 1.25)); r.wt = Math.max(0, Math.min(15, Math.floor(r.wt) || 0));
+    r.pc = Math.max(.75, Math.min(1.7, +r.pc || 1.3)); if ((r.pv | 0) < 2) r.pc = Math.max(r.pc, 1.3); r.pv = 2;   // pv 2: 내려오는 빠르기를 늦춘 판. 예전 저장은 한 번 느린 쪽으로 되돌린다
+    r.wt = Math.max(0, Math.min(31, Math.floor(r.wt) || 0));
     Object.keys(r.cd).forEach(function (k3) { var a = r.cd[k3]; if (!CMAP[k3] || !Array.isArray(a)) { delete r.cd[k3]; return; } r.cd[k3] = [0, 1, 2, 3, 4].map(function (i) { return Math.max(0, Math.min(i === 2 ? 5 : 99999, Math.floor(a[i]) || 0)); }); });
     Object.keys(r.ru).forEach(function (k3) { if (k3 !== '전체' && k3 !== 'due' && !MG.unit(k3) && ['대수', '미적분Ⅰ', '확률과 통계'].indexOf(k3) < 0) { delete r.ru[k3]; return; } r.ru[k3] = Math.max(0, Math.min(9999999, Math.floor(r.ru[k3]) || 0)); });
     if (!/^c\d\d$/.test(r.rp)) r.rp = '';
@@ -255,6 +256,9 @@
   /* 표정 7장이 한 파일에 가로로 붙어 있다. 표정을 바꿀 때는 보이는 칸만 옮긴다. */
   function bpos(e) { var i = EXPR.indexOf(e); return (Math.max(0, i) / 6 * 100) + '% 0'; }
   function bcss(id, e) { var z = (window.BS || {})[id + '_' + wearOf(id)] || [344, 500]; return 'background-image:url(' + bust(id) + ');background-size:700% 100%;background-repeat:no-repeat;background-position:' + bpos(e) + ';aspect-ratio:' + z[0] + '/' + z[1] + ';'; }
+  /* 동그란 얼굴: 표정 그림에서 얼굴 자리만 보이게 한다(자리는 js/faces.js, 크기는 감싸는 칸의 --s) */
+  function fcss(id, e) { var f = (window.BF || {})[id + '_' + wearOf(id)] || [.5, .47, .92], d = f[2]; return bcss(id, e) + '--fw:' + (1 / d).toFixed(4) + ';--fl:' + (-(f[0] - d / 2) / d).toFixed(4) + ';--ft:' + (-(f[1] - d / 2) / d).toFixed(4) + ';'; }
+  function face(id, e, extra) { return '<span class="fc"' + (extra || '') + '><i style="' + fcss(id, e) + '"></i></span>'; }
   function stand(id, k) { k = k === undefined ? wearOf(id) : k; return k ? 'img/wear/' + id + '_' + k + '_full.webp' : 'img/stand/' + id + '.webp'; }
   // 그림 미리 읽기: 표정이 바뀔 때 기다리지 않게
   var IMG = {};
@@ -648,7 +652,7 @@
     var k = c.intro.findIndex(function (l) { return l.opts; });
     return cm.intro.concat(k >= 0 ? c.intro.slice(k) : []);
   }
-  function nodeList() { if (S.ch <= 14) return NODE_NAMES; if (S.ch === 15) return RIVAL_NODES; return FINAL_NODES; }
+  function nodeList() { if (S.ch <= 14) return NODE_KINDS; if (S.ch === 15) return RIVAL_KINDS; return FINAL_KINDS; }
   function chip() { return S.ch <= 14 ? '챕터 ' + S.ch + ' · ' + chapterChar(S.ch).title : S.ch === 15 ? '마지막 챕터 · 2등의 그림자' : '최종장 · 백지'; }
   function advance() { S.node++; var L = nodeList(), end = S.node >= L.length; if (end) { S.node = 0; S.ch++; } save(); if (end) cloudLater(true); }
   function runNode() {
@@ -669,7 +673,7 @@
       case 4: return story(withGame(c.talks[1], c, 4), after(), o);
       case 5: return activity(c, after());
       case 6: return story(withGame([{ w: 'nar', t: '의외의 얼굴 · 「' + CH[c.id].gap.title + '」' }].concat(CH[c.id].gap.lines), c, 6), after(), { chip: chip(), bg: bg, music: 'warm' });
-      case 7: return story(c.rvs[rival()] || [], after(), { chip: chip(), bg: 'class', music: 'tense' });
+      case 7: return story(c.rvs[rival()] || [], after(runNode), { chip: chip(), bg: 'class', music: 'tense' });   // 말이 끝나면 곧바로 승부(둘이 한 단계 '라이벌')
       case 8: return duel(rivalDef(), S.ch, after());
       case 9: return battle({ owner: c.id, strong: true, story: true, onWin: after(), intro: c.b2 || ('「' + c.mon + '」가 더 커졌다. 노트의 날짜가 다가온다.') });
       case 10: return card(c, 1, function () {
@@ -693,7 +697,7 @@
   function runRivalNode(n) {
     var r = rivalDef(), o = { chip: chip(), bg: 'class' };
     switch (n) {
-      case 0: return story(EX.open({ id: 'rival', name: r.name }).map(function (l) { return { w: l.w, t: l.t.replace('rival의', r.name + '의'), m: l.m }; }).concat(mus(r.intro, 'story')), after(), o);
+      case 0: return story(EX.open({ id: 'rival', name: r.name }).map(function (l) { return { w: l.w, t: l.t.replace('rival의', r.name + '의'), m: l.m }; }).concat(mus(r.intro, 'story')), after(runNode), o);
       case 1: return duel(r, 15, after());
       case 2: return story([{ w: 'nar', t: '기억 카드 1 · 「' + r.steps[0].title + '」' }].concat(r.steps[0].lines), after(function () { S.cards[r.id] = [true, (S.cards[r.id] || [])[1] || false]; hub(); }), o);
       case 3: return battle({ owner: r.id, strong: true, story: true, onWin: after(), intro: '{rv1}의 등 뒤, ‘2’가 적힌 메달을 건 그림자가 일어선다.' });
@@ -727,7 +731,7 @@
     if (grantPlayerOutfits() | grantKiceOutfits()) save();   // 예전 저장에서 못 받은 옷이 있으면 여기서 준다
     setTimeout(preCloset, 400);
     if (S.ch <= 14 && c && !S.cl[c.id]) { S.cl[c.id] = 1; S.fresh[c.id] = 1; save(); toast('옷장에 ' + given(c.id) + '의 칸이 생겼다'); }
-    var nextName = S.ch <= 16 ? L[S.node] : '엔딩 다시 보기';
+    var nextName = S.ch <= 16 ? KIND_NAME[L.charAt(S.node)] : '엔딩 다시 보기';
     var wrongN = S.wrong.filter(function (w) { return !w.fixed; }).length;
     var el = $('#hub');
     el.innerHTML =
@@ -735,7 +739,7 @@
       '<div class="scroll">' +
       '<div class="hero" style="background-image:url(' + BGs.draw(bg) + ')"><img src="' + img + '" alt="" id="himg"><button class="hcl" id="hcl">옷장' + (S.fresh[heroId] ? '<i class="dot"></i>' : '') + '</button><div class="tx"><div class="no">' + esc(no) + '</div><h2>' + esc(title) + '</h2><div class="q">' + esc(theme) + '</div>' + (pred ? '<div class="pred">' + esc(fill(pred)) + '</div>' : '') + '</div>' +
       '<button class="btn y go" id="hgo">' + (S.ch <= 16 ? '이어서 · ' + esc(nextName) : '엔딩 다시 보기') + '</button></div>' +
-      (S.ch <= 16 ? '<div class="track">' + L.map(function (n, i) { return '<i class="' + (i < S.node ? 'd' : i === S.node ? 'c' : '') + '"></i>'; }).join('') + '</div><div class="next">다음: <b>' + esc(nextName) + '</b>' + (S.ch <= 14 ? ' · 추천 단원 ' + esc(MG.unit(REC[c.id]).n) : '') + '</div>' : '') +
+      (S.ch <= 16 ? trackHtml(L, S.node) + '<div class="next">다음: <b>' + esc(nextName) + '</b>' + (S.ch <= 14 ? ' · 추천 단원 ' + esc(MG.unit(REC[c.id]).n) : '') + '</div>' : '') +
       '<div class="daily"><h3>오늘의 미션</h3>' + S.daily.m.map(function (m) { return '<div class="mis' + (m.ok ? ' ok' : '') + '"><span style="flex:1">' + (m.ok ? '완료 · ' : '') + esc(m.t) + '</span><span class="bar"><i style="width:' + Math.min(100, m.v / m.n * 100) + '%"></i></span><span>' + Math.min(m.v, m.n) + '/' + m.n + '</span></div>'; }).join('') + '</div>' +
       '<div class="grid">' +
       (noWave() ? '' : tile('rush', '≫', '러시', '몰려오는 식을 받아치는 한 판 · 최고 ' + (S.ru['전체'] || 0) + '점', cdDue(learned()).length || '').replace('class="tile"', 'class="tile wide"')) +
@@ -753,6 +757,17 @@
     $('#hgo').onclick = function () { SND.sfx('tap'); runNode(); }; $('#hopt').onclick = optPage;
     $('#hcl').onclick = $('#himg').onclick = function () { SND.sfx('tap'); closet(heroId); };
     el.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); ({ free: freeBattle, tower: towerStart, wrong: wrongPage, people: peoplePage, stats: statsPage, opt: optPage, closet: function () { closet(); }, rival: rivalPage, concept: conceptPage, kice: kicePage, fit: function () { fitRun(); }, rush: rushPage })[b.dataset.t](); }; });
+  }
+  /* 진행 줄: 같은 종류가 이어진 단계끼리 묶어 이름표(대화 · 전투 · 라이벌)를 하나씩 단다 */
+  function trackHtml(L, at) {
+    var h = '', i = 0, j, k;
+    while (i < L.length) {
+      for (j = i; j < L.length && L.charAt(j) === L.charAt(i); j++);
+      h += '<span class="tg' + (at >= j ? ' d' : at >= i ? ' c' : '') + '" style="flex:' + (j - i) + '"><em>' + KIND_NAME[L.charAt(i)] + '</em><span>';
+      for (k = i; k < j; k++) h += '<i class="' + (k < at ? 'd' : k === at ? 'c' : '') + '"></i>';
+      h += '</span></span>'; i = j;
+    }
+    return '<div class="track">' + h + '</div>';
   }
   function tile(k, ic, t, p, badge) { return '<button class="tile" data-t="' + k + '"><span class="ic">' + ic + '</span><h3>' + t + '</h3><p>' + esc(p) + '</p>' + (badge ? '<span class="badge">' + badge + '</span>' : '') + '</button>'; }
 
@@ -810,8 +825,8 @@
     stopTimer(); BT.q = null; $('#btimer i').style.width = '100%'; $('#battle').classList.remove('figq');
     var owner = BT.o.owner, cheer = '', zf = zfit(BT.scope), fitT = Math.min(3, zf);
     if (BT.fl >= 2 && BT.lastT < 3) { msg = (msg ? msg + ' ' : '') + '거뜬하다. 한 단계 올려도 되겠다.'; BT.fl = 0; } else if (BT.fl <= -2 && BT.lastT > 1) { msg = (msg ? msg + ' ' : '') + '한 단계 내려서 감을 잡고 다시 오자.'; BT.fl = 0; }
-    if (BT.say) cheer = '<div class="line" style="display:flex;gap:8px;align-items:center"><i style="display:block;flex:none;width:44px;' + bcss(BT.say.id, BT.say.e) + 'border-radius:4px"></i><span><b>' + esc(nameOf(BT.say.id)) + '</b> · ' + esc(BT.say.t) + '</span></div>';
-    else if (BT.o.boss && BT.solved > 0) { var fr = D.chars[(BT.cheer++) % D.chars.length]; cheer = '<div class="line" style="display:flex;gap:8px;align-items:center"><i style="display:block;flex:none;width:44px;' + bcss(fr.id, 's') + 'border-radius:4px"></i><span><b>' + esc(fr.name) + '</b> · ' + esc(fr.idle[0]) + '</span></div>'; }
+    if (BT.say) cheer = '<div class="line" style="display:flex;gap:8px;align-items:center">' + face(BT.say.id, BT.say.e) + '<span><b>' + esc(nameOf(BT.say.id)) + '</b> · ' + esc(BT.say.t) + '</span></div>';
+    else if (BT.o.boss && BT.solved > 0) { var fr = D.chars[(BT.cheer++) % D.chars.length]; cheer = '<div class="line" style="display:flex;gap:8px;align-items:center">' + face(fr.id, 's') + '<span><b>' + esc(fr.name) + '</b> · ' + esc(fr.idle[0]) + '</span></div>'; }
     if (BT.missHtml) cheer += BT.missHtml;
     /* 공격 단추는 맨 아래(엄지가 닿는 곳), 범위 고르기는 그 바로 위. 제출을 누르던 자리에 뒤로 가는 단추가 오지 않게 한다. */
     $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 어려울수록 피해가 크다. 문제 범위는 공격 단추 위에서 고른다.</div>' + cheer +
@@ -886,7 +901,7 @@
      괴물의 차례에는 식이 몰려온다(화면과 손동작은 fight.js). 여기서는 어떤 식이 오는지, 받아치거나 놓쳤을 때 무슨 일이 생기는지를 정한다.
      카드 기록 S.cd[종류] = [도움 없이 받아친 수, 책상에 닿은 수, 덮어 둔 칸(0 없음 · 1~5), 다시 오는 날, 만난 수]
      닿은 식은 「덮어 둔 문제」가 되어 곧바로 다시 오고, 도움 없이 받아칠 때마다 1 · 3 · 7 · 16일 뒤로 밀린다. 다섯 번을 다 받아치면 끝난다(미룰수록 자라고, 끝까지 풀면 줄어든다).
-     빠르기 S.pc 는 한 판마다 맞춘다: 하나도 안 놓치면 조금 빨라지고, 닿으면 느려진다. 단원마다 도움 없이 받아친 수가 쌓여야 어려운 카드가 섞인다. */
+     빠르기 S.pc(클수록 느리다)는 한 판마다 맞춘다: 닿거나 아슬아슬하면 느려지고, 화면 위쪽에서 여유 있게 받아칠 때만 조금 빨라진다. 단원마다 도움 없이 받아친 수가 쌓여야 어려운 카드가 섞인다. */
   var CGAP = [0, 0, 1, 3, 7, 16], BK = {}, GRAD = 0, RUS = { scope: '전체', pid: '' };
   var EVE = { start: 'n', combo: 't', hurt: 'x', assist: 's', perf: 's', ok: 'n', bad: 'f', rg: 's', rb: 'n' };
   var ASN = { slow: '느리게', freeze: '멈춤', clear: '둘 치우기', mark: '실마리', double: '두 배', shield: '한 번 막기', heal: '하트 회복' };
@@ -898,7 +913,7 @@
   function cdDue(kinds) { var t = dayNo(); return Object.keys(S.cd).filter(function (g) { var r = S.cd[g], f = CMAP[g]; return f && r[2] > 0 && r[3] <= t && (!kinds || kinds.indexOf(f.k) >= 0); }); }
   function cdPile() { return Object.keys(S.cd).filter(function (g) { return CMAP[g] && S.cd[g][2] > 0; }).length; }
   function unitClean(u) { var n = 0; (MG.cards[u] || []).forEach(function (g) { var r = S.cd[g.id]; if (r) n += r[0]; }); return n; }
-  function lvCap(u) { var n = unitClean(u), cap = n < 6 ? 1 : n < 18 ? 2 : 3; while (cap < 3 && (MG.cards[u] || []).filter(function (g) { return g.lv <= cap; }).length < 4) cap++; return cap; }   // 쉬운 종류가 넷이 안 되는 단원은 한 단계 더 연다
+  function lvCap(u) { var n = unitClean(u), cap = n < 8 ? 1 : n < 24 ? 2 : 3; while (cap < 3 && (MG.cards[u] || []).filter(function (g) { return g.lv <= cap; }).length < 5) cap++; return cap; }   // 쉬운 종류가 다섯이 안 되는 단원은 한 단계 더 연다
   function hasKind(scope, k) { var us = zunits(scope).map(function (u) { return u.id; }); return MG.cardList.some(function (g) { return g.k === k && us.indexOf(g.u) >= 0; }); }
   function learned() { return 'v' + (S.wt & 2 ? 'c' : '') + (S.wt & 4 ? 's' : ''); }
   function shuf(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
@@ -943,7 +958,7 @@
     return h ? '<div class="wvmiss"><div class="small" style="color:var(--red)">닿은 식 · 「덮어 둔 문제」가 되어 다시 온다</div>' + h + '</div>' : '';
   }
   function fullTip(W) { if (!W || (S.wt & 8)) return; S.wt |= 8; var d = Math.max(0, 3500 - W.state().t); setTimeout(function () { if (WV === W) W.whisper('', 4600, '도움이 찼다 · 왼쪽 아래 얼굴을 누른다'); }, d); }
-  function waveN() { var o = BT.o; return !(S.wt & 1) ? 4 : o.boss ? 8 : o.strong ? 7 : 6; }
+  function waveN() { var o = BT.o; return !(S.wt & 1) ? 4 : o.boss ? 7 : o.strong ? 6 : 5; }
   function ownMod() { var o = BT.o, fd = fdOf(o.owner); return o.strong && !o.boss && o.story && fd && fd.mod ? fd.mod : ''; }
   function preWave(msg) {
     stopTimer(); BT.q = null;
@@ -957,11 +972,11 @@
     if (!BT) return; if (noWave()) return chooseAct('');
     stopTimer(); BT.q = null; BT.say = null; BT.missHtml = ''; document.body.classList.remove('fever-bg'); $('#battle').classList.remove('figq');
     var o = BT.o, mi = BT.mi, pid = partnerOf(), fd = fdOf(pid), own = (o.boss ? FD.boss : fdOf(o.owner)) || {}, wn = BT.wn++;
-    var plan = wavePlan(BT.scope, o.boss ? 8 : o.strong ? 7 : 6, o.boss ? 3 : 2), mod = plan[0].tut ? '' : ownMod(), wl = 0, W;
+    var plan = wavePlan(BT.scope, waveN(), o.boss ? 3 : 2), mod = plan[0].tut ? '' : ownMod(), wl = 0, W;
     W = fight().wave({
-      box: $('#battle'), n: plan.length, fall: 11 * S.pc, gap: 3.4 * S.pc, bg: BGs.draw(mi.bg), sub: fill(mi.sub), name: mi.name, hp: BT.hp / BT.max * 100,
+      box: $('#battle'), n: plan.length, fall: 13 * S.pc, gap: 4.2 * S.pc, maxOn: mod === 'swarm' || S.pc <= .85 ? 3 : 2, bg: BGs.draw(mi.bg), sub: fill(mi.sub), name: mi.name, hp: BT.hp / BT.max * 100,
       flee: o.story ? '물러나기' : '그만하기', mon: mi.img, hearts: [BT.hearts, BT.maxHearts], gauge: BT.gauge, need: needOf(pid),
-      partner: fd ? { css: function (e) { return bcss(pid, e); } } : null, assist: fd ? fd.as : null, mod: mod,
+      partner: fd ? { css: function (e) { return fcss(pid, e); } } : null, assist: fd ? fd.as : null, mod: mod,
       whisper: o.story && own.w ? own.w[wn % own.w.length] : '', note: mod && wn < 2 ? FD.note[mod] : '', first: DEV && window.__wfirst ? window.__wfirst : o.story && own.w ? 2500 : 700,
       next: function (i) { return plan[i] || null; },
       bark: function (ev) { return barkOf(pid, ev); },
@@ -976,7 +991,7 @@
   function endWave(res, pid) {
     BT.gauge = res.gauge;
     if (res.lost) { save(); return lose(missList(res.missed)); }
-    S.pc = Math.max(.6, Math.min(1.6, S.pc * (res.lands >= 2 ? 1.12 : res.lands === 1 ? 1.04 : res.helped > 1 ? 1 : .93)));
+    S.pc = Math.max(.75, Math.min(1.7, S.pc * (res.lands >= 2 ? 1.15 : res.lands === 1 ? 1.08 : res.helped > 1 || res.close >= 2 ? 1.03 : res.avgFr < .4 ? .96 : 1)));
     var msg, ev;
     if (res.perfect) { BT.boost = 1.3; addChalk(2); if (pid && !BT.o.boss) addBond(pid, .25); msg = '식 ' + res.kills + '개를 하나도 놓치지 않았다. 다음 공격이 30% 강해진다.'; ev = 'perf'; }
     else if (!res.lands) { msg = '몰려온 식을 모두 넘겼다.'; ev = 'ok'; }
@@ -994,7 +1009,7 @@
       '<div class="kv" style="margin:0 16px 6px"><span>최고 점수 · ' + esc(scopeName(sc)) + '</span><b>' + (S.ru[sc] || 0) + '</b></div>' +
       (pile ? '<div class="kv" style="margin:0 16px 6px"><span>덮어 둔 문제</span><b>' + pile + '개' + (due.length ? ' · 오늘 다시 올 것 ' + due.length : '') + '</b></div>' : '') +
       '<h3 class="rh">범위</h3>' + scopeHtml(sc, null) +
-      (ms.length ? '<h3 class="rh">같이 갈 사람</h3><div class="rpl">' + ms.map(function (id) { var f = fdOf(id); return '<button class="rp1' + (id === pid ? ' on' : '') + '" data-p="' + id + '"><span><i style="' + bcss(id, 'n') + '"></i></span><b>' + esc(nameOf(id)) + '</b><em>' + esc(f.as.name) + ' · ' + ASN[f.as.type] + '</em></button>'; }).join('') + '</div>' : '') +
+      (ms.length ? '<h3 class="rh">같이 갈 사람</h3><div class="rpl">' + ms.map(function (id) { var f = fdOf(id); return '<button class="rp1' + (id === pid ? ' on' : '') + '" data-p="' + id + '"><span><i style="' + fcss(id, 'n') + '"></i></span><b>' + esc(nameOf(id)) + '</b><em>' + esc(f.as.name) + ' · ' + ASN[f.as.type] + '</em></button>'; }).join('') + '</div>' : '') +
       '<div style="padding:12px 16px 20px"><button class="btn y" id="rgo" style="width:100%">시작</button>' + (due.length >= 3 ? '<button class="btn" id="rdue" style="width:100%;margin-top:8px">덮어 둔 문제만 · ' + due.length + '개</button>' : '') + '</div>';
     var el = page('러시', body);
     scopeBind(el, function (v) { RUS.scope = v; rushPage(); });
@@ -1008,10 +1023,10 @@
     var list = dueOnly ? shuf(cdDue(learned())) : null;
     show('battle'); SND.bgm('rush'); SND.sfx('start'); setBackdrop('night'); document.body.classList.remove('fever-bg');
     W = fight().wave({
-      box: $('#battle'), n: dueOnly ? list.length : 1e9, fall: 10 * S.pc, gap: 3.1 * S.pc, bg: BGs.draw('night'), sub: dueOnly ? '다시 온 식' : scopeName(scope), name: dueOnly ? '덮어 둔 문제' : '러시',
-      flee: '그만하기', hearts: [hearts, 3], gauge: 0, need: pid ? needOf(pid) : 6, maxOn: 4,
-      partner: fd ? { css: function (e) { return bcss(pid, e); } } : null, assist: fd ? fd.as : null,
-      speedUp: dueOnly ? null : function () { return 1 + Math.min(1.3, kills * .022); },
+      box: $('#battle'), n: dueOnly ? list.length : 1e9, fall: 12 * S.pc, gap: 3.8 * S.pc, bg: BGs.draw('night'), sub: dueOnly ? '다시 온 식' : scopeName(scope), name: dueOnly ? '덮어 둔 문제' : '러시',
+      flee: '그만하기', hearts: [hearts, 3], gauge: 0, need: pid ? needOf(pid) : 6, maxOn: function () { return !dueOnly && kills >= 15 ? 3 : 2; },
+      partner: fd ? { css: function (e) { return fcss(pid, e); } } : null, assist: fd ? fd.as : null,
+      speedUp: dueOnly ? null : function () { return 1 + Math.min(.6, kills * .012) + Math.max(0, Math.min(.6, (kills - 50) * .004)); },   // 50개까지 1.6배, 그 뒤로 천천히 2.2배까지
       next: function (i) {
         if (dueOnly) { var c0 = MG.cardById(list[i]); return c0 ? { card: c0, elite: true } : null; }
         var tk = i === 0 ? tutKind(scope) : '', it, d;
@@ -1039,7 +1054,7 @@
     SND.sfx(dueOnly || g === 'D' ? 'ok' : 'rank');
     modal((dueOnly ? '<h2>덮어 둔 문제 ' + list.length + '개 가운데 ' + res.kills + '개를 받아쳤다</h2><p class="small" style="line-height:1.6">도움 없이 받아친 식은 며칠 뒤에 다시 온다. 다섯 번을 다 받아치면 끝난다.</p>' : '<div class="rgrade">' + g + '</div><h2>' + score + '점' + (nb ? ' · 새 기록' : '') + '</h2>') +
       '<div class="kv"><span>받아친 식</span><b>' + res.kills + '</b></div><div class="kv"><span>가장 길게 이은 수</span><b>' + res.best + '</b></div>' + (dueOnly ? '' : '<div class="kv"><span>최고 점수</span><b>' + Math.max(best, score) + '</b></div>') + (grad ? '<div class="kv"><span>끝낸 덮어 둔 문제</span><b>' + grad + '</b></div>' : '') + '<div class="kv"><span>분필</span><b>+' + (ch + grad * 3) + '</b></div>' + (bd ? '<div class="kv"><span>' + esc(nameOf(pid)) + wa(nameOf(pid)) + '의 인연</span><b>+' + bd + '</b></div>' : '') +
-      (bk ? '<div class="rsay"><i style="' + bcss(pid, bk.e) + '"></i><span><b>' + esc(nameOf(pid)) + '</b> · ' + esc(bk.t) + '</span></div>' : '') +
+      (bk ? '<div class="rsay">' + face(pid, bk.e) + '<span><b>' + esc(nameOf(pid)) + '</b> · ' + esc(bk.t) + '</span></div>' : '') +
       missList(res.missed) + '<div class="row" style="margin-top:12px"><button class="btn" id="lback">학교로</button><button class="btn y" id="rre">한 판 더</button></div>',
       function (m) { m.classList.add('wvres'); fight().fit(m); $('#lback', m).onclick = function () { m.remove(); $('#battle').innerHTML = ''; hub(); }; $('#rre', m).onclick = function () { m.remove(); if (dueOnly) rushPage(); else rushRun(scope, false); }; });
   }
@@ -1747,7 +1762,7 @@
     var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">수능, 평가원 모의평가, 교육청 학력평가 문항을 그대로 실었다. 「기출 변형」은 기출을 참고해 새로 만든 문항이고, 참고한 기출을 문제 아래에 적었다. 객관식이었던 문항도 선택지 없이 답을 숫자로 쓴다. 기회는 세 번, 힌트는 세 단계, 시간 제한은 없다. 힌트를 보고 맞힌 문항은 맞힌 개수와 옷에 넣지 않고 따로 모아 두며, 다음 날부터 다시 풀 수 있다.</p>' +
       '<div class="kv" style="margin:0 16px"><span>맞힌 문항</span><b>3점 ' + n3 + '/' + t3 + ' · 4점 ' + n4 + '/' + t4 + '</b></div>' +
       (pile.length ? '<div class="kv" style="margin:6px 16px 0"><span>힌트를 보고 푼 문항</span><b>' + pile.length + '문항</b></div><div style="padding:8px 16px 0"><button class="btn" id="kpile" style="width:100%"' + (pready ? '' : ' disabled') + '>' + (pready ? '힌트 없이 다시 풀기 · ' + pready + '문항' : '오늘 힌트를 본 문항은 내일부터 다시 풀 수 있다') + '</button></div>' : '') +
-      '<div class="subh">함께 풀 사람</div><div class="kwho">' + ids.map(function (id) { var a = kcount(id); return '<button data-w="' + id + '" class="' + (id === who ? 'on' : '') + '"><i style="' + bcss(id, 'n') + '"></i><b>' + esc(id === S.av ? '혼자 풀기' : given(id)) + '</b><span>3점 ' + Math.min(a[0], KNEED[0]) + '/' + KNEED[0] + ' · 4점 ' + Math.min(a[1], KNEED[1]) + '/' + KNEED[1] + '</span></button>'; }).join('') + '</div>' +
+      '<div class="subh">함께 풀 사람</div><div class="kwho">' + ids.map(function (id) { var a = kcount(id); return '<button data-w="' + id + '" class="' + (id === who ? 'on' : '') + '">' + face(id, 'n') + '<b>' + esc(id === S.av ? '혼자 풀기' : given(id)) + '</b><span>3점 ' + Math.min(a[0], KNEED[0]) + '/' + KNEED[0] + ' · 4점 ' + Math.min(a[1], KNEED[1]) + '/' + KNEED[1] + '</span></button>'; }).join('') + '</div>' +
       '<p class="small" style="padding:6px 16px 0;line-height:1.6">' + (me ? '혼자' : esc(gwa(given(who))) + ' 함께') + ' 3점 ' + KNEED[0] + '문제를 맞히면 옷 「' + esc((OUT[who] || {})[5] || '') + '」, 4점 ' + KNEED[1] + '문제를 맞히면 옷 「' + esc((OUT[who] || {})[6] || '') + '」을 받는다.</p>' +
       '<div class="subh">배점</div><div class="scope"><button data-p="3" class="' + (KSEL.p === 3 ? 'on' : '') + '">3점</button><button data-p="4" class="' + (KSEL.p === 4 ? 'on' : '') + '">4점</button></div>' +
       (KSEL.p === 4 ? '<div class="subh">난이도</div><div class="scope"><button data-kh="0" class="' + (hardOn ? '' : 'on') + '">쉬운 문항부터</button><button data-kh="1" class="' + (hardOn ? 'on' : '') + '">최고난도만 ' + nhard + '</button></div>' : '') +
@@ -1770,7 +1785,7 @@
     var who = KSEL.who, me = who === S.av, x = KFORCE && KBY[KFORCE] ? KBY[KFORCE] : KSEL.pile ? kpile() : kpick(KSEL.p, KSEL.unit || null, null, 0, KSEL.g, KSEL.p === 4 && KSEL.hard ? 3 : 0);
     if (!x) { if (KSEL.pile) { kicePage(); toast('힌트를 보고 푼 문항을 모두 다시 풀었다'); } else toast('이 조건에 맞는 문항이 없다'); return; }
     show('play'); SND.bgm('hub');
-    $('#play').innerHTML = '<div class="top"><button class="back" id="kb">◀ 기출</button><span>수능 기출 · ' + esc(me ? '혼자 풀기' : gwa(given(who)) + ' 함께') + '</span><i id="kface" style="margin-left:auto;display:block;flex:none;width:30px;border-radius:4px;' + bcss(who, 'n') + '"></i></div><div id="kbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
+    $('#play').innerHTML = '<div class="top"><button class="back" id="kb">◀ 기출</button><span>수능 기출 · ' + esc(me ? '혼자 풀기' : gwa(given(who)) + ' 함께') + '</span>' + face(who, 'n', ' id="kface" style="margin-left:auto;--s:30px"') + '</div><div id="kbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
     $('#kb').onclick = kicePage;
     var q = kq(x);
     sheet($('#kbody'), q, kopt(x, { tries: 3, hint: true, onSubmit: function (ok, sh, more) {
@@ -1782,7 +1797,7 @@
         if (counts) { var a = S.kp[who] || (S.kp[who] = [0, 0]); a[i5]++; grantKiceOutfits(); }
         var kc = kcount(who); msg = (sh.clean ? '혼자 힘으로 한 번에 맞혔다. ' : '맞혔다. ') + '분필 +' + ch + (counts ? ' · ' + (me ? '혼자 푼 ' : esc(gwa(given(who))) + ' 푼 ') + x.p + '점 ' + Math.min(kc[i5], KNEED[i5]) + '/' + KNEED[i5] : (st0 === 'wait' ? ' · 오늘 풀이나 힌트를 본 문항이라 연습으로만 센다' : sh.hinted ? ' · 힌트를 본 문항이라 개수에는 넣지 않는다. 내일부터 힌트 없이 다시 풀 수 있다' : ' · 이미 맞힌 문항이라 옷으로는 세지 않는다'));
       } else { master(x.u, false); msg = '풀이를 읽어 두자. 이 문항은 내일부터 다시 나온다.'; }
-      save(); var f = $('#kface'); if (f) f.style.cssText = 'margin-left:auto;display:block;flex:none;width:30px;border-radius:4px;' + bcss(who, ok ? 's' : 'n');
+      save(); var f = $('#kface i'); if (f) f.style.cssText = fcss(who, ok ? 's' : 'n');
       var bm = $('#bmsg'); if (bm) bm.innerHTML = '<b>' + msg + '</b>';
       sh.after(kiceRun); var c = $('#cont'); if (c) c.textContent = '다음 문항 ▶';
     }, onBack: kicePage }));

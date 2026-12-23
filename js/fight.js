@@ -102,7 +102,7 @@
 
     function wave(o) {
       var box = o.box, dead = false, raf = 0, last = 0, t = 0, holdUntil = 0, ended = false;
-      var ens = [], spawned = 0, kills = 0, lands = 0, combo = 0, best = 0, helped = 0, missed = [], multi = 0;
+      var ens = [], spawned = 0, kills = 0, lands = 0, combo = 0, best = 0, helped = 0, missed = [], multi = 0, frSum = 0, close = 0;
       var nextSpawn = o.first == null ? 700 : o.first, lockUntil = 0, slowUntil = 0, sayUntil = 0, saidAt = -9999, frozen = null;
       var N = o.n, T = o.fall, GAP = o.gap, lanes = [0.2, 0.5, 0.8], lastLane = -1, DESK = 40;   // 화면 맨 아래 40px 는 책상: 식이 여기 닿으면 진다
       var gauge = o.gauge || 0, need = o.need || 6, markLeft = 0, freezeUntil = 0, dblLeft = 0, shield = false, graceUntil = 0, pending = null, fever = false;
@@ -153,7 +153,7 @@
         else { var cand = [0, 1, 2].sort(function () { return Math.random() - .5; }).sort(function (p, q) { return (p === lastLane) - (q === lastLane); }); for (var ci = 0; ci < 3 && lane < 0; ci++) if (!clash(xs(cand[ci]), w, h)) lane = cand[ci]; }
         if (lane < 0 || (lane === 1 && clash(xs(1), w, h))) { el.remove(); pending = it; return false; }     // 자리가 없으면 조금 뒤에 다시
         lastLane = lane;
-        var e = { el: el, card: c, w: w, h: h, x: xs(lane), y: 58, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, tx: null, hopAt: t + 1500 + Math.random() * 900, enb: el.querySelector('.enb') };
+        var e = { el: el, card: c, w: w, h: h, x: xs(lane), y: 58, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: c.lv >= 3 ? 1.3 : c.lv === 2 ? 1.15 : 1, tx: null, hopAt: t + 1500 + Math.random() * 900, enb: el.querySelector('.enb') };
         if (o.mod === 'fade') e.enb.style.opacity = 0;
         e.tx = e.x; ens.push(e); spawned++; place(e);
         var m = $('#mon', box); if (m) { m.classList.remove('spit'); void m.offsetWidth; m.classList.add('spit'); }
@@ -183,7 +183,7 @@
       function killAll(list, how) {
         var n = 0;
         list.forEach(function (e) {
-          if (e.dead) return; e.dead = true; n++; kills++; combo++; best = Math.max(best, combo);
+          if (e.dead) return; e.dead = true; n++; kills++; combo++; best = Math.max(best, combo); frSum += e.fr; if (e.fr >= .7) close++;
           var clean = !e.ghosted && !e.tut; if (!clean) helped++;
           e.enb.style.opacity = ''; e.el.classList.add(how === 'v' ? 'pop' : 'cut'); var el = e.el; setTimeout(function () { el.remove(); }, 380);
           burst(e.x + e.w / 2, e.y + e.h / 2, 14, e.card.k === 'v' ? '#f2d45c' : e.card.k === 'c' ? '#7fd3f5' : '#ff9ec7');
@@ -206,11 +206,11 @@
         setGauge();
       }
       function miss(label) {
-        combo = 0; lockUntil = t + 520; SND.sfx('miss'); buzz(40); fever = false; fld.classList.remove('fev');
+        combo = 0; lockUntil = t + 420; SND.sfx('miss'); buzz(40); fever = false; fld.classList.remove('fev');
         var cb = $('#wvcombo', box); cb.textContent = ''; cb.classList.remove('fever');
         banner(label ? label + ' 빗나감' : '빗나감', 'bad');
         // 빗나가면 가장 아래 식이 한 칸 내려온다
-        var l = live().filter(function (e) { return !e.tut; }); if (l.length) { var low = l[0]; l.forEach(function (e) { if (e.y > low.y) low = e; }); low.y += Math.min(34, H * .08); low.el.classList.add('jolt'); setTimeout(function () { low.el.classList.remove('jolt'); }, 260); }
+        var l = live().filter(function (e) { return !e.tut; }); if (l.length) { var low = l[0]; l.forEach(function (e) { if (e.y > low.y) low = e; }); low.y += Math.min(18, H * .04); low.el.classList.add('jolt'); setTimeout(function () { low.el.classList.remove('jolt'); }, 260); }
         if (o.onMiss) o.onMiss();
       }
       function attack() {
@@ -270,7 +270,7 @@
       // ── 끝 ──
       function finish(lost) {
         if (ended) return; ended = true; tip('');
-        var res = { kills: kills, lands: lands, best: best, helped: helped, missed: missed, multi: multi, perfect: lands === 0 && kills > 0, lost: !!lost, gauge: gauge, spawned: spawned };
+        var res = { kills: kills, lands: lands, best: best, helped: helped, missed: missed, multi: multi, perfect: lands === 0 && kills > 0, lost: !!lost, gauge: gauge, spawned: spawned, avgFr: kills ? frSum / kills : 0, close: close };   // avgFr: 받아친 자리의 평균(0 위 → 1 책상), close: 책상 가까이(70%↑)에서 받아친 수
         fld.classList.remove('fev', 'slow', 'frz');
         if (!lost && !o.quiet) { if (res.perfect) { banner('완벽!', 'gold'); SND.sfx('perfect'); } else { banner('막아 냈다', 'sky'); SND.sfx('wclear'); } }
         setTimeout(function () { stop(); if (o.onEnd) o.onEnd(res); }, lost ? 700 : res.perfect ? 1000 : 800);
@@ -289,8 +289,8 @@
         var frz = t < freezeUntil, slow = frz ? 0 : t < slowUntil ? .35 : 1, l = live();
         fld.classList.toggle('slow', !frz && slow < 1); fld.classList.toggle('frz', frz);
         // 내보내기 (화면이 비면 기다리지 않고 바로 다음 식)
-        if (!l.length && !frozen && spawned > 0 && spawned < N && nextSpawn - t > 380) nextSpawn = t + 380;
-        if (!frozen && !frz && spawned < N && t >= nextSpawn && l.length < (o.maxOn || 3)) {
+        if (!l.length && !frozen && spawned > 0 && spawned < N && nextSpawn - t > 600) nextSpawn = t + 600;
+        if (!frozen && !frz && spawned < N && t >= nextSpawn && l.length < (typeof o.maxOn === 'function' ? o.maxOn() : o.maxOn || 3)) {
           if (spawn()) { nextSpawn = t + GAP * 1000 * (o.mod === 'swarm' ? .7 : 1) / (slow < 1 ? .6 : 1) / (o.speedUp ? o.speedUp() : 1); if (o.mod === 'pair' && spawned < N && spawned % 2 === 1) nextSpawn = t + 700; }
           else if (spawned < N) nextSpawn = t + 260;
         }
@@ -298,7 +298,8 @@
         l.forEach(function (e) {
           // fr: 나온 자리에서 책상까지 얼마나 왔는가(0 → 1). 키가 큰 식은 갈 길이 짧으니 그만큼 천천히 내려, 어떤 식이든 읽을 시간이 비슷하게 한다.
           var span = Math.max(40, H - DESK - 58 - e.h), fr = (e.y - 58) / span;
-          var k = base * slow * (o.speedUp ? o.speedUp() : 1) * Math.min(1, span / (.72 * (H - DESK - 64)));
+          var k = base * slow * (o.speedUp ? o.speedUp() : 1) * Math.min(1, span / (.72 * (H - DESK - 64))) / e.lw;   // 한 번 더 생각해야 하는 식(2 · 3단계)은 그만큼 천천히 내려온다
+          e.fr = fr;
           if (o.mod === 'dash') k *= fr < .42 ? .62 : 1.9;
           if (o.mod === 'clock') k *= 1.25;
           if (e.tut) { if (fr >= .24) { k = 0; if (frozen !== e) { frozen = e; tip(e.tip); } } }

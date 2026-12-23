@@ -147,7 +147,11 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 .hero .q{font-size:12px;color:var(--dim);line-height:1.5}
 .hero .pred{margin-top:10px;font-family:'Nanum Pen Script';font-size:20px;line-height:1.15;color:#2a2440;background:var(--paper);padding:8px 10px;border-radius:3px;transform:rotate(-1.5deg);box-shadow:2px 3px 0 #0006}
 .hero .go{position:absolute;left:16px;bottom:14px;z-index:3;width:56%}
-.track{display:flex;gap:4px;padding:12px 16px 4px}
+.track{display:flex;gap:7px;padding:9px 16px 4px}
+.track .tg{display:block;min-width:0}
+.track .tg em{display:block;font-style:normal;font-size:11px;line-height:1.6;color:#57537f;text-align:center;white-space:nowrap}
+.track .tg.d em{color:var(--dim)}.track .tg.c em{color:#fff}
+.track .tg>span{display:flex;gap:3px}
 .track i{flex:1;height:8px;border-radius:2px;background:#2b2858}
 .track i.d{background:var(--chalk)}.track i.c{background:var(--sky);animation:tw 1.4s infinite}
 .next{padding:2px 16px 10px;font-size:13px;color:var(--dim)}
@@ -379,7 +383,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .act{position:relative}.act.fit{border-color:var(--chalk)}.act em{display:block;font-style:normal;font-size:10.5px;color:var(--chalk);margin-top:2px}
 .qcard.kq{background:#fff;padding:16px 8px 6px;min-height:120px;display:flex;flex-direction:column;flex:none}.qcard.kq.fin{flex:none}.kqs{flex:none}.qcard.kq img{display:block;height:auto;cursor:zoom-in}.kqn{font:11px Galmuri11;color:#8a86a8;margin-top:6px}.kqn .nw{white-space:nowrap}.kqt{color:#1c1a2e;font:15px/1.8 'Noto Serif KR','AppleMyungjo','Batang',serif;text-align:left;padding:0 8px 4px;word-break:keep-all}.kqt .sl{margin:3px 0}.qcard.kq{--paper:#fff}.kqt .qfig{margin:6px auto}.kqt .kc{text-align:center;margin:10px 0}.kqt .kbox{border:1px solid #55536a;padding:8px 10px;margin:10px 0}
 .kzoom{overflow:auto;max-height:70vh;background:#fff;border-radius:6px;padding:8px}.kzoom img{display:block;max-width:none;height:auto}
-.kwho{display:flex;gap:8px;padding:6px 14px;overflow-x:auto}.kwho button{flex:none;width:92px;padding:6px 4px 7px;border:2px solid var(--line);border-radius:8px;background:var(--panel);text-align:center}.kwho button.on{border-color:var(--chalk)}.kwho i{display:block;width:52px;margin:0 auto 3px;border-radius:4px}.kwho b{display:block;font-size:13px;font-weight:400}.kwho span{display:block;font-size:10.5px;color:var(--dim);margin-top:1px}
+.kwho{display:flex;gap:8px;padding:6px 14px;overflow-x:auto}.kwho button{flex:none;width:92px;padding:6px 4px 7px;border:2px solid var(--line);border-radius:8px;background:var(--panel);text-align:center}.kwho button.on{border-color:var(--chalk)}.kwho .fc{--s:52px;margin:0 auto 3px}.kwho b{display:block;font-size:13px;font-weight:400}.kwho span{display:block;font-size:10.5px;color:var(--dim);margin-top:1px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-height:820px){#story .box{font-size:17px}}
 /* 문제지: 화면이 낮아도 문제 카드가 눌려 잘리지 않게 한다. 넘치면 문제지 칸이 스크롤된다. */
@@ -424,9 +428,11 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .wvsay.on{opacity:1;transform:none}
 .wvbar{display:flex;align-items:center;gap:8px;padding:6px 12px 0}
 .wvpt{flex:none;width:50px;height:50px;border-radius:50%;position:relative;border:0;padding:3px;background:conic-gradient(var(--chalk) calc(var(--g,0)*360deg),#2b2858 0)}
-.wvpt>span{display:block;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#1d1b3d;position:relative}
-.wvpt i{display:block;position:absolute;left:-22px;top:-4px;width:88px}
-.wvpt i.none{position:static;width:44px;height:44px;background:#1d1b3d}
+/* 동그란 얼굴: 표정 그림에서 얼굴 자리만 보인다. 크기는 --s, 자리는 그림마다 --fw --fl --ft (js/faces.js) */
+.fc{display:block;flex:none;width:var(--s,44px);height:var(--s,44px);border-radius:50%;overflow:hidden;position:relative;background:#1d1b3d}
+.fc>i,.wvpt>span>i,.rp1>span>i{display:block;position:absolute;width:calc(var(--s,44px)*var(--fw,1.1));left:calc(var(--s,44px)*var(--fl,-.05));top:calc(var(--s,44px)*var(--ft,-.02))}
+.wvpt>span{--s:44px;display:block;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#1d1b3d;position:relative}
+.wvpt>span>i.none{position:static;width:var(--s);height:var(--s);background:#1d1b3d}
 .wvpt b{position:absolute;left:-4px;right:-4px;bottom:-5px;font-size:10.5px;line-height:1.5;color:#1a1630;background:var(--chalk);border-radius:8px;font-weight:400;display:none}
 .wvpt.full{animation:wvfull .8s infinite}.wvpt.full b{display:block}
 @keyframes wvfull{50%{box-shadow:0 0 0 4px #f2d45c66,0 0 14px #f2d45c}}
@@ -475,18 +481,17 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .rpl{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 4px;-webkit-overflow-scrolling:touch}
 .rp1{flex:none;width:92px;padding:8px 4px 7px;background:var(--panel);border:2px solid var(--line);border-radius:10px;text-align:center}
 .rp1.on{border-color:var(--chalk);background:var(--panel2)}
-.rp1 span{display:block;width:48px;height:48px;margin:0 auto 4px;border-radius:50%;overflow:hidden;position:relative;background:#1d1b3d}
-.rp1 i{display:block;position:absolute;left:-24px;top:-4px;width:96px}
+.rp1 span{--s:56px;display:block;width:56px;height:56px;margin:0 auto 4px;border-radius:50%;overflow:hidden;position:relative;background:#1d1b3d}
 .rp1 b{display:block;font-size:13px;font-weight:400;color:var(--ink)}.rp1 em{display:block;font-style:normal;font-size:10.5px;line-height:1.4;color:var(--dim);margin-top:2px}
 .wvres .kv b{font-family:Galmuri14}
 .wvres .card{display:flex;flex-direction:column;overflow:hidden}.wvres .card>*{flex:none}.wvres .card>.wvmiss{flex:0 1 auto;min-height:56px;max-height:none}
 .wvmiss{margin:4px 12px 0;padding:7px 10px;background:#1a1838;border-radius:8px;text-align:left;font-size:13.5px;line-height:1.7;max-height:21vh;overflow-y:auto;flex:none}
 .modal .wvmiss{margin:10px 0 0}
-.rsay{display:flex;gap:8px;align-items:center;margin-top:10px;text-align:left;font-size:13px;line-height:1.5;color:var(--dim)}.rsay i{display:block;flex:none;width:44px;border-radius:4px}.rsay b{color:#fff}
+.rsay{display:flex;gap:8px;align-items:center;margin-top:10px;text-align:left;font-size:13px;line-height:1.5;color:var(--dim)}.rsay .fc{--s:48px}.rsay b{color:#fff}
 .wvmiss .m1{padding:5px 0;border-bottom:1px dashed #3b3770}.wvmiss .m1:last-child{border-bottom:0}
 .wvmiss .m1 .a{color:var(--chalk)}.wvmiss .m1 .w{display:block;color:var(--dim);font-size:12.5px}
 .rgrade{font-family:Galmuri14;font-size:54px;line-height:1.1;color:var(--chalk);text-shadow:3px 3px 0 #0009}
-@media (max-height:740px){.wvpt{width:44px;height:44px}.wvpt>span{width:38px;height:38px}.wvpt i{left:-19px;top:-3px;width:76px}.mon.wvmon{width:132px;height:132px;margin:-66px 0 0 -66px}}
+@media (max-height:740px){.wvpt{width:44px;height:44px}.wvpt>span{--s:38px;width:38px;height:38px}.mon.wvmon{width:132px;height:132px;margin:-66px 0 0 -66px}}
 </style>
 </head>
 <body>
@@ -523,6 +528,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 <script src="js/charm.js"></script>
 <script src="js/outfits.js"></script>
 <script src="js/sheets.js"></script>
+<script src="js/faces.js"></script>
 <script src="js/items.js"></script>
 <script src="js/talk.js"></script>
 <script src="js/keepart.js"></script>
