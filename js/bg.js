@@ -106,7 +106,7 @@
   // ── 소리 ──
   // 배경음악: bgm/이름.mp3 를 받아 풀어서 끊김 없이 되풀이한다. 파일은 [끝 0.3초 | 한 바퀴 | 처음 0.3초] 꼴이고, LOOP 값이 한 바퀴 길이(초)다.
   var A = null, master = null, sfxOn = true, bgmOn = true, cache = {};
-  var PRE = 0.3, LOOP = { story: 53.33333, hub: 43.63637, sad: 49.65517, tense: 37.89474, battle: 30.0, urgent: 24.61537, boss: 27.82608, warm: 51.89188, play: 33.10345 };
+  var PRE = 0.3, LOOP = { story: 53.33333, hub: 43.63637, sad: 49.65517, tense: 37.89474, battle: 30.0, urgent: 24.61537, boss: 27.82608, warm: 51.89188, play: 33.10345, rush: 37.89474 };
   var ALIAS = { tower: 'urgent' }, BVOL = .8, SVOL = .7;
   var raw = {}, dec = {}, order = [], cur = null, curSong = null, pend = null, token = 0, unlocked = false;
   function ctx() {
@@ -114,14 +114,23 @@
     if (A && A.state !== 'running' && !document.hidden) { try { A.resume(); } catch (e) { } }
     return A;
   }
-  function unlock() { unlocked = true; var a = ctx(); if (a && bgmOn && curSong && !cur && pend !== curSong) { var c = curSong; curSong = null; bgm(c); } return a; }
+  function unlock() { unlocked = true; var a = ctx(); if (a) loadPack(a); if (a && bgmOn && curSong && !cur && pend !== curSong) { var c = curSong; curSong = null; bgm(c); } return a; }
   function decode(a, buf) { return new Promise(function (ok, no) { var p = a.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); }); }
+  // 효과음: 모든 소리가 sfx/pack.wav 한 파일에 이어 붙어 있다. SPK[이름] = [시작 초, 길이 초] (music/pack.py 가 만든다).
+  // 처음 한 번 받아 풀어서 소리마다 잘라 둔다. rate 로 음높이를 바꿔 틀 수 있다(받아치기에서 이어 칠수록 높아지는 소리).
+  var SPK = /*SPK*/{ assist: [0.0, 0.9], bad: [0.98, 0.55002], card: [1.61002, 1.5], chalk: [3.19002, 0.5], clear: [3.77002, 3.0], combo: [6.85002, 0.5], elite: [7.43002, 0.8], fever: [8.31002, 0.8], hint: [9.19002, 1.0], hit: [10.27002, 0.45002], hurt: [10.80005, 0.7], key: [11.58005, 0.1], lose: [11.76005, 2.0], miss: [13.84005, 0.28], multi: [14.20005, 0.7], note: [14.98005, 2.2], ok: [17.26005, 0.85002], outfit: [18.19007, 1.4], perfect: [19.67007, 1.3], pop: [21.05007, 0.24], rank: [21.37007, 1.6], select: [23.05007, 0.45002], slash: [23.58009, 0.3], start: [23.96009, 1.3], sys: [25.34009, 0.5], talk: [25.92009, 0.09002], tap: [26.09011, 0.16], warn: [26.33011, 0.5], wclear: [26.91011, 0.8], win: [27.79011, 2.0], wstart: [29.87011, 1.0] }/*SPK*/, packP = null;
+  function loadPack(a) {
+    if (!packP) packP = fetch('sfx/pack.wav').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return decode(a, b); }).then(function (buf) {
+      var ch = buf.getChannelData(0), sr = buf.sampleRate;
+      Object.keys(SPK).forEach(function (n) { var i0 = Math.round(SPK[n][0] * sr), len = Math.min(ch.length - i0, Math.round(SPK[n][1] * sr)); if (len <= 0) return; var sb = a.createBuffer(1, len, sr); sb.getChannelData(0).set(ch.subarray(i0, i0 + len)); cache[n] = sb; });
+    }).catch(function () { packP = null; });
+    return packP;
+  }
   function sfx(name, rate, vol) {
-    if (!sfxOn || !/^[a-z]{2,8}$/.test(name)) return; var a = ctx(); if (!a) return;
+    if (!sfxOn || !SPK.hasOwnProperty(name)) return; var a = ctx(); if (!a) return;
     function play(buf) { var s = a.createBufferSource(); s.buffer = buf; if (rate) s.playbackRate.value = rate; var gn = a.createGain(); gn.gain.value = SVOL * (vol || 1); s.connect(gn); gn.connect(master); s.start(); }
-    if (cache[name]) { if (cache[name] !== 'x') play(cache[name]); return; }
-    cache[name] = 'x';
-    fetch('sfx/' + name + '.wav').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return decode(a, b); }).then(function (buf) { cache[name] = buf; play(buf); }).catch(function () { delete cache[name]; });
+    if (cache[name]) { play(cache[name]); return; }
+    var t0 = Date.now(); loadPack(a).then(function () { if (cache[name] && Date.now() - t0 < 350) play(cache[name]); });
   }
   function blip(f, d, type, vol) {
     if (!sfxOn) return; var a = ctx(); if (!a) return;
@@ -166,5 +175,5 @@
   window.addEventListener('pageshow', function () { if (A && unlocked && !document.hidden) { try { A.resume(); } catch (e) { } } });
 
   window.BG = { draw: draw, names: Object.keys(S) };
-  window.SND = { sfx: sfx, blip: blip, bgm: bgm, set: setSound, unlock: unlock, now: function () { return curSong; } };
+  window.SND = { has: function (n) { return !!cache[n]; }, sfx: sfx, blip: blip, bgm: bgm, set: setSound, unlock: unlock, now: function () { return curSong; } };
 })();
