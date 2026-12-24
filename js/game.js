@@ -25,13 +25,21 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, bm4: 1, bmv: 0, lk: 0 }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, sl: {}, snh: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, bm4: 1, bmv: 0, lk: 0, lv: { a: 0, c: 0, p: 0, q: 0 } }; }
   /* 설정: 저장(S)이 아직 없을 때(처음 화면)는 OPT0 에 쥐고 있다가 새 저장이 넘겨받는다. 새로 시작하거나 저장을 지워도 소리·글 속도는 그대로 둔다.
      bl · sl = 음악 · 효과음 크기(1 작게 · 2 보통 · 3 크게). */
   var OPT0 = null;
   function keepOpt() { var d = { sfx: true, bgm: true, speed: 1, tick: true, wake: true, bl: 2, sl: 2 }, src = (S && S.opt) || OPT0; if (src) for (var k in d) if (typeof src[k] === typeof d[k]) d[k] = src[k]; return d; }
   function optOf() { if (S && S.opt) return S.opt; if (!OPT0) OPT0 = keepOpt(); return OPT0; }
   function lvOf(v) { v = Math.floor(v); return v >= 1 && v <= 3 ? v : 2; }
+  /* 과목별 수준(학생이 과목마다 스스로 고른다): 1 차근차근 · 2 보통 · 3 혼자서. 아직 안 골랐으면(0) 보통으로 친다. S.lv = { a 대수, c 미적분Ⅰ, p 확률과 통계, q 물어봤는지 }
+     차근차근은 시간이 넉넉하고, 문제마다 길잡이가 붙고, 힌트를 봐도 깎이지 않는다. 혼자서는 힌트가 저절로 열리지 않는다.
+     보상 · 옷을 얻는 조건 · 도장 규칙 · 탑과 러시의 기록은 수준과 상관없이 같다. */
+  var LVS = [['a', '대수', '지수 · 로그 · 삼각함수 · 수열'], ['c', '미적분Ⅰ', '극한 · 미분 · 적분'], ['p', '확률과 통계', '경우의 수 · 확률 · 통계']], LVN = ['', '차근차근', '보통', '혼자서'];
+  function lvSub(s) { for (var i = 0; i < 3; i++) if (LVS[i][1] === s) return S && S.lv ? lvOf(S.lv[LVS[i][0]]) : 2; return 0; }
+  /* 단원 · 과목 · '전체' 어느 것으로 물어도 된다. 여러 과목에 걸친 범위는 도움이 가장 많이 필요한 과목을 따른다. */
+  function lvAt(scope) { var u = MG.unit(scope), v = lvSub(u ? u.s : scope); return v || Math.min(lvSub('대수'), lvSub('미적분Ⅰ'), lvSub('확률과 통계')); }
+  function ease(scope, k) { return lvAt(scope) === 1 ? k : 1; }
   function sndApply() { var o = optOf(); SND.vol(lvOf(o.bl), lvOf(o.sl)); SND.set(!!o.sfx, !!o.bgm); }
   /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
      문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
@@ -83,6 +91,7 @@
     }
     return { check: check, clean: clean, bad: bad };
   })();
+  function lv03(v) { v = Math.floor(v); return v >= 1 && v <= 3 ? v : 0; }
   function sane(o, imported) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
     var walk = function (x, d) {
@@ -112,9 +121,14 @@
     Object.keys(r.keeps).forEach(function (k3) { var a = r.keeps[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.keeps[k3]; return; } r.keeps[k3] = [0, 1, 2, 3, 4].map(function (i) { var n = a[i]; if (!n) return 0; return typeof n === 'number' && n === Math.floor(n) && n >= 1 && n <= 55 && (n - 1) % 8 <= 6 ? n : 1; }); });
     /* 물건을 받은 때(이야기의 어디쯤이었는지): 1 + (장 - 1) × 11 + 단계, 0 = 모름. '그날 다시 보기'에서 그날의 괴물 크기를 되살리는 데 쓴다. */
     Object.keys(r.kd).forEach(function (k3) { var a = r.kd[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.kd[k3]; return; } r.kd[k3] = [0, 1, 2, 3, 4].map(function (i) { return Math.max(0, Math.min(187, Math.floor(a[i]) || 0)); }); });
-    Object.keys(r.snk).forEach(function (k3) { var a = r.snk[k3]; if (!/^c\d\d$/.test(k3) || !a || typeof a !== 'object' || Array.isArray(a)) delete r.snk[k3]; });
+    /* 간식 기록: 사람마다 건넨 적이 있는 간식과 그때의 반응(0 곤란 · 1 보통 · 2 좋아함). 요새 건넨 간식 둘(sl), 취향을 들은 적이 있는 간식(snh). 모르는 간식은 버린다. */
+    var SNID = {}; (window.SNACKS || []).forEach(function (x3) { SNID[x3.id] = 1; });
+    Object.keys(r.snk).forEach(function (k3) { var a = r.snk[k3]; if (!/^c\d\d$/.test(k3) || !a || typeof a !== 'object' || Array.isArray(a)) { delete r.snk[k3]; return; } Object.keys(a).forEach(function (x3) { if (!SNID[x3]) delete a[x3]; else a[x3] = a[x3] === 2 ? 2 : a[x3] === 0 ? 0 : 1; }); });
+    Object.keys(r.sl).forEach(function (k3) { var a = r.sl[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.sl[k3]; return; } r.sl[k3] = a.filter(function (x3, i3) { return typeof x3 === 'string' && SNID[x3] && a.indexOf(x3) === i3; }).slice(0, 2); });
+    Object.keys(r.snh).forEach(function (k3) { var a = r.snh[k3]; if (!/^c\d\d$/.test(k3) || !a || typeof a !== 'object' || Array.isArray(a)) { delete r.snh[k3]; return; } Object.keys(a).forEach(function (x3) { if (!SNID[x3]) delete a[x3]; else a[x3] = 1; }); });
     r.rvl = Math.max(0, Math.min(6, Math.floor(r.rvl) || 0));
     r.lk = Math.max(0, Math.min(65535, Math.floor(r.lk) || 0));   // 본 '이어지는 이야기'(비트)
+    r.lv = { a: lv03(r.lv.a), c: lv03(r.lv.c), p: lv03(r.lv.p), q: r.lv.q ? 1 : 0 };   // 과목별 수준(0 아직 · 1~3)
     /* 인연: 사람마다 0~200의 정수. bv 2 보다 앞선 저장은 30점쯤에서 끝나던 때의 값이라 20/3 배로 옮긴다(예전 4·9·15·22·30 → 지금 20·60·100·140·200 을 넘긴다). */
     var oldBond = !(typeof o.bv === 'number' && o.bv >= 2);
     Object.keys(r.bond).forEach(function (k3) { var v = +r.bond[k3]; if (!/^c\d\d$/.test(k3) || !isFinite(v)) { delete r.bond[k3]; return; } r.bond[k3] = Math.max(0, Math.min(200, oldBond ? Math.round(v * 20 / 3) : Math.floor(v))); });
@@ -140,7 +154,7 @@
     Object.keys(r.ex).forEach(function (k3) { var m3 = /^([ACP]\d)\.[A-Za-z0-9]+$/.exec(k3); if (!m3 || !(MG.G[m3[1]] || []).some(function (g3) { return g3.id === k3 && g3.t === 3; })) { delete r.ex[k3]; return; } r.ex[k3] = Math.max(0, Math.min(3, Math.floor(r.ex[k3]) || 0)); });
     r.exg = [Math.max(0, Math.min(17, Math.floor(r.exg[0]) || 0)), Math.max(0, Math.min(9, Math.floor(r.exg[1]) || 0))];
     Object.keys(r.exs).forEach(function (k3) { if (!MG.G[k3]) delete r.exs[k3]; else r.exs[k3] = 1; });
-    /* 오늘 건넨 간식: 날짜, 사람마다 건넨 수(0~3), 다 채운 뒤의 한마디를 들었는지 */
+    /* 하루 기록(예전에 매점이 하루 세 번이던 때의 것): 지금은 쓰지 않지만, 예전 저장에 들어 있으므로 모양만 맞춰 둔다 */
     r.sd.d = r.sd.d.slice(0, 10);
     ['n', 'f'].forEach(function (kk) { var m = r.sd[kk]; if (!m || Array.isArray(m)) { r.sd[kk] = {}; return; } Object.keys(m).forEach(function (k3) { if (!/^c\d\d$/.test(k3)) { delete m[k3]; return; } m[k3] = Math.max(0, Math.min(kk === 'n' ? 3 : 1, Math.floor(m[k3]) || 0)); }); });
     /* 기출 기록(문항마다 상태와 날짜), 함께 푼 사람별 기출 수[3점, 4점], 단원별 단계 기록[맞힌 비율, 횟수]×5 */
@@ -568,6 +582,8 @@
   function znext(u) { for (var k = zlevel(u) + 1; k <= 5; k++) if (zhas(u, k)) return k; return ztop(u); }
   /* 도달한 가장 높은 단계. 위 단계에 도달했으면 아래 단계는 된 것으로 본다(잘하는 학생이 쉬운 단계를 다시 채울 필요가 없다). */
   function zlevel(u) { for (var k = ztop(u); k >= 1; k--) if (zdone(u, k)) return k; return 0; }
+  /* 맞춤 연습이 권하는 단계. 「혼자서」를 고른 과목은 암산 단계를 건너뛰고 개념 단계부터 낸다(개념 단계에서 거듭 막히면 암산부터). */
+  function zstart(u) { var st = znext(u), a = S.zp[u]; if (st === 1 && lvAt(u) === 3 && !(a && a[3] >= 3 && a[2] < .4)) st = 2; return st; }
   function zunits(scope) { return MG.UNITS.filter(function (u) { return scope === '전체' || u.s === scope || u.id === scope; }); }
   function zfit(scope) { var us = zunits(scope).filter(function (u) { return S.zp[u.id]; }), m = 9; if (!us.length) return 1; us.forEach(function (u) { m = Math.min(m, znext(u.id)); }); return m; }
   function master(u, ok) { var m = S.mastery[u] || (S.mastery[u] = { ok: 0, tot: 0 }); m.tot++; if (ok) m.ok++; }
@@ -990,8 +1006,8 @@
     };
     box.addEventListener('click', function (e) { e.stopPropagation(); });
     if (l.game === 'pop') {
-      var rule = POP[Math.floor(Math.random() * POP.length)], score = 0, miss = 0, T = 14, t0 = Date.now(), live = true;
-      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 14초</div><div class="mgq"><b>' + esc(rule.t) + '</b>만 눌러라. 틀린 수를 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"></div><div class="small" id="mgs">0개</div></div>';
+      var rule = POP[Math.floor(Math.random() * POP.length)], score = 0, miss = 0, T = Math.round(14 * ease(l.u, 1.4)), t0 = Date.now(), live = true;
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + T + '초</div><div class="mgq"><b>' + esc(rule.t) + '</b>만 눌러라. 틀린 수를 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"></div><div class="small" id="mgs">0개</div></div>';
       var f = $('#mgf', box);
       var spawn = setInterval(function () {
         if (!live || HELP) return; var good = Math.random() < .5, n = 0, k = 0;
@@ -1008,8 +1024,8 @@
       }, 100);
     } else if (l.game === 'ox') {
       /* 한눈에 가릴 수 있는 주장 넷(개념 · 값 · 크기 비교). 받아치기 카드에서 뽑는다. 틀리게 가린 것은 끝에 풀이와 함께 보여 주고 「덮어 둔 문제」로 남긴다. */
-      var round = 0, got = 0, N = 4, T2 = 30, t1 = Date.now(), live2 = true, busy = false, used = [], wrongs = [];
-      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 네 문제 30초</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgb"></div></div>';
+      var round = 0, got = 0, N = 4, T2 = Math.round(30 * ease(l.u, 1.5)), t1 = Date.now(), live2 = true, busy = false, used = [], wrongs = [];
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 네 문제 ' + T2 + '초</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgb"></div></div>';
       var endOx = function (msg) { live2 = false; clearInterval(tk); close(got >= 3, msg, null, missList(wrongs, '틀리게 가린 것')); };
       var ask = function () {
         var cl = claimOf(l.u, used); used.push(cl.card.gid); busy = false;
@@ -1026,7 +1042,7 @@
       ask();
     } else if (!l.sec && !noWave()) {
       /* 한 문제 승부: 한 번에 답이 나오는 식 하나를 자판으로 답한다. 틀리면 그 종류가 「덮어 둔 문제」로 남는다. */
-      var fc = MG.card(l.u, { kinds: 'v', lv: function (u) { return Math.min(2, lvCap(u)); } }), T4 = 20, t4 = Date.now(), over4 = false, left4 = 2, F4 = fight();
+      var fc = MG.card(l.u, { kinds: 'v', lv: function (u) { return Math.min(2, lvCap(u)); } }), T4 = Math.round(20 * ease(l.u, 1.5)), t4 = Date.now(), over4 = false, left4 = 2, F4 = fight();
       var keys4 = [['7'], ['8'], ['9'], ['⌫'], ['4'], ['5'], ['6'], ['−'], ['1'], ['2'], ['3'], ['F', '분수'], ['0'], ['.']];
       box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + T4 + '초 · 기회 2번</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgcd" id="mgcd">' + F4.cardHtml(fc) + '</div><div class="ansrow" style="margin:8px 0 0"><div class="ans" id="mgans"></div><div class="tries" id="mgtr">기회 2</div></div>' +
         '<div class="pad wvpad" id="mgpad" style="padding:8px 0 0">' + keys4.map(function (k) { return '<button data-k="' + k[0] + '"' + (k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK">답하기</button></div></div>';
@@ -1053,7 +1069,7 @@
       box.querySelectorAll('#mgpad button').forEach(function (b) { b.onclick = function () { press4(b.dataset.k); }; });
       var tk4 = setInterval(function () { if (!box.isConnected) { clearInterval(tk4); document.removeEventListener('keydown', key4); return; } if (HELP) { t4 += 100; return; } var r = 1 - (Date.now() - t4) / 1000 / T4; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0) end4(false); }, 100);
     } else {
-      var q2 = MG.gen(l.u, 1, 2), T3 = l.sec || 25, t2 = Date.now(), over = false;
+      var q2 = MG.gen(l.u, 1, 2), T3 = Math.round((l.sec || 25) * ease(l.u, 1.5)), t2 = Date.now(), over = false;
       box.innerHTML = '<div class="mgc" style="padding-bottom:4px"><div class="mgt">' + tag + ' · ' + T3 + '초 · 기회 2번</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgsheet" style="display:flex;flex-direction:column"></div></div>';
       var fin = function (ok) { if (over) return; over = true; clearInterval(tk3); master(q2.u, ok); setTimeout(function () { close(ok, ok ? '정답' : '정답은', q2.a); }, ok ? 500 : 1400); };
       var sh = sheet($('#mgsheet', box), q2, { tries: 2, hint: false, onSubmit: function (ok, h, more) { if (ok) fin(true); else if (!more) { addWrong(q2); fin(false); } } });
@@ -1378,6 +1394,8 @@
       '</div><p class="small" style="padding:0 16px 18px">문제는 숫자를 바꿔 끝없이 나옵니다. 범위: 2028 수능 공통(대수 · 미적분Ⅰ · 확률과 통계).</p></div>';
     $('#hgo').onclick = function () { SND.sfx('tap'); runNode(); }; $('#hopt').onclick = optPage;
     if ($('#hgate')) $('#hgate').onclick = function () { SND.sfx('tap'); if (gateUnit()) exUnit(gateUnit()); else exPage(); };
+    /* 수준을 고르기 전에 만든 저장에는 한 번 묻는다. 다른 창이 떠 있으면 다음에 학교 화면으로 올 때 묻는다. */
+    if (!S.lv.q && !S.bmv) setTimeout(function () { if (S.lv.q || !$('#hub').classList.contains('on') || document.querySelector('#stage .modal')) return; levelForm(function (ok) { if (ok) toast('수준을 정했습니다'); }, 'ask'); }, 700);
     if (S.bmv) { S.bmv = 0; save(); setTimeout(function () { modal('<div class="gatem"><h2>인연 점수의 기준이 바뀌었습니다</h2><p style="line-height:1.7;margin:8px 0 4px">한 사람의 이야기를 마쳤을 때 50~60점이 되도록, 인연이 오르는 양을 줄였습니다. 지금까지 쌓은 점수도 새 기준에 맞춰 옮겼습니다.</p><p style="line-height:1.7;margin:0">받은 물건, 본 장면, 가진 옷은 그대로입니다.</p></div><button class="btn y" id="bmok" data-esc="1" style="width:100%;margin-top:14px">확인</button>', function (m) { $('#bmok', m).onclick = function () { m.remove(); }; }); }, 500); }
     $('#hcl').onclick = $('#himg').onclick = function () { SND.sfx('tap'); closet(heroId); };
     el.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); ({ free: freeBattle, tower: towerStart, wrong: wrongPage, people: peoplePage, stats: statsPage, opt: optPage, closet: function () { closet(); }, rival: rivalPage, concept: conceptPage, kice: kicePage, fit: function () { fitRun(); }, rush: rushPage, ex: exPage })[b.dataset.t](); }; });
@@ -1416,6 +1434,7 @@
     var mi = monInfo(o.owner), rec = o.boss ? '전체' : o.owner === rival() ? REC.rival : (REC[o.owner] || '전체');
     var hp = o.boss ? 320 : o.strong ? 130 : 100;
     var pal = !o.boss && bondOk(o.owner) ? bond(o.owner) : 0, hts = (o.boss ? 5 : 3) + (pal >= 200 ? 1 : 0);
+    stopTimer();   // 앞 전투의 문제 시계가 남아 있으면 끈다
     BT = { o: o, mi: mi, hp: hp, max: hp, hearts: hts, maxHearts: hts, pal: pal, combo: 0, best: 0, lost: 0, hints: 0, scope: o.scope || rec, rec: rec, q: null, tm: null, solved: 0, cheer: 0, gauge: 0, boost: 1, wn: 0, wkAll: 0, bg: 0, gst: {} };
     show('battle'); tune(o.boss || o.owner === rival() ? 'boss' : o.strong ? 'urgent' : 'battle', o.boss ? 'me' : o.owner); SND.sfx('start'); setBackdrop(mi.bg);
     battleFrame();
@@ -1457,17 +1476,20 @@
        공격은 암산 · 개념 둘뿐이다: 전투에는 시간제한이 있고 휴대폰으로는 받아 적기 어려워, 써서 풀어야 하는 계산 단계는 시간제한이 없는 곳(맞춤 연습 · 수능 기출)에서만 낸다. */
     $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 둘 다 눈으로 보고 암산으로 풀린다. 한 번 더 생각해야 하는 개념 쪽이 피해가 크다. 문제 범위는 공격 단추 위에서 고른다.</div>' + cheer +
       '<div class="actdock">' + (zf >= 3 ? '<div class="line" style="min-height:0;padding-top:0;font-size:13px;color:var(--chalk)">' + (zf >= 4 ? '이 범위는 계산 단계까지 찼다. 학교 화면의 「수능 기출」에 도전할 때다.' : '이 범위는 개념 단계까지 찼다. 써서 푸는 문제는 학교 화면의 「예제 풀이」에서 시간제한 없이 푼다.') + '</div>' : '') + scopeBar() +
-      '<div class="acts two">' + [1, 2].map(function (t) { return '<button class="act t' + t + (t === fitT ? ' fit' : '') + '" data-t="' + t + '"><b>' + TNAME[t] + '</b><span>피해 ' + DMG[t] + ' · ' + TT[t] + '초</span>' + (t === fitT ? '<em>지금 딱 맞음</em>' : '') + '</button>'; }).join('') + '</div></div>';
+      '<div class="acts two">' + [1, 2].map(function (t) { return '<button class="act t' + t + (t === fitT ? ' fit' : '') + '" data-t="' + t + '"><b>' + TNAME[t] + '</b><span>피해 ' + DMG[t] + ' · ' + actSec(t) + '초</span>' + (t === fitT ? '<em>지금 딱 맞음</em>' : '') + '</button>'; }).join('') + '</div></div>';
     /* 「계속」을 눌러 막 돌아온 직후 0.4초 동안은 공격 단추가 눌리지 않는다(제출을 연달아 누르던 손이 다음 문제를 열지 않게) */
     $('#bbody').querySelectorAll('.act').forEach(function (b) { b.onclick = function () { if (BT.lock && Date.now() < BT.lock) return; SND.sfx('tap'); ask(+b.dataset.t); }; });
     scopeBind($('#bbody'), function (v) { BT.scope = v; chooseAct(msg); });
   }
   function stopTimer() { if (BT && BT.tm) { clearInterval(BT.tm); BT.tm = null; } }
+  /* 한 문제에 주는 시간(초). 보스는 0.8배, 그 범위의 수준이 「차근차근」이면 1.5배. 공격 단추에 적히는 초와 실제 시간이 같다. */
+  function actSec(t) { return Math.round(TT[t] * (BT.o.boss ? .8 : 1) * ease(BT.scope, 1.5)); }
   function ask(t) {
-    var q = MG.gen(BT.scope, t, 2); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.lastT = t; BT.t0 = Date.now(); BT.limit = TT[t] * (BT.o.boss ? .8 : 1); BT.say = null; BT.missHtml = '';
+    var q = MG.gen(BT.scope, t, 2); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.hintC = 0; BT.lastT = t; BT.t0 = Date.now(); BT.limit = actSec(t); BT.say = null; BT.missHtml = '';
     sheet($('#bbody'), q, { tries: 3, hint: true, onSubmit: grade, onBack: function () { chooseAct(''); } });
     stopTimer();
-    BT.tm = setInterval(function () {
+    var tm = BT.tm = setInterval(function () {
+      if (!BT || BT.tm !== tm) { clearInterval(tm); return; }   // 전투가 바뀌었거나 끝났으면 이 시계는 스스로 꺼진다
       if (HELP) { BT.t0 += 200; return; }
       var el = (Date.now() - BT.t0) / 1000, r = Math.max(0, 1 - el / BT.limit), bar = $('#btimer');
       if (!bar) return stopTimer(); bar.firstChild.style.width = r * 100 + '%'; if (r < .25 && r > 0 && !bar.classList.contains('warn')) SND.sfx('warn'); bar.classList.toggle('warn', r < .25);
@@ -1485,7 +1507,7 @@
     if (ok) {
       stopTimer(); BT.combo++; BT.best = Math.max(BT.best, BT.combo); BT.solved++; S.stat.solved++; S.stat.maxCombo = Math.max(S.stat.maxCombo, BT.combo);
       BT.fl = BT.wrongs === 0 && BT.hintN === 0 && el < BT.limit * .5 ? Math.max(0, BT.fl || 0) + 1 : 0;
-      var crit = el < BT.limit * .4, mult = Math.max(.2, 1 - .2 * (BT.wrongs + BT.hintN)) * (crit ? 1.5 : 1) * (1 + .08 * Math.min(BT.combo, 5)) * (BT.combo >= 5 ? 1.3 : 1);
+      var crit = el < BT.limit * .4, mult = Math.max(.2, 1 - .2 * (BT.wrongs + (BT.hintC || 0))) * (crit ? 1.5 : 1) * (1 + .08 * Math.min(BT.combo, 5)) * (BT.combo >= 5 ? 1.3 : 1);
       var boost = BT.boost > 1; var dmg = Math.round(DMG[t] * mult * (BT.boost || 1) * (BT.pal >= 100 ? 1.1 : 1)); BT.hp -= dmg; BT.boost = 1;
       addChalk(CHALK[t] + (crit ? 1 : 0)); S.xp += t * 10; master(q.u, BT.wrongs === 0);
       mission('solve', 1); mission('combo', BT.combo, true); if (crit) mission('crit', 1); var sj = MG.unit(q.u).s; mission(sj === '대수' ? 'a' : sj === '미적분Ⅰ' ? 'c' : 'p', 1);
@@ -1515,9 +1537,10 @@
   function lose(missHtml) {
     if (!BT) return;
     document.body.classList.remove('fever-bg'); SND.bgm(null); SND.sfx('lose');
-    var o = BT.o;
-    modal('<h2>집중력이 바닥났다</h2><p>덮어 둔 문제는 도망가지 않는다. ' + (missHtml != null ? '놓친 식은 다음에 다시 온다.' : '틀린 문제는 오답노트에 남았다.') + ' 숨 고르고 다시 해 보자.</p>' + (BT.bg && bondOk(o.owner) ? '<div class="kv"><span>' + esc(nameOf(o.owner)) + wa(nameOf(o.owner)) + '의 인연</span><b>+' + BT.bg + ' · ' + bondTxt(o.owner) + '</b></div>' : '') + (missHtml || '') + '<div class="row" style="margin-top:12px"><button class="btn" id="lback">학교로</button><button class="btn y" id="lre">다시 도전</button></div>',
-      function (m) { if (missHtml) { m.classList.add('wvres'); fight().fit(m); } $('#lback', m).onclick = function () { m.remove(); BT = null; hub(); }; $('#lre', m).onclick = function () { m.remove(); battle(o); }; });
+    var o = BT.o, sc = BT.scope;
+    modal('<h2>집중력이 바닥났다</h2><p>덮어 둔 문제는 도망가지 않는다. ' + (missHtml != null ? '놓친 식은 다음에 다시 온다.' : '틀린 문제는 오답노트에 남았다.') + ' 숨 고르고 다시 해 보자.</p>' + (lvAt(sc) !== 1 ? '<p class="small" style="margin:8px 0 0">자꾸 막히면 도움을 더 받을 수 있습니다. <button class="lnk" id="llv">수준 바꾸기</button></p>' : '') + (BT.bg && bondOk(o.owner) ? '<div class="kv"><span>' + esc(nameOf(o.owner)) + wa(nameOf(o.owner)) + '의 인연</span><b>+' + BT.bg + ' · ' + bondTxt(o.owner) + '</b></div>' : '') + (missHtml || '') + '<div class="row" style="margin-top:12px"><button class="btn" id="lback">학교로</button><button class="btn y" id="lre">다시 도전</button></div>',
+      function (m) { if (missHtml) { m.classList.add('wvres'); fight().fit(m); } $('#lback', m).onclick = function () { m.remove(); BT = null; hub(); }; $('#lre', m).onclick = function () { m.remove(); battle(o); };
+        if ($('#llv', m)) $('#llv', m).onclick = function () { SND.sfx('tap'); levelForm(function (ok) { if (!ok) return; toast('수준을 바꿨습니다'); var ln = $('#llv', m); if (ln && lvAt(sc) === 1) ln.parentNode.remove(); }, 'set'); }; });
   }
   function freeBattle() {
     var pool = D.chars.filter(function (c) { return met(c.id); }).map(function (c) { return c.id; }); if (!pool.length) pool = ['c08'];
@@ -1644,9 +1667,9 @@
     stopTimer(); BT.q = null; BT.say = null; BT.missHtml = ''; document.body.classList.remove('fever-bg'); $('#battle').classList.remove('figq');
     var o = BT.o, mi = BT.mi, pid = partnerOf(), fd = fdOf(pid), own = (o.boss ? FD.boss : fdOf(o.owner)) || {}, wn = BT.wn++;
     if (!wn && fd) BT.gauge = Math.max(BT.gauge || 0, gaugeAt(pid));
-    var g0 = gimOf(pid), note = gimNote(g0, pid), glv = o.strong || o.boss ? 2 : 1, plan = wavePlan(BT.scope, waveN(g0), o.boss ? 3 : 2, g0, glv), gim = plan.gim, wl = 0, W;
+    var g0 = gimOf(pid), note = gimNote(g0, pid), glv = o.strong || o.boss ? 2 : 1, plan = wavePlan(BT.scope, waveN(g0), o.boss ? 3 : 2, g0, glv), gim = plan.gim, wl = 0, W, wez = ease(BT.scope, 1.2);   // 「차근차근」은 식이 천천히 내려온다(러시는 기록을 겨루는 곳이라 그대로)
     W = fight().wave({
-      box: $('#battle'), n: plan.length, fall: 13 * S.pc, gap: 4.2 * S.pc, maxOn: S.pc <= .85 ? 3 : 2, bg: BGs.draw(mi.bg), sub: fill(mi.sub), name: mi.name, hp: BT.hp / BT.max * 100,
+      box: $('#battle'), n: plan.length, fall: 13 * S.pc * wez, gap: 4.2 * S.pc * wez, maxOn: S.pc <= .85 ? 3 : 2, bg: BGs.draw(mi.bg), sub: fill(mi.sub), name: mi.name, hp: BT.hp / BT.max * 100,
       flee: o.story ? '물러나기' : '그만하기', mon: mi.img, hearts: [BT.hearts, BT.maxHearts], gauge: BT.gauge, need: needOf(pid), keepHalf: bondOk(pid) && bond(pid) >= 140,
       partner: fd ? { css: function (e) { return fcss(pid, e); } } : null, assist: fd ? fd.as : null, gim: gim, glv: glv, gst: BT.gst,
       whisper: o.story && own.w ? own.w[wn % own.w.length] : '', note: gim && (o.boss || wn < 2) ? note : '', first: DEV && window.__wfirst ? window.__wfirst : o.story && own.w ? 2500 : 700,
@@ -1751,19 +1774,24 @@
 
   // ── 문제지(공통) ──
   /* 만든 문제의 힌트 세 단계: 어떤 유형인지 → 실마리 → 풀이의 첫 줄 */
-  function genHints(q) {
+  function genHints(q, guided) {
     var t = typeOf(q), a = [];
-    if (t) a.push('어떤 유형인가 · ' + MX.html(t.n));
+    if (t && !guided) a.push('어떤 유형인가 · ' + MX.html(t.n));
     if (q.hint) a.push(MX.html(q.hint));
     if (Array.isArray(q.sol) && q.sol.length > 1) a.push('풀이의 첫 줄 ' + MX.sol([q.sol[0]]));
     return a;
   }
   var MEMO_H = 0, MEMO_Z = 0;   // 필기장: 손으로 고른 종이 높이(0 = 알아서), 문제 줄여 보기 단계(0 · 1 · 2)
   function sheet(box, q, o) {
-    var tag = o.tag || (TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n), wrongs = 0, done = false, won = false, hi = 0, hs = o.hints || genHints(q);
+    var tag = o.tag || (TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n), wrongs = 0, done = false, won = false, hi = 0;
+    /* 수준에 따른 도움(힌트를 주는 문제지에서만): 「차근차근」은 유형 이름과 첫 단계를 길잡이로 처음부터 보여 주고, 한 번 틀리면 다음 힌트가 열리고, 힌트를 눌러도 깎이지 않는다.
+       「혼자서」는 힌트가 저절로 열리지 않는다. 기출처럼 힌트를 따로 받은 문제지(o.hints)에는 길잡이가 없고, 힌트도 보통처럼 두 번 틀려야 열린다
+       (힌트를 보고 푼 기출은 개수에 세지 않으므로, 일찍 열어 주면 오히려 불리해진다). */
+    var lvq = o.hint ? lvAt(q.u) : 2, gty = lvq === 1 && !o.hints ? typeOf(q) : null, hs = o.hints || genHints(q, !!gty);
+    var guide = gty ? '<div class="hintbox guide"><b>길잡이</b> · ' + MX.html(gty.n) + (gty.how && gty.how[0] ? '<br><span class="g1">먼저</span> ' + MX.html(gty.how[0]) : '') + '</div>' : '';
     /* 그래프가 있는 문제는 작은 화면에서 위쪽 그림 칸을 줄여 자리를 낸다 */
     var scr0 = box.closest ? box.closest('.scr') : null; if (scr0) scr0.classList.toggle('figq', !o.qhtml && !!(q && q.g));
-    box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard' + (o.kq ? ' kq' : '') + '"><span class="tag t' + (o.kq ? 3 : q.t) + '">' + esc(tag) + '</span>' + (o.qhtml || QH(q)) + '</div><div class="helpbar"><button id="memob">✎ 필기장</button><button id="cbtn">개념 · 푸는 방법 보기</button></div><div id="hint"></div><div id="sol"></div><div class="shb"><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div>' +
+    box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard' + (o.kq ? ' kq' : '') + '"><span class="tag t' + (o.kq ? 3 : q.t) + '">' + esc(tag) + '</span>' + (o.qhtml || QH(q)) + '</div><div class="helpbar"><button id="memob">✎ 필기장</button><button id="cbtn">개념 · 푸는 방법 보기</button></div><div id="hint">' + guide + '</div><div id="sol"></div><div class="shb"><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div>' +
       /* 자판: 분수(F)·근호(R)는 칸을 만들고, 다음 칸(N)은 분자 → 분모 → 밖으로 옮긴다. 칸을 눌러도 그 칸으로 간다. */
       '<div class="pad" id="pad">' + [['7'], ['8'], ['9'], ['F', '분수'], ['⌫'], ['4'], ['5'], ['6'], ['R', '근호'], ['C', '지움'], ['1'], ['2'], ['3'], ['−'], ['N', '다음 칸'], ['0'], ['.'], o.hint && hs.length ? ['힌트', hs.length > 1 ? '힌트 1/' + hs.length : '힌트'] : ['←', '뒤로']].map(function (k) { return '<button data-k="' + k[0] + '"' + (k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK" style="grid-column:span 2">제출</button></div></div>';
     var ans = $('#ans', box), handle = {}, fld = MX.field(ans);
@@ -1777,9 +1805,9 @@
       else if (k === 'OK') submit();
       else fld.press(k);
     }
-    /* 힌트는 약한 것부터 한 단계씩. 두 번 틀리면 다음 힌트가 저절로 열린다(막힌 만큼만 돕는다). */
+    /* 힌트는 약한 것부터 한 단계씩. 두 번 틀리면(차근차근은 한 번) 다음 힌트가 저절로 열린다(막힌 만큼만 돕는다). 혼자서는 눌렀을 때만. */
     function hintNext(auto) {
-      if (hi >= hs.length) return; hi++; if (!auto && BT) { BT.hintN++; BT.hints++; } SND.sfx('hint');
+      if (hi >= hs.length) return; hi++; if (!auto && BT) { BT.hintN++; if (lvq !== 1) { BT.hintC = (BT.hintC || 0) + 1; BT.hints++; } } SND.sfx('hint');
       var hb = $('#hint', box); hb.insertAdjacentHTML('beforeend', '<div class="hintbox">힌트' + (hs.length > 1 ? ' ' + hi + '/' + hs.length : '') + ' · ' + hs[hi - 1] + '</div>'); MX.fit(hb);
       var kb = box.querySelector('#pad [data-k="힌트"]'); if (kb) kb.textContent = hi < hs.length ? '힌트 ' + (hi + 1) + '/' + hs.length : '힌트 끝';
       reveal(hb.lastChild, 999);
@@ -1799,7 +1827,7 @@
         if (wrongs >= o.tries) { done = true; zrec(q.u, o.stage || q.t, false); showSol(); o.onSubmit(false, handle); }
         else {
           fld.clear(); o.onSubmit(false, handle, true);
-          if (o.hint && hi < hs.length && !done) { if (wrongs >= 2) hintNext(true); else { var bm = $('#bmsg', box); if (bm && !bm.textContent) bm.textContent = '다시 한 번. 막히면 자판의 힌트를 누르자.'; } }
+          if (o.hint && hi < hs.length && !done) { if (lvq !== 3 && wrongs >= (lvq === 1 && !o.hints ? 1 : 2)) hintNext(true); else { var bm = $('#bmsg', box); if (bm && !bm.textContent) bm.textContent = '다시 한 번. 막히면 자판의 힌트를 누르자.'; } }
         }
       }
     }
@@ -1914,7 +1942,7 @@
       $('#dgo').onclick = play; scopeBind(el, function (v) { scope = DSCOPE = v; intro(); });
     }
     function play() {
-      if (!FREE) tune('urgent', r.id); round++; var t = LV ? LV.t[round - 1] : DST[round - 1], kx = t >= 4 ? kpick(t === 4 ? 3 : 4, null, kused, t === 5 ? 2 : 0) : null, q = kx ? kq(kx) : FREE ? MG.gen(scope, t) : MG.gen(scope, t, 2), limit = FREE ? 0 : DT[t] * pace, t0 = Date.now(), over = false;
+      if (!FREE) tune('urgent', r.id); round++; var t = LV ? LV.t[round - 1] : DST[round - 1], kx = t >= 4 ? kpick(t === 4 ? 3 : 4, null, kused, t === 5 ? 2 : 0) : null, q = kx ? kq(kx) : FREE ? MG.gen(scope, t) : MG.gen(scope, t, 2), limit = FREE ? 0 : DT[t] * pace * (LV ? 1 : ease(q.u, 1.4)), t0 = Date.now(), over = false;
       if (kx) kused[kx.id] = 1;
       el.innerHTML = top() + (FREE ? '<div class="line" style="padding:8px 14px 4px;min-height:0">' + round + '번째 문제 · 시간제한 없음</div>' : '<div class="timer"><i id="race" style="width:0;background:var(--red)"></i></div><div class="line" style="padding:4px 14px;min-height:0">' + esc(given(r.id)) + '의 풀이 · ' + Math.round(limit) + '초</div>') + '<div id="dbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
       var tm = FREE ? 0 : setInterval(function () { if (HELP) { t0 += 100; return; } var p = (Date.now() - t0) / 1000 / limit; var bar = $('#race'); if (!bar) return clearInterval(tm); bar.style.width = Math.min(100, p * 100) + '%'; if (p >= 1 && !over) { over = true; clearInterval(tm); end(false, '시간 끝. ' + given(r.id) + '이 먼저 풀었다.'); } }, 100);
@@ -2541,7 +2569,7 @@
       n++;
       /* 가장 낮은 단계의 단원부터. 같은 단원이 이어지지 않게 섞는다. */
       var cand = us.filter(function (u) { return us.length === 1 || u !== last; }), low = 9; cand.forEach(function (u) { low = Math.min(low, zlevel(u)); });
-      var pickU = cand.filter(function (u) { return zlevel(u) <= low + 1; }), u = pickU[Math.floor(Math.random() * pickU.length)], st = znext(u), x = null, q;
+      var pickU = cand.filter(function (u) { return zlevel(u) <= low + 1; }), u = pickU[Math.floor(Math.random() * pickU.length)], st = zstart(u), x = null, q;
       if (st >= 4) { x = kpick(st === 4 ? 3 : 4, u, used, 0); if (x && (kstate(x) === 'wait')) x = null; if (!x) st = 3; else used[x.id] = 1; }
       last = u; q = x ? kq(x) : MG.gen(u, st);
       $('#fhd').textContent = '맞춤 연습 ' + n + '/' + N + ' · ' + MG.unit(u).n + ' · ' + ZN[st - 1] + ' 단계';
@@ -2776,58 +2804,98 @@
     });
     return m;
   }
-  /* 매점: 간식 값의 10분의 1이 인연으로 간다(15 → 2, 20 → 2, 25 → 3, 30 → 3. 예전에는 5분의 1). 유난히 반기는 것은 두 배, 곤란해하는 것은 1.
+  /* 매점: 분필 10 에 인연 1(값 10 · 20 · 30 → 1 · 2 · 3). 어느 간식이나 값과 점수의 비율이 같아서, 무엇이 이득인지는 그 사람의 취향과 요새 무엇을 건넸는지로 갈린다.
+     좋아하는 것 +1 · 곤란한 것 −1 · 그 사람에게 처음 건네는 것 +1 · 요 두 번 사이에 건넨 것을 또 건네면 −1(0 아래로는 안 내려간다). 하루 제한은 없다.
      그 사람의 장을 마치기 전에는 60점에서 멈추므로, 다 찼으면 분필을 받지 않고 돌려보낸다.
-     한 사람에게 하루 세 번까지. 다 채운 뒤에 또 가면 그날 한 번, 그 사람이 그만 받겠다고 말한다. */
-  var SNMAX = 3;
-  function snackDay() { var td = today(); if (!S.sd || S.sd.d !== td) S.sd = { d: td, n: {}, f: {} }; return S.sd; }
-  function snackLeft(id) { return Math.max(0, SNMAX - (snackDay().n[id] || 0)); }
-  function snackGain(x, kind) { var base = Math.round(x.p / 10); return kind === 2 ? base * 2 : kind === 0 ? 1 : base; }
+     장면: 매점에서 고른다 → 찾아가 건넨다 → 반응 → 먹는 모습 → 먹으면서 하는 말(아직 건넨 적 없는 간식의 취향을 흘리기도 한다). 곤란한 간식은 돌려받고 짧게 끝난다. */
+  var SNAR = window.SNACK_NAR || { buy: {}, hand: [], back: [] };
+  function eun(w) { w = String(w); var ch = w.charCodeAt(w.length - 1); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 ? '은' : '는'; }
+  function snKind(id, x) { var T = STALK[id] || {}; return T.like && x in T.like ? 2 : T.hate && x in T.hate ? 0 : 1; }
+  function snTried(id, x) { var k = S.snk[id]; return !!k && x in k && k[x] === snKind(id, x); }   // 취향 표가 바뀌기 전에 건넨 기록은 '아직 모름'으로 본다
+  function snackPlan(id, x) {
+    var kind = snKind(id, x.id), first = !snTried(id, x.id), recent = !first && (S.sl[id] || []).indexOf(x.id) >= 0, base = Math.round(x.p / 10);
+    return { kind: kind, first: first, recent: recent, base: base, gain: Math.max(0, base + (kind === 2 ? 1 : kind === 0 ? -1 : 0) + (first ? 1 : 0) - (recent ? 1 : 0)) };
+  }
+  function snKnown(id) { var T = STALK[id] || {}, L = Object.keys(T.like || {}), H = Object.keys(T.hate || {}), n = function (a) { return a.filter(function (x) { return snTried(id, x); }).length; }; return [n(L), L.length, n(H), H.length]; }
+  function snKnownLine(id) { var k = snKnown(id); return '알아낸 취향 · ♥ ' + k[0] + '/' + k[1] + ' · 곤란 ' + k[2] + '/' + k[3]; }
+  function snFill(t, x, id) {
+    var g = given(id), fn = nameOf(id); if (/^[가-힣]{2}$/.test(fn)) g = fn.slice(1);   // 해설은 본편처럼 이름만 부른다(유건 → 건)
+    return String(t).replace(/\{sn(을|은)?\}/g, function (m, j) { return x.n + (j === '을' ? eul(x.n) : j === '은' ? eun(x.n) : ''); }).replace(/\{who(을|은|이)?\}/g, function (m, j) { return g + (j === '을' ? eul(g) : j === '은' ? eun(g) : j === '이' ? iga(g) : ''); });
+  }
+  function snLine(t, e) { var m = / #([nafstxd])$/.exec(t || ''); return m ? { t: t.slice(0, -3), e: m[1] } : { t: t || '', e: e || '' }; }
+  function snPick(key, arr) { var c = arr.filter(function (t) { return t !== lastSay[key]; }); if (!c.length) c = arr; var t = c[Math.floor(Math.random() * c.length)]; lastSay[key] = t; return t; }
   function bondLine(id, b) { return '<div class="bnum"><span>인연</span><b>' + b + '</b><em>/' + bondCap(b) + '</em></div><div class="bondbar"><i style="width:' + bondPct(b) + '%"></i></div>'; }
   function snackMenu(id, sp) {
-    var T = STALK[id] || { t0: ['…고마워.'], t1: ['고마워.'], t2: ['고마워.'] }, known = S.snk[id] || {}, left = snackLeft(id), sd = snackDay(), g = given(id);
+    var g = given(id);
     if (bond(id) >= bondLim(id)) { toast(bond(id) >= BMAX ? '인연이 가득 찼다' : '지금은 더 오르지 않는다. ' + g + '의 이야기를 끝까지 본 뒤에 사 가자'); return; }
-    if (!left) {
-      if (sd.f[id] || !T.full) { toast('오늘은 더 받지 않는다. 내일 다시 사 가자'); return; }
-      sd.f[id] = 1; save();
-      story([{ w: 'nar', t: '매점으로 가려는데 ' + g + iga(g) + ' 먼저 말린다.' }, { w: sp, t: T.full }], function () { profile(id); }, { who: id, bg: LOC[id] || 'class', chip: '매점', keep: false });
-      return;
-    }
-    modal('<h3>매점</h3><p class="small" style="margin:4px 0 8px">' + esc(g) + '에게 무엇을 사 줄까. 오늘 ' + (SNMAX - left) + '/' + SNMAX + ' · 가진 분필 <b style="color:var(--chalk)">' + S.chalk + '</b></p><div class="sbond">' + face(id, 'n') + '<div>' + bondLine(id, bond(id)) + '</div></div><div class="snacks">' + SNACKS.map(function (x) {
-      var kn = known[x.id], tried = x.id in known;
-      return '<button data-s="' + x.id + '" class="' + (S.chalk < x.p ? 'poor' : '') + '"><span>' + esc(x.n) + '</span><em>분필 ' + x.p + ' · 인연 +' + snackGain(x, tried ? kn : 1) + '</em>' + (kn === 2 ? '<i class="fav">♥ 유난히 반긴다</i>' : kn === 0 ? '<i class="dis">곤란해한다</i>' : tried ? '<i class="dis">잘 받는다</i>' : '<i class="dis">아직 건넨 적 없다</i>') + '</button>';
-    }).join('') + '</div><div class="row"><button class="btn" id="snx">그만두기</button></div>', function (m) {
+    modal('<div class="snhead"><h3>매점</h3><p>' + esc(g) + '에게 줄 간식</p><em>분필 ' + S.chalk + '</em></div><div class="sbond">' + face(id, 'n') + '<div>' + bondLine(id, bond(id)) + '<p class="snknow">' + snKnownLine(id) + '</p></div></div><div class="snacks">' + SNACKS.map(function (x) {
+      var p = snackPlan(id, x), heard = p.first && S.snh[id] && S.snh[id][x.id];
+      var tags = p.first ? '<i class="tg new">처음 +1</i>' + (heard ? '<i class="tg hin">들은 말 있음</i>' : '') : (p.kind === 2 ? '<i class="tg fav">♥ +1</i>' : p.kind === 0 ? '<i class="tg dis">곤란 −1</i>' : '<i class="tg">보통</i>') + (p.recent ? '<i class="tg rec">얼마 전 −1</i>' : '');
+      return '<button data-s="' + x.id + '" class="' + (S.chalk < x.p ? 'poor' : '') + '"><span><b>' + esc(x.n) + '</b>' + tags + '</span><em' + (!p.first && !p.gain ? ' class="z"' : '') + '>분필 ' + x.p + ' · 인연 ' + (p.first ? '+' + p.base + '~' + (p.base + 2) : '+' + p.gain) + '</em></button>';
+    }).join('') + '</div><p class="snrule"><span>분필 10에 인연 1</span><span>좋아하는 것(♥) +1</span><span>곤란한 것 −1</span><span>처음 건네는 것 +1</span><span>요 두 번 사이에 건넨 것 −1</span></p><div class="row"><button class="btn" id="snx" data-esc="1">그만두기</button></div>', function (m) {
+      m.classList.add('snm');
       m.querySelector('#snx').onclick = function () { m.remove(); };
       m.querySelectorAll('[data-s]').forEach(function (bt) { bt.onclick = function () {
         var x = SNACKS.filter(function (y) { return y.id === bt.dataset.s; })[0];
         if (S.chalk < x.p) { toast('분필이 모자라다. 문제를 풀어 모으자'); return; }
-        var kind = x.id === T.fav ? 2 : x.id === T.dis ? 0 : 1, first = !(x.id in known), b0 = bond(id), tier = bondTier(id);
-        S.chalk -= x.p; var d = addBond(id, snackGain(x, kind), true); S.snk[id] = S.snk[id] || {}; S.snk[id][x.id] = kind; sd = snackDay(); sd.n[id] = (sd.n[id] || 0) + 1; save(); m.remove();
-        var pool = T['t' + tier] || [], say, e;
-        if (kind === 0) { say = T.disT; e = 'f'; }
-        else if (kind === 2 && (first || !pool.length)) { say = T.favT; e = 's'; }
-        else { var cand = pool.concat(kind === 2 && T.favT ? [T.favT] : []).filter(function (t) { return t !== lastSay[id]; }); say = cand[Math.floor(Math.random() * cand.length)] || pool[0] || '…고마워.'; e = say === T.favT ? 's' : tier === 0 ? 'f' : tier === 2 ? 's' : ''; }
-        lastSay[id] = say;
-        var who = nameOf(id), N = ['매점에서 산 ' + x.n + eul(x.n) + ' 건넨다.', '쉬는 시간 종이 치자마자 다녀왔다. ' + x.n + eul(x.n) + ' 내민다.', '오늘 고른 것은 ' + x.n + '. 말없이 앞에 내려놓는다.', x.n + eul(x.n) + ' 사 들고 ' + who + eul(who) + ' 찾아간다.'];
-        story([{ w: 'nar', t: N[Math.floor(Math.random() * N.length)] }, { w: sp, t: say, e: e }], function () { snackResult(id, sp, x, kind, first, d, b0); }, { who: id, bg: LOC[id] || 'class', chip: '매점', keep: false });
+        var p = snackPlan(id, x), b0 = bond(id), tier = bondTier(id);
+        S.chalk -= x.p; var d = addBond(id, p.gain, true);
+        S.snk[id] = S.snk[id] || {}; S.snk[id][x.id] = p.kind;
+        S.sl[id] = [x.id].concat((S.sl[id] || []).filter(function (y) { return y !== x.id; })).slice(0, 2);
+        save(); m.remove();
+        snackScene(id, sp, x, p, tier, function () { snackResult(id, sp, x, p, d, b0); });
       }; });
     });
   }
-  /* 건넨 뒤: 몇 점 올라 지금 몇 점인지, 다음에 무엇이 열리는지, 오늘 몇 번 남았는지. 새로 열린 것이 있으면 그 자리에서 받는다. */
-  function snackResult(id, sp, x, kind, first, d, b0) {
-    var b = bond(id), g = given(id), left = snackLeft(id), wait = stepWait(id), f = stepFirst(id), crossed = [];
+  /* 흘릴 취향: 아직 건넨 적 없는 간식 가운데 아직 말한 적 없는 것부터. 다 말했으면 가끔 한 번 더 말한다. likeOnly: 좋아하는 것만(곤란한 간식을 돌려준 뒤에 하는 말). */
+  function snHintPick(id, likeOnly) {
+    var H = (STALK[id] || {}).hint || {}, heard = S.snh[id] || {};
+    var c = Object.keys(H).filter(function (k) { return !snTried(id, k) && (!likeOnly || snKind(id, k) === 2); }), nw = c.filter(function (k) { return !heard[k]; });
+    if (nw.length) return likeOnly || Math.random() < .6 ? nw[Math.floor(Math.random() * nw.length)] : null;
+    return c.length && Math.random() < .25 ? c[Math.floor(Math.random() * c.length)] : null;
+  }
+  function snackScene(id, sp, x, p, tier, done) {
+    var T = STALK[id] || {}, L = [], pool = T['t' + tier] || [], r, hk = null;
+    L.push({ w: 'nar', t: snPick('buy:' + x.id, (SNAR.buy || {})[x.id] || ['매점에서 ' + x.n + eul(x.n) + ' 산다.']), bg: 'yard' });
+    L.push({ w: 'nar', t: snFill(snPick('hand', SNAR.hand && SNAR.hand.length ? SNAR.hand : ['{sn을} 들고 {who을} 찾아간다.']), x, id), bg: LOC[id] || 'class', pw: sp, pe: 'n' });
+    if (p.kind === 0) r = snLine((T.hate || {})[x.id] || '…미안. 이건 못 받겠어.', 'f');
+    else if (p.recent && T.again && T.again.length) r = snLine(snPick(id + ':ag', T.again), 'n');
+    else if (p.kind === 2 && (p.first || !pool.length || Math.random() < .34)) r = snLine((T.like || {})[x.id] || '…고마워.', 's');
+    else r = snLine(snPick(id + ':t', pool.length ? pool : ['…고마워.']), tier === 0 ? 'f' : tier === 2 ? 's' : '');
+    L.push({ w: sp, t: r.t, e: r.e });
+    if (p.kind === 0) {
+      L.push({ w: 'nar', t: snFill(snPick('back', SNAR.back && SNAR.back.length ? SNAR.back : ['{sn은} 결국 내 손으로 돌아온다.']), x, id) });
+      hk = snHintPick(id, true);
+      if (hk) { r = snLine(T.hint[hk], 'n'); L.push({ w: sp, t: r.t, e: r.e }); }
+    } else {
+      if (T.eat && T.eat.length) L.push({ w: 'nar', t: snPick(id + ':eat', T.eat) });
+      hk = snHintPick(id, false);
+      var cp = (T.chat || [])[tier] || [];
+      if (hk) r = snLine(T.hint[hk], 'n'); else r = cp.length ? snLine(snPick(id + ':c', cp), tier === 2 ? 's' : 'n') : null;
+      if (r) L.push({ w: sp, t: r.t, e: r.e });
+    }
+    if (hk) { S.snh[id] = S.snh[id] || {}; S.snh[id][hk] = 1; save(); }
+    story(L, done, { who: id, bg: 'yard', chip: '매점', keep: false });
+  }
+  /* 건넨 뒤: 몇 점이 어떻게 올랐는지(기본 · 처음 · 취향 · 물림), 다음에 무엇이 열리는지. 새로 열린 것이 있으면 그 자리에서 받는다. */
+  function snackResult(id, sp, x, p, d, b0) {
+    var b = bond(id), g = given(id), wait = stepWait(id), f = stepFirst(id), crossed = [];
     BNQ = BNQ.filter(function (q) { if (q[0] !== id) return true; crossed.push(q[1]); return false; });
-    var how = kind === 2 ? (first ? '유난히 반긴다. 두 배로 올랐다' : '반기는 간식 · 두 배') : kind === 0 ? '곤란해한다. 마음만 받았다' : first ? '잘 받는다' : '';
+    var parts = ['기본 ' + p.base]; if (p.first) parts.push('처음 +1'); if (p.kind === 2) parts.push('좋아한다 +1'); if (p.kind === 0) parts.push('곤란해한다 −1'); if (p.recent) parts.push('얼마 전에 건넸다 −1'); if (d < p.gain) parts.push('가득 차서 ' + d + '만');
+    var found = p.first && p.kind !== 1 ? '<p class="snfound' + (p.kind === 2 ? ' fav' : '') + '">' + esc(g + iga(g)) + (p.kind === 2 ? ' 좋아하는 간식을 하나 알았다' : ' 곤란해하는 간식을 하나 알았다') + '</p>' : '';
     var note = wait ? '<p class="bnote on">' + (crossed.length ? '인연 ' + crossed[crossed.length - 1] + ' 달성 · ' : '') + (BSTEPS[f].k === 'keep' ? esc(g) + '에게 받을 물건이 있다' : esc(gwa(g)) + ' 나눌 이야기가 있다') + '</p>' : '<p class="bnote">' + esc(stepNext(id) || '인연을 끝까지 쌓았다') + '</p>';
+    var capped = bond(id) >= bondLim(id), more = !capped && S.chalk >= SNACKS.reduce(function (a, y) { return Math.min(a, y.p); }, 999);
+    if (capped && b < BMAX) found += '<p class="snfound">지금은 ' + bondLim(id) + '에서 멈춘다. ' + esc(g) + '의 이야기를 끝까지 보면 더 오른다</p>';
     profile(id);
-    modal('<div class="bgift">' + face(id, kind === 0 ? 'f' : 's') + '<h3>' + esc(g) + ' · 인연 ' + (d ? '+' + d : '그대로') + '</h3><div class="kf">' + esc(x.n) + (how ? ' · ' + how : '') + '</div></div>' +
+    modal('<div class="bgift">' + face(id, p.kind === 0 ? 'f' : 's') + '<h3>' + esc(g) + ' · 인연 ' + (d ? '+' + d : '그대로') + '</h3><div class="kf snparts"><b>' + esc(x.n) + '</b>' + parts.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div></div>' + found +
       '<div class="bmeter"><div class="bnum"><span>인연</span><b>' + b + '</b><em>/' + bondCap(b) + '</em>' + (d ? '<small>' + b0 + ' → ' + b + '</small>' : '') + '</div><div class="bondbar"><i id="sbar" style="width:' + bondPct(b0) + '%"></i></div></div>' + note +
-      '<p class="small" style="text-align:center;margin-top:8px">오늘 ' + (SNMAX - left) + '/' + SNMAX + ' · 가진 분필 ' + S.chalk + '</p>' +
-      '<div class="row" style="margin-top:12px"><button class="btn" id="srx">닫기</button>' + (left ? '<button class="btn" id="srm">한 번 더</button>' : '') + (wait ? '<button class="btn y" id="srg">' + (BSTEPS[f].k === 'keep' ? '지금 받기' : '지금 듣기') + '</button>' : '') + '</div>', function (m) {
+      '<p class="snsum"><span>가진 분필 ' + S.chalk + '</span><span>' + snKnownLine(id) + '</span></p>' +
+      (wait ? '<button class="btn y" id="srg" style="width:100%;margin-top:12px">' + (BSTEPS[f].k === 'keep' ? '지금 받기' : '지금 듣기') + '</button>' : '') +
+      '<div class="row" style="margin-top:' + (wait ? 8 : 12) + 'px"><button class="btn" id="srx" data-esc="1">닫기</button>' + (more ? '<button class="btn" id="srm">한 번 더</button>' : '') + '</div>', function (m) {
       var bar = m.querySelector('#sbar'); requestAnimationFrame(function () { requestAnimationFrame(function () { if (bar) bar.style.width = bondPct(b) + '%'; }); });
       if (d) { SND.blip(988, .12, 'sine', .05); setTimeout(function () { SND.blip(1319, .24, 'sine', .05); }, 90); }
       m.querySelector('#srx').onclick = function () { m.remove(); };
-      if (left) m.querySelector('#srm').onclick = function () { m.remove(); snackMenu(id, sp); };
+      if (more) m.querySelector('#srm').onclick = function () { m.remove(); snackMenu(id, sp); };
       if (wait) m.querySelector('#srg').onclick = function () { m.remove(); stepTap(id, f); };
     });
   }
@@ -2878,12 +2946,14 @@
   $('#gopt').onclick = function (e) { e.stopPropagation(); optQuick(); };
   function optPage() {
     var el = page('설정', '<div style="padding:14px;display:grid;gap:10px">' + optRows() +
-      '<button class="btn" id="o8" style="margin-top:6px">이름 바꾸기 · ' + esc(nameOf(S.av)) + '</button>' +
+      '<button class="btn" id="o9" style="margin-top:6px">과목별 수준 바꾸기</button><p class="small" style="margin:-4px 0 0;text-align:center">' + esc(lvSummary()) + '</p>' +
+      '<button class="btn" id="o8">이름 바꾸기 · ' + esc(nameOf(S.av)) + '</button>' +
       (ACCT ? '<p class="small" style="margin-top:8px"><b>' + esc(ACCT) + '</b> 계정으로 로그인 중입니다. 진행은 서버에 자동으로 저장되어, 다른 기기에서도 로그인하면 이어집니다.' + (CS.last ? ' 마지막 서버 저장 ' + Math.max(0, Math.round((Date.now() - CS.last) / 60000)) + '분 전.' : '') + '</p><button class="btn" id="oa1">지금 서버에 저장</button><button class="btn" id="oa2">비밀번호 바꾸기</button><button class="btn" id="oa3">로그아웃</button>' + (CS.teacher ? '<button class="btn g" id="oa4">학생 진행 보기 (교사용)</button>' : '') : (CL ? '<p class="small" style="margin-top:8px">지금은 로그인 없이 하는 중입니다. 처음 화면에서 로그인하거나 계정을 만들면 진행이 서버에 저장됩니다.</p>' : '')) +
       '<p class="small">저장은 이 브라우저에 자동으로 됩니다. 다른 기기로 옮길 때는 아래 저장 코드를 복사해 붙여 넣으세요.</p><button class="btn" id="o4">저장 코드 복사</button><button class="btn" id="o5">저장 코드 붙여 넣기</button><textarea id="code" style="width:100%;height:80px;background:#0f0e26;color:#ddd;border:2px solid #3b3770;border-radius:6px;font-size:16px;display:none"></textarea>' +
       '<button class="btn" id="o7" style="margin-top:20px">게임 나가기</button><button class="btn r" id="o6">처음부터 다시 (저장 지우기)</button></div>');
     optWire(el, optPage);
     $('#o7').onclick = exitAsk;
+    $('#o9').onclick = function () { SND.sfx('tap'); levelForm(function (ok) { if (ok) { toast('수준을 바꿨습니다'); optPage(); } }, 'set'); };
     if ($('#o8')) $('#o8').onclick = function () { nameForm(S.av, nameOf(S.av), function (n) { if (n && n !== defName(S.av)) S.name = n; else delete S.name; save(); toast('이름을 바꿨습니다'); optPage(); }, false); };
     $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(pack(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; }))))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
     $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { if (ta.value.length > 400000) throw 0; var o = sane(unpack(decodeURIComponent(escape(atob(ta.value.trim())))), true); if (!o || !o.v || !o.av) throw 0; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
@@ -2953,7 +3023,7 @@
     var mods = document.querySelectorAll('#stage .modal');
     if (mods.length) { var b0 = mods[mods.length - 1].querySelector('[data-esc],#cnok,#nn,#lback'); if (b0) b0.click(); return; }
     var scr = document.querySelector('.scr.on'), id = scr ? scr.id : '';
-    if (id === 'story') { if (SV && SV.game) { toast('놀이가 끝나면 나갈 수 있습니다'); return; } return leaveAsk('이 장면에서 나갈까요?', '다음에 보던 곳부터 이어서 볼 수 있습니다.'); }
+    if (id === 'story') { if (SV && SV.game) { toast('놀이가 끝나면 나갈 수 있습니다'); return; } return leaveAsk('이 장면에서 나갈까요?', SV && !SV.key ? '여기서 나가면 이 장면은 이어서 볼 수 없습니다.' : '다음에 보던 곳부터 이어서 볼 수 있습니다.'); }
     if (id === 'battle') return leaveAsk('여기서 그만할까요?', '이번 판의 진행은 남지 않습니다.');
     var b = scr && scr.querySelector('.top .back:not(#hopt)');
     if (b) { b.click(); return; }
@@ -3078,6 +3148,28 @@
         rows.map(function (r) { var ch = Math.floor(+r.ch) || 1; return '<tr><td>' + esc(strip(r.id)) + '</td><td>' + esc(heroName(r)) + '</td><td>' + (r.cleared ? '엔딩 봄' : ch >= 16 ? '마지막 장' : ch === 15 ? '라이벌 장' : '챕터 ' + ch + ' · ' + ((Math.floor(+r.node) || 0) + 1) + '단계') + '</td><td>' + (Math.floor(+r.solved) || 0) + '</td><td>' + (Math.floor(+r.chalk) || 0) + '</td><td>' + when(r.t) + '</td></tr>'; }).join('') + '</table></div>';
     }, function (e) { var box = $('#tl'); if (box) box.innerHTML = '<p class="small">' + esc(CL.say(e)) + '</p>'; });
   }
+  /* ── 과목별 수준 고르기 ── 새 게임은 이름 짓기 다음에(first), 예전 저장은 학교 화면에서 한 번(ask. 「나중에」 = 보통), 그 뒤로는 설정에서(set). */
+  function lvRowsHtml(cur) {
+    return LVS.map(function (x) {
+      return '<div class="lvr"><div class="optr"><span>' + x[1] + '</span><div class="seg" data-lv="' + x[0] + '">' + [1, 2, 3].map(function (v) { return '<button data-v="' + v + '"' + (cur[x[0]] === v ? ' class="on"' : '') + '>' + LVN[v] + '</button>'; }).join('') + '</div></div><p class="small">' + x[2] + '</p></div>';
+    }).join('');
+  }
+  function lvSummary() { return LVS.map(function (x) { return x[1] + ' ' + LVN[lvOf(S.lv[x[0]])]; }).join(' · '); }
+  function levelForm(done, mode) {
+    var cur = { a: lvOf(S.lv.a), c: lvOf(S.lv.c), p: lvOf(S.lv.p) };
+    return modal('<h2>과목별 수준 고르기</h2><div class="cn-scroll"><p class="small lvp">과목마다 지금의 나에게 가까운 쪽을 고르세요. 고른 쪽에 맞춰 도움이 달라집니다.</p><div id="lvb"></div>' +
+      '<dl class="lvd"><dt>차근차근 <i>개념이 가물가물하다</i></dt><dd>시간이 넉넉하고, 문제마다 길잡이가 붙고, 힌트를 봐도 손해가 없습니다.</dd>' +
+      '<dt>보통 <i>수업은 따라간다</i></dt><dd>두 번 틀리면 힌트가 열립니다.</dd>' +
+      '<dt>혼자서 <i>혼자 힘으로 풀고 싶다</i></dt><dd>힌트는 직접 눌렀을 때만 나옵니다.</dd></dl>' +
+      '<p class="small lvp">받는 보상과 옷을 얻는 조건은 어느 쪽이나 같습니다. 설정에서 언제든 바꿀 수 있습니다.</p></div>' +
+      '<div class="row" style="margin-top:12px">' + (mode === 'first' ? '' : '<button class="btn" id="lfn" data-esc="1">' + (mode === 'ask' ? '나중에' : '취소') + '</button>') + '<button class="btn y" id="lfok">' + (mode === 'first' ? '이대로 시작' : '이대로 정하기') + '</button></div>', function (m) {
+        m.classList.add('tall', 'lvm');
+        var draw = function () { $('#lvb', m).innerHTML = lvRowsHtml(cur); m.querySelectorAll('[data-lv] button').forEach(function (b) { b.onclick = function () { cur[b.parentNode.dataset.lv] = +b.dataset.v; SND.sfx('tap'); draw(); }; }); };
+        draw();
+        if ($('#lfn', m)) $('#lfn', m).onclick = function () { m.remove(); if (mode === 'ask') { S.lv.q = 1; save(); } if (done) done(false); };
+        $('#lfok', m).onclick = function () { m.remove(); S.lv = { a: cur.a, c: cur.c, p: cur.p, q: 1 }; if (mode !== 'first') save(); if (done) done(true); };
+      });
+  }
   /* 프롤로그를 다 보기 전에 나가면 S.pro가 남아, 이어하기를 눌렀을 때 보던 줄부터 다시 이어진다. */
   function prologue() { S.pro = 1; save(); story(EX.prologue, function () { delete S.pro; save(); hub(); }, { chip: '프롤로그', bg: 'night', music: 'sad', pets: { c08: 0 }, abort: function () { title(); } }); }
   /* 이름 짓기: 주인공을 고른 다음에 나온다. 설정에서 다시 바꿀 수 있다. */
@@ -3102,7 +3194,7 @@
     show('pick');
     $('#popts').innerHTML = D.players.map(function (p) { var cm = CH[p.id] || {}; return '<button class="pc" data-id="' + p.id + '"><img src="' + stand(p.id) + '" alt=""><h3>' + esc(p.name) + '</h3></button>'; }).join('');
     document.querySelectorAll('#pick [data-go]').forEach(function (b) { b.onclick = title; });
-    $('#popts').querySelectorAll('.pc').forEach(function (b) { b.onclick = function () { var id = b.dataset.id; nameForm(id, defName(id), function (n) { S.av = id; if (n && n !== defName(id)) S.name = n; else delete S.name; S.ch = 1; S.node = 0; daily(); prologue(); }, true); }; });
+    $('#popts').querySelectorAll('.pc').forEach(function (b) { b.onclick = function () { var id = b.dataset.id; nameForm(id, defName(id), function (n) { levelForm(function () { S.av = id; if (n && n !== defName(id)) S.name = n; else delete S.name; S.ch = 1; S.node = 0; daily(); prologue(); }, 'first'); }, true); }; });
   }
 
   // 새로 고침해도 이어서
@@ -3121,5 +3213,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function () { freeBattle(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, gate: function () { return [gateNeed(), gateHave(), gateUnit()]; }, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function () { freeBattle(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, gate: function () { return [gateNeed(), gateHave(), gateUnit()]; }, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait, bg: SV.bg || '' } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
