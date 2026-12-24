@@ -160,7 +160,7 @@
         var e = { el: el, card: c, w: w, h: h, x: xs(lane), y: 58, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: c.lv >= 3 ? 1.3 : c.lv === 2 ? 1.15 : 1, tx: null, hopAt: t + 1500 + Math.random() * 900, enb: el.querySelector('.enb'), id: ++eid };
         el.dataset.e = e.id;
         if (c.k === 'o') el.querySelectorAll('.ob').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); oxTap(e, b.dataset.ox === '1'); }; });
-        if (o.mod === 'fade') e.enb.style.opacity = 0;
+        if (o.mod === 'fade') e.enb.style.opacity = .4;
         e.tx = e.x; ens.push(e); spawned++; place(e);
         var m = $('#mon', box); if (m) { m.classList.remove('spit'); void m.offsetWidth; m.classList.add('spit'); }
         if (it.elite) { SND.sfx('elite'); banner('덮어 둔 문제', 'red'); }
@@ -322,8 +322,9 @@
           e.y += k * dt;
           if (o.mod === 'hop' && !e.tut && t >= e.hopAt && fr < .72) { e.hopAt = t + 1700 + Math.random() * 900; var nl = e.lane + (e.lane === 0 ? 1 : e.lane === 2 ? -1 : (Math.random() < .5 ? 1 : -1)); var nx = Math.max(6, Math.min(W - e.w - 6, W * lanes[nl] - e.w / 2)); if (!ens.some(function (q) { return q !== e && !q.dead && q.y < e.y + e.h + 10 && e.y < q.y + q.h + 10 && nx < q.x + q.w + 8 && q.x < nx + e.w + 8; })) { e.lane = nl; e.tx = nx; } }
           if (e.tx != null && Math.abs(e.tx - e.x) > .5) e.x += (e.tx - e.x) * Math.min(1, dt / 140);
-          if (o.mod === 'blink') { var ph = ((t - e.born) % 2300) / 2300; e.enb.style.opacity = ph > .62 && fr < .78 ? .04 : 1; }
-          if (o.mod === 'fade') e.enb.style.opacity = Math.min(1, (t - e.born) / (T * 1000 * .34));
+          /* 깜빡임: 글이 사라지지 않게, 2.6초에 한 번 0.8초 동안 살짝 흐려졌다 돌아온다(가장 흐릴 때도 55%) */
+          if (o.mod === 'blink') { var ph = ((t - e.born) % 2600) / 2600; e.enb.style.opacity = ph > .7 && fr < .78 ? (.55 + .45 * Math.abs(Math.cos((ph - .7) / .3 * Math.PI))).toFixed(2) : 1; }
+          if (o.mod === 'fade') e.enb.style.opacity = Math.min(1, .4 + .6 * (t - e.born) / (T * 1000 * .22)).toFixed(2);
           if (o.mod === 'order') e.el.classList.toggle('lock', open().indexOf(e) < 0);
           if (!e.ghosted && !e.tut && fr >= e.ghostAt) ghost(e);
           place(e);

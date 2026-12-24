@@ -25,7 +25,14 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1, tick: true, wake: true }, stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 3, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} } }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 3, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} } }; }
+  /* 설정: 저장(S)이 아직 없을 때(처음 화면)는 OPT0 에 쥐고 있다가 새 저장이 넘겨받는다. 새로 시작하거나 저장을 지워도 소리·글 속도는 그대로 둔다.
+     bl · sl = 음악 · 효과음 크기(1 작게 · 2 보통 · 3 크게). */
+  var OPT0 = null;
+  function keepOpt() { var d = { sfx: true, bgm: true, speed: 1, tick: true, wake: true, bl: 2, sl: 2 }, src = (S && S.opt) || OPT0; if (src) for (var k in d) if (typeof src[k] === typeof d[k]) d[k] = src[k]; return d; }
+  function optOf() { if (S && S.opt) return S.opt; if (!OPT0) OPT0 = keepOpt(); return OPT0; }
+  function lvOf(v) { v = Math.floor(v); return v >= 1 && v <= 3 ? v : 2; }
+  function sndApply() { var o = optOf(); SND.vol(lvOf(o.bl), lvOf(o.sl)); SND.set(!!o.sfx, !!o.bgm); }
   /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
      문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
   function strip(v) { return String(v).replace(/[<>"'`]/g, ''); }
@@ -246,7 +253,7 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden && S && ACCT) { save(); cloudPush(true); } });
 
   // ── 공통 ──
-  function show(id) { document.querySelectorAll('.scr').forEach(function (e) { e.classList.toggle('on', e.id === id); e.classList.remove('figq'); }); if (WK) WK.sync(); }
+  function show(id) { document.querySelectorAll('.scr').forEach(function (e) { e.classList.toggle('on', e.id === id); e.classList.remove('figq'); }); $('#stage').dataset.scr = id; if (id !== 'story') SND.duck(1); if (WK) WK.sync(); }
   /* ── 화면 켜 두기 ── 게임 화면이 떠 있는 동안에는 휴대폰 화면이 저절로 꺼지지 않게 한다(Screen Wake Lock API).
      다른 앱으로 가거나 화면을 끄면 브라우저가 스스로 놓으므로, 돌아왔을 때와 화면을 누를 때 다시 잡는다.
      30분 동안 아무것도 누르지 않으면 놓는다(켜 둔 채 잊은 기기의 배터리를 위해). 설정(S.opt.wake)으로 끌 수 있다.
@@ -255,7 +262,7 @@
     var WL = navigator.wakeLock, IDLE = (DEV && window.__WKIDLE) || 30 * 60000, lock = null, busy = false, last = Date.now(), tm = null, fail = 0, hold = 0, needG = false;
     var st = WL && typeof WL.request === 'function' ? 'off' : 'no', on = null;
     function set(v) { if (st !== v) { st = v; if (on) on(v); } }
-    function want() { return !(S && S.opt && S.opt.wake === false) && document.visibilityState === 'visible' && Date.now() - last < IDLE; }
+    function want() { return optOf().wake !== false && document.visibilityState === 'visible' && Date.now() - last < IDLE; }
     function drop() { var l = lock; lock = null; if (st === 'on') set('off'); if (l) { try { var p = l.release(); if (p && p.catch) p.catch(function () { }); } catch (e) { } } }
     function get(g) {
       if (st === 'no' || lock || busy || !want() || Date.now() < hold || (needG && !g)) return;
@@ -279,7 +286,7 @@
       touch();
     }
     return {
-      sync: function () { if (st === 'no') return; if (S && S.opt && S.opt.wake === false) drop(); else get(); },
+      sync: function () { if (st === 'no') return; if (optOf().wake === false) drop(); else get(); },
       retry: function () { hold = 0; fail = 0; touch(1); }, state: function () { return st; }, watch: function (f) { on = f; }
     };
   })();
@@ -717,6 +724,7 @@
       var sp = S.opt.speed === 2 ? 8 : S.opt.speed === 0 ? 38 : 22;
       var every = tk ? Math.max(1, Math.round(tk.gap / sp)) : 0, tn = -99, sv0 = SV;   // every 글자마다 한 번(띄어쓰기·문장부호는 쉰다)
       SV.typing = setInterval(function () {
+        if (HELP) return;   /* 설정·도움말이 떠 있는 동안에는 글도 멈춘다 */
         n += 1; el.textContent = t.slice(0, n);
         if (tk && SV === sv0 && n - tn >= every && TKSKIP.indexOf(t.charAt(n - 1)) < 0) { tn = n; tickHit(tk, n - 1); }
         if (n >= t.length) {
@@ -746,7 +754,7 @@
       if (quick) SV.showOpts(); else setTimeout(SV.showOpts, Math.min(1400, t.length * 22 + 200));
     }
   }
-  function autoNext() { if (SV && SV.auto && !(SV.q[SV.i].opts)) setTimeout(function () { if (SV && SV.auto && !SV.typing && !$('#choices').innerHTML) next(); }, 1300); }
+  function autoNext() { if (SV && SV.auto && !(SV.q[SV.i].opts)) setTimeout(function () { if (HELP) return autoNext(); if (SV && SV.auto && !SV.typing && !$('#choices').innerHTML) next(); }, 1300); }
   $('#story').addEventListener('click', function (e) { if ((SV && SV.game) || e.target.closest('.skip') || e.target.closest('#choices button')) return; if ($('#choices').innerHTML) return; SND.unlock(); next(); });
   $('#sfast').onclick = function (e) { e.stopPropagation(); SND.unlock(); skipAhead(); };
   $('#sout').onclick = function (e) { e.stopPropagation(); goBack(); };
@@ -940,11 +948,12 @@
     return { card: c, ok: ok, html: html };
   }
   function mini(l, done) {
-    var ep = EP; SND.bgm('play');
+    var ep = EP; SND.duck(.45);   /* 곡은 장면의 것을 그대로 잇고 소리만 낮춘다(놀이가 끝나면 되돌린다) */
     var box = document.createElement('div'); box.className = 'mg'; $('#story').appendChild(box);
     var who = charById(l.who), tag = { pop: '순간 포착', ox: 'O · X 속공', flash: '한 문제 승부' }[l.game];
     var close = function (ok, msg, ans, extra) {   /* ans: 답(수식으로 조판해 붙인다), extra: 아래에 붙일 목록 */
       if (ep !== EP) return;
+      SND.duck(1);
       var bgn = 0; if (ok) { if (who) bgn = addBond(who.id, 4); addChalk(3); }
       box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + '</div><h3 style="margin:6px 0">' + (ok ? '성공' : '아쉽다') + '</h3><p class="small" style="margin:0 0 12px">' + esc(msg) + (ans != null ? ' ' + MX.ans(ans) : '') + (ok ? ' · 분필 +3' + (bgn ? ' · ' + esc(who.name) + wa(who.name) + '의 인연 +' + bgn : '') : '') + '</p>' + (extra || '') + (ok ? '<button class="btn y" id="mgok" style="width:100%">이야기 계속</button>' : '<div class="row"><button class="btn" id="mgok">이야기 계속</button><button class="btn y" id="mgre">다시 도전</button></div>') + '</div>';
       if (extra && FIGHT) fight().fit(box);
@@ -959,7 +968,7 @@
       box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 14초</div><div class="mgq"><b>' + esc(rule.t) + '</b>만 눌러라. 틀린 수를 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"></div><div class="small" id="mgs">0개</div></div>';
       var f = $('#mgf', box);
       var spawn = setInterval(function () {
-        if (!live) return; var good = Math.random() < .5, n = 0, k = 0;
+        if (!live || HELP) return; var good = Math.random() < .5, n = 0, k = 0;
         do { n = 1 + Math.floor(Math.random() * rule.m); k++; } while (rule.f(n) !== good && k < 200);
         var b = document.createElement('button'); b.className = 'bub'; b.textContent = n;
         b.style.left = (4 + Math.random() * 76) + '%'; b.style.top = (4 + Math.random() * 70) + '%'; f.appendChild(b);
@@ -967,6 +976,7 @@
         setTimeout(function () { if (!b.dataset.x) b.remove(); }, 2800);
       }, 650);
       var tick = setInterval(function () {
+        if (HELP) { t0 += 100; return; }
         var r = 1 - (Date.now() - t0) / 1000 / T; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%';
         if (r <= 0) { live = false; clearInterval(tick); clearInterval(spawn); var net = score - miss; close(net >= 5, rule.t + ' ' + net + '개 포착'); }
       }, 100);
@@ -986,7 +996,7 @@
           setTimeout(function () { if (!live2) return; if (round >= N) endOx(N + '문제 중 ' + got + '개를 바르게 가렸다'); else ask(); }, ok ? 380 : 650);
         }; });
       };
-      var tk = setInterval(function () { var r = 1 - (Date.now() - t1) / 1000 / T2; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0 && live2) endOx('시간 끝 · ' + got + '개를 바르게 가렸다'); }, 100);
+      var tk = setInterval(function () { if (HELP) { t1 += 100; return; } var r = 1 - (Date.now() - t1) / 1000 / T2; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0 && live2) endOx('시간 끝 · ' + got + '개를 바르게 가렸다'); }, 100);
       ask();
     } else if (!l.sec && !noWave()) {
       /* 한 문제 승부: 한 번에 답이 나오는 식 하나를 자판으로 답한다. 틀리면 그 종류가 「덮어 둔 문제」로 남는다. */
@@ -1012,10 +1022,10 @@
         left4--; SND.sfx('bad'); ans4.classList.add('bad'); setTimeout(function () { ans4.classList.remove('bad'); }, 300); $('#mgtr', box).textContent = '기회 ' + left4; fl4.clear();
         if (left4 <= 0) end4(false);
       };
-      var key4 = function (e) { if (over4 || !box.isConnected) { document.removeEventListener('keydown', key4); return; } if (/^[0-9.]$/.test(e.key)) press4(e.key); else if (e.key === '/') press4('F'); else if (e.key === '-') press4('−'); else if (e.key === 'Backspace') press4('⌫'); else if (e.key === 'Enter') { e.preventDefault(); press4('OK'); } };
+      var key4 = function (e) { if (HELP) return; if (over4 || !box.isConnected) { document.removeEventListener('keydown', key4); return; } if (/^[0-9.]$/.test(e.key)) press4(e.key); else if (e.key === '/') press4('F'); else if (e.key === '-') press4('−'); else if (e.key === 'Backspace') press4('⌫'); else if (e.key === 'Enter') { e.preventDefault(); press4('OK'); } };
       document.addEventListener('keydown', key4);
       box.querySelectorAll('#mgpad button').forEach(function (b) { b.onclick = function () { press4(b.dataset.k); }; });
-      var tk4 = setInterval(function () { if (!box.isConnected) { clearInterval(tk4); document.removeEventListener('keydown', key4); return; } var r = 1 - (Date.now() - t4) / 1000 / T4; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0) end4(false); }, 100);
+      var tk4 = setInterval(function () { if (!box.isConnected) { clearInterval(tk4); document.removeEventListener('keydown', key4); return; } if (HELP) { t4 += 100; return; } var r = 1 - (Date.now() - t4) / 1000 / T4; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0) end4(false); }, 100);
     } else {
       var q2 = MG.gen(l.u, 1), T3 = l.sec || 25, t2 = Date.now(), over = false;
       box.innerHTML = '<div class="mgc" style="padding-bottom:4px"><div class="mgt">' + tag + ' · ' + T3 + '초 · 기회 2번</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgsheet" style="display:flex;flex-direction:column"></div></div>';
@@ -1536,6 +1546,7 @@
     if (Array.isArray(q.sol) && q.sol.length > 1) a.push('풀이의 첫 줄 ' + MX.sol([q.sol[0]]));
     return a;
   }
+  var MEMO_H = 0, MEMO_Z = 0;   // 필기장: 손으로 고른 종이 높이(0 = 알아서), 문제 줄여 보기 단계(0 · 1 · 2)
   function sheet(box, q, o) {
     var tag = o.tag || (TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n), wrongs = 0, done = false, won = false, hi = 0, hs = o.hints || genHints(q);
     /* 그래프가 있는 문제는 작은 화면에서 위쪽 그림 칸을 줄여 자리를 낸다 */
@@ -1563,7 +1574,7 @@
     }
     /* 아래에 붙어 있는 답 칸·자판에 가리지 않도록, 새로 나온 것(힌트·풀이)의 앞부분이 보일 때까지만 내린다. */
     function reveal(el, most) {
-      var sb = $('.shb', box); if (!el || !sb) return;
+      var sb = memo && !memo.hidden ? memo : $('.shb', box); if (!el || !sb) return;
       var r = el.getBoundingClientRect(), lim = sb.getBoundingClientRect().top - 6, br = box.getBoundingClientRect(), d = Math.min(r.bottom, r.top + most) - lim;
       if (d > 0) box.scrollTop += Math.min(d, Math.max(0, r.top - br.top - 4));
     }
@@ -1580,7 +1591,7 @@
         }
       }
     }
-    function showSol(ok) { var qc = $('.qcard', box); if (qc) qc.classList.add('fin'); $('#sol', box).innerHTML = '<div class="sol"><h4>' + (ok ? '풀이' : '정답 ' + MX.ans(q.a) + ' · 풀이') + '</h4>' + (o.solHtml || MX.sol(q.sol)) + '</div>'; MX.fit($('#sol', box)); setTimeout(function () { reveal($('#sol', box), 150); }, 30); }
+    function showSol(ok) { if (memo && !memo.hidden) { memo.hidden = true; box.classList.remove('memo-on', 'memo-z1', 'memo-z2'); } var qc = $('.qcard', box); if (qc) qc.classList.add('fin'); $('#sol', box).innerHTML = '<div class="sol"><h4>' + (ok ? '풀이' : '정답 ' + MX.ans(q.a) + ' · 풀이') + '</h4>' + (o.solHtml || MX.sol(q.sol)) + '</div>'; MX.fit($('#sol', box)); setTimeout(function () { reveal($('#sol', box), 150); }, 30); }
     handle.after = function (fn, ms) {
       showSol(won); var pad = $('#pad', box);
       pad.innerHTML = '<button class="sub" style="grid-column:span 5" id="cont">계속 ▶</button>';
@@ -1588,11 +1599,12 @@
       $('#cont', box).onclick = go; if (ms !== 0) handle.auto = setTimeout(function () { if (!$('#sol .sol', box)) return; }, 10);
     };
     handle.sol = showSol;
-    var kim = o.kq ? box.querySelector('.qcard img') : null; if (kim) kim.onclick = function () { HELP = true; modal('<div class="kzoom"><img src="' + kim.getAttribute('src') + '" alt="" style="width:' + o.kq + 'px"></div><p class="small" style="margin:8px 0">보는 동안 시간은 멈춥니다.</p><button class="btn y" id="kzok" style="width:100%">문제로 돌아가기</button>', function (m) { m.classList.add('tall'); $('#kzok', m).onclick = function () { m.remove(); HELP = false; }; }); };
+    var kim = o.kq ? box.querySelector('.qcard img') : null; if (kim) $('.qcard', box).classList.add('kimg'); if (kim) kim.onclick = function () { HELP = true; modal('<div class="kzoom"><img src="' + kim.getAttribute('src') + '" alt="" style="width:' + o.kq + 'px"></div><p class="small" style="margin:8px 0">보는 동안 시간은 멈춥니다.</p><button class="btn y" id="kzok" style="width:100%">문제로 돌아가기</button>', function (m) { m.classList.add('tall'); $('#kzok', m).onclick = function () { m.remove(); HELP = false; }; }); };
     box.querySelectorAll('#pad button').forEach(function (b) { b.onclick = function () { press(b.dataset.k); }; });
     var cb = $('#cbtn', box); if (cb) { if (CN[q.u]) cb.onclick = function () { conceptModal(q); }; else cb.remove(); }
-    /* 필기장: 문제 아래쪽을 덮는 종이. 손가락·펜·마우스로 쓴다. 문제와 시간 막대는 가리지 않는다. 같은 문제 동안은 닫았다 열어도 남는다. */
-    var memo = null, mcv, mctx, strokes = [], mcur = null, mmode = 'pen';
+    /* 필기장: 문제지 아래쪽에 붙어 있는 종이. 손가락·펜·마우스로 쓴다. 종이는 제자리에 있고, 문제는 그 위에서 따로 밀어 볼 수 있다.
+       종이 윗변의 손잡이를 끌면 높이가 바뀌고, 「문제 작게」로 문제를 줄여 볼 수 있다. 같은 문제 동안은 닫았다 열어도 쓴 것이 남는다. */
+    var memo = null, mcv, mctx, strokes = [], mcur = null, mmode = 'pen', msc = null;
     function mdraw(st, from) {
       var p = st.p, i; mctx.globalCompositeOperation = st.e ? 'destination-out' : 'source-over'; mctx.lineWidth = st.e ? 24 : 2.6; mctx.strokeStyle = mctx.fillStyle = '#20244a'; mctx.lineCap = mctx.lineJoin = 'round';
       if (p.length === 1) { mctx.beginPath(); mctx.arc(p[0][0], p[0][1], st.e ? 12 : 1.4, 0, 7); mctx.fill(); return; }
@@ -1600,33 +1612,57 @@
     }
     function msize() { var r = mcv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); if (!r.width) return; mcv.width = Math.round(r.width * d); mcv.height = Math.round(r.height * d); mctx.setTransform(d, 0, 0, d, 0, 0); strokes.forEach(function (st) { mdraw(st); }); }
     function mredraw() { mctx.save(); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, mcv.width, mcv.height); mctx.restore(); strokes.forEach(function (st) { mdraw(st); }); }
+    function memoOn() { return !!(memo && !memo.hidden); }
+    /* 문제지 칸(밀리는 칸) 안에서, 종이를 뺀 내용이 어디까지 내려오는가 */
+    function memoEnd() { var top = msc.getBoundingClientRect().top - msc.scrollTop, m = 0; Array.prototype.forEach.call(box.children, function (c) { if (c === memo || !c.offsetHeight) return; m = Math.max(m, c.getBoundingClientRect().bottom - top); }); return m; }
+    function memoTip() { var g = memo.querySelector('.memotip'); if (g) g.textContent = msc.scrollHeight - msc.clientHeight > 4 ? '▲ 문제는 위에서 밀어 봅니다' : ''; }
+    /* 종이 높이. 문제 쪽에 적어도 96px 은 남긴다. 종이는 아래쪽이 제자리이므로, 높이가 바뀌어도 쓴 것은 화면의 제자리에 둔다. */
+    function memoFit(h) {
+      var old = memo.style.height ? memo.offsetHeight : 0, max = Math.max(150, msc.clientHeight - 96), nh = Math.max(150, Math.min(max, Math.round(h)));
+      memo.style.height = nh + 'px'; var d = old ? memo.offsetHeight - old : 0;
+      if (d) strokes.forEach(function (st) { st.p.forEach(function (q) { q[1] += d; }); });
+      msize(); memoTip();
+    }
+    function memoZoom(k) {
+      MEMO_Z = k; box.classList.remove('memo-z1', 'memo-z2'); if (k && memoOn()) box.classList.add('memo-z' + k);
+      var b = memo && memo.querySelector('[data-m="zm"]'); if (b) b.textContent = ['문제 작게', '더 작게', '원래 크기'][k];
+      if (memoOn()) memoTip();
+    }
+    function memoClose() { if (!memoOn()) return; memo.hidden = true; box.classList.remove('memo-on', 'memo-z1', 'memo-z2'); }
     function memoOpen() {
       if (!memo) {
-        box.style.position = 'relative';
+        msc = box; while (msc && msc !== document.body && !/(auto|scroll)/.test(getComputedStyle(msc).overflowY)) msc = msc.parentNode; if (!msc || msc === document.body) msc = box;
         memo = document.createElement('div'); memo.className = 'memo'; memo.id = 'memo';
-        memo.innerHTML = '<canvas></canvas><div class="memobar"><button data-m="pen" class="on">펜</button><button data-m="era">지우개</button><button data-m="undo">한 획 취소</button><button data-m="clr">모두 지움</button><button data-m="x" class="x">닫기</button></div>';
-        box.appendChild(memo); mcv = memo.firstChild; mctx = mcv.getContext('2d');
+        memo.innerHTML = '<div class="memogrip"><button data-m="zm">문제 작게</button><i></i><span class="memotip"></span></div><canvas></canvas><div class="memobar"><button data-m="pen" class="on">펜</button><button data-m="era">지우개</button><button data-m="undo">한 획 취소</button><button data-m="clr">모두 지움</button><button data-m="x" class="x">닫기</button></div>';
+        box.appendChild(memo); mcv = memo.querySelector('canvas'); mctx = mcv.getContext('2d');
         var pt = function (e) { var r = mcv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; };
         mcv.addEventListener('pointerdown', function (e) { e.preventDefault(); try { mcv.setPointerCapture(e.pointerId); } catch (x) {} mcur = { e: mmode === 'era', p: [pt(e)], id: e.pointerId }; strokes.push(mcur); mdraw(mcur); });
         mcv.addEventListener('pointermove', function (e) { if (!mcur || e.pointerId !== mcur.id) return; e.preventDefault(); var q2 = pt(e), l = mcur.p[mcur.p.length - 1]; if (Math.abs(q2[0] - l[0]) + Math.abs(q2[1] - l[1]) < 1) return; mcur.p.push(q2); mdraw(mcur, mcur.p.length - 1); });
         var up = function (e) { if (mcur && e.pointerId === mcur.id) mcur = null; };
         mcv.addEventListener('pointerup', up); mcv.addEventListener('pointercancel', up);
+        /* 손잡이: 위아래로 끌어 종이 높이를 바꾼다(고른 높이는 다음 문제에서도 쓴다) */
+        var grip = memo.querySelector('.memogrip'), gy = null, gh = 0;
+        grip.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('button')) return; e.preventDefault(); gy = e.clientY; gh = memo.offsetHeight; try { grip.setPointerCapture(e.pointerId); } catch (x) {} });
+        grip.addEventListener('pointermove', function (e) { if (gy == null) return; e.preventDefault(); memoFit(gh + (gy - e.clientY)); MEMO_H = memo.offsetHeight; });
+        var gup = function () { gy = null; }; grip.addEventListener('pointerup', gup); grip.addEventListener('pointercancel', gup);
         memo.querySelectorAll('[data-m]').forEach(function (b) {
           b.onclick = function () {
             var m = b.dataset.m; SND.sfx('tap');
-            if (m === 'x') { memo.hidden = true; return; }
+            if (m === 'x') { memoClose(); return; }
+            if (m === 'zm') { memoZoom((MEMO_Z + 1) % 3); return; }
             if (m === 'undo') { strokes.pop(); mredraw(); return; }
             if (m === 'clr') { strokes = []; mredraw(); return; }
             mmode = m; memo.querySelectorAll('[data-m="pen"],[data-m="era"]').forEach(function (x) { x.classList.toggle('on', x === b); });
           };
         });
+        msc.addEventListener('scroll', function () { if (memoOn()) memoTip(); }, { passive: true });
       }
-      var qc = $('.qcard', box), top = qc.offsetTop + qc.offsetHeight + 6 - box.scrollTop, room = box.clientHeight - top;
-      if (room < 230) top = Math.max(0, box.clientHeight - 230);
-      box.scrollTop = 0; memo.style.top = top + 'px'; memo.hidden = false; msize();
+      /* 문제가 짧으면 문제 아래를 다 쓰고, 길면 칸의 절반쯤만 쓴다(나머지는 문제를 밀어 보는 자리) */
+      box.classList.add('memo-on'); memo.hidden = false; memoZoom(MEMO_Z);
+      memoFit(MEMO_H || Math.max(msc.clientHeight - memoEnd() - 4, 230, Math.round(msc.clientHeight * .45)));
     }
-    var mb = $('#memob', box); if (mb) mb.onclick = function () { SND.sfx('tap'); if (memo && !memo.hidden) memo.hidden = true; else memoOpen(); };
-    if (DEV) window.__memo = function () { return { open: !!(memo && !memo.hidden), strokes: strokes.length, ink: mcv ? (function () { var d = mctx.getImageData(0, 0, mcv.width, mcv.height).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; })() : 0 }; };
+    var mb = $('#memob', box); if (mb) mb.onclick = function () { SND.sfx('tap'); if (memoOn()) memoClose(); else memoOpen(); };
+    if (DEV) window.__memo = function () { return { open: memoOn(), h: memo ? memo.offsetHeight : 0, z: MEMO_Z, strokes: strokes.length, ink: mcv ? (function () { var d = mctx.getImageData(0, 0, mcv.width, mcv.height).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; })() : 0 }; };
     function key(e) {
       if (!box.isConnected || !box.offsetParent) { document.removeEventListener('keydown', key); return; }
       if (handle.gone || HELP) return;
@@ -2557,21 +2593,58 @@
     });
   }
   function fact(k, v, open, why) { return '<div class="fact' + (open ? '' : ' lock') + '"><b>' + k + '</b><span>' + (open ? esc(v || '—') : esc(why || '잠김')) + '</span></div>'; }
+  /* ── 설정 줄(소리 · 글 속도 · 화면 꺼짐 방지): 어디서나 여는 빠른 설정과 학교의 설정 화면이 같이 쓴다 ── */
+  function optRows() {
+    var o = optOf(), wk = WK.state();
+    var seg = function (k, items, cur) { return '<div class="seg" data-k="' + k + '">' + items.map(function (it) { return '<button data-v="' + it[0] + '"' + (it[0] === cur ? ' class="on"' : '') + '>' + it[1] + '</button>'; }).join('') + '</div>'; };
+    var four = [[0, '끔'], [1, '작게'], [2, '보통'], [3, '크게']], two = [[0, '끔'], [1, '켬']];
+    return '<div class="optg">' +
+      '<div class="optr"><span>배경 음악</span>' + seg('bgm', four, o.bgm ? lvOf(o.bl) : 0) + '</div>' +
+      '<div class="optr"><span>효과음</span>' + seg('sfx', four, o.sfx ? lvOf(o.sl) : 0) + '</div>' +
+      '<div class="optr' + (o.sfx ? '' : ' off') + '"><span>글자 소리</span>' + seg('tick', two, o.sfx && o.tick !== false ? 1 : 0) + '</div>' +
+      '<div class="optr"><span>글 속도</span>' + seg('speed', [[0, '느리게'], [1, '보통'], [2, '빠르게']], o.speed === 0 || o.speed === 2 ? o.speed : 1) + '</div>' +
+      '<div class="optr' + (wk === 'no' ? ' off' : '') + '"><span>화면 꺼짐 방지</span>' + (wk === 'no' ? '<em>이 브라우저는 안 됨</em>' : seg('wake', two, o.wake === false ? 0 : 1)) + '</div>' +
+      '<p class="small" id="wkn" style="margin:0;display:' + (o.wake !== false && wk === 'deny' ? 'block' : 'none') + '">지금은 기기나 브라우저가 화면 켜 두기를 막고 있습니다. 절전 모드를 끄면 될 수 있습니다.</p></div>';
+  }
+  function optWire(root, redraw) {
+    root.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function (e) {
+      e.stopPropagation(); var k = b.parentNode.dataset.k, v = +b.dataset.v, o = optOf();
+      if (k === 'tick' && !o.sfx) { toast('효과음을 먼저 켜 주세요'); return; }
+      if (k === 'bgm') { o.bgm = v > 0; if (v) o.bl = v; }
+      else if (k === 'sfx') { o.sfx = v > 0; if (v) o.sl = v; }
+      else if (k === 'tick') o.tick = !!v;
+      else if (k === 'speed') o.speed = v;
+      else if (k === 'wake') { o.wake = !!v; if (o.wake) WK.retry(); else WK.sync(); }
+      SND.unlock(); sndApply(); if (S) save(); SND.sfx('tap'); redraw();
+      if (k === 'tick' && v && S && S.av) tickDemo();
+    }; });
+    WK.watch(function (v) { var n = $('#wkn'); if (n) n.style.display = optOf().wake !== false && v === 'deny' ? 'block' : 'none'; });
+  }
+  /* ── 어디서나 여는 설정 ── 화면 오른쪽 위 ⚙ (학교 화면에서는 위 띠의 「⚙ 설정」이 그 자리다).
+     하던 것을 그대로 둔 채 그 위에 뜨고, 떠 있는 동안 시간·글·몰려오는 식은 멈춘다(HELP 와 .modal). */
+  function optQuick() {
+    if (document.querySelector('#stage .modal')) return;
+    HELP = true; SND.unlock(); SND.sfx('tap');
+    modal('<h2>설정</h2><div id="oqb"></div><button class="btn y" id="oqx" data-esc="1" style="width:100%;margin-top:14px">닫기</button>', function (m) {
+      m.classList.add('optm');
+      var draw = function () { $('#oqb', m).innerHTML = optRows(); optWire(m, draw); };
+      draw();
+      var shut = function () { if (!m.isConnected) return; m.remove(); HELP = false; };
+      $('#oqx', m).onclick = shut;
+      m.addEventListener('click', function (e) { if (e.target === m) shut(); });
+      /* 다른 길로 창이 사라져도(장면이 통째로 바뀔 때) 멈춘 시간이 그대로 남지 않게 */
+      var iv = setInterval(function () { if (m.isConnected) return; clearInterval(iv); if (!document.querySelector('#stage .modal')) HELP = false; }, 500);
+    });
+  }
+  $('#gopt').onclick = function (e) { e.stopPropagation(); optQuick(); };
   function optPage() {
-    var sp = ['느리게', '보통', '빠르게'];
-    var el = page('설정', '<div style="padding:14px;display:grid;gap:10px">' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" id="o1" style="padding:10px 6px;white-space:nowrap">효과음 ' + (S.opt.sfx ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o9" style="padding:10px 6px;white-space:nowrap' + (S.opt.sfx ? '' : ';opacity:.5') + '">글자 소리 ' + (!S.opt.sfx || S.opt.tick === false ? '꺼짐' : '켜짐') + '</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" id="o2" style="padding:10px 6px;white-space:nowrap">배경 음악 ' + (S.opt.bgm ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o3" style="padding:10px 6px;white-space:nowrap">글 속도 · ' + sp[S.opt.speed] + '</button></div>' +
-      '<button class="btn" id="o10"' + (WK.state() === 'no' ? ' style="opacity:.5"' : '') + '>화면 꺼짐 방지 ' + (WK.state() === 'no' ? '· 이 브라우저는 안 됨' : S.opt.wake === false ? '꺼짐' : '켜짐') + '</button><p class="small" id="wkn" style="margin:-4px 0 0;display:' + (S.opt.wake !== false && WK.state() === 'deny' ? 'block' : 'none') + '">지금은 기기나 브라우저가 화면 켜 두기를 막고 있습니다. 절전 모드를 끄면 될 수 있습니다.</p><button class="btn" id="o8">이름 바꾸기 · ' + esc(nameOf(S.av)) + '</button>' +
+    var el = page('설정', '<div style="padding:14px;display:grid;gap:10px">' + optRows() +
+      '<button class="btn" id="o8" style="margin-top:6px">이름 바꾸기 · ' + esc(nameOf(S.av)) + '</button>' +
       (ACCT ? '<p class="small" style="margin-top:8px"><b>' + esc(ACCT) + '</b> 계정으로 로그인 중입니다. 진행은 서버에 자동으로 저장되어, 다른 기기에서도 로그인하면 이어집니다.' + (CS.last ? ' 마지막 서버 저장 ' + Math.max(0, Math.round((Date.now() - CS.last) / 60000)) + '분 전.' : '') + '</p><button class="btn" id="oa1">지금 서버에 저장</button><button class="btn" id="oa2">비밀번호 바꾸기</button><button class="btn" id="oa3">로그아웃</button>' + (CS.teacher ? '<button class="btn g" id="oa4">학생 진행 보기 (교사용)</button>' : '') : (CL ? '<p class="small" style="margin-top:8px">지금은 로그인 없이 하는 중입니다. 처음 화면에서 로그인하거나 계정을 만들면 진행이 서버에 저장됩니다.</p>' : '')) +
       '<p class="small">저장은 이 브라우저에 자동으로 됩니다. 다른 기기로 옮길 때는 아래 저장 코드를 복사해 붙여 넣으세요.</p><button class="btn" id="o4">저장 코드 복사</button><button class="btn" id="o5">저장 코드 붙여 넣기</button><textarea id="code" style="width:100%;height:80px;background:#0f0e26;color:#ddd;border:2px solid #3b3770;border-radius:6px;font-size:16px;display:none"></textarea>' +
       '<button class="btn" id="o7" style="margin-top:20px">게임 나가기</button><button class="btn r" id="o6">처음부터 다시 (저장 지우기)</button></div>');
+    optWire(el, optPage);
     $('#o7').onclick = exitAsk;
-    $('#o1').onclick = function () { S.opt.sfx = !S.opt.sfx; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
-    $('#o2').onclick = function () { S.opt.bgm = !S.opt.bgm; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
-    $('#o9').onclick = function () { if (!S.opt.sfx) { toast('효과음을 먼저 켜 주세요'); return; } S.opt.tick = S.opt.tick === false; save(); optPage(); if (S.opt.tick) tickDemo(); };
-    $('#o3').onclick = function () { S.opt.speed = (S.opt.speed + 1) % 3; save(); optPage(); };
-    $('#o10').onclick = function () { if (WK.state() === 'no') { toast('이 브라우저는 화면 켜 두기를 지원하지 않습니다'); return; } S.opt.wake = S.opt.wake === false; save(); if (S.opt.wake) WK.retry(); else WK.sync(); optPage(); };
-    WK.watch(function (v) { var n = $('#wkn'); if (n) n.style.display = S.opt.wake !== false && v === 'deny' ? 'block' : 'none'; });
     if ($('#o8')) $('#o8').onclick = function () { nameForm(S.av, nameOf(S.av), function (n) { if (n && n !== defName(S.av)) S.name = n; else delete S.name; save(); toast('이름을 바꿨습니다'); optPage(); }, false); };
     $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(pack(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; }))))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
     $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { if (ta.value.length > 400000) throw 0; var o = sane(unpack(decodeURIComponent(escape(atob(ta.value.trim())))), true); if (!o || !o.v || !o.av) throw 0; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
@@ -2650,7 +2723,7 @@
   }
 
   // ════════ 시작 ════════
-  function warm() { if (S) { SND.set(S.opt.sfx, S.opt.bgm); if (S.av) keepFreeze(); if (S.av) setTimeout(function () { if (!S || !S.av) return; preChar(S.av); preChar(rival()); if (S.ch <= 14) preChar(chapterChar(S.ch).id); }, 300); } }
+  function warm() { sndApply(); if (S) { if (S.av) keepFreeze(); if (S.av) setTimeout(function () { if (!S || !S.av) return; preChar(S.av); preChar(rival()); if (S.ch <= 14) preChar(chapterChar(S.ch).id); }, 300); } }
   function title() {
     show('title'); SND.bgm(null); $('#backdrop').style.backgroundImage = 'none';
     if (ACCT && CL && !CL.id()) { ACCT = null; cloudReset(); S = load(); warm(); toast('로그인이 풀렸습니다. 다시 로그인해 주세요.'); }
@@ -2675,7 +2748,7 @@
           : '<button class="btn' + (has ? '' : ' y') + '" id="tn">' + (has ? '새로 시작' : '시작하기') + '</button>') +
         (guest && has ? '<div class="tsub"><button class="lnk" id="tin">로그인</button>·<button class="lnk" id="tup">계정 만들기</button></div>' : '') +
         (ACCT ? '<div class="tsub"><span><b>' + esc(ACCT) + '</b> 로그인 중</span>·<button class="lnk" id="tout">로그아웃</button></div>' : '');
-      if (has) $('#tc').onclick = function () { SND.unlock(); SND.set(S.opt.sfx, S.opt.bgm); if (S.pro) prologue(); else hub(); };
+      if (has) $('#tc').onclick = function () { SND.unlock(); sndApply(); if (S.pro) prologue(); else hub(); };
       $('#tn').onclick = function () {
         SND.unlock();
         if (has) modal('<h2>새로 시작할까요?</h2><p>지금까지의 진행이 지워집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">새로 시작</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); pick(); }; });

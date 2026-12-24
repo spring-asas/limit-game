@@ -99,7 +99,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 /* 개념 */
 .tile.wide{grid-column:span 2;min-height:0;border-color:var(--chalk)}
 .helpbar{padding:0 12px;display:flex;justify-content:space-between;gap:10px}.helpbar #cbtn{margin-left:auto}
-.memo{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;background-color:#f6f0dd;background-image:linear-gradient(#d9dff0 1px,transparent 1px),linear-gradient(90deg,#d9dff0 1px,transparent 1px);background-size:22px 22px;border-top:3px solid var(--chalk);box-shadow:0 -6px 16px rgba(0,0,0,.35)}.memo[hidden]{display:none}.memo canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:crosshair}.memobar{display:flex;gap:5px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#1c1a40}.memobar button{flex:1;height:38px;border:2px solid var(--line);border-radius:6px;font-size:12px;color:#e9e4ff;background:#27245a;white-space:nowrap}.memobar button.on{background:var(--chalk);color:#1a1630;border-color:var(--chalk)}.memobar button.x{background:#3a2a4a}
+.memo{position:sticky;bottom:0;z-index:6;flex:none;margin-top:auto;height:260px;display:flex;flex-direction:column;background-color:#f6f0dd;background-image:linear-gradient(#d9dff0 1px,transparent 1px),linear-gradient(90deg,#d9dff0 1px,transparent 1px);background-size:22px 22px;border-top:3px solid var(--chalk);box-shadow:0 -6px 16px rgba(0,0,0,.35)}.memo[hidden]{display:none}.memo-on>.shb{display:none}.memogrip{flex:none;display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;background:#e9e0c4;border-bottom:1px solid #cfc6a8;touch-action:none;cursor:ns-resize;position:relative;user-select:none;-webkit-user-select:none}.memogrip i{flex:none;width:40px;height:5px;margin:0 auto;border-radius:3px;background:#8d8468}.memogrip button{flex:none;height:24px;padding:0 9px;border:1px solid #8d8468;border-radius:12px;font-size:11.5px;color:#3a3420;background:#f6f0dd;white-space:nowrap}.memotip{flex:none;font-size:11px;color:#6a6248;white-space:nowrap}.memotip:empty{width:64px}.memo-z1>.qcard{zoom:.8}.memo-z2>.qcard{zoom:.64}.memo-z1>.qcard.kimg,.memo-z2>.qcard.kimg{zoom:1}.memo-z1>.qcard.kimg .kqs img{width:78%!important;margin:0 auto}.memo-z2>.qcard.kimg .kqs img{width:60%!important;margin:0 auto}.memo canvas{flex:1;min-height:0;width:100%;display:block;touch-action:none;cursor:crosshair}.memobar{display:flex;gap:5px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:#1c1a40}.memobar button{flex:1;height:38px;border:2px solid var(--line);border-radius:6px;font-size:12px;color:#e9e4ff;background:#27245a;white-space:nowrap}.memobar button.on{background:var(--chalk);color:#1a1630;border-color:var(--chalk)}.memobar button.x{background:#3a2a4a}
 .helpbar button{font-size:13px;color:var(--sky);padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
 .modal.tall .card{max-height:88%;display:flex;flex-direction:column}
 .cn-scroll{overflow-y:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}
@@ -558,6 +558,26 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .wvmiss .m1 .a{color:var(--chalk)}.wvmiss .m1 .w{display:block;color:var(--dim);font-size:12.5px}
 .rgrade{font-family:Galmuri14;font-size:54px;line-height:1.1;color:var(--chalk);text-shadow:3px 3px 0 #0009}
 @media (max-height:740px){.wvpt{width:44px;height:44px}.wvpt>span{--s:38px;width:38px;height:38px}.mon.wvmon{width:132px;height:132px;margin:-66px 0 0 -66px}}
+/* 어디서나 여는 설정 단추(오른쪽 위). 학교 화면은 위 띠의 「⚙ 설정」이 같은 자리에 있어 숨긴다. */
+#gopt{position:absolute;right:8px;top:calc(8px + var(--safe-t));z-index:40;width:34px;height:34px;padding:0;border-radius:50%;background:#0f0e26d9;border:1px solid #ffffff38;color:#d8d4f0;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center}
+#gopt:active{transform:scale(.92)}
+#stage[data-scr="hub"] #gopt,#stage:not([data-scr]) #gopt{display:none}
+#page.on[data-t="설정"]~#gopt{display:none}
+#story .skip{right:50px}
+.bflee{right:50px}
+.wvscore{top:46px}
+#pick .top,#play .top,#page .top{padding-right:50px}
+.optg{display:grid;gap:9px}
+.optr{display:flex;align-items:center;gap:8px;min-height:38px}
+.optr>span{flex:1;font-size:13.5px;white-space:nowrap}
+.optr>em{font-style:normal;font-size:12px;color:var(--dim)}
+.optr.off>span{opacity:.5}
+.seg{display:flex;border:2px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{min-width:44px;padding:9px 7px;font-size:12.5px;color:var(--dim);background:#0f0e26;border-left:1px solid var(--line);white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--chalk);color:#1a1630;font-weight:700}
+.optr.off .seg{opacity:.5}
+.modal.optm .card{width:100%;max-width:400px}
 </style>
 </head>
 <body>
@@ -585,6 +605,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
   <section class="scr" id="battle"></section>
   <section class="scr" id="play"></section>
   <section class="scr" id="page"></section>
+  <button id="gopt" aria-label="설정">⚙</button>
 </div>
 <script src="js/boot.js"></script>
 <script src="lib/katex/katex.min.js"></script>

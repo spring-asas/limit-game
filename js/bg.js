@@ -109,8 +109,10 @@
   var PRE = 0.3, LOOP = { story: 53.33333, hub: 43.63637, sad: 49.65517, tense: 37.89474, battle: 30.0, urgent: 24.61537, boss: 27.82608, warm: 51.89188, play: 33.10345, rush: 37.89474 };
   var ALIAS = { tower: 'urgent' }, BVOL = .8, SVOL = .7;
   var raw = {}, dec = {}, order = [], cur = null, curSong = null, pend = null, token = 0, unlocked = false;
+  // 음악은 모두 bus 를 거친다. bus 의 크기 = 고른 음악 크기(BLV) × 잠깐 낮추기(duckK). 효과음은 SLV 를 곱한다.
+  var bus = null, BLV = .75, SLV = 1, duckK = 1, BLVS = [.42, .75, 1], SLVS = [.55, 1, 1.25];
   function ctx() {
-    if (!A) { try { A = new (window.AudioContext || window.webkitAudioContext)(); master = A.createGain(); master.connect(A.destination); } catch (e) { A = null; } }
+    if (!A) { try { A = new (window.AudioContext || window.webkitAudioContext)(); master = A.createGain(); master.connect(A.destination); bus = A.createGain(); bus.gain.value = BLV * duckK; bus.connect(master); } catch (e) { A = null; } }
     if (A && A.state !== 'running' && !document.hidden) { try { A.resume(); } catch (e) { } }
     return A;
   }
@@ -131,14 +133,14 @@
   }
   function sfx(name, rate, vol) {
     if (!sfxOn || !SPK.hasOwnProperty(name)) return; var a = ctx(); if (!a) return;
-    function play(buf) { var s = a.createBufferSource(); s.buffer = buf; if (rate) s.playbackRate.value = rate; var gn = a.createGain(); gn.gain.value = SVOL * (vol || 1); s.connect(gn); gn.connect(master); s.start(); }
+    function play(buf) { var s = a.createBufferSource(); s.buffer = buf; if (rate) s.playbackRate.value = rate; var gn = a.createGain(); gn.gain.value = SVOL * SLV * (vol || 1); s.connect(gn); gn.connect(master); s.start(); }
     if (cache[name]) { play(cache[name]); return; }
     var t0 = Date.now(); loadPack(a).then(function () { if (cache[name] && Date.now() - t0 < 350) play(cache[name]); });
   }
   function blip(f, d, type, vol) {
     if (!sfxOn) return; var a = ctx(); if (!a) return;
     var o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.value = f;
-    g.gain.setValueAtTime(vol || .06, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d);
+    g.gain.setValueAtTime((vol || .06) * SLV, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d);
     o.connect(g); g.connect(master); o.start(); o.stop(a.currentTime + d);
   }
   function getRaw(name) {
@@ -159,7 +161,7 @@
   }
   function bgm(name) {
     name = typeof name === 'string' ? (ALIAS.hasOwnProperty(name) ? ALIAS[name] : name) : null; if (name && !LOOP.hasOwnProperty(name)) name = 'story';
-    if (name === curSong) return; curSong = name || null; var my = ++token;
+    if (name === curSong) return; curSong = name || null; var my = ++token; if (duckK !== 1) duck(1);
     if (!bgmOn || !name || !unlocked) { pend = null; stopCur(.4); return; }
     var a = ctx(); if (!a) return;
     stopCur(.7); pend = name;
@@ -168,9 +170,14 @@
       var s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + .05;
       s.buffer = buf; s.loop = true; s.loopStart = PRE; s.loopEnd = Math.min(PRE + LOOP[name], buf.duration);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(BVOL, t + .5);
-      s.connect(g); g.connect(master); s.start(t, PRE); cur = { s: s, g: g, name: name };
+      s.connect(g); g.connect(bus); s.start(t, PRE); cur = { s: s, g: g, name: name };
     }).catch(function () { if (my === token) { curSong = null; pend = null; } });
   }
+  function busTo(sec) { if (!A || !bus) return; var t = A.currentTime; try { bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(BLV * duckK, t + (sec || .01)); } catch (e) { bus.gain.value = BLV * duckK; } }
+  /* 음악·효과음 크기: 1 작게 · 2 보통 · 3 크게 */
+  function vol(b, s2) { BLV = BLVS[b - 1] || BLVS[1]; SLV = SLVS[s2 - 1] || SLVS[1]; busTo(.15); }
+  /* 잠깐 낮추기: 이야기 속 놀이처럼 곡은 그대로 두고 소리만 줄일 때. k = 1 이면 되돌린다. 곡이 바뀌면 저절로 풀린다. */
+  function duck(k) { duckK = k > 0 && k < 1 ? k : 1; busTo(.45); }
   function setSound(sf, bg) { sfxOn = sf; var was = bgmOn; bgmOn = bg; if (!bg) { stopCur(.3); token++; } else if (!was || !cur) { var c = curSong; curSong = null; bgm(c); } }
   /* 화면이 가려지면(다른 앱·탭) 소리를 멈추고, 돌아오면 잇는다. */
   document.addEventListener('visibilitychange', function () { if (!A) return; try { if (document.hidden) A.suspend(); else if (unlocked) A.resume(); } catch (e) { } });
@@ -178,5 +185,5 @@
   window.addEventListener('pageshow', function () { if (A && unlocked && !document.hidden) { try { A.resume(); } catch (e) { } } });
 
   window.BG = { draw: draw, names: Object.keys(S) };
-  window.SND = { has: function (n) { return !!cache[n]; }, sfx: sfx, blip: blip, bgm: bgm, set: setSound, unlock: unlock, now: function () { return curSong; } };
+  window.SND = { has: function (n) { return !!cache[n]; }, sfx: sfx, blip: blip, bgm: bgm, set: setSound, vol: vol, duck: duck, unlock: unlock, now: function () { return curSong; }, lv: function () { return { b: BLV, s: SLV, d: duckK, g: bus ? bus.gain.value : null }; } };
 })();
