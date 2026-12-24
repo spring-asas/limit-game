@@ -2,15 +2,17 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>LIMIT · 덮어 둔 문제</title>
 <meta name="claude:search" content="고등학생을 위한 수학 스토리 게임. 미래에서 온 노트를 따라 친구들의 덮어 둔 문제를 수학 문제로 흩어 놓으며 이야기를 진행하고, 라이벌과 풀이 승부를 겨루고, 무한의 탑에서 기록을 세운다. 픽셀 배경과 애니메이션풍 캐릭터 그림의 비주얼 노벨 겸 퀴즈 전투 게임. 2028 수능 대수·미적분Ⅰ·확률과 통계 범위.">
-<style>@font-face{font-family:Galmuri11;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}@font-face{font-family:Galmuri14;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}</style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gaegu&family=Noto+Serif+KR:wght@500;700&display=swap">
+<link rel="preload" href="font/Galmuri11.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="font/pen.woff2" as="font" type="font/woff2" crossorigin>
+<style>/* 글꼴은 모두 게임 안(font/)에 있다. 바깥에서 조각으로 받아 오면 글자가 기본 글꼴로 먼저 찍혔다가 줄어든다. js/boot.js 가 다 받은 뒤에 화면을 보인다. */
+@font-face{font-family:Galmuri11;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}@font-face{font-family:Galmuri14;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LimitPen;src:url(font/pen.woff2) format("woff2");font-display:swap}@font-face{font-family:LimitHand;src:url(font/hand.woff2) format("woff2");font-display:swap}
+@font-face{font-family:LimitSerif;font-weight:500;src:url(font/serif5.woff2) format("woff2");font-display:swap}@font-face{font-family:LimitSerif;font-weight:700;src:url(font/serif7.woff2) format("woff2");font-display:swap}</style>
 <link rel="stylesheet" href="lib/katex/katex.min.css">
 <style>
 :root{color-scheme:dark;--ink:#f3efe6;--dim:#a9a6c4;--bg:#12112a;--panel:#1d1b3d;--panel2:#262350;--line:#3b3770;--chalk:#f2d45c;--red:#ff5a6e;--sky:#7fd3f5;--good:#6fe3a5;--paper:#f6efdc;--pink:#ff9ec7;
@@ -19,7 +21,12 @@
 html,body{margin:0;height:100%;background:#0a0918;color:var(--ink);font:15px/1.6 Galmuri11,'Apple SD Gothic Neo',sans-serif;overflow:hidden;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
-#stage{position:relative;height:100%;max-width:480px;margin:0 auto;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px #2a2750,0 0 80px #000}
+#stage{position:relative;height:100%;max-width:480px;margin:0 auto;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px #2a2750,0 0 80px #000;transition:opacity .22s}
+/* 글꼴을 다 받기 전에는 화면을 가려 둔다(boot.js 가 html 에 fonts-ok 를 붙이면 보인다). 스크립트가 못 돌아도 6.5초 뒤에는 보인다. */
+html:not(.fonts-ok) #stage{opacity:0;animation:fgate .25s linear 6.5s forwards}
+@keyframes fgate{to{opacity:1}}
+html:not(.fonts-ok) body::after{content:"";position:fixed;left:50%;top:50%;width:56px;height:3px;margin:-2px 0 0 -28px;background:var(--chalk);opacity:0;animation:fwait 1.2s ease-in-out .45s infinite}
+@keyframes fwait{0%,100%{opacity:.12}50%{opacity:.75}}
 #backdrop{position:fixed;inset:0;background-size:cover;background-position:center;image-rendering:pixelated;filter:blur(18px) brightness(.45) saturate(1.2);transform:scale(1.2)}
 .scr{position:absolute;inset:0;display:none;flex-direction:column;padding-top:var(--safe-t);padding-bottom:var(--safe-b)}
 .scr.on{display:flex}
@@ -46,7 +53,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 #title h1{margin:18px 0 0;font-family:Galmuri14,Galmuri11;font-weight:400;font-size:72px;line-height:1;letter-spacing:10px;color:#fff;padding-left:10px}
 #title .rule{width:56px;height:3px;background:var(--chalk);margin:22px 0}
 #title .sub{font-size:17px;color:#e8e6f5;letter-spacing:2px}
-#title .note{margin-top:40px;font-family:'Nanum Pen Script';font-size:24px;color:#a9a3d6}
+#title .note{margin-top:40px;font-family:LimitPen;font-size:24px;color:#a9a3d6}
 #title .menu{position:absolute;left:50%;transform:translateX(-50%);width:min(100% - 40px,360px);bottom:calc(32px + var(--safe-b));display:grid;gap:10px}
 #title .menu .btn:not(.y){background:transparent;box-shadow:none}
 #title .menu .tsub{display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;color:var(--dim);min-height:36px}
@@ -151,7 +158,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 @keyframes bump{40%{transform:translateX(-50%) translateY(-10px)}}
 #story .box{position:absolute;left:10px;right:10px;bottom:calc(14px + var(--safe-b));min-height:150px;background:#100f28ee;border:2px solid #4a4590;border-radius:8px;padding:28px 16px 16px;font-size:16px;line-height:1.7;box-shadow:0 6px 0 #0007}
 #story .box.sys{background:#0c2a40ee;border-color:var(--sky);color:#d8f3ff}
-#story .box.note{background:var(--paper);border-color:#c9b98a;color:#2a2440;font-family:'Nanum Pen Script';font-size:25px;line-height:1.35;transform:rotate(-.6deg)}
+#story .box.note{background:var(--paper);border-color:#c9b98a;color:#2a2440;font-family:LimitPen;font-size:25px;line-height:1.35;transform:rotate(-.6deg)}
 #story .box.note2{background:#fffbe9;border-color:#d8c98f;color:#30283a;font-size:14px}
 #story .box.nar{color:#d9d4f0}
 #story .box.big{text-align:center;font-family:Galmuri14;font-size:42px;letter-spacing:8px;color:#fff;text-shadow:0 0 16px #7fd3f5;padding-top:40px}
@@ -177,7 +184,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 .hero .no{font-size:12px;color:var(--chalk)}
 .hero h2{font-size:24px;margin:4px 0 6px;color:#fff}
 .hero .q{font-size:12px;color:var(--dim);line-height:1.5}
-.hero .pred{margin-top:10px;font-family:'Nanum Pen Script';font-size:20px;line-height:1.15;color:#2a2440;background:var(--paper);padding:8px 10px;border-radius:3px;transform:rotate(-1.5deg);box-shadow:2px 3px 0 #0006}
+.hero .pred{margin-top:10px;font-family:LimitPen;font-size:20px;line-height:1.15;color:#2a2440;background:var(--paper);padding:8px 10px;border-radius:3px;transform:rotate(-1.5deg);box-shadow:2px 3px 0 #0006}
 .hero .go{position:absolute;left:16px;bottom:14px;z-index:3;width:56%}
 .track{display:flex;gap:7px;padding:9px 16px 4px}
 .track .tg{display:block;min-width:0}
@@ -223,7 +230,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 .fever-bg #battle .field{box-shadow:inset 0 0 40px #ff5a6e}
 .timer{height:6px;background:#2b2858}.timer i{display:block;height:100%;background:var(--sky);transition:width .25s linear}
 .timer.warn i{background:var(--red)}
-.qcard{margin:10px 12px 6px;padding:14px;background:var(--paper);color:#1e1a33;border-radius:6px;font:17px/1.75 'Noto Serif KR',serif;box-shadow:0 4px 0 #0008;position:relative;min-height:96px}
+.qcard{margin:10px 12px 6px;padding:14px;background:var(--paper);color:#1e1a33;border-radius:6px;font:17px/1.75 LimitSerif,serif;box-shadow:0 4px 0 #0008;position:relative;min-height:96px}
 .qfig{margin:8px auto 0;text-align:center;line-height:0}.qfig svg{max-width:100%;height:auto}
 .qcard .tag{position:absolute;top:-10px;left:10px;font:11px Galmuri11;background:#2f2a66;color:#fff;padding:2px 8px;border-radius:3px}
 .qcard .tag.t2{background:#2f6f5e}.qcard .tag.t3{background:#9a3348}
@@ -264,10 +271,10 @@ sup,sub{font-size:.68em;line-height:0}
 .scope button.on{background:var(--chalk);color:#1a1630;border-color:var(--chalk)}
 .line{font-size:13px;color:var(--dim);padding:8px 14px;min-height:40px}
 .line b{color:var(--ink);font-weight:400}
-.sol{margin:8px 12px;padding:12px;background:#132a24;border:2px solid #2f6f5e;border-radius:6px;font:15px/1.8 'Noto Serif KR',serif;color:#dff7ea}
+.sol{margin:8px 12px;padding:12px;background:#132a24;border:2px solid #2f6f5e;border-radius:6px;font:15px/1.8 LimitSerif,serif;color:#dff7ea}
 .sol h4{margin:0 0 4px;font:13px Galmuri11;color:var(--good)}.sol h4 .katex{font-size:1.25em}
 /* 수식 조판(KaTeX). .mx 는 수식 한 덩어리, .sl 은 풀이 한 줄, .mxb 는 등호를 맞춰 세로로 쓴 식 */
-.katex{font-size:1.08em}.katex .hangul_fallback{font-family:'Noto Serif KR',serif;font-size:.86em}
+.katex{font-size:1.08em}.katex .hangul_fallback{font-family:LimitSerif,serif;font-size:.86em}
 .sl{margin:0}.sl+.sl{margin-top:7px}.mxb{display:inline-block;white-space:nowrap;margin:2px 0}
 .qcard .mx,.sol .mx,.hintbox .mx{margin:0 1px}.mx.nb{white-space:nowrap}.hintbox .katex,.cn-key .katex,.cn-how .katex{font-size:1.16em}
 .hintbox{line-height:1.9}.cn-key li,.cn-how li{line-height:1.9}
@@ -294,7 +301,7 @@ sup,sub{font-size:.68em;line-height:0}
 .prof .tx{position:absolute;left:14px;top:14px;width:56%}
 .prof h2{font-size:26px}.prof .club{font-size:12px;color:var(--dim)}
 .prof .hook{margin-top:10px;font-size:13px;color:var(--chalk);line-height:1.5}
-.prof .quote{margin-top:10px;font-family:'Noto Serif KR';font-size:13px;line-height:1.6;color:#e9e4ff;border-left:3px solid var(--pink);padding-left:8px}
+.prof .quote{margin-top:10px;font-family:LimitSerif;font-size:13px;line-height:1.6;color:#e9e4ff;border-left:3px solid var(--pink);padding-left:8px}
 .facts{padding:10px 14px}
 .fact{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed #3b3770;font-size:13px}
 .fact b{flex:0 0 64px;color:var(--dim);font-weight:400}
@@ -331,7 +338,7 @@ sup,sub{font-size:.68em;line-height:0}
 .kart{display:block;width:100%;max-width:300px;height:auto;margin:0 auto}.kart.sm{max-width:64px;margin:-2px auto 0}.kpic{transition:transform .14s ease-in}.kpic.flip{cursor:pointer}.kpic.turn{transform:scaleX(.04)}.kturn{font-size:11px;color:var(--dim);margin-top:2px}
 .rlvs{display:flex;flex-direction:column;gap:8px;padding:0 14px 18px}.rlv{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:var(--panel2);color:#e9e4ff}.rlv b{font-size:16px;font-weight:400}.rlv span{font-size:12px;color:var(--sky)}.rlv em{font-size:12px;font-style:normal;color:var(--dim)}.rlv.open{border-color:var(--chalk)}.rlv.open em{color:var(--chalk)}.rlv.won b{color:#9bd48f}.rlv.lock{opacity:.55}
 .kcard h3{font-size:19px;margin:6px 0 2px;color:var(--chalk)}.kcard .kf{font-size:12px;color:var(--dim)}
-.kcard p{margin:12px 0 0;font-family:'Noto Serif KR',serif;font-size:14px;line-height:1.7;text-align:left;word-break:keep-all;border-left:3px solid var(--pink);padding-left:10px;color:#e9e4ff}
+.kcard p{margin:12px 0 0;font-family:LimitSerif,serif;font-size:14px;line-height:1.7;text-align:left;word-break:keep-all;border-left:3px solid var(--pink);padding-left:10px;color:#e9e4ff}
 .snacks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;max-height:min(60vh,calc(100vh - 300px));overflow:auto}@media (max-height:680px){.snacks button{padding:6px 9px;gap:2px}.sbond{margin-bottom:8px}}
 .snacks button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:9px 10px;border:2px solid var(--line);border-radius:8px;background:#211e48;font-size:15px;text-align:left;word-break:keep-all}
 .snacks button em{font-style:normal;font-size:12px;color:var(--chalk);white-space:nowrap}
@@ -374,7 +381,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .pn.off{transform:translateY(240px) rotate(40deg)!important;opacity:0}.pn.wig,.pn.no{animation:shake .3s}
 .rub{position:relative;width:300px;max-width:100%;height:170px;margin:0 auto;border:4px solid #4a3a28;border-radius:6px;overflow:hidden;background:#cdb894}
 .rub canvas{position:absolute;inset:0;width:100%;height:100%}
-.rubt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;font-family:'Nanum Pen Script','Gaegu',cursive;font-size:20px;line-height:1.5;color:#4b4338}
+.rubt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;text-align:center;font-family:LimitPen,LimitHand,cursive;font-size:20px;line-height:1.5;color:#4b4338}
 .lkb{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px;background:#f6efdc;color:#2b2540;border-radius:6px;font-size:13px}
 .lkt{margin:10px 0 0;padding:8px 10px;border:2px dashed #a99a7a;border-radius:6px;font-size:13px;color:#e8dcc0}
 .lk{display:flex;justify-content:center;gap:12px;margin-top:12px}.lkw{display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -416,7 +423,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .court button.lit{background:var(--chalk);color:#111}.court button.good{background:var(--good);color:#111}.court button.bad{background:var(--red)}
 .court .net{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1px;background:#e9e4ff}
 .torn{display:grid;grid-template-columns:1fr 1fr;gap:8px 3px;padding:12px;background:#3b2f24;border-radius:6px}
-.torn button{min-height:60px;padding:8px 10px;background:#f6efdc;color:#2b2540;font-family:'Nanum Pen Script','Gaegu',cursive;font-size:22px;line-height:1.15;border-radius:0;text-align:left}
+.torn button{min-height:60px;padding:8px 10px;background:#f6efdc;color:#2b2540;font-family:LimitPen,LimitHand,cursive;font-size:22px;line-height:1.15;border-radius:0;text-align:left}
 .torn button.l{clip-path:polygon(0 0,96% 0,100% 20%,95% 40%,100% 60%,94% 80%,100% 100%,0 100%)}.torn button.r{clip-path:polygon(4% 0,100% 0,100% 100%,6% 100%,0 80%,5% 60%,0 40%,6% 20%)}
 .torn button.sel{background:#fff1a8;transform:scale(1.04)}
 .mixw{display:flex;gap:10px}.mixw div{flex:1;text-align:center;font-size:12px;color:var(--dim)}.mixw i{display:block;height:92px;border-radius:6px;border:2px solid var(--line);margin-bottom:4px}
@@ -425,7 +432,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .floor{font-family:Galmuri14;font-size:16px;text-align:center;color:var(--sky)}
 .list{padding:10px 14px}
 .wr{padding:10px;border:2px solid var(--line);border-radius:8px;margin-bottom:8px;background:var(--panel)}
-.wr .q{font:14px/1.7 'Noto Serif KR',serif;color:#eee}.wr .qfig{background:var(--paper);border-radius:6px;padding:8px 4px;margin-top:8px}
+.wr .q{font:14px/1.7 LimitSerif,serif;color:#eee}.wr .qfig{background:var(--paper);border-radius:6px;padding:8px 4px;margin-top:8px}
 .bars .b{display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0}
 .bars .b span{flex:0 0 120px}.bars .b .bar{flex:1;height:10px;background:#2b2858;border-radius:3px;overflow:hidden}.bars .b .bar i{display:block;height:100%;background:var(--sky)}
 .bars .b em{flex:0 0 52px;text-align:right;font-style:normal;color:var(--dim)}
@@ -433,7 +440,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .bars .b.zrow{width:100%;text-align:left;padding:7px 0;border-bottom:1px dashed #2b2858}.bars .b.zrow span:first-child{flex:1 1 auto}.bars .b.zrow em{flex:0 0 auto;min-width:96px}
 .zds{display:inline-flex;gap:3px;flex:none!important;vertical-align:middle}.zd{display:block;width:13px;height:13px;border-radius:3px;border:2px solid #4a468c;background:transparent}.zd.on{background:var(--good);border-color:var(--good)}.zd.no{border-style:dashed;border-color:#34315f;background:repeating-linear-gradient(45deg,transparent 0 3px,#34315f 3px 4px)}
 .act{position:relative}.act.fit{border-color:var(--chalk)}.act em{display:block;font-style:normal;font-size:10.5px;color:var(--chalk);margin-top:2px}
-.qcard.kq{background:#fff;padding:16px 8px 6px;min-height:120px;display:flex;flex-direction:column;flex:none}.qcard.kq.fin{flex:none}.kqs{flex:none}.qcard.kq img{display:block;height:auto;cursor:zoom-in}.kqn{font:11px Galmuri11;color:#8a86a8;margin-top:6px}.kqn .nw{white-space:nowrap}.kqt{color:#1c1a2e;font:15px/1.8 'Noto Serif KR','AppleMyungjo','Batang',serif;text-align:left;padding:0 8px 4px;word-break:keep-all}.kqt .sl{margin:3px 0}.qcard.kq{--paper:#fff}.kqt .qfig{margin:6px auto}.kqt .kc{text-align:center;margin:10px 0}.kqt .kbox{border:1px solid #55536a;padding:8px 10px;margin:10px 0}
+.qcard.kq{background:#fff;padding:16px 8px 6px;min-height:120px;display:flex;flex-direction:column;flex:none}.qcard.kq.fin{flex:none}.kqs{flex:none}.qcard.kq img{display:block;height:auto;cursor:zoom-in}.kqn{font:11px Galmuri11;color:#8a86a8;margin-top:6px}.kqn .nw{white-space:nowrap}.kqt{color:#1c1a2e;font:15px/1.8 LimitSerif,'AppleMyungjo','Batang',serif;text-align:left;padding:0 8px 4px;word-break:keep-all}.kqt .sl{margin:3px 0}.qcard.kq{--paper:#fff}.kqt .qfig{margin:6px auto}.kqt .kc{text-align:center;margin:10px 0}.kqt .kbox{border:1px solid #55536a;padding:8px 10px;margin:10px 0}
 .kzoom{overflow:auto;max-height:70vh;background:#fff;border-radius:6px;padding:8px}.kzoom img{display:block;max-width:none;height:auto}
 .kwho{display:flex;gap:8px;padding:6px 14px;overflow-x:auto}.kwho button{flex:none;width:92px;padding:6px 4px 7px;border:2px solid var(--line);border-radius:8px;background:var(--panel);text-align:center}.kwho button.on{border-color:var(--chalk)}.kwho .fc{--s:52px;margin:0 auto 3px}.kwho b{display:block;font-size:13px;font-weight:400}.kwho span{display:block;font-size:10.5px;color:var(--dim);margin-top:1px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -579,6 +586,7 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
   <section class="scr" id="play"></section>
   <section class="scr" id="page"></section>
 </div>
+<script src="js/boot.js"></script>
 <script src="lib/katex/katex.min.js"></script>
 <script src="js/math.js"></script>
 <script src="js/tex.js"></script>

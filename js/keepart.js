@@ -3,7 +3,7 @@
    ctx = { me, me1, who, who1, bust: {src, w, h}, stand: src }  (me = 주인공 이름, who = 준 사람) */
 (function () {
   'use strict';
-  var HA = "'Nanum Pen Script','Gaegu',cursive", HB = "'Gaegu','Nanum Pen Script',cursive", PR = "'Noto Serif KR',serif", PX = 'Galmuri11,monospace';
+  var HA = "LimitPen,'Nanum Pen Script',LimitHand,cursive", HB = "LimitHand,'Gaegu',LimitPen,cursive", PR = "LimitSerif,'Noto Serif KR',serif", PX = 'Galmuri11,monospace';   // 따옴표 안의 이름은 예전 index.html 을 쥐고 있는 브라우저를 위한 것
   var INK = '#2c3052', PEN = '#2d4fa0', RED = '#c93a4c', PENCIL = '#6a6a78', PAPER = '#f4eedd', EDGE = '#cfc5a8', LINE = '#b8c6e0';
   var uid = 0;
   function e(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

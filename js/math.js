@@ -1593,7 +1593,7 @@
     var x0 = fnum(g.x[0]), x1 = fnum(g.x[1], 1), y0 = fnum(g.y[0]), y1 = fnum(g.y[1], 1); if (!(x1 > x0) || !(y1 > y0) || x1 - x0 > 40 || y1 - y0 > 40) return '';
     var W = 280, mL = 18, mR = 22, mT = 20, mB = 20, sx = (W - mL - mR) / (x1 - x0), sy = g.uy ? Math.min(90, Math.max(6, fnum(g.uy, sx))) : sx; /* 작은 화면에서 숫자판 위에 들어가도록 키를 누른다 */ if ((y1 - y0) * sy > 176) sy = Math.max(24, 176 / (y1 - y0)); var H = Math.round(mT + mB + (y1 - y0) * sy);
     var r1 = function (n) { return Math.round(n * 10) / 10; }, PX = function (x) { return r1(mL + (x - x0) * sx); }, PY = function (y) { return r1(mT + (y1 - y) * sy); };
-    var ink = '#221d3d', o = [], i, j, id = 'fg' + (++FIGN), F = "font-family=\"'Times New Roman','Noto Serif KR',serif\"";
+    var ink = '#221d3d', o = [], i, j, id = 'fg' + (++FIGN), F = "font-family=\"'Times New Roman',LimitSerif,'Noto Serif KR',serif\"";
     var ln2 = function (a, b, c, d, col, w, dash) { return '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '" stroke="' + col + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
     /* 글: '/' 가 있으면 세로 분수로 그린다. it: 기울임 */
     var FRX = /^(−?)([^\/]+)\/([^\/]+)$/;

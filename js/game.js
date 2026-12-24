@@ -25,7 +25,7 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 3, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} } }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1, tick: true }, stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 3, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} } }; }
   /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
      문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
   function strip(v) { return String(v).replace(/[<>"'`]/g, ''); }
@@ -538,6 +538,20 @@
   function setBg(n) { SV.bg = n; $('#sbg').style.backgroundImage = 'url(' + BGs.draw(n) + ')'; setBackdrop(n); }
   function bgOf(l, t) { if (l.bg) return l.bg; if (l.w === 'nar') { for (var k = 0; k < KEYW.length; k++) if (t.indexOf(KEYW[k][0]) >= 0 && t.indexOf(KEYW[k][0]) < 14) return KEYW[k][1]; } return null; }
   function whoId(w) { return w === 'me' ? S.av : w === 'rv' ? rival() : (charById(w) ? w : null); }
+  /* 글자가 찍힐 때 나는 소리(글이 한 자씩 나오는 동안 이어 친다). 말하는 사람마다 음높이가 조금 다르고(반음 단위),
+     해설은 낮고 작게, 상태창은 맑은 소리, 노트의 손글씨는 연필 소리다. gap 은 소리 사이의 가장 짧은 간격(ms). 말과 해설은 글자마다 한 번씩 쳐서 낱말마다 '뜨르륵' 하고 굴러가게 한다(빠른 글 속도에서는 세 글자에 한 번). */
+  var VOICE = { c13: -4, c03: -3.5, c11: -3, c07: -2.5, c15: -2, c08: -1.5, c01: -1, c09: -.5, c05: 0, c14: .5, c10: 1, c02: 1.5, c16: 2, c12: 2.5, c04: 3, c06: 4 };
+  var TKSKIP = ' \n.,!?…·:;\'"‘’“”()「」『』~-–—', TKS = 7;
+  function tkRand() { TKS = (TKS * 1103515245 + 12345) & 0x7fffffff; return ((TKS >> 8) % 1000) / 1000; }
+  /* 설정에서 글자 소리를 켰을 때 들려주는 맛보기: 말소리 여덟 번에 낮은 끝소리 한 번 */
+  function tickDemo() { var i = 0, tm = setInterval(function () { if (i++ < 8) SND.sfx('tick', .95 + .1 * tkRand(), .62 * (.85 + .3 * tkRand())); else { clearInterval(tm); setTimeout(function () { SND.sfx('tick', .82, .62); }, 60); } }, 22); }
+  function tickOf(w, id) {
+    if (!S.opt.sfx || S.opt.tick === false) return null;
+    if (w === 'note' || w === 'note2') return { n: 'tpen', r: 1, v: .9, gap: 70 };
+    if (w === 'sys') return { n: 'tsys', r: 1, v: .7, gap: 44 };
+    if (!id) return { n: 'tick', r: .76, v: .4, gap: 22 };
+    return { n: 'tick', r: Math.pow(2, (VOICE[id] || 0) / 12), v: .62, gap: 22, end: true };
+  }
   function setWho(id, e) { var who = $('#who'), src = bust(id), z = (window.BS || {})[id + '_' + wearOf(id)] || [344, 500]; if (who.dataset.src !== src) { who.dataset.src = src; who.style.backgroundImage = 'url(' + src + ')'; who.style.aspectRatio = z[0] + '/' + z[1]; } who.style.backgroundPosition = bpos(e); }
   /* 건너뛰기: 한 줄씩 넘기지 않고 다음 선택지(또는 놀이, 없으면 장면 끝)로 바로 간다. */
   function skipAhead() {
@@ -571,12 +585,12 @@
     if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); }
     var box = $('#sbox'), nm = $('#sname'), who = $('#who');
     box.className = 'box ' + (['sys', 'note', 'note2', 'nar'].indexOf(w) >= 0 ? w : '') + (l.big ? ' big' : '');
-    var id = whoId(w);
+    var id = whoId(w), typed = !(SV.fast || l.big), tk = typed ? tickOf(w, id) : null;
     if (id) {
       nm.textContent = w === 'me' ? '나' : nameOf(id); nm.style.background = w === 'me' ? '#fff' : colorOf(id);
       setWho(id, l.e);
       who.className = 'who' + (w === 'me' ? ' me' : '') + (SV.last !== id ? ' bump' : ''); who.style.filter = '';
-      SV.last = id; SND.sfx('talk');
+      SV.last = id; if (!tk || !SND.has(tk.n)) SND.sfx('talk');       // 글자 소리가 나는 줄은 그 소리가 말소리를 대신한다(글자 소리를 아직 못 받았으면 예전처럼 한 번)
     } else {
       nm.textContent = w === 'sys' ? '상태창' : w === 'note' ? 'LIMIT 노트' : ''; nm.style.background = w === 'sys' ? '#7fd3f5' : '#f6efdc';
       var pw = l.pw ? whoId(l.pw) : null;                 // pw: 말하지 않는 줄이지만 이 사람을 세워 둔다(그 뒤의 괴물을 보여 주려고)
@@ -587,11 +601,20 @@
     SV.lw = w;
     petSet(l, t);
     SV.full = esc(t);
-    if (SV.fast || l.big) { $('#stext').innerHTML = SV.full; }
+    if (!typed) { $('#stext').innerHTML = SV.full; }
     else {
       var n = 0, el = $('#stext'); el.textContent = '';
       var sp = S.opt.speed === 2 ? 8 : S.opt.speed === 0 ? 38 : 22;
-      SV.typing = setInterval(function () { n += 1; el.textContent = t.slice(0, n); if (n >= t.length) { clearInterval(SV.typing); SV.typing = null; el.innerHTML = SV.full; autoNext(); } }, sp);
+      var every = tk ? Math.max(1, Math.round(tk.gap / sp)) : 0, tn = -99, hits = 0, sv0 = SV, li = SV.i;   // every 글자마다 한 번(띄어쓰기·문장부호는 쉰다)
+      SV.typing = setInterval(function () {
+        n += 1; el.textContent = t.slice(0, n);
+        if (tk && SV === sv0 && n - tn >= every && TKSKIP.indexOf(t.charAt(n - 1)) < 0) { tn = n; hits++; if (SND.has(tk.n)) SND.sfx(tk.n, tk.r * (.95 + .1 * tkRand()), tk.v * (.85 + .3 * tkRand())); }   // 소리 묶음을 아직 못 받았으면 치지 않는다(밀렸다가 한꺼번에 나지 않게)
+        if (n >= t.length) {
+          clearInterval(SV.typing); SV.typing = null; el.innerHTML = SV.full;
+          if (tk && tk.end && hits >= 6) setTimeout(function () { if (SV === sv0 && SV.i === li && SND.has(tk.n)) SND.sfx(tk.n, tk.r * .82, tk.v); }, 60);   // 줄 끝의 '륵': 조금 낮게 한 번
+          autoNext();
+        }
+      }, sp);
     }
     var ch = $('#choices'); ch.innerHTML = '';
     var quick = SV.fast; SV.fast = false;
@@ -2428,13 +2451,14 @@
   function optPage() {
     var sp = ['느리게', '보통', '빠르게'];
     var el = page('설정', '<div style="padding:14px;display:grid;gap:10px">' +
-      '<button class="btn" id="o1">효과음 ' + (S.opt.sfx ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o2">배경 음악 ' + (S.opt.bgm ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o3">글 속도 · ' + sp[S.opt.speed] + '</button><button class="btn" id="o8">이름 바꾸기 · ' + esc(nameOf(S.av)) + '</button>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" id="o1" style="padding:10px 6px;white-space:nowrap">효과음 ' + (S.opt.sfx ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o9" style="padding:10px 6px;white-space:nowrap' + (S.opt.sfx ? '' : ';opacity:.5') + '">글자 소리 ' + (!S.opt.sfx || S.opt.tick === false ? '꺼짐' : '켜짐') + '</button></div><button class="btn" id="o2">배경 음악 ' + (S.opt.bgm ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o3">글 속도 · ' + sp[S.opt.speed] + '</button><button class="btn" id="o8">이름 바꾸기 · ' + esc(nameOf(S.av)) + '</button>' +
       (ACCT ? '<p class="small" style="margin-top:8px"><b>' + esc(ACCT) + '</b> 계정으로 로그인 중입니다. 진행은 서버에 자동으로 저장되어, 다른 기기에서도 로그인하면 이어집니다.' + (CS.last ? ' 마지막 서버 저장 ' + Math.max(0, Math.round((Date.now() - CS.last) / 60000)) + '분 전.' : '') + '</p><button class="btn" id="oa1">지금 서버에 저장</button><button class="btn" id="oa2">비밀번호 바꾸기</button><button class="btn" id="oa3">로그아웃</button>' + (CS.teacher ? '<button class="btn g" id="oa4">학생 진행 보기 (교사용)</button>' : '') : (CL ? '<p class="small" style="margin-top:8px">지금은 로그인 없이 하는 중입니다. 처음 화면에서 로그인하거나 계정을 만들면 진행이 서버에 저장됩니다.</p>' : '')) +
       '<p class="small">저장은 이 브라우저에 자동으로 됩니다. 다른 기기로 옮길 때는 아래 저장 코드를 복사해 붙여 넣으세요.</p><button class="btn" id="o4">저장 코드 복사</button><button class="btn" id="o5">저장 코드 붙여 넣기</button><textarea id="code" style="width:100%;height:80px;background:#0f0e26;color:#ddd;border:2px solid #3b3770;border-radius:6px;font-size:16px;display:none"></textarea>' +
       '<button class="btn" id="o7" style="margin-top:20px">게임 나가기</button><button class="btn r" id="o6">처음부터 다시 (저장 지우기)</button></div>');
     $('#o7').onclick = exitAsk;
     $('#o1').onclick = function () { S.opt.sfx = !S.opt.sfx; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
     $('#o2').onclick = function () { S.opt.bgm = !S.opt.bgm; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
+    $('#o9').onclick = function () { if (!S.opt.sfx) { toast('효과음을 먼저 켜 주세요'); return; } S.opt.tick = S.opt.tick === false; save(); optPage(); if (S.opt.tick) tickDemo(); };
     $('#o3').onclick = function () { S.opt.speed = (S.opt.speed + 1) % 3; save(); optPage(); };
     if ($('#o8')) $('#o8').onclick = function () { nameForm(S.av, nameOf(S.av), function (n) { if (n && n !== defName(S.av)) S.name = n; else delete S.name; save(); toast('이름을 바꿨습니다'); optPage(); }, false); };
     $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(pack(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; }))))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
@@ -2655,9 +2679,11 @@
   if (window.claude && window.claude.hot) { try { window.claude.hot.snapshot(function () { return S || {}; }); } catch (e) {} }
   fetch('data/story.json').then(function (r) { return r.json(); }).then(function (d) {
     D = d; S = load();
-    if (!ACCT) { warm(); return title(); }
+    /* 글꼴을 다 받은 뒤에 시작 단추를 낸다(js/boot.js). 늦게 온 글꼴 때문에 글자 크기가 바뀌어 보이지 않게. */
+    var FR = (window.FONTS && window.FONTS.ready) || Promise.resolve();
+    if (!ACCT) { FR.then(function () { warm(); title(); }); return; }
     /* 로그인해 둔 기기: 서버의 저장을 먼저 확인한다. 6초 안에 답이 없으면 이 기기의 저장으로 시작하고, 서버에 올리기 전에 다시 확인한다. */
-    var local = S, fin = false, end = function (note) { if (fin) return; fin = true; warm(); title(); if (note) toast(note); };
+    var local = S, fin = false, end = function (note) { if (fin) return; fin = true; FR.then(function () { warm(); title(); if (note) toast(note); }); };
     $('#tmenu').innerHTML = '<p class="small" style="text-align:center">서버의 저장을 확인하는 중…</p>';
     CL.canList().then(function (ok) { CS.teacher = !!ok; });
     cloudOpen().then(function (st) { if (fin) { if (st === 'cloud') { /* 늦게 온 답: 지금 하던 것을 바꾸지 않는다 */ S = local; CS.synced = false; CS.lastD = null; } return; } end(); },
