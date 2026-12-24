@@ -25,7 +25,7 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1, tick: true }, stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 3, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} } }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1, tick: true, wake: true }, stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 3, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} } }; }
   /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
      문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
   function strip(v) { return String(v).replace(/[<>"'`]/g, ''); }
@@ -246,7 +246,43 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden && S && ACCT) { save(); cloudPush(true); } });
 
   // ── 공통 ──
-  function show(id) { document.querySelectorAll('.scr').forEach(function (e) { e.classList.toggle('on', e.id === id); e.classList.remove('figq'); }); }
+  function show(id) { document.querySelectorAll('.scr').forEach(function (e) { e.classList.toggle('on', e.id === id); e.classList.remove('figq'); }); if (WK) WK.sync(); }
+  /* ── 화면 켜 두기 ── 게임 화면이 떠 있는 동안에는 휴대폰 화면이 저절로 꺼지지 않게 한다(Screen Wake Lock API).
+     다른 앱으로 가거나 화면을 끄면 브라우저가 스스로 놓으므로, 돌아왔을 때와 화면을 누를 때 다시 잡는다.
+     30분 동안 아무것도 누르지 않으면 놓는다(켜 둔 채 잊은 기기의 배터리를 위해). 설정(S.opt.wake)으로 끌 수 있다.
+     상태: 'no' 이 브라우저는 지원하지 않음 · 'on' 잡고 있음 · 'deny' 기기나 브라우저가 거절(절전 모드 등) · 'off' 놓음 */
+  var WK = (function () {
+    var WL = navigator.wakeLock, IDLE = (DEV && window.__WKIDLE) || 30 * 60000, lock = null, busy = false, last = Date.now(), tm = null, fail = 0, hold = 0, needG = false;
+    var st = WL && typeof WL.request === 'function' ? 'off' : 'no', on = null;
+    function set(v) { if (st !== v) { st = v; if (on) on(v); } }
+    function want() { return !(S && S.opt && S.opt.wake === false) && document.visibilityState === 'visible' && Date.now() - last < IDLE; }
+    function drop() { var l = lock; lock = null; if (st === 'on') set('off'); if (l) { try { var p = l.release(); if (p && p.catch) p.catch(function () { }); } catch (e) { } } }
+    function get(g) {
+      if (st === 'no' || lock || busy || !want() || Date.now() < hold || (needG && !g)) return;
+      busy = true; var p;
+      try { p = WL.request('screen'); } catch (e) { busy = false; set('deny'); return; }
+      p.then(function (l) {
+        busy = false; fail = 0; needG = false; lock = l; set('on');
+        l.addEventListener('release', function () { if (lock === l) { lock = null; set('off'); } });
+        if (!want()) drop();
+      }, function () {
+        busy = false; if (document.visibilityState !== 'visible') { set('off'); return; }
+        // 누르지 않은 채 청한 것이 거절되면(누른 뒤에만 들어주는 브라우저가 있다) 다음에 누를 때 다시 청한다. 누른 뒤에도 거절되면 한동안 쉰다(누를 때마다 청하지 않게)
+        if (g) { fail++; hold = Date.now() + (fail > 2 ? 600000 : 15000); } else needG = true;
+        set('deny');
+      });
+    }
+    function touch(e) { last = Date.now(); clearTimeout(tm); tm = setTimeout(drop, IDLE); get(!!e); }
+    if (st !== 'no') {
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { hold = 0; touch(); } });
+      ['pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, touch, true); });
+      touch();
+    }
+    return {
+      sync: function () { if (st === 'no') return; if (S && S.opt && S.opt.wake === false) drop(); else get(); },
+      retry: function () { hold = 0; fail = 0; touch(1); }, state: function () { return st; }, watch: function (f) { on = f; }
+    };
+  })();
   var TQ = [], tBusy = false;
   function toast(t) { TQ.push(t); if (!tBusy) nextToast(); }
   function nextToast() { var t = TQ.shift(); if (t === undefined) { tBusy = false; return; } tBusy = true; var e = document.createElement('div'); e.className = 'toast'; e.textContent = t; SND.sfx(t.indexOf('새 옷') >= 0 ? 'outfit' : t.indexOf('기억 카드') >= 0 ? 'card' : t.indexOf('분필 +') >= 0 || t.indexOf('극복') >= 0 ? 'chalk' : t.indexOf('인연 ') === 0 ? 'ok' : 'tap'); $('#stage').appendChild(e); setTimeout(function () { e.remove(); nextToast(); }, TQ.length > 2 ? 1100 : 1900); }
@@ -2451,7 +2487,8 @@
   function optPage() {
     var sp = ['느리게', '보통', '빠르게'];
     var el = page('설정', '<div style="padding:14px;display:grid;gap:10px">' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" id="o1" style="padding:10px 6px;white-space:nowrap">효과음 ' + (S.opt.sfx ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o9" style="padding:10px 6px;white-space:nowrap' + (S.opt.sfx ? '' : ';opacity:.5') + '">글자 소리 ' + (!S.opt.sfx || S.opt.tick === false ? '꺼짐' : '켜짐') + '</button></div><button class="btn" id="o2">배경 음악 ' + (S.opt.bgm ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o3">글 속도 · ' + sp[S.opt.speed] + '</button><button class="btn" id="o8">이름 바꾸기 · ' + esc(nameOf(S.av)) + '</button>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" id="o1" style="padding:10px 6px;white-space:nowrap">효과음 ' + (S.opt.sfx ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o9" style="padding:10px 6px;white-space:nowrap' + (S.opt.sfx ? '' : ';opacity:.5') + '">글자 소리 ' + (!S.opt.sfx || S.opt.tick === false ? '꺼짐' : '켜짐') + '</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" id="o2" style="padding:10px 6px;white-space:nowrap">배경 음악 ' + (S.opt.bgm ? '켜짐' : '꺼짐') + '</button><button class="btn" id="o3" style="padding:10px 6px;white-space:nowrap">글 속도 · ' + sp[S.opt.speed] + '</button></div>' +
+      '<button class="btn" id="o10"' + (WK.state() === 'no' ? ' style="opacity:.5"' : '') + '>화면 꺼짐 방지 ' + (WK.state() === 'no' ? '· 이 브라우저는 안 됨' : S.opt.wake === false ? '꺼짐' : '켜짐') + '</button><p class="small" id="wkn" style="margin:-4px 0 0;display:' + (S.opt.wake !== false && WK.state() === 'deny' ? 'block' : 'none') + '">지금은 기기나 브라우저가 화면 켜 두기를 막고 있습니다. 절전 모드를 끄면 될 수 있습니다.</p><button class="btn" id="o8">이름 바꾸기 · ' + esc(nameOf(S.av)) + '</button>' +
       (ACCT ? '<p class="small" style="margin-top:8px"><b>' + esc(ACCT) + '</b> 계정으로 로그인 중입니다. 진행은 서버에 자동으로 저장되어, 다른 기기에서도 로그인하면 이어집니다.' + (CS.last ? ' 마지막 서버 저장 ' + Math.max(0, Math.round((Date.now() - CS.last) / 60000)) + '분 전.' : '') + '</p><button class="btn" id="oa1">지금 서버에 저장</button><button class="btn" id="oa2">비밀번호 바꾸기</button><button class="btn" id="oa3">로그아웃</button>' + (CS.teacher ? '<button class="btn g" id="oa4">학생 진행 보기 (교사용)</button>' : '') : (CL ? '<p class="small" style="margin-top:8px">지금은 로그인 없이 하는 중입니다. 처음 화면에서 로그인하거나 계정을 만들면 진행이 서버에 저장됩니다.</p>' : '')) +
       '<p class="small">저장은 이 브라우저에 자동으로 됩니다. 다른 기기로 옮길 때는 아래 저장 코드를 복사해 붙여 넣으세요.</p><button class="btn" id="o4">저장 코드 복사</button><button class="btn" id="o5">저장 코드 붙여 넣기</button><textarea id="code" style="width:100%;height:80px;background:#0f0e26;color:#ddd;border:2px solid #3b3770;border-radius:6px;font-size:16px;display:none"></textarea>' +
       '<button class="btn" id="o7" style="margin-top:20px">게임 나가기</button><button class="btn r" id="o6">처음부터 다시 (저장 지우기)</button></div>');
@@ -2460,6 +2497,8 @@
     $('#o2').onclick = function () { S.opt.bgm = !S.opt.bgm; SND.set(S.opt.sfx, S.opt.bgm); save(); optPage(); };
     $('#o9').onclick = function () { if (!S.opt.sfx) { toast('효과음을 먼저 켜 주세요'); return; } S.opt.tick = S.opt.tick === false; save(); optPage(); if (S.opt.tick) tickDemo(); };
     $('#o3').onclick = function () { S.opt.speed = (S.opt.speed + 1) % 3; save(); optPage(); };
+    $('#o10').onclick = function () { if (WK.state() === 'no') { toast('이 브라우저는 화면 켜 두기를 지원하지 않습니다'); return; } S.opt.wake = S.opt.wake === false; save(); if (S.opt.wake) WK.retry(); else WK.sync(); optPage(); };
+    WK.watch(function (v) { var n = $('#wkn'); if (n) n.style.display = S.opt.wake !== false && v === 'deny' ? 'block' : 'none'; });
     if ($('#o8')) $('#o8').onclick = function () { nameForm(S.av, nameOf(S.av), function (n) { if (n && n !== defName(S.av)) S.name = n; else delete S.name; save(); toast('이름을 바꿨습니다'); optPage(); }, false); };
     $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(pack(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; }))))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
     $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { if (ta.value.length > 400000) throw 0; var o = sane(unpack(decodeURIComponent(escape(atob(ta.value.trim())))), true); if (!o || !o.v || !o.av) throw 0; S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
@@ -2691,5 +2730,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function () { freeBattle(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function () { freeBattle(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
