@@ -25,7 +25,7 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '' }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: { sfx: true, bgm: true, speed: 1 }, stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '' }; }
   /* 저장 내용 검사: 저장 코드는 남이 만든 글일 수 있으므로, 화면에 그대로 들어가는 글에서 태그와 따옴표를 걸러 낸다.
      문제 글(오답노트)은 수식에 쓰는 몇 가지 태그만 남기고 나머지는 글자로 바꾼다. */
   function strip(v) { return String(v).replace(/[<>"'`]/g, ''); }
@@ -103,6 +103,8 @@
     }
     /* 받은 물건: 인물마다 다섯 칸. 0 = 아직, 1 이상 = 받음 (받은 날의 옷: 1 + 주인공 옷 번호 + 8 × 준 사람 옷 번호, 옷 번호는 0~6). 간식 기록: 인물마다 간식별 반응. 모양이 다르면 버린다. */
     Object.keys(r.keeps).forEach(function (k3) { var a = r.keeps[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.keeps[k3]; return; } r.keeps[k3] = [0, 1, 2, 3, 4].map(function (i) { var n = a[i]; if (!n) return 0; return typeof n === 'number' && n === Math.floor(n) && n >= 1 && n <= 55 && (n - 1) % 8 <= 6 ? n : 1; }); });
+    /* 물건을 받은 때(이야기의 어디쯤이었는지): 1 + (장 - 1) × 11 + 단계, 0 = 모름. '그날 다시 보기'에서 그날의 괴물 크기를 되살리는 데 쓴다. */
+    Object.keys(r.kd).forEach(function (k3) { var a = r.kd[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.kd[k3]; return; } r.kd[k3] = [0, 1, 2, 3, 4].map(function (i) { return Math.max(0, Math.min(187, Math.floor(a[i]) || 0)); }); });
     Object.keys(r.snk).forEach(function (k3) { var a = r.snk[k3]; if (!/^c\d\d$/.test(k3) || !a || typeof a !== 'object' || Array.isArray(a)) delete r.snk[k3]; });
     r.rvl = Math.max(0, Math.min(6, Math.floor(r.rvl) || 0));
     /* 기출 기록(문항마다 상태와 날짜), 함께 푼 사람별 기출 수[3점, 4점], 단원별 단계 기록[맞힌 비율, 횟수]×5 */
@@ -388,6 +390,7 @@
     SV.key = (o.replay || o.keep === false || !S) ? null : [S.ch, S.node, lines.length, String((lines[0] && lines[0].t) || '').slice(0, 14)].join('|');
     if (SV.key && S.rs && S.rs.key === SV.key && S.rs.q && S.rs.i > 0 && S.rs.i < S.rs.q.length) { SV.q = S.rs.q.slice(); SV.i = S.rs.i - 1; if (S.rs.bg) SV.bg = S.rs.bg; toast('보던 곳부터 이어서 봅니다'); }
     SV.mus = o.music || 'story'; SV.mi = -1; syncMusic();
+    SV.pl = {}; SV.pseen = {}; SV.pi = -1; SV.pn = 1; SV.at = o.at && o.at.length === 2 ? [o.at[0], o.at[1]] : null; if (o.pets) Object.keys(o.pets).forEach(function (k) { var pid = whoId(k); if (pid) SV.pl[pid] = o.pets[k]; }); petHide(true); PT.id = null;
     $('#schip').textContent = o.chip || ''; $('#schip').style.display = o.chip ? '' : 'none';
     setBg(SV.bg); $('#who').className = 'who off'; $('#sauto').textContent = '자동'; $('#stext').textContent = ''; $('#sname').textContent = '';
     var me = SV, ids = Object.keys(speakers(SV.q)), started = false;
@@ -410,10 +413,11 @@
     while (j < SV.q.length && !(SV.q[j].opts && SV.q[j].opts.length) && !SV.q[j].game) {
       var l = SV.q[j], b = bgOf(l, fill(l.t || '')), id = whoId(l.w);
       if (b) bg = b;
-      if (id) { st = { id: id, w: l.w, e: l.e }; off = false; } else if (l.w === 'note' || l.big) off = true;
+      if (!id && l.pw && whoId(l.pw)) { st = { id: whoId(l.pw), w: l.pw, e: l.pe }; off = false; }
+      if (id) { st = { id: id, w: l.w, e: l.e }; off = false; } else if (l.w === 'note' || l.big || l.ps) off = true;
       j++;
     }
-    if (bg && bg !== SV.bg) setBg(bg);
+    if (bg && bg !== SV.bg) { SV.pn++; setBg(bg); }
     var who = $('#who');
     if (st) { setWho(st.id, st.e); who.className = 'who' + (st.w === 'me' ? ' me' : '') + (off ? ' off' : ''); who.style.filter = ''; SV.last = st.id; }
     else if (off) who.className = 'who off';
@@ -424,11 +428,11 @@
     if (SV.typing) { clearInterval(SV.typing); SV.typing = null; $('#stext').innerHTML = SV.full; return; }
     if (SV.wait) { if (SV.showOpts) SV.showOpts(); return; }
     SV.i++;
-    if (SV.i >= SV.q.length) { var d = SV.done; if (SV.key && S.rs && S.rs.key === SV.key) delete S.rs; SV = null; save(); if (d) d(); return; }
-    var l = SV.q[SV.i]; syncMusic();
-    if (l.game) { if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); } SV.fast = false; SV.game = true; clearInterval(SV.typing); SV.typing = null; $('#choices').innerHTML = ''; $('#story').classList.add('gaming'); return mini(l, function (lines) { $('#story').classList.remove('gaming'); if (!SV) return; SV.game = false; SND.bgm(SV.mus); SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(lines || [])); next(); }); }
+    if (SV.i >= SV.q.length) { var d = SV.done; if (SV.key && S.rs && S.rs.key === SV.key) delete S.rs; petHide(true); SV = null; save(); if (d) d(); return; }
+    var l = SV.q[SV.i]; syncMusic(); petFlags();
+    if (l.game) { if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); } SV.fast = false; SV.game = true; clearInterval(SV.typing); SV.typing = null; $('#choices').innerHTML = ''; $('#story').classList.add('gaming'); petSet({ w: '' }, '', true); return mini(l, function (lines) { $('#story').classList.remove('gaming'); if (!SV) return; SV.game = false; SND.bgm(SV.mus); SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(lines || [])); next(); }); }
     var w = l.w, t = fill(l.t);
-    var nb = bgOf(l, t); if (nb) setBg(nb);
+    var nb = bgOf(l, t); if (nb) { if (nb !== SV.bg) SV.pn++; setBg(nb); }
     if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); }
     var box = $('#sbox'), nm = $('#sname'), who = $('#who');
     box.className = 'box ' + (['sys', 'note', 'note2', 'nar'].indexOf(w) >= 0 ? w : '') + (l.big ? ' big' : '');
@@ -440,10 +444,13 @@
       SV.last = id; SND.sfx('talk');
     } else {
       nm.textContent = w === 'sys' ? '상태창' : w === 'note' ? 'LIMIT 노트' : ''; nm.style.background = w === 'sys' ? '#7fd3f5' : '#f6efdc';
-      if (w === 'note' || l.big) who.className = 'who off'; else who.style.filter = 'brightness(.45)';
+      var pw = l.pw ? whoId(l.pw) : null;                 // pw: 말하지 않는 줄이지만 이 사람을 세워 둔다(그 뒤의 괴물을 보여 주려고)
+      if (pw) { setWho(pw, l.pe); who.className = 'who' + (l.pw === 'me' ? ' me' : ''); SV.last = pw; }
+      if (w === 'note' || l.big || (l.ps && petLv(whoId(l.ps)))) who.className = 'who off'; else who.style.filter = 'brightness(.45)';   // ps: 괴물만 보여 주는 줄에서는 인물을 내린다
       if (l.sfx) SND.sfx(l.sfx); else if (w !== SV.lw && (w === 'sys' || w === 'note')) SND.sfx(w);
     }
     SV.lw = w;
+    petSet(l, t);
     SV.full = esc(t);
     if (SV.fast || l.big) { $('#stext').innerHTML = SV.full; }
     else {
@@ -478,6 +485,153 @@
   $('#sout').onclick = function (e) { e.stopPropagation(); goBack(); };
   $('#sauto').onclick = function (e) { e.stopPropagation(); if (!SV) return; SV.auto = !SV.auto; this.textContent = SV.auto ? '자동 ●' : '자동'; if (SV.auto && !SV.typing) next(); };
   document.addEventListener('keydown', function (e) { if ($('#story').classList.contains('on') && !(SV && SV.game) && (e.key === ' ' || e.key === 'Enter') && !$('#choices').innerHTML) { e.preventDefault(); next(); } });
+
+  // ════════ 대화 화면의 괴물 ════════
+  /* 덮어 둔 문제는 주인 뒤를 따라다닌다(프롤로그: "발뒤꿈치를 따라 걷고 있다", "어깨 너머로 … 보인다").
+     대화 화면에서는 인물 그림 바로 뒤에 붙어서 머리·어깨 너머로 내다본다. 인물이 나오면 한 박자 늦게 따라 들어오고,
+     장소가 바뀌면 다시 뒤따라온다. 크기는 이야기 진행을 따른다: 자라는 동안 커지고, 싸움에서 이기면 줄고, 장을 마치면 '다룰 수 있는 크기'.
+     자리는 그림마다 js/pets.js 에 있다(tools/petspots.py 가 그림 윤곽을 읽어 만든다).
+     줄에 붙이는 표시:  pet {cNN|me|rv: 단계}  그 줄부터 그 장면이 끝날 때까지의 크기(0 안 보임, 음수는 흐릿하게)
+                        ps  cNN|me|rv          인물 그림을 내리고 그 괴물만 가운데에 보여 준다 · pf 단계: 그 크기에서 줄어드는 모습 · pg 1: 자라는 모습
+                         pw  cNN|me|rv          말하지 않는 줄(지문·상태창)인데도 그 사람을 세워 둔다(pe 표정) */
+  var PETK = [0, .122, .153, .184, .245, .306];   // 괴물 한 변 ÷ 인물 그림 높이(단계 1~5). tools/petspots.py 의 KS 와 같아야 한다
+  var PETN = [3, 3, 3, 2, 3, 3, 4, 4, 4, 5, 3];    // 그 사람의 장에서 단계(node)마다의 크기: 처음엔 보통, 첫 싸움 뒤 조금 줄고, 다시 자라 마지막 싸움 앞에서 가장 크다. 마지막 싸움 뒤 3, 장을 마치는 줄에서 1
+  var PETZ = 1.5;                                  // 괴물만 비출 때는 가까이서 본 것처럼 이만큼 크게
+  var PT = { id: null, on: false, solo: false, lv: 0, side: 0, m: 0, tm: [], gen: 0, boss: null, next: 0 };
+  function petBase(id) {
+    if (!S || !id) return 0;
+    var at = SV && SV.at, ch = at ? at[0] : S.ch, node = at ? at[1] : S.node, done = at ? at[0] >= 17 : S.cleared;   // at: 다시 보는 장면은 처음 본 때를 따른다
+    if (id === S.av) return done ? 1 : ch >= 16 ? -4 : ch >= 14 ? -3 : ch >= 12 ? -2 : 0;     // 나의 '백지': 라이벌이 알려 준 뒤(11장 뒤 막간)부터 흐릿하게
+    if (id === rival()) return done || ch > 15 ? 1 : (ch === 15 && node >= 4) ? 2 : 0;       // 라이벌의 그림자: 그 장의 싸움 뒤부터
+    var c = charById(id); if (!c || !c.ch) return 0;
+    if (done || c.ch < ch) return 1;
+    if (c.ch > ch) return 3;
+    return PETN[node] || 3;
+  }
+  function petLv(id) { var v = SV && SV.pl ? SV.pl[id] : undefined; return v === undefined ? petBase(id) : v; }
+  /* 지나온 줄의 pet 표시를 따라잡는다(건너뛰거나 보던 곳부터 이어 볼 때도 같은 결과가 되게). */
+  function petFlags() {
+    if (!SV) return;
+    for (var k = SV.pi + 1; k <= SV.i && k < SV.q.length; k++) { var f = SV.q[k] && SV.q[k].pet; if (f && typeof f === 'object') for (var key in f) { var id = whoId(key); if (id && typeof f[key] === 'number') SV.pl[id] = Math.max(-5, Math.min(5, Math.round(f[key]))); } }
+    if (SV.i > SV.pi) SV.pi = SV.i;
+  }
+  function petClear() { PT.tm.forEach(clearTimeout); PT.tm = []; }
+  function petLater(fn, ms) { var g = PT.gen; PT.tm.push(setTimeout(function () { if (g === PT.gen && SV) fn(); }, ms)); }
+  function petRow(id) { var P = window.PETS || {}, h = id === S.av ? 'h' : ''; return P[id + '_' + wearOf(id) + h] || P[id + '_0' + h] || null; }
+  function petImg(id) { return id === S.av ? (PT.boss || (PT.boss = bossSprite())) : 'img/mon/' + id + '.png'; }
+  /* 인물 그림 칸의 자리(무대 좌표). solo: 인물이 없을 때 인물이 서는 자리를 기준으로 삼는다. */
+  function petGeo(solo) {
+    var st = $('#story'), who = $('#who'), SW = st.clientWidth, SH = st.clientHeight;
+    if (solo || !who.offsetHeight) { var h = SH * .62; return { L: SW / 2 - h * .344, T: SH - 150 - h, W: h * .688, H: h, SW: SW, SH: SH }; }
+    var W = who.offsetWidth, H = who.offsetHeight;
+    return { L: who.offsetLeft - W / 2, T: who.offsetTop, W: W, H: H, SW: SW, SH: SH };
+  }
+  function petSize(lv, g) { return Math.max(2, Math.round(PETK[Math.min(5, Math.abs(lv))] * g.H / 16)) * 16; }   // 점이 고르게 보이도록 16의 배수
+  function petSpot(id, lv, side, g) {
+    var a = Math.min(5, Math.abs(lv)), m = petSize(lv, g), row = petRow(id), x, y;
+    if (row) { var i = (side ? 10 : 0) + (a - 1) * 2; x = g.L + row[i] / 1000 * g.W; y = g.T + row[i + 1] / 1000 * g.H; }
+    else { x = g.L + (side ? .16 : .84) * g.W; y = g.T + .12 * g.H; }
+    y = Math.max(y, Math.min(m / 2 + 46, y + m * .3));    // 키 작은 화면에서 맨 위 단추 줄에 걸치지 않게 조금 내린다(많아야 제 크기의 30%)
+    return { x: Math.max(m / 2 + 2, Math.min(g.SW - m / 2 - 2, x)), y: Math.max(m / 2 + 8, y), m: m };   // 화면 밖으로 나가지 않게
+  }
+  function petBack(g) { return { x: g.L + g.W * .5, y: g.T + g.H * .36 }; }   // 머리 바로 뒤(완전히 가려지는 자리)
+  function petPut(el, x, y, m, snap) {
+    if (snap) el.classList.add('snap');
+    if (m) el.style.setProperty('--pm', m + 'px');
+    el.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+    if (snap) { void el.offsetWidth; el.classList.remove('snap'); }
+  }
+  function petHide(now) {
+    var el = $('#pet'); if (!el) return; PT.gen++; petClear();
+    if (now) el.classList.add('snap');
+    el.classList.remove('hop', 'shk', 'grow', 'dust', 'in'); el.classList.add('off');
+    if (now) { void el.offsetWidth; el.classList.remove('snap'); }
+    PT.on = false; PT.solo = false;
+  }
+  function petPose(el, c, ms) { el.classList.remove('hop', 'shk'); void el.offsetWidth; el.classList.add(c); petLater(function () { el.classList.remove(c); }, ms || 800); }
+  /* 한 줄을 띄울 때마다 부른다. 인물 그림(#who)을 바꾼 뒤여야 한다. */
+  function petSet(l, t, sync) {                         // sync: 줄을 띄우지 않고 지금 서 있는 사람에 맞추기만 한다(놀이로 들어갈 때)
+    var el = $('#pet'); if (!el || !SV) return;
+    var who = $('#who'), on = !who.classList.contains('off') && !!SV.last, id = on ? SV.last : null, ps = l.ps ? whoId(l.ps) : null;
+    if (!on && ps && petLv(ps)) return petSolo(el, ps, l);
+    var lv = id ? petLv(id) : 0, was = PT.on && !PT.solo && PT.id === id;
+    if (!id || !lv) {                                   // 보여 줄 괴물이 없다. 방금까지 이 사람 뒤에 있었다면 가루처럼 흩어진다
+      if (id) SV.pseen[id] = SV.pn;                      // 아직 안 보일 뿐 이미 와 있는 사람: 처음 보이는 순간에는 어깨 너머로 내다본다
+      if (was && id && SV.pl[id] === 0) { PT.gen++; petClear(); el.classList.add('dust'); PT.on = false; var g0 = PT.gen; PT.tm.push(setTimeout(function () { if (g0 === PT.gen) { el.classList.add('off'); el.classList.remove('dust'); } }, 1150)); return; }
+      return petHide();
+    }
+    PT.gen++; petClear();
+    var pb = el.firstChild, g = petGeo(), row = petRow(id), side = was ? PT.side : (row ? row[20] : 0), sp = petSpot(id, lv, side, g);
+    var speaking = whoId(l.w) === id, e = speaking ? (l.e || 'n') : '';
+    var lit = (l.w === 'sys' && /덮어 둔 문제|다룰 수 있는 크기/.test(t || '')) || (!!l.pet && Object.keys(l.pet).some(function (k) { return whoId(k) === id; }));   // 그 괴물을 말하는 줄에서는 어둡게 하지 않는다
+    el.style.setProperty('--pd', side ? -1 : 1);
+    el.classList.toggle('ghost', lv < 0); el.classList.toggle('dim', sync ? !!who.style.filter : (!speaking && !lit)); el.classList.remove('grow', 'dust', 'in');
+    pb.classList.remove('up', 'dn', 'res', 'res2');
+    var moved = SV.pseen[id] !== SV.pn, stay = was && !(moved && lv > 0);   // moved: 이 장소에는 아직 안 들어왔다(장면에서 처음이거나, 장소가 바뀌었다) · stay: 제자리에 그대로 있다
+    if (!stay) {                    // 새로 나타난다(장소가 바뀌었으면 그 자리에 있던 것도 다시 뒤따라 들어온다)
+      pb.firstChild.style.backgroundImage = 'url(' + petImg(id) + ')';
+      el.classList.remove('hop', 'shk');
+      var run = lv > 0 && moved, dir = side ? -1 : 1, bk = petBack(g);
+      if (run) {                                        // 뒤따라 들어온다: 인물이 선 다음, 옆에서 깡충깡충 뛰어와 어깨 뒤에 붙는다
+        el.classList.add('off'); petPut(el, Math.max(-sp.m, Math.min(g.SW + sp.m, sp.x + dir * sp.m * 1.6)), sp.y + sp.m * .12, sp.m, true);
+        petLater(function () { el.classList.remove('off'); el.classList.add('hop'); petPut(el, sp.x, sp.y); petLater(function () { el.classList.remove('hop'); }, 820); }, was ? 420 : 240);
+      } else {                                          // 머리 뒤에 숨어 있다가 내다본다(백지는 소리 없이 떠오른다)
+        el.classList.add('off'); petPut(el, lv < 0 ? sp.x : bk.x, lv < 0 ? sp.y + sp.m * .12 : bk.y, sp.m, true);
+        petLater(function () { el.classList.remove('off'); petPut(el, sp.x, sp.y); }, lv < 0 ? 380 : 150);
+      }
+      SV.pseen[id] = SV.pn;
+    } else {                                            // 같은 사람 뒤에 그대로 있다: 크기가 바뀌었으면 그만큼 커지거나 줄어든다
+      el.classList.remove('off');
+      if (PT.m && sp.m !== PT.m) { el.style.setProperty('--pf', (PT.m / sp.m).toFixed(3)); void pb.offsetWidth; pb.classList.add('res'); }
+      petPut(el, sp.x, sp.y, sp.m);
+    }
+    PT.id = id; PT.on = true; PT.solo = false; PT.lv = lv; PT.side = side; PT.m = sp.m;
+    /* 주인의 표정에 반응한다: 흔들릴 때는 고개를 더 내밀고, 웃을 때는 움츠러든다 */
+    if (lv > 0) petLater(function () {
+      if (lit) { pb.classList.add('up'); petPose(el, 'hop'); }
+      else if (e === 'f' || e === 'd') pb.classList.add('up');
+      else if (e === 'x') { pb.classList.add('up'); petPose(el, 'hop'); }
+      else if (e === 'a') { pb.classList.add('up'); petPose(el, 'shk', 400); }
+      else if (e === 's' || e === 't') pb.classList.add('dn');
+    }, stay ? 60 : 900);
+    petIdle(el, id, stay);
+  }
+  /* 가만히 있을 때: 가끔 고개를 더 내밀거나 움츠리고, 깡충 뛰고, 머리 뒤로 숨어 반대쪽 어깨로 건너간다 */
+  function petIdle(el, id, keep) {                      // keep: 같은 사람 뒤에 그대로 있다. 줄이 넘어가도 다음 행동까지 남은 시간을 이어 간다(대사를 빨리 넘겨도 가끔은 움직이게)
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var later = function (ms) { PT.next = Date.now() + ms; petLater(act, ms); };
+    var act = function () {
+      if (!PT.on || PT.solo || PT.id !== id || (SV && SV.game)) return;
+      var pb = el.firstChild, r = Math.random(), row = petRow(id);
+      if (PT.lv < 0) { /* 백지는 가만히 서 있다 */ }
+      else if (r < .24 && row && row[21] && PT.lv <= 4) {
+        var g = petGeo(), bk = petBack(g); el.classList.add('in'); petPut(el, bk.x, bk.y);
+        petLater(function () { el.classList.remove('in'); PT.side = PT.side ? 0 : 1; el.style.setProperty('--pd', PT.side ? -1 : 1); var sp = petSpot(id, PT.lv, PT.side, petGeo()); petPut(el, sp.x, sp.y); }, 460);
+      } else if (r < .62) { var c = pb.classList.contains('up') ? 'dn' : 'up'; pb.classList.remove('up', 'dn'); pb.classList.add(c); petLater(function () { pb.classList.remove(c); }, 1300); }
+      else petPose(el, 'hop');
+      later(5200 + Math.random() * 4300);
+    };
+    later(keep && PT.next ? Math.max(1500, PT.next - Date.now()) : 4300 + Math.random() * 3200);
+  }
+  /* 인물 없이 괴물만: 상태창이 그 괴물을 말할 때 */
+  function petSolo(el, id, l) {
+    PT.gen++; petClear();
+    var pb = el.firstChild, g = petGeo(true), lv = petLv(id), a = Math.min(5, Math.abs(lv)), same = PT.on && PT.id === id;
+    var m = Math.min(Math.floor(g.SW * .7 / 16) * 16, Math.max(3, Math.round(PETK[a] * PETZ * g.H / 16)) * 16);
+    pb.firstChild.style.backgroundImage = 'url(' + petImg(id) + ')';
+    el.classList.remove('dim', 'ghost', 'hop', 'shk', 'in', 'dust', 'grow'); pb.className = 'pb';
+    var fl = l.pf ? Math.min(5, l.pf) : (same ? Math.min(5, Math.abs(PT.lv)) : 0), from = fl && fl !== a ? PETK[fl] / PETK[a] : 0;
+    if (!same || !PT.solo) { el.classList.add('off'); petPut(el, g.SW / 2, g.T + g.H * .42, m, true); el.classList.remove('off'); }
+    else petPut(el, g.SW / 2, g.T + g.H * .42, m);
+    if (from && Math.abs(from - 1) > .02) { el.style.setProperty('--pf', from.toFixed(3)); void pb.offsetWidth; pb.classList.add(l.pf ? 'res2' : 'res'); if (l.pf) petLater(function () { SND.sfx('pop'); }, 520); }
+    if (l.pg) el.classList.add('grow');
+    PT.id = id; PT.on = true; PT.solo = true; PT.lv = lv; PT.m = m; PT.side = 0;
+  }
+  window.addEventListener('resize', function () {
+    if (!SV || !PT.on || !$('#story').classList.contains('on')) return;
+    var el = $('#pet'), sp; if (PT.solo) { var g = petGeo(true), m = Math.min(Math.floor(g.SW * .7 / 16) * 16, Math.max(3, Math.round(PETK[Math.min(5, Math.abs(PT.lv))] * PETZ * g.H / 16)) * 16); petPut(el, g.SW / 2, g.T + g.H * .42, m, true); PT.m = m; }
+    else { sp = petSpot(PT.id, PT.lv, PT.side, petGeo()); petPut(el, sp.x, sp.y, sp.m, true); PT.m = sp.m; }
+  });
 
   // ════════ 이야기 속 놀이 ════════
   var KINDS = ['pop', 'ox', 'flash'];
@@ -719,11 +873,11 @@
       case 8: return duel(rivalDef(), S.ch, after());
       case 9: return battle({ owner: c.id, strong: true, story: true, onWin: after(), intro: c.b2 || ('「' + c.mon + '」가 더 커졌다. 노트의 날짜가 다가온다.') });
       case 10: return card(c, 1, function () {
-        var cl = EX.close(c).concat([{ w: 'sys', t: '챕터 ' + c.ch + ' 「' + c.title + '」 완료. ' + c.name + '의 덮어 둔 문제가 다룰 수 있는 크기가 되었습니다.', sfx: 'clear' }]);
+        var pk = {}; pk[c.id] = 1; var cl = EX.close(c).concat([{ w: 'sys', t: '챕터 ' + c.ch + ' 「' + c.title + '」 완료. ' + c.name + '의 덮어 둔 문제가 다룰 수 있는 크기가 되었습니다.', sfx: 'clear', pet: pk, ps: c.id, pf: 3 }]);
         addChalk(30); S.xp += 60; giveOutfit(c.id, 1);
         story(cl, function () {
           var it = EX.inter[c.ch]; advance();
-          if (it) story([{ w: 'nar', t: it.title }].concat(it.lines), function () { hub(); }, { chip: it.title, bg: 'class', music: it.music || 'sad' });
+          if (it) story([{ w: 'nar', t: it.title }].concat(it.lines), function () { hub(); }, { chip: it.title, bg: 'class', music: it.music || 'sad', pets: it.pets });
           else hub();
         }, { chip: chip(), bg: bg, music: 'warm' });
       });
@@ -750,9 +904,9 @@
     var F = EX.finale;
     if (n === 0) return story(withGame(F.pre, { id: null, ch: 16 }, 2, '전체'), after(), { chip: chip(), bg: 'night', music: 'tense' });
     if (n === 1) return battle({ owner: 'boss', strong: true, story: true, boss: true, onWin: after(), intro: '‘백지’가 빈 시험지를 펼친다.' });
-    return story(F.post.concat(mus(F.epilogue, 'warm')), function () { S.cleared = true; S.ch = 17; S.node = 0; addChalk(100); save(); credits(); }, { chip: '에필로그', bg: 'night', music: 'story' });
+    return story(F.post.concat(mus(F.epilogue, 'warm')), function () { S.cleared = true; S.ch = 17; S.node = 0; addChalk(100); save(); credits(); }, { chip: '에필로그', bg: 'night', music: 'story', pets: { me: 2 } });
   }
-  function replayEnding() { var F = EX.finale; story(F.post.concat(mus(F.epilogue, 'warm')), credits, { chip: '에필로그', bg: 'night', keep: false }); }
+  function replayEnding() { var F = EX.finale; story(F.post.concat(mus(F.epilogue, 'warm')), credits, { chip: '에필로그', bg: 'night', keep: false, pets: { me: 2 }, at: [16, 2] }); }
   function credits() {
     SND.bgm('warm'); SND.sfx('clear');
     modal('<h2>LIMIT · 끝까지 풀었다</h2><p>열다섯 사람의 덮어 둔 문제와, 나의 ‘백지’까지.</p><div class="kv"><span>맞힌 문제</span><b>' + S.stat.solved + '</b></div><div class="kv"><span>라이벌 전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="kv"><span>최고 콤보</span><b>' + S.stat.maxCombo + '</b></div><p class="small" style="margin-top:12px">무한의 탑, 오답노트, 기억 카드 다시 보기는 계속 열려 있습니다.</p><button class="btn y" id="cok" style="width:100%;margin-top:12px">학교로 돌아가기</button>',
@@ -1935,14 +2089,14 @@
       }).join('') + '</div>' +
       '<div class="row" style="padding:0 14px 18px"><button class="btn" id="pcl">옷장</button><button class="btn" id="ptalk">말 걸기' + (tkNew(id) ? '<i class="tdot"></i>' : '') + '</button><button class="btn y" id="pgift">매점 간식</button></div>';
     var el = page(c.name, body, peoplePage);
-    el.querySelectorAll('[data-c]').forEach(function (x) { x.onclick = function () { var st = steps[+x.dataset.c]; story([{ w: 'nar', t: '기억 카드 · 「' + st.title + '」' }].concat(st.lines), function () { profile(id); }, { replay: true, bg: LOC[id] || 'class', chip: '다시 보기' }); }; });
+    el.querySelectorAll('[data-c]').forEach(function (x) { x.onclick = function () { var ci = +x.dataset.c, st = steps[ci], cc = charById(id); story([{ w: 'nar', t: '기억 카드 · 「' + st.title + '」' }].concat(st.lines), function () { profile(id); }, { replay: true, bg: LOC[id] || 'class', chip: '다시 보기', at: id === rival() ? [15, ci ? 4 : 2] : (cc && cc.ch ? [cc.ch, ci ? 10 : 3] : null) }); }; });
     var sp = isR ? 'rv' : id, hiList = cm.hi || c.hi || [], tier = b < 6 ? 0 : b < 16 ? 1 : 2;
     el.querySelectorAll('[data-k]').forEach(function (x) { x.onclick = function () {
       var k = +x.dataset.k, it = KEEPS[id][k];
       if (keepGot(id, k)) { keepCard(id, k); return; }
       if (!keepOpen(id, k)) { toast(Math.floor(bond(id)) < KAT[k] ? '인연 ' + KAT[k] + '부터 받을 수 있다' : given(id) + '의 이야기를 끝까지 본 뒤에 받을 수 있다'); return; }
       SND.sfx('tap');
-      story(it.s, function () { keepFreeze(); S.keeps[id] = S.keeps[id] || [0, 0, 0, 0, 0]; S.keeps[id][k] = 1 + keepWearNow(S.av) + 8 * keepWearNow(id); save(); SND.sfx('win'); toast('「' + it.n + '」' + eul(it.n) + ' 받았다'); profile(id); keepCard(id, k); }, { bg: LOC[id] || 'class', chip: '받은 물건', keep: false, music: 'warm' });
+      story(it.s, function () { keepFreeze(); S.keeps[id] = S.keeps[id] || [0, 0, 0, 0, 0]; S.keeps[id][k] = 1 + keepWearNow(S.av) + 8 * keepWearNow(id); S.kd = S.kd || {}; S.kd[id] = S.kd[id] || [0, 0, 0, 0, 0]; S.kd[id][k] = S.cleared ? 177 : 1 + (Math.max(1, Math.min(17, S.ch)) - 1) * 11 + Math.max(0, Math.min(10, S.node)); save(); SND.sfx('win'); toast('「' + it.n + '」' + eul(it.n) + ' 받았다'); profile(id); keepCard(id, k); }, { bg: LOC[id] || 'class', chip: '받은 물건', keep: false, music: 'warm' });
     }; });
     $('#pcl').onclick = function () { closet(id); };
     $('#ptalk').onclick = function () {
@@ -2057,6 +2211,7 @@
     S.kw = 1; save();
   }
   function keepWov(id, k) { var w = keepWear(id, k), o = {}; o[id] = w.who; o[S.av] = w.me; return o; }
+  function keepAt(id, k) { var v = S.kd && S.kd[id] && S.kd[id][k]; if (!v) return null; v -= 1; return [Math.floor(v / 11) + 1, v % 11]; }   // 받은 때의 [장, 단계]. 모르면 null(지금 크기로 보여 준다)
   /* 물건 그림 (설명에 적힌 모습대로 그린 것). 주인공이 나오는 물건에는 주인공의 이름과, 그 물건을 받은 날의 옷차림이 들어간다 */
   function keepArt(id, k, cls) {
     var hw = keepWear(id, k).me, z = (window.BS || {})[S.av + '_' + hw] || [344, 500];
@@ -2067,7 +2222,7 @@
     var it = KEEPS[id][k], art = keepArt(id, k, 'kart');
     var m = modal('<div class="kcard"><div class="kpic' + (art.b ? ' flip' : '') + '" id="kpic">' + art.a + '</div>' + (art.b ? '<div class="kturn" id="kturn">그림을 누르면 뒤집힌다</div>' : '') + '<h3>' + esc(it.n) + '</h3><div class="kf">' + esc(nameOf(id)) + ' · ' + (k + 1) + ' / 5</div><p>' + esc(fill(it.m)) + '</p></div><div class="row"><button class="btn" id="kre">그날 다시 보기</button><button class="btn y" id="kok">닫기</button></div>', function (m) {
       m.querySelector('#kok').onclick = function () { m.remove(); };
-      m.querySelector('#kre').onclick = function () { m.remove(); story(it.s, function () { profile(id); }, { bg: LOC[id] || 'class', chip: '다시 보기', replay: true, wov: keepWov(id, k) }); };
+      m.querySelector('#kre').onclick = function () { m.remove(); story(it.s, function () { profile(id); }, { bg: LOC[id] || 'class', chip: '다시 보기', replay: true, wov: keepWov(id, k), at: keepAt(id, k) }); };
       if (art.b) { var side = 0, pic = m.querySelector('#kpic'); pic.onclick = function () { side = 1 - side; SND.sfx('tap'); pic.classList.add('turn'); setTimeout(function () { pic.innerHTML = side ? art.b : art.a; pic.classList.remove('turn'); }, 140); }; }
     });
     return m;
@@ -2299,7 +2454,7 @@
     }, function (e) { var box = $('#tl'); if (box) box.innerHTML = '<p class="small">' + esc(CL.say(e)) + '</p>'; });
   }
   /* 프롤로그를 다 보기 전에 나가면 S.pro가 남아, 이어하기를 눌렀을 때 보던 줄부터 다시 이어진다. */
-  function prologue() { S.pro = 1; save(); story(EX.prologue, function () { delete S.pro; addBond('c08', 1); hub(); }, { chip: '프롤로그', bg: 'night', music: 'sad', abort: function () { title(); } }); }
+  function prologue() { S.pro = 1; save(); story(EX.prologue, function () { delete S.pro; addBond('c08', 1); hub(); }, { chip: '프롤로그', bg: 'night', music: 'sad', pets: { c08: 0 }, abort: function () { title(); } }); }
   /* 이름 짓기: 주인공을 고른 다음에 나온다. 설정에서 다시 바꿀 수 있다. */
   function nameForm(av, cur, done, first) {
     modal('<h2>' + (first ? '이름 짓기' : '이름 바꾸기') + '</h2><p class="small" style="margin:6px 0 10px">주인공의 이름을 지어 주세요. 이야기 속에서 이 이름으로 불립니다.</p><form id="nf" autocomplete="off">' +
@@ -2339,5 +2494,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function () { freeBattle(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l) { story(l, hub, { keep: false }); }, talk: function (id) { talk(id); }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function () { freeBattle(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
