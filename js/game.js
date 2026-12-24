@@ -574,113 +574,43 @@
   function setBg(n) { SV.bg = n; $('#sbg').style.backgroundImage = 'url(' + BGs.draw(n) + ')'; setBackdrop(n); }
   function bgOf(l, t) { if (l.bg) return l.bg; if (l.w === 'nar') { for (var k = 0; k < KEYW.length; k++) if (t.indexOf(KEYW[k][0]) >= 0 && t.indexOf(KEYW[k][0]) < 14) return KEYW[k][1]; } return null; }
   function whoId(w) { return w === 'me' ? S.av : w === 'rv' ? rival() : (charById(w) ? w : null); }
-  /* 글자가 찍힐 때 나는 소리(글이 한 자씩 나오는 동안 이어 친다). 말하는 사람마다 음높이가 조금 다르고(반음 단위),
-     해설은 낮고 작게, 상태창은 맑은 소리, 노트의 손글씨는 연필 소리다. gap 은 소리 사이의 가장 짧은 간격(ms). 말과 해설은 글자마다 한 번씩 쳐서 낱말마다 '뜨르륵' 하고 굴러가게 한다(빠른 글 속도에서는 세 글자에 한 번). */
-  var VOICE = { c13: -4, c03: -3.5, c11: -3, c07: -2.5, c15: -2, c08: -1.5, c01: -1, c09: -.5, c05: 0, c14: .5, c10: 1, c02: 1.5, c16: 2, c12: 2.5, c04: 3, c06: 4 };
+  /* 글자가 찍힐 때 나는 소리(글이 한 자씩 나오는 동안 이어 친다). 모두 같은 '톡' 소리이고, 말하는 사람마다 높이와 느낌이 다르다.
+     남자는 저음·중저음, 여자는 중고음·고음으로 한 옥타브쯤 벌려 놓았고, 그 안에서 성격에 맞춰 한 사람씩 정했다.
+     VOICE: 인물 → [높이(반음. 0 이 원래 소리), 높이가 흔들리는 폭(작으면 담담하고 크면 들뜬 말씨), 크기]
+     해설은 남녀 사이의 높이로 작게, 상태창은 맑은 소리, 노트의 손글씨는 연필 소리다. gap 은 소리 사이의 가장 짧은 간격(ms). 말과 해설은 글자마다 한 번씩 쳐서 낱말마다 '또르륵' 하고 굴러가게 한다(빠른 글 속도에서는 세 글자에 한 번). */
+  var VOICE = {
+    // 남자 · 저음
+    c13: [-10, .05, .66],     // 권태오: 가장 낮고 흔들림 없이 또박또박
+    c03: [-9.5, .06, .64],    // 한도윤: 낮고 짧게 끊는 무뚝뚝한 말
+    c11: [-9, .07, .56],      // 은하준: 낮고 조용하게
+    // 남자 · 중저음
+    c07: [-7, .08, .60],      // 임현우: 건조하고 까칠하게
+    c15: [-6.5, .08, .55],    // 유건: 속삭이듯 작게
+    c01: [-6, .11, .66],      // 강이준: 힘 있고 분명하게
+    c09: [-5.5, .15, .70],    // 서준혁: 크고 들뜬 말씨
+    c05: [-5, .09, .58],      // 백지호: 남자 가운데 가장 부드럽게
+    // 여자 · 중고음
+    c08: [3, .05, .64],       // 차서윤: 여자 가운데 가장 낮고 담담하게
+    c10: [3.5, .08, .60],     // 민시우: 차분하고 나긋하게
+    c14: [4, .07, .58],       // 고은채: 느긋하고 순하게
+    c16: [4.5, .11, .68],     // 문지안: 또렷하고 당차게
+    // 여자 · 고음
+    c02: [7, .14, .66],       // 윤이서: 재잘재잘
+    c04: [7.5, .16, .68],     // 주하린: 높고 자유롭게 오르내림
+    c12: [8, .14, .68],       // 오다인: 높고 통통 튀게
+    c06: [8.5, .16, .74]      // 강나래: 가장 높고 크게
+  };
   var TKSKIP = ' \n.,!?…·:;\'"‘’“”()「」『』~-–—', TKS = 7;
   function tkRand() { TKS = (TKS * 1103515245 + 12345) & 0x7fffffff; return ((TKS >> 8) % 1000) / 1000; }
-  /* 인물이 말하는 줄은 톡톡 소리 대신 그 인물의 목소리로 낸다. 글자의 첫소리·모음·받침에 따라 소리가 달라지고, 문장부호에 따라 끝이 오르내린다.
-     아래 VPLAN 표시 사이는 tools/voice/vplan.js 에서 온다(고칠 때는 그쪽을 고치고 tools/voice/build.py). 소리를 만드는 쪽은 bg.js 의 SND.say */
-  /*VPLAN*/
-  /* 인물의 목소리: f 높이(Hz) · k 성도 비율(클수록 가늘고 어린 소리) · oq 성대 열림(작을수록 또렷, 클수록 부드러움) · tl 밝기(Hz) · br 숨소리
-     rg 억양의 폭 · ln 한 조각 길이(ms) · gp 조각 사이(ms): 66 빠른 말, 88 보통, 110 느린 말, 132 아주 느린 말 · jt 높이의 흔들림(반음) · vl 크기 */
-  var VOX = {
-    c13: { f: 98, k: .98, oq: .48, tl: 3000, br: .03, rg: .65, ln: 96, gp: 88, jt: .2, vl: 1 },       // 권태오: 가장 낮고 단단하게, 억양이 적다
-    c03: { f: 106, k: 1.0, oq: .50, tl: 3400, br: .03, rg: .6, ln: 70, gp: 88, jt: .3, vl: 1 },       // 한도윤: 낮고 짧게 끊는다
-    c11: { f: 113, k: 1.02, oq: .74, tl: 1600, br: .2, rg: .55, ln: 140, gp: 132, jt: .2, vl: .92 },    // 은하준: 낮고 숨이 섞인 느린 말
-    c07: { f: 122, k: 1.04, oq: .45, tl: 4600, br: .02, rg: .95, ln: 72, gp: 66, jt: .35, vl: 1 },     // 임현우: 날이 서고 빠르다
-    c15: { f: 130, k: 1.05, oq: .66, tl: 2100, br: .12, rg: .85, ln: 118, gp: 110, jt: .5, vl: .96 },    // 유건: 부드럽고 느긋하게, 높이가 떠돈다
-    c01: { f: 139, k: 1.04, oq: .54, tl: 3600, br: .04, rg: 1.15, ln: 92, gp: 88, jt: .4, vl: 1 },     // 강이준: 밝고 힘 있게
-    c09: { f: 149, k: 1.06, oq: .52, tl: 4200, br: .03, rg: 1.4, ln: 76, gp: 66, jt: .55, vl: 1.04 },  // 서준혁: 밝고 통통 튄다
-    c05: { f: 158, k: 1.07, oq: .64, tl: 2600, br: .08, rg: .9, ln: 98, gp: 88, jt: .3, vl: .96 },     // 백지호: 높고 순한 말씨
-    c08: { f: 190, k: 1.15, oq: .50, tl: 3800, br: .03, rg: .7, ln: 94, gp: 88, jt: .22, vl: 1 },      // 차서윤: 낮은 편, 또박또박 고르게
-    c10: { f: 200, k: 1.16, oq: .66, tl: 2400, br: .1, rg: .95, ln: 120, gp: 110, jt: .35, vl: .96 },    // 민시우: 차분하고 부드럽게
-    c14: { f: 211, k: 1.17, oq: .72, tl: 1900, br: .15, rg: .8, ln: 146, gp: 132, jt: .3, vl: .94 },    // 고은채: 가장 느긋하고 포근하게
-    c04: { f: 223, k: 1.18, oq: .55, tl: 3400, br: .05, rg: 1.3, ln: 96, gp: 88, jt: .6, vl: 1 },      // 주하린: 오르내림이 크다
-    c02: { f: 235, k: 1.19, oq: .58, tl: 3600, br: .05, rg: 1.2, ln: 72, gp: 66, jt: .5, vl: 1 },      // 윤이서: 가볍고 빠른 수다
-    c16: { f: 247, k: 1.19, oq: .53, tl: 3800, br: .04, rg: 1.15, ln: 90, gp: 88, jt: .4, vl: 1 },     // 문지안: 밝고 힘 있게
-    c12: { f: 261, k: 1.21, oq: .56, tl: 3600, br: .05, rg: 1.25, ln: 76, gp: 66, jt: .45, vl: 1 },    // 오다인: 높고 또랑또랑
-    c06: { f: 275, k: 1.2, oq: .46, tl: 5000, br: .02, rg: 1.45, ln: 78, gp: 66, jt: .5, vl: 1.06 }    // 강나래: 가장 높고 쨍하게
-  };
-  // 표정에 따라: [높이(반음), 크기, 길이, 숨소리 더하기, 열림 더하기, 밝기 곱, 흔들림 곱, 떨림(반음), 억양 폭 곱]
-  var VEX = { a: [.8, 1.15, .92, 0, -.05, 1.25, 1, 0, 1.1], f: [.9, 1, .9, .03, 0, 1, 2, 0, 1], s: [1.3, 1.05, 1, 0, 0, 1.15, 1, 0, 1.1], t: [.4, 1, 1, 0, 0, 1.05, 1, 0, 1], x: [2.2, 1.15, .95, 0, 0, 1.1, 1.2, 0, 1.25], d: [.6, .82, 1.1, .1, .06, .9, 1.3, .7, .8] };
-  // 끝 가락: [높이, 조각 안에서 움직임, 길이 곱, 크기 곱, 끝을 길게 풀기, 숨소리 더하기]
-  var VEND = { S: [-2.2, -2.2, 1.35, .92, 1, 0], Q: [2.2, 4.5, 1.4, 1.05, 0, 0], E: [2.4, -1.5, 1.15, 1.25, 0, 0], T: [-1.6, -1.2, 1.7, .72, 1, .08], C: [.8, 1.2, 1.2, 1, 0, 0], W: [1.5, -.6, 1.8, 1, 1, 0], D: [.3, 0, .8, 1.05, 0, 0] };
-  var VSTOP = { S: 100, Q: 100, E: 100, T: 130, C: 50, W: 80, D: 40 };     // 문장부호 뒤에 쉬는 시간(ms). 빠른 글 속도에서는 0.4배
-  var VBRK = '.?!…,~—–\n:;', VCH = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
-  var VNUM = [[11, 6, 21], [11, 20, 8], [11, 20, 0], [9, 0, 16], [9, 0, 0], [11, 8, 0], [11, 17, 1], [14, 20, 8], [17, 0, 8], [0, 13, 0]];   // 영 일 이 삼 사 오 육 칠 팔 구
-  var VABC = [[11, 5, 0], [7, 20, 0], [10, 20, 0], [3, 20, 0], [11, 20, 0], [11, 5, 0], [12, 20, 0], [11, 5, 0], [11, 0, 0], [12, 5, 0], [15, 5, 0], [11, 5, 8], [11, 5, 16], [11, 5, 4], [11, 8, 0], [17, 20, 0], [15, 17, 0], [11, 0, 8], [11, 5, 0], [16, 20, 0], [11, 17, 0], [7, 18, 0], [3, 4, 0], [11, 5, 1], [11, 9, 0], [12, 5, 0]];   // 에 비 씨 디 이 에 지 에 아 제 케 엘 엠 엔 오 피 큐 알 에 티 유 브 더 엑 와 제
-  function vunit(c) {      // 글자 → [첫소리, 가운뎃소리, 받침] (소리 없는 글자는 null)
-    if (c >= 0xAC00 && c <= 0xD7A3) { c -= 0xAC00; return [Math.floor(c / 588), Math.floor(c % 588 / 28), c % 28]; }
-    if (c >= 48 && c <= 57) return VNUM[c - 48];
-    if (c >= 97 && c <= 122) return VABC[c - 97]; if (c >= 65 && c <= 90) return VABC[c - 65];
-    if (c >= 0x314F && c <= 0x3163) return [11, c - 0x314F, 0];
-    if (c >= 0x3131 && c <= 0x314E) { var i = VCH.indexOf(String.fromCharCode(c)); return i < 0 ? null : [i, 18, 0]; }
-    return null;
-  }
-  function vdig(t, i) { var c = t.charCodeAt(i); return c >= 48 && c <= 57; }
-  function vbrk(t, i) { var c = t.charAt(i); if (VBRK.indexOf(c) < 0) return false; return !((c === '.' || c === ',' || c === ':') && i > 0 && vdig(t, i - 1) && vdig(t, i + 1)); }   // 수 안의 점·쉼표(11.32, 1,000)는 끊지 않는다
-  var VSEED = 11;
-  function vrand() { VSEED = (VSEED * 1103515245 + 12345) & 0x7fffffff; return ((VSEED >> 8) % 1000) / 1000; }
-  /* t 대사 · V 목소리 · sp 글자 하나가 찍히는 시간(ms) · e 표정 → { 글자 자리: 말소리 조각, stop: { 글자 자리: 쉬는 박 수 } }.
-     구절(문장부호까지)마다 끝 글자에서 거꾸로 세어 every 글자에 한 번씩 소리 낸다. 그래서 구절의 끝 글자는 늘 소리가 나고, 그 글자에 끝 가락이 실린다.
-     문장부호 뒤에는 글이 잠깐 쉰다(stop). 끝 가락이 다 들리고, 숨 쉬듯 끊겨 들리게 하려는 것이다. */
-  function vplan(t, V, sp, e) {
-    var n = t.length, u = [], i, plan = {}, stop = {}, every = Math.max(1, Math.round(V.gp / sp)), minc = Math.max(1, Math.round(42 / sp)), X = VEX[e] || null;
-    for (i = 0; i < n; i++) u.push(vunit(t.charCodeAt(i)));
-    var i0 = 0, last = -99, first = true, rg = V.rg * (X ? X[8] : 1);
-    while (i0 < n) {
-      var vi = [], j = i0, c;
-      while (j < n && !vbrk(t, j)) { if (u[j]) vi.push(j); j++; }
-      var q = 0, ex = 0, el = 0, cm = 0, wv = 0, ds = 0, dots = 0;
-      while (j < n && vbrk(t, j)) { c = t.charAt(j); if (c === '?') q = 1; else if (c === '!') ex = 1; else if (c === '…') el = 1; else if (c === ',') cm = 1; else if (c === '~') wv = 1; else if (c === '—' || c === '–') ds = 1; else if (c === '.') dots++; j++; }
-      if (dots >= 2) el = 1;
-      var kind = q ? 'Q' : ex ? 'E' : el ? 'T' : wv ? 'W' : ds ? 'D' : cm ? 'C' : 'S', m = vi.length;
-      var pz = j < n && j > i0 && vbrk(t, j - 1) ? (q || ex || el || wv || ds || cm || dots ? VSTOP[kind] : 50) : 0, flen = 0;
-      if (m) {
-        var E = VEND[kind], pos = [], r; for (r = (m - 1) % every; r < m; r += every) pos.push(r);
-        for (r = 0; r < pos.length; r++) {
-          var ix = vi[pos[r]], fin = r === pos.length - 1, un = u[ix];
-          if (ix - last < minc && !fin) continue;
-          if (ix - last < minc && fin) delete plan[last];
-          // 낱말 안에서의 자리(띄어쓰기로 끊는다)
-          var a = ix, b = ix; while (a > 0 && t.charAt(a - 1) !== ' ' && !vbrk(t, a - 1)) a--; while (b < n - 1 && t.charAt(b + 1) !== ' ' && !vbrk(t, b + 1)) b++;
-          var wl = 0, wp = 0, z; for (z = a; z <= b; z++) if (u[z]) { if (z === ix) wp = wl; wl++; }
-          var man = [1, 2, 10, 1, 2, 11, 10, 1, 2, 7, 8, 0, 4, 5, 6, 3, 3, 3, 9][un[0]], strong = man === 2 || man === 3 || (man >= 5 && man <= 9);
-          var tone = wp === 0 ? (strong ? 1.3 : -.9) : wp === 1 ? (wl >= 3 ? 1.1 : .7) : wp === wl - 1 ? .5 : -.2;
-          var decl = pos.length > 1 ? 1 - 2 * r / (pos.length - 1) : 0;
-          var st = ((first ? .6 : .2) + decl + (fin ? 0 : tone)) * rg + (ex ? .8 : 0) + (q && r === pos.length - 2 ? -.8 : 0);
-          var gl = -.3, len = V.ln, amp = V.vl * (.92 + .16 * vrand()) * (ex ? 1.12 : 1), br = V.br, soft = 0;
-          if (fin) { st += E[0] * (.6 + .4 * rg); gl = E[1] * (.6 + .4 * rg); len *= E[2]; amp *= E[3]; soft = E[4]; br += E[5]; if (q && ex) amp *= 1.1; if (q && el) amp *= .85; }
-          else len = Math.min(len, every * sp + 22);
-          st += (vrand() - .5) * 2 * V.jt * (X ? X[6] : 1);
-          if (X) { st += X[0]; amp *= X[1]; len *= X[2]; br += X[3]; }
-          if (sp <= 10) len *= .9;
-          if (fin) flen = len;
-          st = Math.max(-7, Math.min(9, st));
-          plan[ix] = { f0: V.f * Math.pow(2, st / 12), gl: gl, dur: len / 1000, k: V.k * (e === 's' ? 1.02 : e === 't' ? 1.01 : 1), oq: V.oq + (X ? X[4] : 0), tl: V.tl * (X ? X[5] : 1), br: br, cho: un[0], jung: un[1], jong: un[2], amp: amp, trem: X ? X[7] : 0, soft: soft, seed: 1 + ((ix * 31 + un[1] * 7 + un[0]) % 997) };
-          last = ix;
-        }
-        first = false;
-      }
-      if (pz) stop[j - 1] = Math.max(1, Math.round(Math.max(pz, flen * .9 - 2 * sp) * (sp <= 10 ? .4 : 1) / sp));     // 끝 조각이 다 들릴 만큼은 쉰다(말이 느린 사람은 더 길게)
-      i0 = j > i0 ? j : i0 + 1;
-    }
-    plan.stop = stop; return plan;
-  }
-  /*/VPLAN*/
-  /* 설정에서 글자 소리를 켰을 때 들려주는 맛보기: 주인공의 목소리로 한마디(말소리를 못 쓰는 때에는 톡톡 여덟 번에 낮은 끝소리 한 번) */
-  function tickDemo() {
-    var V = SND.say && VOX[S.av];
-    if (V) { var dt = '아, 아. 내 목소리 잘 들려?', vp = vplan(dt, V, 22), dn = 0, dh = 0, dm = setInterval(function () { if (dh > 0) { dh--; return; } dn++; if (vp[dn - 1]) SND.say(vp[dn - 1]); if (vp.stop[dn - 1]) dh = vp.stop[dn - 1]; if (dn >= dt.length) clearInterval(dm); }, 22); return; }
-    var i = 0, tm = setInterval(function () { if (i++ < 8) SND.sfx('tick', .95 + .1 * tkRand(), .62 * (.85 + .3 * tkRand())); else { clearInterval(tm); setTimeout(function () { SND.sfx('tick', .82, .62); }, 60); } }, 22);
-  }
+  /* 설정에서 글자 소리를 켰을 때 들려주는 맛보기: 주인공의 말소리 여덟 번에 낮은 끝소리 한 번 */
+  function tickDemo() { var vc = VOICE[S.av] || [0, .1, .62], r = Math.pow(2, vc[0] / 12), i = 0, tm = setInterval(function () { if (i++ < 8) SND.sfx('tick', r * (1 - vc[1] / 2 + vc[1] * tkRand()), vc[2] * (.85 + .3 * tkRand())); else { clearInterval(tm); setTimeout(function () { SND.sfx('tick', r * .82, vc[2]); }, 60); } }, 22); }
   function tickOf(w, id) {
     if (!S.opt.sfx || S.opt.tick === false) return null;
     if (w === 'note' || w === 'note2') return { n: 'tpen', r: 1, v: .9, gap: 70 };
     if (w === 'sys') return { n: 'tsys', r: 1, v: .7, gap: 44 };
-    if (!id) return { n: 'tick', r: .76, v: .4, gap: 22 };
-    return { n: 'tick', r: Math.pow(2, (VOICE[id] || 0) / 12), v: .62, gap: 22, end: true, vox: SND.say ? VOX[id] : null };   // vox 가 있으면 목소리로, 없으면(예전 소리 엔진) 톡톡 소리로
+    if (!id) return { n: 'tick', r: .94, v: .4, gap: 22 };
+    var vc = VOICE[id] || [0, .1, .62];
+    return { n: 'tick', r: Math.pow(2, vc[0] / 12), w: vc[1], v: vc[2], gap: 22, end: true };
   }
   function setWho(id, e) { var who = $('#who'), src = bust(id), z = (window.BS || {})[id + '_' + wearOf(id)] || [344, 500]; if (who.dataset.src !== src) { who.dataset.src = src; who.style.backgroundImage = 'url(' + src + ')'; who.style.aspectRatio = z[0] + '/' + z[1]; } who.style.backgroundPosition = bpos(e); }
   /* 건너뛰기: 한 줄씩 넘기지 않고 다음 선택지(또는 놀이, 없으면 장면 끝)로 바로 간다. */
@@ -720,7 +650,7 @@
       nm.textContent = w === 'me' ? '나' : nameOf(id); nm.style.background = w === 'me' ? '#fff' : colorOf(id);
       setWho(id, l.e);
       who.className = 'who' + (w === 'me' ? ' me' : '') + (SV.last !== id ? ' bump' : ''); who.style.filter = '';
-      SV.last = id; if (!tk || (!tk.vox && !SND.has(tk.n))) SND.sfx('talk');       // 글자 소리가 나는 줄은 그 소리가 말소리를 대신한다(글자 소리를 아직 못 받았으면 예전처럼 한 번)
+      SV.last = id; if (!tk || !SND.has(tk.n)) SND.sfx('talk');       // 글자 소리가 나는 줄은 그 소리가 말소리를 대신한다(글자 소리를 아직 못 받았으면 예전처럼 한 번)
     } else {
       nm.textContent = w === 'sys' ? '상태창' : w === 'note' ? 'LIMIT 노트' : ''; nm.style.background = w === 'sys' ? '#7fd3f5' : '#f6efdc';
       var pw = l.pw ? whoId(l.pw) : null;                 // pw: 말하지 않는 줄이지만 이 사람을 세워 둔다(그 뒤의 괴물을 보여 주려고)
@@ -736,15 +666,12 @@
       var n = 0, el = $('#stext'); el.textContent = '';
       var sp = S.opt.speed === 2 ? 8 : S.opt.speed === 0 ? 38 : 22;
       var every = tk ? Math.max(1, Math.round(tk.gap / sp)) : 0, tn = -99, hits = 0, sv0 = SV, li = SV.i;   // every 글자마다 한 번(띄어쓰기·문장부호는 쉰다)
-      var vp = tk && tk.vox ? vplan(t, tk.vox, sp, l.e) : null, hold = 0;        // 인물의 말: 어느 글자에서 어떤 소리를 낼지, 어느 문장부호 뒤에서 쉴지 미리 정해 둔다
       SV.typing = setInterval(function () {
-        if (hold > 0) { hold--; return; }
         n += 1; el.textContent = t.slice(0, n);
-        if (vp) { if (vp[n - 1] && SV === sv0) SND.say(vp[n - 1]); if (vp.stop[n - 1]) hold = vp.stop[n - 1]; }
-        else if (tk && SV === sv0 && n - tn >= every && TKSKIP.indexOf(t.charAt(n - 1)) < 0) { tn = n; hits++; if (SND.has(tk.n)) SND.sfx(tk.n, tk.r * (.95 + .1 * tkRand()), tk.v * (.85 + .3 * tkRand())); }   // 소리 묶음을 아직 못 받았으면 치지 않는다(밀렸다가 한꺼번에 나지 않게)
+        if (tk && SV === sv0 && n - tn >= every && TKSKIP.indexOf(t.charAt(n - 1)) < 0) { tn = n; hits++; if (SND.has(tk.n)) { var tw = tk.w == null ? .1 : tk.w; SND.sfx(tk.n, tk.r * (1 - tw / 2 + tw * tkRand()), tk.v * (.85 + .3 * tkRand())); } }   // 소리 묶음을 아직 못 받았으면 치지 않는다(밀렸다가 한꺼번에 나지 않게)
         if (n >= t.length) {
           clearInterval(SV.typing); SV.typing = null; el.innerHTML = SV.full;
-          if (!vp && tk && tk.end && hits >= 6) setTimeout(function () { if (SV === sv0 && SV.i === li && SND.has(tk.n)) SND.sfx(tk.n, tk.r * .82, tk.v); }, 60);   // 줄 끝의 '륵': 조금 낮게 한 번
+          if (tk && tk.end && hits >= 6) setTimeout(function () { if (SV === sv0 && SV.i === li && SND.has(tk.n)) SND.sfx(tk.n, tk.r * .82, tk.v); }, 60);   // 줄 끝의 '륵': 조금 낮게 한 번
           autoNext();
         }
       }, sp);
@@ -767,9 +694,7 @@
           };
         });
       };
-      var ow = Math.min(1400, t.length * 22 + 200);
-      if (typed && vp) { var vh = 0; for (var vk in vp.stop) vh += vp.stop[vk]; ow = Math.max(ow, Math.min(2400, (t.length + vh) * sp + 200)); }   // 인물의 말은 쉼이 있어 더 걸린다: 말이 끝난 다음에 선택지를 띄운다(길어도 2.4초)
-      if (quick) SV.showOpts(); else setTimeout(SV.showOpts, ow);
+      if (quick) SV.showOpts(); else setTimeout(SV.showOpts, Math.min(1400, t.length * 22 + 200));
     }
   }
   function autoNext() { if (SV && SV.auto && !(SV.q[SV.i].opts)) setTimeout(function () { if (SV && SV.auto && !SV.typing && !$('#choices').innerHTML) next(); }, 1300); }
