@@ -344,12 +344,14 @@ sup,sub{font-size:.68em;line-height:0}
 .snacks button em{font-style:normal;font-size:12px;color:var(--chalk);white-space:nowrap}
 .snacks button.poor{opacity:.45}
 .snacks .fav,.snacks .dis{display:block;font-style:normal;font-size:11px}.snacks .fav{color:var(--pink)}.snacks .dis{color:var(--dim)}
-.btn .tdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--chalk);margin-left:6px;vertical-align:middle}
+.btn .tdot,.mem .tdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--chalk);margin-left:6px;vertical-align:middle}
 .person .pdot{position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;background:var(--chalk);color:#1a1630;font-style:normal;font-size:13px;line-height:20px;text-align:center;z-index:2}
+.person .pdot.say{right:auto;left:5px;background:#fff;font-weight:700;line-height:13px;letter-spacing:-1px}
 .person span em{font-style:normal;color:var(--chalk);font-size:11px}
 .mem{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 14px}
 .mem button{padding:12px;border:2px solid var(--line);border-radius:8px;background:#211e48;text-align:left;font-size:13px;min-height:64px}
 .mem button.lock{color:#55528a;pointer-events:none}
+.mem button.wide{grid-column:1/-1}
 /* 활동 */
 .actq{margin:12px;padding:12px;background:#1a1840;border:2px solid var(--line);border-radius:8px;font-size:14px}
 .items{display:grid;gap:8px;padding:0 12px}
