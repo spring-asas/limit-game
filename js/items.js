@@ -125,18 +125,18 @@ window.SNACK_TALK = {
     full: '오늘은 됐어. 세 번이면 나도 눈치는 있어. 딱히 기분 나쁜 건 아니야. 내일은… 뭐, 와도 돼.' }
 };
 /* 인연 단계: 20점마다 하나. k: keep = 받은 물건(KEEPS 의 i번째) · scene = 장면(BOND_SCENES 의 i번째).
-   chalk 분필 · wear 그 사람의 새 옷 번호(라이벌은 옷 대신 rc 만큼 분필) · fx 그 점수부터 달라지는 것(q2 q3 말 걸기 단계, a5 a4 옆자리 도움이 차는 데 드는 식의 수, a0 찬 채로 시작). */
+   chalk 분필 · wear 그 사람의 새 옷 번호(라이벌은 옷 대신 rc 만큼 분필) · plain 그 옷을 장면에서는 입지 않음 · fx 그 점수부터 달라지는 것(q2 q3 말 걸기 단계, a5 a4 옆자리 도움이 차는 데 드는 식의 수, a0 찬 채로 시작, p1 함께 싸울 때 공격 +10%, h1 도움을 쓴 뒤 절반 남음, l1 함께 싸울 때 하트 한 칸). */
 window.BOND_STEPS = [
-  { at: 20, k: 'keep', i: 0 },
-  { at: 40, k: 'scene', i: 0, chalk: 10, fx: ['q2', 'a5'] },
-  { at: 60, k: 'keep', i: 1 },
-  { at: 80, k: 'scene', i: 1, chalk: 10, wear: 2, rc: 20 },
-  { at: 100, k: 'keep', i: 2, fx: ['q3'] },
-  { at: 120, k: 'scene', i: 2, chalk: 20, fx: ['a4'] },
-  { at: 140, k: 'keep', i: 3 },
-  { at: 160, k: 'scene', i: 3, chalk: 30, fx: ['a0'] },
-  { at: 180, k: 'scene', i: 4, chalk: 50 },
-  { at: 200, k: 'keep', i: 4 }
+  { at: 20, k: 'keep', i: 0, chalk: 10 },
+  { at: 40, k: 'scene', i: 0, chalk: 20, fx: ['q2', 'a5'] },
+  { at: 60, k: 'keep', i: 1, chalk: 20 },
+  { at: 80, k: 'scene', i: 1, chalk: 20, wear: 2, rc: 20 },
+  { at: 100, k: 'keep', i: 2, chalk: 30, fx: ['q3', 'p1'] },
+  { at: 120, k: 'scene', i: 2, chalk: 30, fx: ['a4'] },
+  { at: 140, k: 'keep', i: 3, chalk: 40, fx: ['h1'] },
+  { at: 160, k: 'scene', i: 3, chalk: 40, wear: 4, plain: 1, rc: 30, fx: ['a0'] },
+  { at: 180, k: 'scene', i: 4, chalk: 60 },
+  { at: 200, k: 'keep', i: 4, chalk: 100, fx: ['l1'] }
 ];
 /* 인연 장면: 인물마다 다섯 개(40 · 80 · 120 · 160 · 180). n 제목 · bg 배경(없으면 그 사람의 자리) · s 줄. 원본은 tools/bond/scenes.js */
 window.BOND_SCENES = {

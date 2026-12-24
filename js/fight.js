@@ -452,7 +452,7 @@
       // ── 도움 ──
       function assist() {
         if (ended || !o.assist || gauge < need) return;
-        gauge = 0; setGauge(); SND.sfx('assist'); buzz(30); say('assist', true);
+        gauge = o.keepHalf ? Math.floor(need / 2) : 0; setGauge(); SND.sfx('assist'); buzz(30); say('assist', true);
         var a = o.assist.type, l = lm();
         if (a === 'slow') { slowUntil = t + 6500; banner(o.assist.name, 'sky'); }
         else if (a === 'clear') { l.sort(function (p, q) { return q.y - p.y; }); l.slice(0, 2).forEach(function (e) { e.dead = true; helped++; e.enb.style.opacity = ''; e.el.classList.add('pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380); burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#fff'); if (frozen === e) { frozen = null; tip(''); } if (stealE === e) stealE = null; if (e.trio && trios[e.trio]) trios[e.trio].d++; if (o.onSkip) o.onSkip(e.card); }); banner(o.assist.name, 'sky'); }

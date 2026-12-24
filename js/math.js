@@ -228,7 +228,7 @@
     var Mx = Math.abs(a) + c, mn = -Math.abs(a) + c;
     return { q: '함수 ' + v('y') + ' = ' + (a === 1 ? '' : a === -1 ? M : sg(a)) + 'sin ' + (b === 1 ? '' : b) + X + (c ? (c > 0 ? ' + ' + c : ' ' + M + ' ' + (-c)) : '') + ' 의 최댓값을 ' + v('M') + ', 최솟값을 ' + v('m') + ' 이라 할 때, ' + v('M') + v('m') + ' 의 값은?',
       a: String(Mx * mn), p: { a: a, c: c }, hint: M + '1 ≤ sin ' + X + ' ≤ 1 이니까, 계수의 절댓값만큼 위아래로 움직여.',
-      sol: [v('M') + ' = |' + a + '| + ' + sg(c) + ' = ' + Mx + ', ' + v('m') + ' = ' + M + '|' + a + '| + ' + sg(c) + ' = ' + mn, '따라서 ' + v('M') + v('m') + ' = ' + Mx * mn] };
+      sol: [v('M') + ' = |' + a + '|' + (c ? pm(c) : '') + ' = ' + Mx + ', ' + v('m') + ' = ' + M + '|' + a + '|' + (c ? pm(c) : '') + ' = ' + mn, '따라서 ' + v('M') + v('m') + ' = ' + Mx * mn] };
   });
   add('A3', 'sc', 3, function () {
     var o = pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5]]), s = Q(o[0], o[1]);
@@ -496,7 +496,7 @@
     if (Math.abs(a) === 1) a = a * 2, Mx = Math.abs(a) + c;
     return { q: '함수 ' + v('y') + ' = ' + sg(a) + ' ' + f + ' ' + w + pm(c).replace(/ \+ 0$/, '') + ' 의 주기를 ' + v('p') + ', 최댓값을 ' + v('M') + ' 이라 할 때, ' + v('p') + ' + ' + v('M') + ' 의 값은?', a: qs(qadd(T, Q(Mx, 1))), p: { f: f, a: a, c: c, k: k, inv: inv },
       hint: v('y') + ' = ' + v('a') + ' ' + f + ' ' + v('b') + X + ' + ' + v('c') + ' 의 주기는 ' + fr('2π', '|' + v('b') + '|') + ', 최댓값은 |' + v('a') + '| + ' + v('c') + ' 야.',
-      sol: [X + ' 의 계수가 ' + (inv ? k + 'π' : fr('π', k)) + ' 이므로 주기는 ' + v('p') + ' = 2π ÷ ' + (inv ? k + 'π' : fr('π', k)) + ' = ' + fq(T), '최댓값은 ' + v('M') + ' = |' + sg(a) + '|' + pm(c) + ' = ' + sg(Mx), '따라서 ' + v('p') + ' + ' + v('M') + ' = ' + fq(qadd(T, Q(Mx, 1)))] };
+      sol: [X + ' 의 계수가 ' + (inv ? k + 'π' : fr('π', k)) + ' 이므로 주기는 ' + v('p') + ' = 2π ÷ ' + (inv ? k + 'π' : fr('π', k)) + ' = ' + fq(T), '최댓값은 ' + v('M') + ' = |' + sg(a) + '|' + (c ? pm(c) : '') + ' = ' + sg(Mx), '따라서 ' + v('p') + ' + ' + v('M') + ' = ' + fq(qadd(T, Q(Mx, 1)))] };
   });
   add('A3', 'tanfr', 2, function () {
     var t, a, b, c, d, num, den;
@@ -553,7 +553,7 @@
       sol: ['평행사변형의 넓이는 삼각형 ABC 의 넓이의 2배이다.', '삼각형 ABC 의 넓이는 ' + fr(1, 2) + ' × ' + a + ' × ' + b + ' × sin ' + th + '° 이고 sin ' + th + '° = ' + sn, '따라서 구하는 넓이는 ' + a + ' × ' + b + ' × ' + sn + ' = ' + amk(as)] };
   });
   add('A4', 'tri3', 3, function () {
-    var o = pick([[5, 8, 7, '1/2', '√3/2', '10√3'], [3, 8, 7, '1/2', '√3/2', '6√3'], [7, 8, 13, '-1/2', '√3/2', '14√3'], [3, 5, 7, '-1/2', '√3/2', '15√3/4'], [14, 15, 13, '3/5', '4/5', '84'], [5, 5, 6, '7/25', '24/25', '12'], [5, 5, 8, '-7/25', '24/25', '12'], [13, 15, 4, '63/65', '16/65', '24'], [9, 10, 17, '-3/5', '4/5', '36'], [7, 15, 20, '-3/5', '4/5', '42'], [6, 25, 29, '-3/5', '4/5', '60'], [13, 13, 10, '119/169', '120/169', '60'], [8, 15, 13, '1/2', '√3/2', '30√3'], [5, 6, 5, '3/5', '4/5', '12'], [10, 17, 21, '-3/5', '4/5', '84']]);
+    var o = pick([[5, 8, 7, '1/2', '√3/2', '10√3'], [3, 8, 7, '1/2', '√3/2', '6√3'], [7, 8, 13, '-1/2', '√3/2', '14√3'], [3, 5, 7, '-1/2', '√3/2', '15√3/4'], [14, 15, 13, '3/5', '4/5', '84'], [5, 5, 6, '7/25', '24/25', '12'], [5, 5, 8, '-7/25', '24/25', '12'], [13, 15, 4, '63/65', '16/65', '24'], [9, 10, 17, '-3/5', '4/5', '36'], [7, 15, 20, '-3/5', '4/5', '42'], [6, 25, 29, '-3/5', '4/5', '60'], [13, 13, 10, '119/169', '120/169', '60'], [8, 15, 13, '1/2', '√3/2', '30√3'], [5, 6, 5, '3/5', '4/5', '12'], [13, 14, 15, '5/13', '12/13', '84']]);
     var a = o[0], b = o[1], c = o[2];
     return { q: '삼각형 ABC 에서 ' + v('a') + ' = ' + a + ', ' + v('b') + ' = ' + b + ', ' + v('c') + ' = ' + c + ' 일 때, 삼각형 ABC 의 넓이는?', a: o[5], p: { a: a, b: b, c: c },
       hint: '코사인법칙으로 cos ' + v('C') + ' 를 구하고, sin ' + v('C') + ' 로 바꾼 다음 ' + fr(1, 2) + v('a') + v('b') + ' sin ' + v('C') + ' 를 써.',
@@ -775,7 +775,7 @@
     var c = [ri(-4, 4), ri(-3, 3), nz(-2, 2)], k = ri(-2, 2), m = pv(pd(c), k), y0 = pv(c, k), b = y0 - m * k;
     return { q: '곡선 ' + v('y') + ' = ' + poly(c) + ' 위의 점 (' + sg(k) + ', ' + sg(y0) + ') 에서의 접선의 ' + v('y') + '절편은?', a: String(b), p: { c: c, k: k },
       hint: '접선의 방정식은 ' + v('y') + ' = ' + v('f') + '′(' + v('a') + ')(' + X + ' ' + M + ' ' + v('a') + ') + ' + v('f') + '(' + v('a') + ') 야. 여기에 ' + X + ' = 0 을 넣어.',
-      sol: [v('f') + "′(" + X + ') = ' + poly(pd(c)) + ' 이므로 접선의 기울기는 ' + v('f') + "′(" + sg(k) + ') = ' + sg(m), '접선의 방정식은 ' + v('y') + ' = ' + co(m) + (k ? '(' + X + ' ' + M + ' ' + pn(k) + ')' : X) + ' + ' + sg(y0), X + ' = 0 을 대입하면 ' + v('y') + '절편은 ' + sg(b)] };
+      sol: [v('f') + "′(" + X + ') = ' + poly(pd(c)) + ' 이므로 접선의 기울기는 ' + v('f') + "′(" + sg(k) + ') = ' + sg(m), '접선의 방정식은 ' + v('y') + ' = ' + (m === 0 ? sg(y0) : m === 1 && k && !y0 ? X + pm(-k) : co(m) + (k ? '(' + X + pm(-k) + ')' : X) + (y0 ? pm(y0) : '')), X + ' = 0 을 대입하면 ' + v('y') + '절편은 ' + sg(b)] };
   });
   add('C4', 'ext', 3, function () {
     var p = ri(-3, 1), q = p + 2 * ri(1, 2), c = ri(-4, 4);
@@ -1796,7 +1796,7 @@
     var x0 = fnum(g.x[0]), x1 = fnum(g.x[1], 1), y0 = fnum(g.y[0]), y1 = fnum(g.y[1], 1); if (!(x1 > x0) || !(y1 > y0) || x1 - x0 > 40 || y1 - y0 > 40) return '';
     var W = 280, mL = 18, mR = 22, mT = 20, mB = 20, sx = (W - mL - mR) / (x1 - x0), sy = g.uy ? Math.min(90, Math.max(6, fnum(g.uy, sx))) : sx; /* 작은 화면에서 숫자판 위에 들어가도록 키를 누른다 */ if ((y1 - y0) * sy > 176) sy = Math.max(24, 176 / (y1 - y0)); var H = Math.round(mT + mB + (y1 - y0) * sy);
     var r1 = function (n) { return Math.round(n * 10) / 10; }, PX = function (x) { return r1(mL + (x - x0) * sx); }, PY = function (y) { return r1(mT + (y1 - y) * sy); };
-    var ink = '#221d3d', o = [], i, j, id = 'fg' + (++FIGN), F = "font-family=\"'Times New Roman',LimitSerif,'Noto Serif KR',serif\"";
+    var ink = '#221d3d', o = [], i, j, id = 'fg' + (++FIGN), F = "font-family=\"'Times New Roman','Noto Serif KR',serif\"";
     var ln2 = function (a, b, c, d, col, w, dash) { return '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '" stroke="' + col + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
     /* 글: '/' 가 있으면 세로 분수로 그린다. it: 기울임 */
     var FRX = /^(−?)([^\/]+)\/([^\/]+)$/;
@@ -1927,7 +1927,7 @@
       g: { x: [Math.min(p - 1, -1), p + 6], y: [q - 3, q + 4], c: [{ k: 'log', b: 2, p: p, q: q }], d: [[p, q - 3.3, p, q + 4.3], [p + 4, 0, p + 4, q + 2], [0, q + 2, p + 4, q + 2]], p: [[p + 4, q + 2, 1, 'A', -8, -7]] },
       hint: '점근선이 직선 ' + X + ' = ' + P + ' 야. 세로 점선의 위치에서 ' + P + ' 를 읽고, 점 ' + up('A') + ' 의 좌표를 식에 넣어.',
       sol: ['점근선이 직선 ' + X + ' = ' + sg(p) + ' 이므로 ' + P + ' = ' + sg(p), '그래프가 점 ' + up('A') + '(' + sg(p + 4) + ', ' + sg(q + 2) + ') ' + jo(q + 2, '을', '를') + ' 지나므로 ' + ln(2, 4) + ' + ' + Qv + ' = ' + sg(q + 2) + ' 에서 ' + Qv + ' = ' + sg(q),
-        f + '(' + K + ') = ' + ln(2, 8) + pm(q) + ' = ' + sg(q + 3)] };
+        f + '(' + K + ') = ' + ln(2, 8) + (q ? pm(q) : '') + ' = ' + sg(q + 3)] };
   });
 
   // ── 삼각함수 ──
@@ -2125,18 +2125,103 @@
     if (!out.length && tier) units.forEach(function (u) { (G[u.id] || []).forEach(function (g) { if (Math.abs(g.t - tier) <= 1 && (!cap || g.t <= cap)) out.push(g); }); });
     return out;
   }
-  // 표기 다듬기: 태그 밖 글자에서만. "+ −4" → "− 4", "− −3" → "+ 3", " + 0" 지움, 숫자 앞 빼기표는 −
+  // 표기 다듬기: 태그 밖 글자에서만. "+ −4" → "− 4", "− −3" → "+ 3", 문자식 뒤의 " + 0" 지움, 숫자 앞 빼기표는 −
   var SUPS = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', 'ⁿ': 'n', 'ʳ': 'r', 'ᵐ': 'm', 'ᵏ': 'k', '⁻': '−', '⁺': '+', 'ᐟ': '/' };
   var SUBS = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
   function tidy(h) {
-    var out = String(h).split(/(<[^>]+>)/).map(function (t) {
+    var out = String(h).split(/(<[^>]+>)/).map(function (t, i, arr) {
       if (t.charAt(0) === '<') return t;
-      return t.replace(/-(?=\d)/g, M).replace(/\+\s*−\s*/g, M + ' ').replace(/−\s+−\s*/g, '+ ').replace(/\s\+\s0(?=\s|$)/g, '')
+      t = t.replace(/-(?=\d)/g, M).replace(/\+\s*−\s*/g, M + ' ').replace(/−\s+−\s*/g, '+ ');
+      // "+ 0" 은 문자식 바로 뒤(x + 0, x² + 0)에서만 지운다. "2 + 0 = 2" 같은 숫자 계산에서 지우면 "2 = 2" 가 되어 버린다.
+      if (i > 0 && /^<\/(i|sup)>$/.test(arr[i - 1])) t = t.replace(/^\s\+\s0(?=\s|$)/, '');
+      return t
         .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿʳᵐᵏ⁻⁺ᐟ]+/g, function (m) { return '<sup>' + m.split('').map(function (c) { return SUPS[c]; }).join('') + '</sup>'; })
         .replace(/[₀₁₂₃₄₅₆₇₈₉]+/g, function (m) { return '<sub>' + m.split('').map(function (c) { return SUBS[c]; }).join('') + '</sub>'; })
         .replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>').replace(/([a-zA-Z])_([a-z0-9])/g, '$1<sub>$2</sub>');
     }).join('');
-    return out.replace(/(^|[\s(=+−·])1(<i>[a-z]<\/i>)/g, '$1$2');
+    return josaFix(out.replace(/(^|[\s(=+−·])1(<i>[a-z]<\/i>)/g, '$1$2'));
+  }
+  /* 식 바로 뒤의 조사는 그 식을 읽은 마지막 소리를 따른다.
+     3 을 · 2 를, x 는 · n 은 · r 은, x² 을(제곱), a₅ 가, 분수는 분자로 끝나므로 ⁵⁄₄ 를 · ¹⁄₂ 을, f(3) 을, 점 (1, 2) 를, sin 은 · tan 는.
+     (이)야 · (이)라 하면 같은 말도 같다: 3 이야 · 2 야, r 이라 하면 · x 라 하면.
+     "t (t > 0) 로 놓으면" 처럼 조건을 덧붙인 괄호는 괄호 앞의 말을 따른다.
+     구간별로 정의한 함수 묶음, 한글로 끝나는 괄호, 둘 이상의 글자로 된 이름(AC 따위)은 건드리지 않는다. */
+  var JDIG = 'blnbnnblln', JWORD = { sin: 'b', cos: 'b', tan: 'n', log: 'n' };
+  var JOSA = { '을': ['을', '를'], '를': ['을', '를'], '이': ['이', '가'], '가': ['이', '가'], '은': ['은', '는'], '는': ['은', '는'], '과': ['과', '와'], '와': ['과', '와'], '으로': ['으로', '로'], '로': ['으로', '로'] };
+  function josaTail(f, k, lo, hi) {             // 편 글 f 의 [lo, hi) 를 읽었을 때 마지막 소리: b 받침 · l ㄹ 받침 · n 받침 없음 · '' 모름
+    while (hi > lo && /\s/.test(f.charAt(hi - 1))) hi--;
+    if (hi <= lo) return '';
+    var c = f.charAt(hi - 1), i, d, o, ch;
+    if (c >= '0' && c <= '9') {                 // 줄글로 쓴 분수 1/2 는 "이분의 일"이라 분자를 따른다
+      for (i = hi - 1; i > lo && /\d/.test(f.charAt(i - 1)); i--);
+      return i > lo + 1 && f.charAt(i - 1) === '/' && /[\da-zA-Z)]/.test(f.charAt(i - 2)) ? josaTail(f, k, lo, i - 1) : JDIG.charAt(+c);
+    }
+    if (c === '^') return 'b';                  // 제곱
+    if (c === '\u0002') return 'n';             // 여사건 표시 A 위의 C 는 "씨"로 읽는다
+    if (/[a-zA-Z]/.test(c)) {
+      if (k.charAt(hi - 1) !== 'i') {           // 기울이지 않은 글자가 둘 이상 이어지면 이름(sin, cos, AC …)
+        i = hi - 1; while (i > lo && /[a-zA-Z]/.test(f.charAt(i - 1)) && k.charAt(i - 1) !== 'i') i--;
+        if (hi - i > 1) return JWORD[f.slice(i, hi)] || '';
+      }
+      return /[lLrR]/.test(c) ? 'l' : /[mMnN]/.test(c) ? 'b' : 'n';
+    }
+    if ('θαβγπσμΣ∞%°\u0304'.indexOf(c) >= 0) return 'n';
+    if (c === '\u0302') return 'b';             // p̂ 은 "피 햇"
+    if (c === '!') return 'l';                  // 팩토리얼
+    if (c === '′') return 'b';                  // 프라임
+    if (c === ')' || c === '}' || c === ']' || c === '⟩') {
+      o = c === ')' ? '(' : c === '}' ? '{' : c === ']' ? '[' : '⟨';
+      for (i = hi - 2, d = 1; i >= lo; i--) { ch = f.charAt(i); if (ch === c) d++; else if (ch === o && !--d) break; }
+      if (i < lo) return '';
+      if (c === ')' && (i === lo || /\s/.test(f.charAt(i - 1))) && /[<>≤≥≠]|&[lg]t;|단,/.test(f.slice(i + 1, hi - 1))) return josaTail(f, k, lo, i);
+      return josaTail(f, k, i + 1, hi - 1);
+    }
+    return '';
+  }
+  function josaFix(h) {
+    if (!/[을를이가은는과와로야라란든나랑]/.test(h)) return h;
+    var f = '', k = '', at = [], st = [], re = /<(\/?)([a-z]+)([^>]*)>|([^<]+)/g, m, n, i, x, t, p, a;
+    function put(s, idx, kind) { for (var y = 0; y < s.length; y++) { f += s.charAt(y); k += kind; at.push(idx < 0 ? -1 : idx + y); } }
+    function hid() { for (var y = 0; y < st.length; y++) if (st[y].hide) return true; return false; }
+    function ital() { for (var y = 0; y < st.length; y++) if (st[y].tag === 'i' || st[y].cls === 'up') return true; return false; }
+    while ((m = re.exec(h))) {
+      if (m[4] != null) { if (!hid()) put(m[4], m.index, ital() ? 'i' : 'r'); continue; }
+      if (m[2] === 'br') { put(' ', -1, 'r'); continue; }
+      if (!m[1]) {
+        var cl = /class="([^"]*)"/.exec(m[3]), par = st[st.length - 1], vis = !hid();
+        n = { tag: m[2], cls: cl ? cl[1] : '', kids: 0, hide: m[2] === 'sup' || m[2] === 'small', from: re.lastIndex };
+        if (par && par.cls === 'fr') { par.kids++; if (par.kids === 1) { if (vis) put('⟨', -1, 'r'); } else n.hide = true; }
+        if (m[2] === 'sub' && vis) put('_', -1, 'r');
+        st.push(n);
+      } else {
+        n = st.pop(); if (!n || n.tag !== m[2]) return h;      // 짝이 안 맞는 글은 손대지 않는다
+        if (hid()) continue;
+        if (n.tag === 'sup') put(/^[cC]$/.test(h.slice(n.from, m.index).replace(/<[^>]+>/g, '')) ? '\u0002' : '^', -1, 'r');
+        else if (n.cls === 'fr') put('⟩', -1, 'r');
+        else if (n.cls === 'cases') put('\u0001', -1, 'r');
+      }
+    }
+    if (st.length) return h;
+    var cre = /([^\s가-힣])(\s?)(을|를|이|가|은|는|과|와|으로|로)(?=[\s,.)]|$)/g, ed = [];
+    while ((m = cre.exec(f))) {
+      t = josaTail(f, k, 0, m.index + 1); if (!t) continue;
+      var j = m[3], g = JOSA[j], want = t === 'n' ? g[1] : (t === 'l' && g[0] === '으로') ? '로' : g[0];
+      if (want === j) continue;
+      p = m.index + 1 + m[2].length; a = at[p];
+      for (x = 1; a >= 0 && x < j.length; x++) if (at[p + x] !== a + x) a = -1;
+      if (a >= 0) ed.push([a, j.length, want]);
+    }
+    // (이)야 · (이)라 · (이)든 · (이)나 · (이)랑: 받침 있는 소리 뒤에만 '이'가 붙는다. 3 이야 · 2 야, r 이라 하면 · x 라 하면
+    // 이다 · 이고 · 이며 · 이므로 의 '이'는 언제나 쓰는 말이라 건드리지 않는다.
+    var cre2 = /([^\s가-힣])(\s?)(이?)(야|라고|라는|라서|라면|라|란|든|나|랑)(?=[\s,.)!?]|$)/g;
+    while ((m = cre2.exec(f))) {
+      t = josaTail(f, k, 0, m.index + 1); if (!t || (t !== 'n') === !!m[3]) continue;
+      p = m.index + 1 + m[2].length; a = at[p];
+      if (a >= 0) ed.push(m[3] ? [a, 1, ''] : [a, 0, '이']);
+    }
+    ed.sort(function (u, v) { return u[0] - v[0]; });
+    for (i = ed.length - 1; i >= 0; i--) h = h.slice(0, ed[i][0]) + ed[i][2] + h.slice(ed[i][0] + ed[i][1]);
+    return h;
   }
   var recent = [];
   function make(g) {
