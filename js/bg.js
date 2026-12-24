@@ -106,11 +106,18 @@
   // ── 소리 ──
   // 배경음악: 분위기마다 bgm/이름.mp3 한 파일이고, 그 안에 곡이 두세 개 이어 붙어 있다(music/packbgm.py 가 만든다).
   // BGM[이름] = { n: 파일 전체 바이트, v: [[시작 바이트, 바이트 수, 한 바퀴 길이(초)], …] }. 곡 하나하나는 [끝 0.3초 | 한 바퀴 | 처음 0.3초] 꼴의 온전한 mp3 다.
-  // 같은 분위기가 다시 나오면 다음 곡을 틀고, 한 분위기가 오래 이어지면 곡이 사그라든 뒤 다음 곡으로 넘어간다.
+  // 곡은 사람마다 정해져 있다(SONG): 같은 사람의 같은 상황에서는 언제나 같은 곡이 나오고, 그 상황이 이어지는 동안 그 곡만 되풀이된다.
+  // (처음에는 같은 분위기가 다시 나올 때마다, 또 한 바퀴가 끝날 때마다 다음 곡으로 넘겼는데, 사람과 상황마다 한 곡으로 정해 달라고 해서 바꿨다.)
   var A = null, master = null, sfxOn = true, bgmOn = true, cache = {};
   var PRE = 0.3, BGM = /*BGM*/{ story: { n: 1820870, v: [[0, 539996, 53.33333], [539996, 588584, 58.18181], [1128580, 692290, 68.57143]] }, hub: { n: 867094, v: [[0, 443082, 43.63637], [443082, 424012, 41.73914]] }, sad: { n: 1043159, v: [[0, 503163, 49.65517], [503163, 539996, 53.33333]] }, tense: { n: 925608, v: [[0, 385612, 37.89474], [385612, 539996, 53.33333]] }, warm: { n: 1080776, v: [[0, 525629, 51.89188], [525629, 555147, 54.85714]] }, battle: { n: 749805, v: [[0, 306723, 30.0], [306723, 443082, 43.63637]] }, urgent: { n: 643486, v: [[0, 252910, 24.61537], [252910, 390576, 38.4]] }, boss: { n: 728123, v: [[0, 285041, 27.82608], [285041, 443082, 43.63637]] }, play: { n: 687371, v: [[0, 337808, 33.10345], [337808, 349563, 34.28571]] }, rush: { n: 781412, v: [[0, 385612, 37.89474], [385612, 395800, 38.91891]] } }/*BGM*/;
   var ALIAS = { tower: 'urgent' }, BVOL = .8, SVOL = .7;
-  var raw = {}, part = {}, dec = {}, order = [], cur = null, prev = null, curSong = null, pend = null, token = 0, unlocked = false, turn = {}, how = {}, noRange = false, FADE = 2.6;
+  /* SONG[사람] = 상황마다 몇 번째 곡인가(0부터). 차례: story hub sad tense warm battle urgent play boss rush.
+     이어지는 두 장이 같은 대화 곡을 쓰지 않고, 열여섯 사람의 묶음이 모두 다르도록 골랐다. 표에 없는 사람이나 상황은 0번 곡이다. */
+  var SKEY = ['story', 'hub', 'sad', 'tense', 'warm', 'battle', 'urgent', 'play', 'boss', 'rush'];
+  var SONG = { c08: '0000001000', c05: '1110100101', c07: '0011010000', c12: '2101101101', c13: '0010110001', c03: '1101011100', c06: '2010101101',
+    c09: '1101010000', c14: '0001101001', c02: '2110010100', c10: '1001001001', c15: '0110110100', c04: '2001101100', c11: '1110010001', c01: '0000000000', c16: '2111111111' };
+  function songOf(name, who) { var t = SONG[who], k = SKEY.indexOf(name), n = BGM[name].v.length; return t && k >= 0 ? (+t.charAt(k) || 0) % n : 0; }
+  var raw = {}, part = {}, dec = {}, order = [], cur = null, curSong = null, curWho = null, curKey = null, pend = null, token = 0, unlocked = false, how = {}, noRange = false;
   // 음악은 모두 bus 를 거친다. bus 의 크기 = 고른 음악 크기(BLV) × 잠깐 낮추기(duckK). 효과음은 SLV 를 곱한다.
   var bus = null, BLV = .85, SLV = 1, duckK = 1, BLVS = [.5, .85, 1.15], SLVS = [.55, 1, 1.25];
   function ctx() {
@@ -118,7 +125,7 @@
     if (A && A.state !== 'running' && !document.hidden) { try { A.resume(); } catch (e) { } }
     return A;
   }
-  function unlock() { unlocked = true; var a = ctx(); if (a) loadPack(a); if (a && bgmOn && curSong && !cur && pend !== curSong) { var c = curSong; curSong = null; bgm(c); } return a; }
+  function unlock() { unlocked = true; var a = ctx(); if (a) loadPack(a); if (a && bgmOn && curSong && !cur && pend !== curKey) again(); return a; }
   function decode(a, buf) { return new Promise(function (ok, no) { var p = a.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); }); }
   // 효과음: 모든 소리가 sfx/pack.wav 한 파일에 이어 붙어 있다. SPK[이름] = [시작 초, 길이 초] (music/pack.py 가 만든다).
   // 처음 한 번 받아 풀어서 소리마다 잘라 둔다. rate 로 음높이를 바꿔 틀 수 있다(받아치기에서 이어 칠수록 높아지는 소리).
@@ -182,51 +189,42 @@
     try { c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, t + fade); c.s.stop(t + fade + .05); } catch (e) { }
     setTimeout(function () { try { c.s.disconnect(); c.g.disconnect(); } catch (e) { } }, (fade + .2) * 1000);
   }
-  function stopCur(fade) { var c = cur, p = prev; cur = null; prev = null; hush(c, fade); hush(p, Math.min(fade, .4)); }
-  /* 곡 i 를 at 부터 튼다. 한 바퀴가 48초보다 짧으면 두 바퀴, 길면 한 바퀴 뒤(sw)에 다음 곡으로 넘긴다. 곡이 하나뿐이면 그대로 되풀이한다. */
+  function stopCur(fade) { var c = cur; cur = null; hush(c, fade); }
+  /* 곡 i 를 at 부터 튼다. 다른 곡을 틀라고 할 때까지 그 곡만 되풀이한다. */
   function play(a, name, i, res, at, my) {
     var s = a.createBufferSource(), g = a.createGain(), len = res.len;
     s.buffer = res.buf; s.loop = true; s.loopStart = PRE; s.loopEnd = Math.min(PRE + len, res.buf.duration);
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(BVOL, at + .5);
     s.connect(g); g.connect(bus); s.start(at, PRE);
-    cur = { s: s, g: g, name: name, i: i, len: len, my: my, nx: null, ask: false, sw: BGM[name].v.length > 1 && !res.old ? at + len * (len < 48 ? 2 : 1) : 0 };
+    cur = { s: s, g: g, name: name, i: i, len: len, my: my, at: at };
   }
-  function bgm(name) {
+  /* who: 누구의 곡인가(인물 id). 같은 상황이라도 사람이 다르면 곡이 다를 수 있다. */
+  function bgm(name, who) {
     name = typeof name === 'string' ? (ALIAS.hasOwnProperty(name) ? ALIAS[name] : name) : null; if (name && !BGM.hasOwnProperty(name)) name = 'story';
-    if (name === curSong) return; curSong = name || null; var my = ++token; if (duckK !== 1) duck(1);
+    var i = name ? songOf(name, who) : 0, key = name ? name + '#' + i : null;
+    if (key === curKey) { curWho = who || null; return; }
+    curKey = key; curSong = name || null; curWho = who || null; var my = ++token; if (duckK !== 1) duck(1);
     if (!bgmOn || !name || !unlocked) { pend = null; stopCur(.4); return; }
     var a = ctx(); if (!a) return;
-    stopCur(.7); pend = name;
-    var n = BGM[name].v.length, i = turn.hasOwnProperty(name) ? (turn[name] + 1) % n : Math.floor(Math.random() * n);   // 처음엔 아무 곡이나, 그다음부터는 차례로
+    stopCur(.7); pend = key;
     getBuf(a, name, i).then(function (res) {
-      if (my !== token || !bgmOn) return; pend = null; turn[name] = i;
+      if (my !== token || !bgmOn) return; pend = null;
       play(a, name, i, res, a.currentTime + .05, my);
-    }).catch(function () { if (my === token) { curSong = null; pend = null; } });
+    }).catch(function () { if (my === token) { curSong = null; curKey = null; pend = null; } });
   }
-  /* 곡 넘기기: 넘길 때가 가까워지면 다음 곡을 미리 풀어 두고, 지금 곡을 FADE 초 동안 줄인 뒤 다음 곡을 잇는다. 준비가 안 됐으면 한 바퀴 더 돈다. */
-  setInterval(function () {
-    var c = cur; if (!c || !c.sw || !A || !bgmOn || A.state !== 'running') return;
-    var t = A.currentTime, ni = (c.i + 1) % BGM[c.name].v.length;
-    if (!c.ask && (c.force || t > c.sw - 15)) { c.ask = true; getBuf(A, c.name, ni).then(function (res) { if (cur === c) c.nx = res; }, function () { if (cur === c) c.ask = false; }); }
-    if (!c.force && t < c.sw - FADE - .3) return;
-    if (!c.nx || c.nx.old) { if (!c.force) c.sw += c.len; return; }
-    var at = c.force ? t + FADE : Math.max(c.sw, t + .5);
-    try { c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, at); c.s.stop(at + .1); } catch (e) { }
-    setTimeout(function () { if (prev === c) prev = null; try { c.s.disconnect(); c.g.disconnect(); } catch (e) { } }, (at - t + .5) * 1000);
-    turn[c.name] = ni; play(A, c.name, ni, c.nx, at + .15, c.my); prev = c;
-  }, 400);
+  function again() { var c = curSong, w = curWho; curSong = null; curKey = null; bgm(c, w); }
   function busTo(sec) { if (!A || !bus) return; var t = A.currentTime; try { bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(BLV * duckK, t + (sec || .01)); } catch (e) { bus.gain.value = BLV * duckK; } }
   /* 음악·효과음 크기: 1 작게 · 2 보통 · 3 크게 */
   function vol(b, s2) { BLV = BLVS[b - 1] || BLVS[1]; SLV = SLVS[s2 - 1] || SLVS[1]; busTo(.15); }
   /* 잠깐 낮추기: 이야기 속 놀이처럼 곡은 그대로 두고 소리만 줄일 때. k = 1 이면 되돌린다. 곡이 바뀌면 저절로 풀린다. */
   function duck(k) { duckK = k > 0 && k < 1 ? k : 1; busTo(.45); }
-  function setSound(sf, bg) { sfxOn = sf; var was = bgmOn; bgmOn = bg; if (!bg) { stopCur(.3); token++; } else if (!was || !cur) { var c = curSong; curSong = null; bgm(c); } }
+  function setSound(sf, bg) { sfxOn = sf; var was = bgmOn; bgmOn = bg; if (!bg) { stopCur(.3); token++; } else if (!was || !cur) again(); }
   /* 화면이 가려지면(다른 앱·탭) 소리를 멈추고, 돌아오면 잇는다. */
   document.addEventListener('visibilitychange', function () { if (!A) return; try { if (document.hidden) A.suspend(); else if (unlocked) A.resume(); } catch (e) { } });
   window.addEventListener('pagehide', function () { if (A) { try { A.suspend(); } catch (e) { } } });
   window.addEventListener('pageshow', function () { if (A && unlocked && !document.hidden) { try { A.resume(); } catch (e) { } } });
 
   window.BG = { draw: draw, names: Object.keys(S) };
-  window.SND = { has: function (n) { return !!cache[n]; }, sfx: sfx, blip: blip, bgm: bgm, set: setSound, vol: vol, duck: duck, unlock: unlock, now: function () { return curSong; }, next: function () { if (cur && cur.sw) cur.force = true; },
-    lv: function () { return { b: BLV, s: SLV, d: duckK, g: bus ? bus.gain.value : null, v: cur ? cur.i : null, sw: cur ? cur.sw : null, t: A ? A.currentTime : null, len: cur ? cur.len : null, how: how, turn: turn, dec: order.slice() }; } };
+  window.SND = { has: function (n) { return !!cache[n]; }, sfx: sfx, blip: blip, bgm: bgm, set: setSound, vol: vol, duck: duck, unlock: unlock, on: function () { return !!A && A.state === 'running'; }, now: function () { return curSong; }, songOf: function (name, who) { return BGM.hasOwnProperty(name) ? songOf(name, who) : 0; },
+    lv: function () { return { b: BLV, s: SLV, d: duckK, g: bus ? bus.gain.value : null, n: cur ? cur.name : null, v: cur ? cur.i : null, key: curKey, who: curWho, at: cur ? cur.at : null, t: A ? A.currentTime : null, len: cur ? cur.len : null, how: how, dec: order.slice() }; } };
 })();

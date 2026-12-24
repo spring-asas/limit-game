@@ -111,10 +111,23 @@
       var N = o.n, T = o.fall, GAP = o.gap, lanes = [0.2, 0.5, 0.8], lastLane = -1, DESK = 40;   // 화면 맨 아래 40px 는 책상: 식이 여기 닿으면 진다
       var gauge = o.gauge || 0, need = o.need || 6, markLeft = 0, freezeUntil = 0, dblLeft = 0, shield = false, graceUntil = 0, pending = null, fever = false;
       var fld, W = 0, H = 0, cv, cx, dpr = 1, strokePts = null, strokeId = null, trail = [], parts = [], flashes = [], eid = 0;
+      /* ── 괴물의 버릇(기믹) ──
+         글을 가리거나 깜박이게 하지 않는다. 식에 붙는 표시와 움직임, 그리고 잘 받아쳤을 때의 덤으로만 다르게 한다.
+         GM  lamp   빨간 불이 켜진 식을 받아치면 세 배            ask    「부탁」 쪽지는 풀지 않고 거절한다
+             knight 「기사」는 두 번 받아쳐야 쓰러진다              tails  작은 식이 셋씩, 셋을 다 받아치면 덤
+             key    아래부터 차례로만, 열쇠 식을 받아치면 풀린다    record 앞의 기록보다 빨리 받아치면 세 배
+             echo   받아친 식의 그림자가 돌아온다                    bounce 책상에서 한 번 튕긴다, 튕긴 식은 세 배
+             peek   거북이 고개를 내밀었을 때 받아치면 세 배         twin   두 쪽씩 온다, 한 번에 둘을 덮으면 덤
+             letter 세 번 받아치면 편지가 날아간다                   door   문에 실린 식은 도중에 가 버린다, 그 전에 받아치면 덤
+             last   금빛 액자의 식을 맨 마지막에 받아치면 덤         stars  3초 안에 이어 받아치면 별이 이어진다(두 배)
+             steal  늦으면 그림자가 가로챈다(하트는 안 줄지만 괴물이 자란다)
+         한 판 내내 이어지는 값은 o.gst 에 둔다(편지의 줄 수, 거절한 횟수). */
+      var GM = o.gim || '', GL = o.glv || 1, GS = o.gst || {}, extra = [], lastIt = null, gimN = 0, gsaid = -99999, KT = T * 1000 / 4.3;
+      var lampE = null, lampAt = 0, lampOff = 1200, locked = GM === 'key', echoN = 0, steals = 0, stealE = null, folNow = false, trios = {}, peekOn = false, stars = [], links = [], lastStar = null, chain = 0, recBest = 0;
       var keys = [['7'], ['8'], ['9'], ['⌫'], ['4'], ['5'], ['6'], ['−'], ['1'], ['2'], ['3'], ['F', '분수'], ['0'], ['.']];
       box.innerHTML =
         '<div class="field wvf" id="wvf" style="background-image:url(' + o.bg + ')">' +
-        '<div class="mname"><span class="small">' + esc(o.sub || '') + '</span><b>' + esc(o.name || '') + '</b>' + (o.hp != null ? '<div class="hp"><i id="bhp" style="width:' + o.hp + '%"></i></div>' : '') + '</div>' +
+        '<div class="mname"><span class="small">' + esc(o.sub || '') + '</span><b><span>' + esc(o.name || '') + '</span><i class="wvg" id="wvg"></i></b>' + (o.hp != null ? '<div class="hp"><i id="bhp" style="width:' + o.hp + '%"></i></div>' : '') + '</div>' +
         '<button class="bflee" id="bflee">' + esc(o.flee || '물러나기') + '</button>' +
         (o.mon ? '<div class="mon wvmon" id="mon" style="background-image:url(' + o.mon + ')"></div>' : '') +
         '<div class="wvwh" id="wvwh"></div><div class="wvl" id="wvl"></div><canvas class="wvc" id="wvc"></canvas>' +
@@ -137,44 +150,125 @@
       function say(ev, force) {
         if (!o.bark) return; if (!force && t - saidAt < 4200) return;
         var b = o.bark(ev); if (!b) return; saidAt = t; sayUntil = t + 2600;
-        var el = $('#wvsay', box); el.textContent = b.t; el.classList.add('on');
+        var el = $('#wvsay', box); if (!el) return; el.textContent = b.t; el.classList.add('on');
         var pi = $('#wvpi', box); if (pi && o.partner) pi.style.cssText = o.partner.css(b.e || 'n');
       }
       function whisper(txt, ms, note) { var w = $('#wvwh', box); if (!w) return; w.innerHTML = esc(txt || '') + (note ? '<small>' + esc(note) + '</small>' : ''); w.classList.toggle('on', !!(txt || note)); fld.classList.toggle('say', !!txt); clearTimeout(whisper.tm); if (txt || note) whisper.tm = setTimeout(function () { w.classList.remove('on'); fld.classList.remove('say'); }, ms || 3400); }
       function banner(txt, cls) { var b = $('#wvban', box); b.textContent = txt; b.className = 'wvban on ' + (cls || ''); clearTimeout(banner.tm); banner.tm = setTimeout(function () { b.className = 'wvban'; }, 900); }
       function tip(html) { var e = $('#wvtip', box); if (!html) { e.className = 'wvtip'; e.innerHTML = ''; return; } e.innerHTML = html; e.className = 'wvtip on'; }
 
+      // ── 괴물의 버릇: 알림 · 덤 ──
+      function gev(ev, v) { gimN++; if (env.DEV) (window.__gev = window.__gev || []).push({ t: Math.round(t), ev: ev, v: v || 0 }); }
+      function gsay() { if (t - gsaid > 8000) { gsaid = t; say('gim', true); } }
+      function ghit(ev, v, label, cls) { gev(ev, v); banner(label, cls || 'gold'); setTimeout(function () { SND.sfx('multi', 1.18); }, 70); buzz(24); if (o.onGim) o.onGim({ t: 'hit', v: v }); gsay(); }
+      function gheal(ev, v, label) { gev(ev, -v); if (label) banner(label, 'bad'); if (o.onGim) o.onGim({ t: 'heal', v: v }); }
+      function ftag(e, txt, lo) { var d = document.createElement('div'); d.className = 'wvgt' + (lo ? ' lo' : ''); d.textContent = txt; d.style.left = Math.max(48, Math.min(W - 48, e.x + e.w / 2)) + 'px'; d.style.top = Math.max(66, e.y - 4) + 'px'; fld.appendChild(d); setTimeout(function () { d.remove(); }, 900); }
+      function badge(e, cls, html) { var b = document.createElement('i'); b.className = cls; b.innerHTML = html || ''; e.el.appendChild(b); return b; }
+      function hud() {          // 괴물 이름 옆의 작은 표시
+        var g = $('#wvg', box), h = ''; if (!g) return;
+        if (GM === 'key') h = locked ? '잠김' : '열림';
+        else if (GM === 'record') h = recBest ? '기록 ' + (recBest / 1000).toFixed(1) + '초' : '기록 없음';
+        else if (GM === 'letter') { var n = GS.lines || 0; h = '<span class="gl">' + [0, 1, 2].map(function (i) { return '<i' + (i < n ? ' class="on"' : '') + '></i>'; }).join('') + '</span>'; }
+        else if (GM === 'stars') h = chain >= 2 ? '별 ' + chain : '';
+        else if (GM === 'steal') h = steals ? '뺏김 ' + steals : '';
+        else if (GM === 'ask') h = GS.no ? '거절 ' + GS.no : '';
+        g.innerHTML = h; g.className = 'wvg' + (h ? ' on' : '') + (GM === 'key' && !locked ? ' op' : '');
+      }
+      hud();
+
       // ── 식 내보내기 ──
       function clash(x, w, h, me) { return ens.some(function (e) { return e !== me && !e.dead && e.y < 58 + h + 12 && x < e.x + e.w + 8 && e.x < x + w + 8; }); }
+      function bindOx(e) { if (e.card.k === 'o') e.el.querySelectorAll('.ob').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); oxTap(e, b.dataset.ox === '1'); }; }); }
+      function laneX(ln, w) { return Math.max(6, Math.min(W - w - 6, W * lanes[ln] - w / 2)); }
+      // it = { card, elite, tut, tip, ghostAt, hint } 에 더해  key 열쇠 · door 문 · last 마지막 한 칸 · armor 기사의 두 번째 식 · beg 뒤따라올 부탁 글 · pair 펼친 쪽 묶음 · trio 꼬리 묶음(tn 묶음의 크기)
+      //      덤으로 오는 것: { ask: 부탁 글 } · { card, shadow: true, lane }
+      function build(it) {
+        var c = it.card || { k: 'x', gid: '' }, el = document.createElement('div'), tabs = '';
+        el.className = 'en ek-' + c.k + (it.elite ? ' rv' : '') + (it.trio ? ' sm' : '') + (GM === 'record' ? ' big' : '') + (it.shadow ? ' shw' : '') + (it.door ? ' dor' : '') + (it.last ? ' lst' : '') + (it.armor ? ' kni' : '') + (it.key ? ' kyc' : '') + (it.ask ? ' ask' : '') + (it.pair ? ' pg' : '');
+        if (it.elite) tabs += '<span class="enr">덮어 둔 문제</span>';
+        if (it.shadow) tabs += '<span class="gt shw">그림자</span>';
+        if (it.door) tabs += '<span class="gt dor">문</span>';
+        if (it.last) tabs += '<span class="gt lst">마지막 한 칸</span>';
+        if (it.armor) tabs += '<span class="gt kni">기사 · 두 번</span>';
+        if (it.key) tabs += '<span class="gt kyc">열쇠</span>';
+        if (it.pair) tabs += '<span class="gt pg">펼친 쪽</span>';
+        if (it.ask) tabs += '<span class="gt ask">부탁</span>';
+        el.innerHTML = (tabs ? '<div class="ent">' + tabs + '</div>' : '') + '<div class="enb">' + (it.ask ? '<div class="enq">' + esc(it.ask) + '</div><div class="eno"><button class="ob no" data-no="1">거절</button></div>' : cardHtml(c)) + '</div>';
+        layer.appendChild(el); fitCard(el);
+        return el;
+      }
+      /* 묶여서 오는 식(펼친 두 쪽 · 액자와 그다음 식)은 함께 보여야 뜻이 있다. 먼저 나온 식(키 ha)이 길의 얼마쯤 내려가 있어야 다음 식(키 hb)이 그 위에 설 수 있는지 잰다.
+         ROOM(길의 70%)보다 더 내려가야 한다면 그 화면에서는 함께 세울 수 없는 묶음이다(세로가 짧은 휴대폰 + 키 큰 식). 그럴 때는 묶음을 풀거나(두 쪽) 액자를 맨 끝 식으로 옮긴다. */
+      var ROOM = .7, gfit = { swap: 0, unp: 0, need: [] };
+      function hOf(it) { var el = build(it), h = el.offsetHeight; el.remove(); return h; }
+      function depthFor(ha, hb) { return (hb + 14) / Math.max(40, H - DESK - 58 - ha); }
+      function fitGroup(it) {
+        if (it.fit || !(it.last || it.pair)) return; it.fit = 1;
+        var nb = o.next(spawned + 1); if (!nb || (it.pair && nb.pair !== it.pair)) return; nb.fit = 1;
+        var nd = depthFor(hOf(it), hOf(nb)); gfit.need.push(Math.round(nd * 100) / 100);
+        if (nd <= ROOM) return;
+        if (it.last) { it.last = false; if (!nb.elite) nb.last = true; gfit.swap++; }
+        else { it.pair = nb.pair = 0; gfit.unp++; }
+      }
+      // 길을 막고 선 식을 아래로 얼른 내려 자리를 낸다. 밀린 식은 남은 길이 짧아진 만큼 천천히 내려오므로(ps) 책상에 닿기까지 남은 시간은 그대로다.
+      function makeRoom(cand, w, h) {
+        var best = null, bd = 9;
+        cand.forEach(function (ln) {
+          var x = laneX(ln, w), d = 0, bl = ens.filter(function (q) { return !q.dead && q.y < 58 + h + 12 && x < q.x + q.w + 8 && q.x < x + w + 8; });
+          bl.forEach(function (q) { d = Math.max(d, q.bz || q.kn || q.ask || q.tut ? 9 : depthFor(q.h, h)); });
+          if (d < bd) { bd = d; best = bl; }
+        });
+        if (!best || bd > ROOM) return;
+        best.forEach(function (q) {
+          var end = 58 + Math.max(40, H - DESK - 58 - q.h), to = 58 + h + 14, from = q.py != null ? Math.max(q.py, q.y) : q.y;
+          if (to > from + 1) { q.ps = Math.min(6, q.ps * (end - from) / Math.max(6, end - to)); q.py = to; }
+        });
+      }
+      function mk(it, ex) {
+        var c = it.card || { k: 'x', gid: '' }, el = build(it);
+        var w = el.offsetWidth, h = el.offsetHeight, lane = -1, cand = null;
+        if (GM === 'record' || it.tut) lane = 1;
+        else {
+          cand = [0, 1, 2].sort(function () { return Math.random() - .5; }).sort(function (p, q) { return (p === lastLane) - (q === lastLane); });
+          if (it.lane != null) cand = [it.lane].concat(cand.filter(function (x) { return x !== it.lane; }));
+          for (var ci = 0; ci < 3 && lane < 0; ci++) if (!clash(laneX(cand[ci], w), w, h)) lane = cand[ci];
+        }
+        if (lane < 0 || (lane === 1 && clash(laneX(1, w), w, h))) {       // 자리가 없으면 조금 뒤에 다시
+          if (folNow && cand) makeRoom(cand, w, h);
+          el.remove(); return null;
+        }
+        lastLane = lane;
+        var e = { el: el, card: c, w: w, h: h, x: laneX(lane, w), y: 58, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: c.lv >= 3 ? 1.3 : c.lv === 2 ? 1.15 : 1, tx: null, hopAt: t + 2200, enb: el.querySelector('.enb'), id: ++eid,
+          ask: !!it.ask, shadow: !!it.shadow, door: !!it.door, last: !!it.last, key: !!it.key, armor: it.armor || null, kn: !!it.armor, pair: it.pair || 0, trio: it.trio || 0, age: 0, b: 0, bz: null, row: 0, kt: 0, ty: null, py: null, ps: 1, sl: 0, sb: null, sw: null, sws: '' };
+        el.dataset.e = e.id; bindOx(e);
+        if (e.ask) el.querySelector('.ob.no').onclick = function (ev) { ev.stopPropagation(); refuse(e); };
+        if (GM === 'lamp' && !e.ask) badge(e, 'glamp', 'ON AIR');
+        if (GM === 'peek' && !e.ask) badge(e, 'gpk', '<b></b>');
+        if (GM === 'record') e.sw = badge(e, 'gsw', '0.0');
+        if (e.trio) { var tr = trios[e.trio] || (trios[e.trio] = { n: 0, d: 0, ok: true, size: it.tn || 3 }); tr.n++; }
+        e.tx = e.x; ens.push(e); place(e);
+        return e;
+      }
       function spawn() {
         var it = pending || o.next(spawned); pending = null; if (!it) { N = spawned; return false; }
-        var c = it.card, el = document.createElement('div');
-        el.className = 'en ek-' + c.k + (it.elite ? ' rv' : '') + (o.mod === 'swarm' ? ' sm' : '') + (o.mod === 'clock' ? ' big' : '');
-        el.innerHTML = (it.elite ? '<div class="enr">덮어 둔 문제</div>' : '') + '<div class="enb">' + cardHtml(c) + '</div>';
-        layer.appendChild(el); fitCard(el);
-        var w = el.offsetWidth, h = el.offsetHeight, lane = -1, xs = function (ln) { return Math.max(6, Math.min(W - w - 6, W * lanes[ln] - w / 2)); };
-        if (o.mod === 'clock' || it.tut) lane = 1;
-        else { var cand = [0, 1, 2].sort(function () { return Math.random() - .5; }).sort(function (p, q) { return (p === lastLane) - (q === lastLane); }); for (var ci = 0; ci < 3 && lane < 0; ci++) if (!clash(xs(cand[ci]), w, h)) lane = cand[ci]; }
-        if (lane < 0 || (lane === 1 && clash(xs(1), w, h))) { el.remove(); pending = it; return false; }     // 자리가 없으면 조금 뒤에 다시
-        lastLane = lane;
-        var e = { el: el, card: c, w: w, h: h, x: xs(lane), y: 58, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: c.lv >= 3 ? 1.3 : c.lv === 2 ? 1.15 : 1, tx: null, hopAt: t + 1500 + Math.random() * 900, enb: el.querySelector('.enb'), id: ++eid };
-        el.dataset.e = e.id;
-        if (c.k === 'o') el.querySelectorAll('.ob').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); oxTap(e, b.dataset.ox === '1'); }; });
-        if (o.mod === 'fade') e.enb.style.opacity = .4;
-        e.tx = e.x; ens.push(e); spawned++; place(e);
+        if (GM === 'last' || GM === 'twin') fitGroup(it);
+        var e = mk(it, false); if (!e) { pending = it; return false; }
+        spawned++; lastIt = it;
         var m = $('#mon', box); if (m) { m.classList.remove('spit'); void m.offsetWidth; m.classList.add('spit'); }
         if (it.elite) { SND.sfx('elite'); banner('덮어 둔 문제', 'red'); }
         if (markLeft > 0) { markLeft--; ghost(e); }
+        if (it.beg) extra.push({ at: t + 900, it: { ask: it.beg } });          // 부탁은 꼭 식 하나를 달고 온다
         return true;
       }
       function place(e) { e.el.style.transform = 'translate3d(' + Math.round(e.x) + 'px,' + Math.round(e.y) + 'px,0)'; }
       function live() { return ens.filter(function (e) { return !e.dead; }); }
+      function lm() { return ens.filter(function (e) { return !e.dead && !e.ask; }); }      // 받아칠 식(부탁 쪽지는 뺀다)
       function open() {           // 지금 받아칠 수 있는 식
-        var l = live(); if (o.mod !== 'order' || l.length < 2) return l;
+        var l = lm(); if (!locked || l.length < 2) return l;
         var low = l[0]; l.forEach(function (e) { if (e.y > low.y) low = e; }); return [low];
       }
       function ghost(e) {         // 도움: 답의 모양(또는 실마리)을 식 아래에 보여 준다
-        if (e.ghosted || e.dead) return; e.ghosted = true;
+        if (e.ghosted || e.dead || e.ask) return; e.ghosted = true;
         var c = e.card, g = document.createElement('div'); g.className = 'eng1';
         if (c.k === 'o' && !e.hint) { var hb = e.el.querySelector('.ob.' + (c.ok ? 'o' : 'x')); if (hb) hb.classList.add('hint'); else e.ghosted = false; return; }   // 가리기: 눌러야 할 쪽이 깜박인다
         if (e.hint) g.innerHTML = MX.html(e.hint);
@@ -182,23 +276,89 @@
         else if (c.k === 'c') g.innerHTML = '<span class="gsg">' + (c.rel === '<' ? '&lt;' : c.rel === '>' ? '&gt;' : '=') + '</span>';
         else g.innerHTML = c.h ? MX.html(c.h) : '';
         if (!g.innerHTML) { e.ghosted = false; return; }
-        e.el.querySelector('.enb').appendChild(g); fitLine(g, .7); e.h = e.el.offsetHeight; e.w = e.el.offsetWidth;
+        var h0 = e.h; e.el.querySelector('.enb').appendChild(g); fitLine(g, .7); e.h = e.el.offsetHeight; e.w = e.el.offsetWidth;
+        if (e.h > h0) e.y = Math.max(58, e.y - (e.h - h0));       // 실마리가 붙어 키가 커져도 책상까지 남은 길은 그대로 둔다(위로 자란다)
+      }
+
+      // ── 괴물의 버릇: 움직임 ──
+      function setLamp(e) { if (lampE && lampE.el) lampE.el.classList.remove('lit'); lampE = e; lampAt = t; if (e) e.el.classList.add('lit'); }
+      function hopLane(e, y0) {   // 옆줄로 한 칸. 옮겨 갈 자리에 다른 식이 있으면 가지 않는다
+        if (y0 == null) y0 = e.y;
+        var opts = e.lane === 1 ? (Math.random() < .5 ? [0, 2] : [2, 0]) : [1];
+        for (var i = 0; i < opts.length; i++) {
+          var nl = opts[i], nx = laneX(nl, e.w);
+          if (!ens.some(function (q) { return q !== e && !q.dead && q.y < y0 + e.h + 10 && y0 < q.y + q.h + 10 && nx < q.x + q.w + 8 && q.x < nx + e.w + 8; })) { e.lane = nl; e.tx = nx; return true; }
+        }
+        return false;
+      }
+      function kniTab(e) { var tb = e.el.querySelector('.gt.kni'); if (tb) { tb.textContent = e.row >= 3 ? '체크' : e.armor ? '기사 · 두 번' : '기사 · 한 번 더'; tb.classList.toggle('chk', e.row >= 3); } }
+      function setRow(e) { var span = Math.max(40, H - DESK - 58 - e.h); e.ty = 58 + span * Math.min(1, e.row / 4); kniTab(e); }
+      function knock(e) {         // 기사: 한 번 맞으면 식을 바꿔 한 칸 물러난다
+        var c2 = e.armor; e.armor = null; e.card = c2; e.ghosted = false; e.hint = ''; e.ghostAt = 9; e.lw = c2.lv >= 3 ? 1.3 : c2.lv === 2 ? 1.15 : 1;
+        e.el.className = e.el.className.replace(/ek-\w/, 'ek-' + c2.k);
+        e.enb.innerHTML = cardHtml(c2); fitCard(e.el); e.w = e.el.offsetWidth; e.h = e.el.offsetHeight; e.x = Math.max(6, Math.min(W - e.w - 6, e.x)); e.tx = e.x; bindOx(e);
+        e.row = Math.max(0, e.row - 1); e.kt = 0; setRow(e);
+        e.el.classList.add('jolt'); setTimeout(function () { e.el.classList.remove('jolt'); }, 260);
+        banner('한 번 더!', 'sky'); gev('armor', 1);
+      }
+      function bounce(e) {        // 공: 책상에서 한 번 튕겨 오른다(이때는 다치지 않는다)
+        var span = Math.max(40, H - DESK - 58 - e.h), y1 = Math.min(58 + span * .45, e.y - 16);      // 위에 다른 식이 있으면 그 식이 밀려 올라간다(겹침 막기가 맡는다)
+        e.b = 1; e.bz = { t: 0, y0: e.y, y1: y1 }; e.el.classList.add('bnc'); SND.sfx('pop', .62, .6); buzz(12); gev('bounce', 0); ftag(e, '통!', true);
+      }
+      function leave(e) {         // 문: 책상까지 오지 않고 가 버린다
+        e.dead = true; var el = e.el; el.style.transition = 'transform .5s ease-in, opacity .5s'; e.x += (e.x + e.w / 2 < W / 2 ? -1 : 1) * 120; place(e); el.style.opacity = 0; setTimeout(function () { el.remove(); }, 520);
+        if (frozen === e) { frozen = null; tip(''); } banner('문이 가 버렸다', 'bad'); gev('gone', 0);
+      }
+      function refuse(e) {        // 부탁 쪽지를 거절한다
+        if (ended || e.dead) return;
+        e.dead = true; var el = e.el, dir = e.x + e.w / 2 < W / 2 ? -1 : 1; el.style.transition = 'transform .36s ease-in, opacity .36s'; el.style.transform = 'translate3d(' + Math.round(e.x + dir * 190) + 'px,' + Math.round(e.y - 26) + 'px,0) rotate(' + dir * 16 + 'deg)'; el.style.opacity = 0; setTimeout(function () { el.remove(); }, 380);
+        burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#fffbe9'); SND.sfx('slash', 1.1); GS.no = (GS.no || 0) + 1; hud(); ghit('no', .04, '거절!', 'sky');
+      }
+      function granted(e) {       // 부탁 쪽지가 책상에 닿았다: 들어준 셈. 하트는 줄지 않지만 괴물이 자란다
+        e.dead = true; var el = e.el; el.classList.add('gone'); setTimeout(function () { el.remove(); }, 320); SND.sfx('miss', .8, .6); gheal('grant', .04, '또 들어줬다');
+      }
+      function lockSay() {        // 자물쇠: 잠긴 식을 건드렸다. 벌은 없고, 맨 아래 식을 흔들어 알려 준다
+        var lo = open()[0]; banner('잠겨 있다. 맨 아래부터', 'sky'); SND.sfx('key', .6, .7); buzz(14); gev('locked', 0);
+        if (lo) { lo.el.classList.add('jolt'); setTimeout(function () { lo.el.classList.remove('jolt'); }, 260); }
+      }
+      function stolen(e) {        // 그림자가 가로챘다: 하트는 줄지 않지만 괴물이 자라고, 그 식은 놓친 것으로 남는다
+        e.dead = true; steals++; stealE = null; combo = 0; fever = false; fld.classList.remove('fev'); missed.push(e.card);
+        var cb = $('#wvcombo', box); cb.textContent = ''; cb.classList.remove('fever');
+        var el = e.el; el.classList.add('gone'); setTimeout(function () { el.remove(); }, 320); burst(e.x + e.w / 2, e.y + e.h / 2, 12, '#8d8ab8');
+        if (frozen === e) { frozen = null; tip(''); } SND.sfx('miss'); buzz(30); hud(); gheal('steal', .03, '그림자가 가로챘다'); if (o.onSteal) o.onSteal(e.card);
       }
 
       // ── 받아침 ──
       function burst(x, y, n, col) { for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, s = 40 + Math.random() * 190; parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: 380 + Math.random() * 320, t: 0, c: col, z: 2 + Math.random() * 3 }); } }
       function killAll(list, how) {
-        var n = 0;
+        var n = 0, done = [];
         list.forEach(function (e) {
-          if (e.dead) return; e.dead = true; n++; kills++; combo++; best = Math.max(best, combo); frSum += e.fr; if (e.fr >= .7) close++;
+          if (e.dead) return;
+          var card = e.card, stay = !!e.armor, mul = 1, tag = '';
+          n++; kills++; combo++; best = Math.max(best, combo); frSum += e.fr; if (e.fr >= .7) close++;
           var clean = !e.ghosted && !e.tut; if (!clean) helped++;
-          e.enb.style.opacity = ''; e.el.classList.add(how === 'g' ? 'cut' : 'pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380);
-          burst(e.x + e.w / 2, e.y + e.h / 2, 14, e.card.k === 'v' ? '#f2d45c' : e.card.k === 'c' ? '#7fd3f5' : e.card.k === 'o' ? '#6fe3a5' : '#ff9ec7');
+          if (!stay) {          // 괴물의 버릇: 이 한 번에 붙는 덤
+            if (GM === 'lamp' && e === lampE) { mul = 3; tag = '온 에어!'; }
+            else if (GM === 'record' && recBest && e.age < recBest) { mul = 3; tag = '신기록!'; }
+            else if (GM === 'bounce' && e.b) { mul = 3; tag = '리바운드!'; }
+            else if (GM === 'peek' && peekOn) { mul = 3; tag = '빈틈!'; }
+            else if (e.shadow) { mul = 2; tag = '떼어 냈다!'; }
+            else if (e.kn) { mul = 3; tag = '쓰러뜨렸다!'; }
+            else if (stealE === e) tag = '먼저!';               // 그림자가 노리던 식을 먼저 쳤다(덤은 없다: 늦게 치는 버릇이 들지 않게)
+            if (GM === 'record' && (!recBest || e.age < recBest)) recBest = e.age;
+            if (GM === 'stars') { var st = { x: e.x + e.w / 2, y: e.y + e.h / 2, t: t }; if (lastStar && t - lastStar.t <= 3000) { links.push({ a: lastStar, b: st }); chain++; mul = 2; tag = '같이!'; } else chain = 1; stars.push(st); lastStar = st; }
+          }
+          burst(e.x + e.w / 2, e.y + e.h / 2, 14, card.k === 'v' ? '#f2d45c' : card.k === 'c' ? '#7fd3f5' : card.k === 'o' ? '#6fe3a5' : '#ff9ec7');
           var dbl = dblLeft > 0; if (dbl) dblLeft--;
-          var pts = 10 * (1 + Math.min(combo, 10) * .1) * (e.elite ? 2 : 1) * (dbl ? 2 : 1), d = document.createElement('div'); d.className = 'wvpt1'; d.textContent = '+' + Math.round(pts) + (dbl ? ' ×2' : ''); d.style.left = (e.x + e.w / 2) + 'px'; d.style.top = (e.y + 4) + 'px'; fld.appendChild(d); setTimeout(function () { d.remove(); }, 700);
-          if (frozen === e) { frozen = null; tip(''); }
-          if (o.onKill) o.onKill(e.card, { clean: clean, elite: e.elite, combo: combo, pts: Math.round(pts), tut: e.tut, dbl: dbl });
+          var pts = 10 * (1 + Math.min(combo, 10) * .1) * (e.elite ? 2 : 1) * (dbl ? 2 : 1), d = document.createElement('div'); d.className = 'wvpt1'; d.textContent = '+' + Math.round(pts) + (dbl ? ' ×2' : '') + (mul > 1 ? ' ×' + mul : ''); d.style.left = (e.x + e.w / 2) + 'px'; d.style.top = (e.y + 4) + 'px'; fld.appendChild(d); setTimeout(function () { d.remove(); }, 700);
+          if (o.onKill) o.onKill(card, { clean: clean, elite: e.elite, combo: combo, pts: Math.round(pts), tut: e.tut, dbl: dbl, mul: mul, echo: e.shadow });
           if (o.assist) gauge = Math.min(need, gauge + 1);
+          if (tag) { ftag(e, tag); gev(tag, mul); gsay(); }
+          if (stay) { knock(e); return; }
+          e.dead = true; e.enb.style.opacity = ''; e.el.classList.add(how === 'g' ? 'cut' : 'pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380);
+          if (frozen === e) { frozen = null; tip(''); }
+          if (stealE === e) stealE = null;
+          done.push(e);
         });
         if (!n) return;
         // 콤보가 오를수록 한 음씩 올라간다(도 레 미 솔 라 도 …). 그어서 받아치면 다른 음색.
@@ -210,6 +370,19 @@
         var cb = $('#wvcombo', box); cb.textContent = combo >= 2 ? combo + ' COMBO' : ''; cb.classList.toggle('fever', combo >= 5);
         if (combo >= 5 && !fever) { fever = true; fld.classList.add('fev'); SND.sfx('fever'); }
         if (combo === 3 || combo === 7 || combo === 12) say('combo');
+        // 괴물의 버릇: 한 번의 받아침이 끝난 뒤에 따지는 것
+        var byp = {};
+        done.forEach(function (e) {
+          if (GM === 'echo' && !e.shadow) { echoN++; if (echoN === 2 || echoN === 4 || (GL > 1 && echoN === 6)) extra.push({ at: t + 1100, it: { card: e.card, shadow: true, lane: e.lane } }); }
+          if (GM === 'letter') { GS.lines = (GS.lines || 0) + 1; if (GS.lines >= 3) { GS.lines = 0; ghit('letter', .08, '부쳤다!'); } }
+          if (e.trio && trios[e.trio]) { var tr = trios[e.trio]; tr.d++; if (tr.ok && tr.n >= tr.size && tr.d >= tr.n) ghit('tails', .05, '꼬리 잡았다!'); }
+          if (e.key && locked) { locked = false; layer.querySelectorAll('.en.lock').forEach(function (x) { x.classList.remove('lock'); }); ghit('key', .04, '철컥! 열렸다'); }
+          if (e.door) ghit('door', .08, '그 방을 찾았다!');
+          if (e.last) { if (!lm().length && spawned >= N && !extra.length) ghit('last', .1, '완성!'); else banner('아직 칸이 남았다', 'sky'); }
+          if (e.pair) (byp[e.pair] = byp[e.pair] || []).push(e);
+        });
+        Object.keys(byp).forEach(function (p) { if (byp[p].length > 1) ghit('twin', .04, '덮었다!'); });
+        if (GM) hud();
         setGauge();
       }
       function miss(label) {
@@ -217,7 +390,7 @@
         var cb = $('#wvcombo', box); cb.textContent = ''; cb.classList.remove('fever');
         banner(label ? label + ' 빗나감' : '빗나감', 'bad');
         // 빗나가면 가장 아래 식이 한 칸 내려온다
-        var l = live().filter(function (e) { return !e.tut; }); if (l.length) { var low = l[0]; l.forEach(function (e) { if (e.y > low.y) low = e; }); low.y += Math.min(18, H * .04); low.el.classList.add('jolt'); setTimeout(function () { low.el.classList.remove('jolt'); }, 260); }
+        var l = lm().filter(function (e) { return !e.tut && !e.bz && !e.kn; }); if (l.length) { var low = l[0]; l.forEach(function (e) { if (e.y > low.y) low = e; }); low.y += Math.min(18, H * .04); low.el.classList.add('jolt'); setTimeout(function () { low.el.classList.remove('jolt'); }, 260); }
         if (o.onMiss) o.onMiss();
       }
       function attack() {
@@ -225,6 +398,7 @@
         var tree = field.tree(); if (!tree.length || !MG.val(tree)) { if (tree.length) { ansEl.classList.add('bad'); setTimeout(function () { ansEl.classList.remove('bad'); }, 300); field.clear(); } return; }
         var op = open(), hit = op.filter(function (e) { return e.card.k === 'v' && MG.same(tree, e.card.a); });
         if (hit.length) killAll(hit, 'v');
+        else if (locked && lm().some(function (e) { return e.card.k === 'v' && MG.same(tree, e.card.a); })) lockSay();      // 답은 맞지만 아직 잠긴 식: 빗나간 것으로 치지 않는다
         else if (live().some(function (e) { return e.card.k === 'v'; })) { ansEl.classList.add('bad'); setTimeout(function () { ansEl.classList.remove('bad'); }, 300); miss(''); }
         field.clear();
       }
@@ -242,12 +416,14 @@
         else { hit = op.filter(function (e) { return e.card.k === 's' && e.card.pat === res.pat; }); any = live().some(function (e) { return e.card.k === 's'; }); }
         var tag = document.createElement('div'); tag.className = 'wvtag' + (hit.length ? ' ok' : any ? ' no' : ''); tag.textContent = lab; tag.style.left = Math.max(30, Math.min(W - 30, end[0])) + 'px'; tag.style.top = Math.max(70, end[1] - 30) + 'px'; fld.appendChild(tag); setTimeout(function () { tag.remove(); }, 650);
         if (hit.length) { f.ok = true; killAll(hit, 'g'); }
+        else if (locked && lm().some(function (e) { return res.t === 'g' ? e.card.k === 's' && e.card.pat === res.pat : e.card.k === 'c' && e.card.rel === (res.t === 'f' ? '=' : res.rel); })) lockSay();      // 긋기는 'g', 가르기는 'c'·'f'
         else if (any && t >= graceUntil) miss(lab);
       }
 
       // 가리기: 한 번 누르면 바로 판정한다. 틀리게 누르면 그 식은 놓친 것으로 친다(처음 배울 때만 다시 묻는다)
       function oxTap(e, val) {
-        if (ended || e.dead || t < lockUntil || open().indexOf(e) < 0) return;
+        if (ended || e.dead || t < lockUntil) return;
+        if (open().indexOf(e) < 0) { if (locked) lockSay(); return; }
         if (!!val === !!e.card.ok) { killAll([e], 'o'); return; }
         if (e.tut) { SND.sfx('miss'); buzz(30); e.el.classList.add('jolt'); setTimeout(function () { e.el.classList.remove('jolt'); }, 260); banner('다시 생각해 보자', 'bad'); return; }
         land(e, true);
@@ -258,11 +434,18 @@
         var blocked = shield; shield = false; fld.classList.remove('shd');
         e.dead = true; lands++; combo = 0; missed.push(e.card); fever = false; fld.classList.remove('fev');
         var cb = $('#wvcombo', box); cb.textContent = ''; cb.classList.remove('fever');
+        if (stealE === e) stealE = null;
+        if (e.trio && trios[e.trio]) { trios[e.trio].ok = false; trios[e.trio].d++; }
+        if (GM === 'letter' && GS.lines) GS.lines = 0;
+        if (GM === 'stars') { lastStar = null; chain = 0; }
+        ['gst', 'gsw', 'gpk', 'glamp'].forEach(function (k) { var x = e.el.querySelector('.' + k); if (x) x.remove(); });
+        e.el.classList.remove('lit', 'stl', 'lock');
         e.el.classList.add('landed'); e.enb.style.opacity = ''; e.enb.innerHTML = cardHtml(e.card, true); fitCard(e.el); e.x = Math.max(6, Math.min(W - e.el.offsetWidth - 6, e.x)); place(e);
         var el = e.el; setTimeout(function () { el.classList.add('gone'); setTimeout(function () { el.remove(); }, 300); }, 1500);
         if (blocked) { SND.sfx('assist', 1.3, .7); banner('막았다', 'sky'); }
         else { if (wrong) banner('틀렸다', 'bad'); SND.sfx('hurt'); buzz(60); var st = env.stage; if (st) { st.style.animation = 'shake .3s'; setTimeout(function () { st.style.animation = ''; }, 320); } say('hurt', true); }
-        var alive = o.onLand ? o.onLand(e.card, { elite: e.elite, blocked: blocked }) : true;
+        if (GM) hud();
+        var alive = o.onLand ? o.onLand(e.card, { elite: e.elite, blocked: blocked, echo: e.shadow }) : true;
         if (alive === false) finish(true);
       }
 
@@ -270,9 +453,9 @@
       function assist() {
         if (ended || !o.assist || gauge < need) return;
         gauge = 0; setGauge(); SND.sfx('assist'); buzz(30); say('assist', true);
-        var a = o.assist.type, l = live();
+        var a = o.assist.type, l = lm();
         if (a === 'slow') { slowUntil = t + 6500; banner(o.assist.name, 'sky'); }
-        else if (a === 'clear') { l.sort(function (p, q) { return q.y - p.y; }); l.slice(0, 2).forEach(function (e) { e.dead = true; helped++; e.enb.style.opacity = ''; e.el.classList.add('pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380); burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#fff'); if (frozen === e) { frozen = null; tip(''); } if (o.onSkip) o.onSkip(e.card); }); banner(o.assist.name, 'sky'); }
+        else if (a === 'clear') { l.sort(function (p, q) { return q.y - p.y; }); l.slice(0, 2).forEach(function (e) { e.dead = true; helped++; e.enb.style.opacity = ''; e.el.classList.add('pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380); burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#fff'); if (frozen === e) { frozen = null; tip(''); } if (stealE === e) stealE = null; if (e.trio && trios[e.trio]) trios[e.trio].d++; if (o.onSkip) o.onSkip(e.card); }); banner(o.assist.name, 'sky'); }
         else if (a === 'mark') { l.forEach(ghost); markLeft = 2; banner(o.assist.name, 'sky'); }
         else if (a === 'heal') { if (o.onHeal) o.onHeal(); banner(o.assist.name, 'sky'); }
         else if (a === 'freeze') { freezeUntil = t + 4500; banner(o.assist.name, 'sky'); }
@@ -285,9 +468,12 @@
       // ── 끝 ──
       function finish(lost) {
         if (ended) return; ended = true; tip('');
-        var res = { kills: kills, lands: lands, best: best, helped: helped, missed: missed, multi: multi, perfect: lands === 0 && kills > 0, lost: !!lost, gauge: gauge, spawned: spawned, avgFr: kills ? frSum / kills : 0, close: close };   // avgFr: 받아친 자리의 평균(0 위 → 1 책상), close: 책상 가까이(70%↑)에서 받아친 수
+        var res = { kills: kills, lands: lands, best: best, helped: helped, missed: missed, multi: multi, perfect: lands === 0 && steals === 0 && kills > 0, lost: !!lost, gauge: gauge, spawned: spawned, avgFr: kills ? frSum / kills : 0, close: close, stolen: steals, gimN: gimN };   // avgFr: 받아친 자리의 평균(0 위 → 1 책상), close: 책상 가까이(70%↑)에서 받아친 수
         fld.classList.remove('fev', 'slow', 'frz');
-        if (!lost && !o.quiet) { if (res.perfect) { banner('완벽!', 'gold'); SND.sfx('perfect'); } else { banner('막아 냈다', 'sky'); SND.sfx('wclear'); } }
+        if (!lost && !o.quiet) {
+          if (GM === 'steal' && res.perfect) { ghit('ahead', .05, '따돌렸다!'); SND.sfx('perfect'); }
+          else if (res.perfect) { banner('완벽!', 'gold'); SND.sfx('perfect'); } else { banner('막아 냈다', 'sky'); SND.sfx('wclear'); }
+        }
         setTimeout(function () { stop(); if (o.onEnd) o.onEnd(res); }, lost ? 700 : res.perfect ? 1000 : 800);
       }
       function refit() { if (dead) return; ens.forEach(function (e) { if (e.dead) return; fitCard(e.el); e.w = e.el.offsetWidth; e.h = e.el.offsetHeight; e.x = Math.max(6, Math.min(W - e.w - 6, e.x)); if (e.tx != null) e.tx = Math.max(6, Math.min(W - e.w - 6, e.tx)); }); }
@@ -301,42 +487,100 @@
       function paused() { return document.hidden || !!document.querySelector('#stage .modal') || !box.isConnected || !fld.offsetParent; }
       function step(dt) {
         t += dt;
-        var frz = t < freezeUntil, slow = frz ? 0 : t < slowUntil ? .35 : 1, l = live();
+        var frz = t < freezeUntil, slow = frz ? 0 : t < slowUntil ? .35 : 1, l = live(), m = lm(), i, j;
         fld.classList.toggle('slow', !frz && slow < 1); fld.classList.toggle('frz', frz);
+        // 덤으로 오는 것(부탁 쪽지 · 그림자)
+        for (i = 0; i < extra.length; i++) if (t >= extra[i].at && !frozen && !frz) { if (mk(extra[i].it, true)) { extra.splice(i, 1); i--; } else extra[i].at = t + 260; }
         // 내보내기 (화면이 비면 기다리지 않고 바로 다음 식)
-        if (!l.length && !frozen && spawned > 0 && spawned < N && nextSpawn - t > 600) nextSpawn = t + 600;
-        if (!frozen && !frz && spawned < N && t >= nextSpawn && l.length < (typeof o.maxOn === 'function' ? o.maxOn() : o.maxOn || 3)) {
-          if (spawn()) { nextSpawn = t + GAP * 1000 * (o.mod === 'swarm' ? .7 : 1) / (slow < 1 ? .6 : 1) / (o.speedUp ? o.speedUp() : 1); if (o.mod === 'pair' && spawned < N && spawned % 2 === 1) nextSpawn = t + 700; }
-          else if (spawned < N) nextSpawn = t + 260;
+        var cap = GM === 'record' ? 1 : (typeof o.maxOn === 'function' ? o.maxOn() : o.maxOn || 3);
+        if (!m.length && !frozen && spawned > 0 && spawned < N && nextSpawn - t > 600) nextSpawn = t + 600;
+        if (!frozen && !frz && spawned < N && t >= nextSpawn) {
+          var nx = GM ? pending || (pending = o.next(spawned)) : null;      // 버릇이 있는 판에서는 다음 식을 미리 보고 묶음(두 쪽 · 꼬리 셋)을 이어 낸다
+          var fol = !!(nx && lastIt && ((nx.pair && nx.pair === lastIt.pair) || (nx.trio && nx.trio === lastIt.trio) || lastIt.last));
+          if (GM && !nx) N = spawned;
+          else if ((fol || m.length < cap) && !(nx && nx.trio && !fol && m.length)) {
+            folNow = fol && !(nx && nx.trio); var spOk = spawn(); folNow = false;      // 꼬리 셋은 함께 서지 않아도 되므로 밀지 않는다
+            if (spOk) {
+              var cur = lastIt, nn = GM && spawned < N ? pending || (pending = o.next(spawned)) : null;
+              var f2 = !!(nn && ((nn.pair && nn.pair === cur.pair) || (nn.trio && nn.trio === cur.trio)));
+              nextSpawn = t + (f2 ? (nn.trio ? 450 : 700) : cur.last ? 1600 : GAP * 1000 / (slow < 1 ? .6 : 1) / (o.speedUp ? o.speedUp() : 1));
+            }
+            else if (spawned < N) nextSpawn = t + 260;
+          }
         }
-        var base = (H - DESK - 64) / (T * 1000);
+        // 괴물의 버릇: 판 전체에 걸린 것
+        if (GM === 'lamp') {
+          // 불은 한 번에 식 하나에만, 4.5초쯤 켜졌다가 꺼지고 조금 뒤 다른 식에 켜진다. 식이 둘 이상이면 맨 아래가 아닌 식을 고른다(아래부터 칠지, 불부터 칠지)
+          if (lampE && (lampE.dead || t - lampAt > (GL > 1 ? 4000 : 4500))) { setLamp(null); lampOff = t + (GL > 1 ? 3500 : 4500); }
+          if (!lampE && t >= lampOff) {
+            var cand = l.filter(function (e) { return !e.ask && !e.tut && !e.dead && e.fr < .7; });
+            if (cand.length > 1) { var lowc = cand[0]; cand.forEach(function (e) { if (e.y > lowc.y) lowc = e; }); cand = cand.filter(function (e) { return e !== lowc; }); }
+            if (cand.length) setLamp(cand[Math.floor(Math.random() * cand.length)]);
+          }
+        }
+        if (GM === 'peek') { var po = t > 1600 && (t % 3400) >= 2100; if (po !== peekOn) { peekOn = po; layer.classList.toggle('pk', po); } }
+        var base = (H - DESK - 64) / (T * 1000), su = o.speedUp ? o.speedUp() : 1;
         l.forEach(function (e) {
           // fr: 나온 자리에서 책상까지 얼마나 왔는가(0 → 1). 키가 큰 식은 갈 길이 짧으니 그만큼 천천히 내려, 어떤 식이든 읽을 시간이 비슷하게 한다.
           var span = Math.max(40, H - DESK - 58 - e.h), fr = (e.y - 58) / span;
-          var k = base * slow * (o.speedUp ? o.speedUp() : 1) * Math.min(1, span / (.72 * (H - DESK - 64))) / e.lw;   // 한 번 더 생각해야 하는 식(2 · 3단계)은 그만큼 천천히 내려온다
-          e.fr = fr;
-          if (o.mod === 'dash') k *= fr < .42 ? .62 : 1.9;
-          if (o.mod === 'clock') k *= 1.25;
+          var k = base * slow * su * Math.min(1, span / (.72 * (H - DESK - 64))) / e.lw / e.ps;   // 한 번 더 생각해야 하는 식(2 · 3단계)은 그만큼 천천히 내려온다
+          e.fr = fr; if (!frz && !frozen) e.age += dt;
+          if (GM === 'record') k *= 1.15;
+          if (GM === 'bounce') k *= e.b ? 1.5 : 1.25;
+          if (GM === 'peek') k *= .85;
+          if (e.trio) k *= .85;
+          if (e.shadow) k *= 1.45;
+          if (e.last) k *= .75;
           if (e.tut) { if (fr >= .24) { k = 0; if (frozen !== e) { frozen = e; tip(e.tip); } } }
           else if (frozen) k = 0;
-          e.y += k * dt;
-          if (o.mod === 'hop' && !e.tut && t >= e.hopAt && fr < .72) { e.hopAt = t + 1700 + Math.random() * 900; var nl = e.lane + (e.lane === 0 ? 1 : e.lane === 2 ? -1 : (Math.random() < .5 ? 1 : -1)); var nx = Math.max(6, Math.min(W - e.w - 6, W * lanes[nl] - e.w / 2)); if (!ens.some(function (q) { return q !== e && !q.dead && q.y < e.y + e.h + 10 && e.y < q.y + q.h + 10 && nx < q.x + q.w + 8 && q.x < nx + e.w + 8; })) { e.lane = nl; e.tx = nx; } }
+          if (e.bz) { e.bz.t += dt; var u = Math.min(1, e.bz.t / 460); e.y = e.bz.y0 + (e.bz.y1 - e.bz.y0) * (1 - (1 - u) * (1 - u)); if (u >= 1) e.bz = null; }
+          else if (e.kn) {      // 기사: 가만히 서 있다가 한 번씩 뛴다(옆줄로 한 칸, 아래로 한 칸)
+            if (!frozen && slow > 0) e.kt += dt * slow * su;
+            if (e.kt >= KT * e.lw) { e.kt = 0; e.row++; setRow(e); hopLane(e, e.ty); SND.sfx('key', .7, .5); }
+            if (e.ty != null) { e.y += (e.ty - e.y) * Math.min(1, dt / 110); if (Math.abs(e.ty - e.y) < .6) { e.y = e.ty; e.ty = null; } }
+          }
+          else e.y += k * dt;
+          if (e.py != null) { e.y += Math.min(e.py - e.y, dt * .55); if (e.py - e.y < .5) e.py = null; }
+          if (e.door && !frozen && slow > 0 && t >= e.hopAt && fr < .5) { e.hopAt = t + 2600; hopLane(e); }
           if (e.tx != null && Math.abs(e.tx - e.x) > .5) e.x += (e.tx - e.x) * Math.min(1, dt / 140);
-          /* 깜빡임: 글이 사라지지 않게, 2.6초에 한 번 0.8초 동안 살짝 흐려졌다 돌아온다(가장 흐릴 때도 55%) */
-          if (o.mod === 'blink') { var ph = ((t - e.born) % 2600) / 2600; e.enb.style.opacity = ph > .7 && fr < .78 ? (.55 + .45 * Math.abs(Math.cos((ph - .7) / .3 * Math.PI))).toFixed(2) : 1; }
-          if (o.mod === 'fade') e.enb.style.opacity = Math.min(1, .4 + .6 * (t - e.born) / (T * 1000 * .22)).toFixed(2);
-          if (o.mod === 'order') e.el.classList.toggle('lock', open().indexOf(e) < 0);
-          if (!e.ghosted && !e.tut && fr >= e.ghostAt) ghost(e);
+          if (e.sw) { var s = (e.age / 1000).toFixed(1); if (s !== e.sws) { e.sws = s; e.sw.textContent = s; } }
+        });
+        // 빠르기가 서로 달라도 겹치지 않게: 위의 식은 아래 식을 파고들지 못하고 그 위에서 기다린다
+        var srt = l.slice().sort(function (a, b) { return (b.y + b.h) - (a.y + a.h); });
+        for (i = 1; i < srt.length; i++) { var a = srt[i]; if (a.bz || a.ty != null) continue; for (j = 0; j < i; j++) { var b = srt[j]; if (a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y + a.h + 6 > b.y && a.y < b.y + b.h) a.y = Math.max(40, b.y - a.h - 6); } }
+        l.forEach(function (e) {
+          if (e.dead) return;
+          var span = Math.max(40, H - DESK - 58 - e.h), fr = (e.y - 58) / span; e.fr = fr;
+          if (GM === 'key') e.el.classList.toggle('lock', locked && !e.ask && open().indexOf(e) < 0);
+          if (!e.ghosted && !e.tut && !e.ask && (e.ps > 1 ? 1 - (1 - fr) * e.ps : fr) >= e.ghostAt) ghost(e);      // 밀려 내려온 식은 자리가 낮아도 남은 시간은 그대로이므로 시간으로 따진다
           place(e);
-          if (e.y + e.h >= H - DESK && !e.tut) land(e);
+          if (e.last) {         // 액자: 언제 쳐야 하는지 보이게, 남은 식의 수를 꼬리표에 적는다
+            var left = Math.max(0, N - spawned) + lm().length - 1;
+            if (left !== e.left) { e.left = left; var lt = e.el.querySelector('.gt.lst'); if (lt) lt.textContent = left > 0 ? '마지막 한 칸 · 남은 식 ' + left : '마지막 한 칸 · 지금!'; e.el.classList.toggle('rdy', left <= 0); if (left <= 0) SND.sfx('key', 1.3, .5); }
+          }
+          if (e.door && fr >= .58) { leave(e); return; }
+          if (GM === 'steal' && !e.tut && !e.ask) {       // 그림자: 책상 가까이 온 식을 노린다
+            if (!e.sb && !stealE && steals < 2 && fr >= .58) { stealE = e; e.sl = 2600; e.el.classList.add('stl'); e.sb = badge(e, 'gst', '<b></b>'); SND.sfx('warn', .8, .35); gev('aim', 0); }
+            if (e.sb && stealE === e) { if (!frz && !frozen) e.sl -= dt * (slow < 1 ? .5 : 1); if (e.sl <= 0) { stolen(e); return; } e.sb.firstChild.style.width = Math.max(0, e.sl / 26).toFixed(0) + '%'; }
+          }
+          if (e.y + e.h >= H - DESK - .5 && !e.tut) { if (e.ask) granted(e); else if (GM === 'bounce' && !e.b) bounce(e); else land(e); }
         });
         ens = ens.filter(function (e) { return !e.dead; });
         if (t > sayUntil) { var sy = $('#wvsay', box); if (sy.classList.contains('on')) sy.classList.remove('on'); }
-        if (!ended && spawned >= N && !ens.length) finish(false);
+        if (!ended && spawned >= N && !ens.length && !extra.length) finish(false);
       }
       function draw(dt) {
         cx.clearRect(0, 0, W, H);
         var i, p;
+        // 별자리: 받아친 자리에 별이 남고, 이어서 받아치면 선이 그어진다(6초 뒤에 사라진다)
+        if (stars.length) {
+          var al = function (s) { return Math.max(0, Math.min(1, (6000 - (t - s.t)) / 1500)); };
+          cx.save(); cx.lineCap = 'round';
+          links.forEach(function (k) { var a = al(k.a) * .6; if (a <= 0) return; cx.globalAlpha = a; cx.strokeStyle = '#ffe9a8'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(k.a.x, k.a.y); cx.lineTo(k.b.x, k.b.y); cx.stroke(); });
+          stars.forEach(function (s) { var a = al(s); if (a <= 0) return; cx.globalAlpha = a; cx.strokeStyle = '#fff6c2'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(s.x - 7, s.y); cx.lineTo(s.x + 7, s.y); cx.moveTo(s.x, s.y - 7); cx.lineTo(s.x, s.y + 7); cx.stroke(); cx.fillStyle = '#fff'; cx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3); });
+          cx.restore();
+          if (stars.length > 24) stars.splice(0, stars.length - 24);
+        }
         // 분필 가루
         for (i = parts.length - 1; i >= 0; i--) { p = parts[i]; p.t += dt; if (p.t > p.life) { parts.splice(i, 1); continue; } p.vy += 520 * dt / 1000; p.x += p.vx * dt / 1000; p.y += p.vy * dt / 1000; cx.globalAlpha = 1 - p.t / p.life; cx.fillStyle = p.c; cx.fillRect(Math.round(p.x), Math.round(p.y), p.z, p.z); }
         cx.globalAlpha = 1;
@@ -366,6 +610,7 @@
         if (dead || paused()) return;
         if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === '/') press('F'); else if (e.key === '-') press('−'); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') { e.preventDefault(); press('OK'); } else if (e.key === ' ') { e.preventDefault(); assist(); }
         else if (/^[oOxX]$/.test(e.key)) { var ol = open().filter(function (q) { return q.card.k === 'o'; }), low = ol[0]; ol.forEach(function (q) { if (q.y > low.y) low = q; }); if (low) oxTap(low, /o/i.test(e.key)); }   // 자판: O · X 는 가장 아래의 가리기 식에
+        else if (/^[nN]$/.test(e.key) || e.key === 'Delete') { var al = live().filter(function (q) { return q.ask; }), lo = al[0]; al.forEach(function (q) { if (q.y > lo.y) lo = q; }); if (lo) refuse(lo); }                 // 자판: N 은 가장 아래의 부탁 쪽지를 거절
       }
       document.addEventListener('keydown', key); window.addEventListener('resize', size);
       function pt(e) { var r = fld.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
@@ -382,11 +627,14 @@
       fld.addEventListener('pointerup', up); fld.addEventListener('pointercancel', up);
 
       if (env.DEV) {
-        window.__wave = function () { return { ended: ended, dead: dead, t: Math.round(t), W: W, H: H, spawned: spawned, n: N, kills: kills, lands: lands, combo: combo, gauge: gauge, need: need, frozen: !!frozen, lock: t < lockUntil, ens: live().map(function (e) { var c = e.card; return { id: e.id, k: c.k, gid: c.gid, a: c.a, ok: c.ok, keys: c.k === 'v' ? MX.keysOf(c.a) : '', rel: c.rel, pat: c.pat, y: Math.round(e.y), h: Math.round(e.h), open: open().indexOf(e) >= 0, elite: e.elite, tut: e.tut, ghosted: e.ghosted }; }) }; };
+        window.__gev = [];
+        window.__wave = function () { return { ended: ended, dead: dead, t: Math.round(t), W: W, H: H, spawned: spawned, n: N, kills: kills, lands: lands, combo: combo, gauge: gauge, need: need, frozen: !!frozen, lock: t < lockUntil, gim: GM, g: { lamp: lampE ? lampE.id : 0, locked: locked, rec: Math.round(recBest), lines: GS.lines || 0, chain: chain, steals: steals, peek: peekOn, extra: extra.length, no: GS.no || 0, n: gimN, swap: gfit.swap, unp: gfit.unp, need: gfit.need },
+          ens: live().map(function (e) { var c = e.card; return { id: e.id, k: c.k, gid: c.gid, a: c.a, ok: c.ok, keys: c.k === 'v' ? MX.keysOf(c.a) : '', rel: c.rel, pat: c.pat, x: Math.round(e.x), y: Math.round(e.y), w: Math.round(e.w), h: Math.round(e.h), fr: Math.round(e.fr * 100) / 100, open: open().indexOf(e) >= 0, elite: e.elite, tut: e.tut, ghosted: e.ghosted, ask: e.ask, key: e.key, door: e.door, last: e.last, kn: e.kn, armor: !!e.armor, shadow: e.shadow, pair: e.pair, trio: e.trio, b: e.b, st: stealE === e, age: Math.round(e.age) }; }) }; };
         window.__wdemo = function (what, w, h) { return demoPath(what, w, h); };
+        window.__wsay = function (ev) { say(ev, true); };
       }
       if (!o.quiet) SND.sfx('wstart');
-      if (o.whisper || o.note) setTimeout(function () { if (!dead) whisper(o.whisper, o.whisper ? 2900 : 3600, o.note); }, 250);
+      if (o.whisper || o.note) setTimeout(function () { if (!dead) whisper(o.whisper, o.note ? 4600 : o.whisper ? 2900 : 3600, o.note); }, 250);
       setTimeout(function () { if (!dead && !ended) say('start', true); }, o.whisper ? 3300 : 500);
       raf = requestAnimationFrame(frame);
       return { stop: stop, whisper: whisper, gauge: function () { return gauge; }, hearts: hearts, hp: function (pct) { var b = $('#bhp', box); if (b) b.style.width = Math.max(0, pct) + '%'; }, score: function (s) { var e = $('#wvscore', box); if (e) e.textContent = s; }, banner: banner, say: say, state: function () { return { kills: kills, lands: lands, combo: combo, t: t }; } };
