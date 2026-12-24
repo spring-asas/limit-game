@@ -104,13 +104,15 @@
   }
 
   // ── 소리 ──
-  // 배경음악: bgm/이름.mp3 를 받아 풀어서 끊김 없이 되풀이한다. 파일은 [끝 0.3초 | 한 바퀴 | 처음 0.3초] 꼴이고, LOOP 값이 한 바퀴 길이(초)다.
+  // 배경음악: 분위기마다 bgm/이름.mp3 한 파일이고, 그 안에 곡이 두세 개 이어 붙어 있다(music/packbgm.py 가 만든다).
+  // BGM[이름] = { n: 파일 전체 바이트, v: [[시작 바이트, 바이트 수, 한 바퀴 길이(초)], …] }. 곡 하나하나는 [끝 0.3초 | 한 바퀴 | 처음 0.3초] 꼴의 온전한 mp3 다.
+  // 같은 분위기가 다시 나오면 다음 곡을 틀고, 한 분위기가 오래 이어지면 곡이 사그라든 뒤 다음 곡으로 넘어간다.
   var A = null, master = null, sfxOn = true, bgmOn = true, cache = {};
-  var PRE = 0.3, LOOP = { story: 53.33333, hub: 43.63637, sad: 49.65517, tense: 37.89474, battle: 30.0, urgent: 24.61537, boss: 27.82608, warm: 51.89188, play: 33.10345, rush: 37.89474 };
+  var PRE = 0.3, BGM = /*BGM*/{ story: { n: 1820870, v: [[0, 539996, 53.33333], [539996, 588584, 58.18181], [1128580, 692290, 68.57143]] }, hub: { n: 867094, v: [[0, 443082, 43.63637], [443082, 424012, 41.73914]] }, sad: { n: 1043159, v: [[0, 503163, 49.65517], [503163, 539996, 53.33333]] }, tense: { n: 925608, v: [[0, 385612, 37.89474], [385612, 539996, 53.33333]] }, warm: { n: 1080776, v: [[0, 525629, 51.89188], [525629, 555147, 54.85714]] }, battle: { n: 749805, v: [[0, 306723, 30.0], [306723, 443082, 43.63637]] }, urgent: { n: 643486, v: [[0, 252910, 24.61537], [252910, 390576, 38.4]] }, boss: { n: 728123, v: [[0, 285041, 27.82608], [285041, 443082, 43.63637]] }, play: { n: 687371, v: [[0, 337808, 33.10345], [337808, 349563, 34.28571]] }, rush: { n: 781412, v: [[0, 385612, 37.89474], [385612, 395800, 38.91891]] } }/*BGM*/;
   var ALIAS = { tower: 'urgent' }, BVOL = .8, SVOL = .7;
-  var raw = {}, dec = {}, order = [], cur = null, curSong = null, pend = null, token = 0, unlocked = false;
+  var raw = {}, part = {}, dec = {}, order = [], cur = null, prev = null, curSong = null, pend = null, token = 0, unlocked = false, turn = {}, how = {}, noRange = false, FADE = 2.6;
   // 음악은 모두 bus 를 거친다. bus 의 크기 = 고른 음악 크기(BLV) × 잠깐 낮추기(duckK). 효과음은 SLV 를 곱한다.
-  var bus = null, BLV = .75, SLV = 1, duckK = 1, BLVS = [.42, .75, 1], SLVS = [.55, 1, 1.25];
+  var bus = null, BLV = .85, SLV = 1, duckK = 1, BLVS = [.5, .85, 1.15], SLVS = [.55, 1, 1.25];
   function ctx() {
     if (!A) { try { A = new (window.AudioContext || window.webkitAudioContext)(); master = A.createGain(); master.connect(A.destination); bus = A.createGain(); bus.gain.value = BLV * duckK; bus.connect(master); } catch (e) { A = null; } }
     if (A && A.state !== 'running' && !document.hidden) { try { A.resume(); } catch (e) { } }
@@ -143,36 +145,76 @@
     g.gain.setValueAtTime((vol || .06) * SLV, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d);
     o.connect(g); g.connect(master); o.start(); o.stop(a.currentTime + d);
   }
-  function getRaw(name) {
-    if (!raw[name]) raw[name] = fetch('bgm/' + name + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(function (e) { delete raw[name]; throw e; });
+  /* 파일 통째로. 크기가 표와 다르면 브라우저나 서버가 예전 파일을 쥐고 있는 것이라 한 번 새로 받아 본다. */
+  function whole(name, opt) { return fetch('bgm/' + name + '.mp3', opt).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }); }
+  function fresh(name, b) { return b.byteLength === BGM[name].n ? b : whole(name, { cache: 'reload' }).catch(function () { return b; }); }
+  function getAll(name) {
+    if (!raw[name]) { raw[name] = whole(name).then(function (b) { return fresh(name, b); }); raw[name].catch(function () { delete raw[name]; }); }
     return raw[name];
   }
-  function getBuf(a, name) {
-    if (dec[name]) { order.splice(order.indexOf(name), 1); order.push(name); return dec[name]; }
-    var p = dec[name] = getRaw(name).then(function (b) { return decode(a, b.slice(0)); });
-    order.push(name); p.catch(function () { delete dec[name]; var i = order.indexOf(name); if (i >= 0) order.splice(i, 1); });
+  /* 곡 하나의 바이트. 먼저 그 부분만 달라고 하고(Range), 서버가 통째로 주면 잘라 쓴다. 끝내 크기가 안 맞으면 파일 전체를 예전처럼 한 곡으로 쓴다(old). */
+  function getPart(name, i) {
+    var m = BGM[name], v = m.v[i], key = name + '#' + i; if (part[key]) return part[key];
+    var cut = function () { return getAll(name).then(function (b) { if (b.byteLength !== m.n) { how[name] = 'old'; return { buf: b, old: true }; } if (how[name] !== 'range') how[name] = 'whole'; return { buf: b.slice(v[0], v[0] + v[1]) }; }); };
+    var p = raw[name] || noRange ? cut() : fetch('bgm/' + name + '.mp3', { headers: { Range: 'bytes=' + v[0] + '-' + (v[0] + v[1] - 1) } }).then(function (r) {
+      if (r.status === 206) {
+        var cr = /\/(\d+)\s*$/.exec(r.headers.get('Content-Range') || '');
+        return r.arrayBuffer().then(function (b) { if (b.byteLength === v[1] && (!cr || +cr[1] === m.n)) { how[name] = 'range'; return { buf: b }; } return cut(); });
+      }
+      if (!r.ok) throw 0;
+      noRange = true;                                              // 이 서버는 부분 요청을 받지 않는다. 받은 것을 통째로 쥐고 잘라 쓴다.
+      if (!raw[name]) { raw[name] = r.arrayBuffer().then(function (b) { return fresh(name, b); }); raw[name].catch(function () { delete raw[name]; }); }
+      return cut();
+    }).catch(function () { return cut(); });
+    part[key] = p; p.then(function () { if (how[name] !== 'range') delete part[key]; }, function () { delete part[key]; });   // 통째로 쥔 파일에서 자른 조각은 따로 쥐지 않는다
+    return p;
+  }
+  function getBuf(a, name, i) {
+    var key = name + '#' + i;
+    if (dec[key]) { order.splice(order.indexOf(key), 1); order.push(key); return dec[key]; }
+    var p = dec[key] = getPart(name, i).then(function (o) { return decode(a, o.buf.slice(0)).then(function (buf) { return { buf: buf, old: !!o.old, len: o.old ? Math.max(1, buf.duration - 2 * PRE) : BGM[name].v[i][2] }; }); });
+    order.push(key); p.catch(function () { delete dec[key]; var k = order.indexOf(key); if (k >= 0) order.splice(k, 1); });
     while (order.length > 2) delete dec[order.shift()];          // 풀어 둔 소리는 두 곡까지만 쥔다(메모리)
     return p;
   }
-  function stopCur(fade) {
-    var c = cur; cur = null; if (!c || !A) return;
-    var t = A.currentTime; try { c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, t + fade); c.s.stop(t + fade + .05); } catch (e) { }
+  function hush(c, fade) {
+    if (!c || !A) return; var t = A.currentTime;
+    try { c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, t + fade); c.s.stop(t + fade + .05); } catch (e) { }
     setTimeout(function () { try { c.s.disconnect(); c.g.disconnect(); } catch (e) { } }, (fade + .2) * 1000);
   }
+  function stopCur(fade) { var c = cur, p = prev; cur = null; prev = null; hush(c, fade); hush(p, Math.min(fade, .4)); }
+  /* 곡 i 를 at 부터 튼다. 한 바퀴가 48초보다 짧으면 두 바퀴, 길면 한 바퀴 뒤(sw)에 다음 곡으로 넘긴다. 곡이 하나뿐이면 그대로 되풀이한다. */
+  function play(a, name, i, res, at, my) {
+    var s = a.createBufferSource(), g = a.createGain(), len = res.len;
+    s.buffer = res.buf; s.loop = true; s.loopStart = PRE; s.loopEnd = Math.min(PRE + len, res.buf.duration);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(BVOL, at + .5);
+    s.connect(g); g.connect(bus); s.start(at, PRE);
+    cur = { s: s, g: g, name: name, i: i, len: len, my: my, nx: null, ask: false, sw: BGM[name].v.length > 1 && !res.old ? at + len * (len < 48 ? 2 : 1) : 0 };
+  }
   function bgm(name) {
-    name = typeof name === 'string' ? (ALIAS.hasOwnProperty(name) ? ALIAS[name] : name) : null; if (name && !LOOP.hasOwnProperty(name)) name = 'story';
+    name = typeof name === 'string' ? (ALIAS.hasOwnProperty(name) ? ALIAS[name] : name) : null; if (name && !BGM.hasOwnProperty(name)) name = 'story';
     if (name === curSong) return; curSong = name || null; var my = ++token; if (duckK !== 1) duck(1);
     if (!bgmOn || !name || !unlocked) { pend = null; stopCur(.4); return; }
     var a = ctx(); if (!a) return;
     stopCur(.7); pend = name;
-    getBuf(a, name).then(function (buf) {
-      if (my !== token || !bgmOn) return; pend = null;
-      var s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + .05;
-      s.buffer = buf; s.loop = true; s.loopStart = PRE; s.loopEnd = Math.min(PRE + LOOP[name], buf.duration);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(BVOL, t + .5);
-      s.connect(g); g.connect(bus); s.start(t, PRE); cur = { s: s, g: g, name: name };
+    var n = BGM[name].v.length, i = turn.hasOwnProperty(name) ? (turn[name] + 1) % n : Math.floor(Math.random() * n);   // 처음엔 아무 곡이나, 그다음부터는 차례로
+    getBuf(a, name, i).then(function (res) {
+      if (my !== token || !bgmOn) return; pend = null; turn[name] = i;
+      play(a, name, i, res, a.currentTime + .05, my);
     }).catch(function () { if (my === token) { curSong = null; pend = null; } });
   }
+  /* 곡 넘기기: 넘길 때가 가까워지면 다음 곡을 미리 풀어 두고, 지금 곡을 FADE 초 동안 줄인 뒤 다음 곡을 잇는다. 준비가 안 됐으면 한 바퀴 더 돈다. */
+  setInterval(function () {
+    var c = cur; if (!c || !c.sw || !A || !bgmOn || A.state !== 'running') return;
+    var t = A.currentTime, ni = (c.i + 1) % BGM[c.name].v.length;
+    if (!c.ask && (c.force || t > c.sw - 15)) { c.ask = true; getBuf(A, c.name, ni).then(function (res) { if (cur === c) c.nx = res; }, function () { if (cur === c) c.ask = false; }); }
+    if (!c.force && t < c.sw - FADE - .3) return;
+    if (!c.nx || c.nx.old) { if (!c.force) c.sw += c.len; return; }
+    var at = c.force ? t + FADE : Math.max(c.sw, t + .5);
+    try { c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, at); c.s.stop(at + .1); } catch (e) { }
+    setTimeout(function () { if (prev === c) prev = null; try { c.s.disconnect(); c.g.disconnect(); } catch (e) { } }, (at - t + .5) * 1000);
+    turn[c.name] = ni; play(A, c.name, ni, c.nx, at + .15, c.my); prev = c;
+  }, 400);
   function busTo(sec) { if (!A || !bus) return; var t = A.currentTime; try { bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(BLV * duckK, t + (sec || .01)); } catch (e) { bus.gain.value = BLV * duckK; } }
   /* 음악·효과음 크기: 1 작게 · 2 보통 · 3 크게 */
   function vol(b, s2) { BLV = BLVS[b - 1] || BLVS[1]; SLV = SLVS[s2 - 1] || SLVS[1]; busTo(.15); }
@@ -185,5 +227,6 @@
   window.addEventListener('pageshow', function () { if (A && unlocked && !document.hidden) { try { A.resume(); } catch (e) { } } });
 
   window.BG = { draw: draw, names: Object.keys(S) };
-  window.SND = { has: function (n) { return !!cache[n]; }, sfx: sfx, blip: blip, bgm: bgm, set: setSound, vol: vol, duck: duck, unlock: unlock, now: function () { return curSong; }, lv: function () { return { b: BLV, s: SLV, d: duckK, g: bus ? bus.gain.value : null }; } };
+  window.SND = { has: function (n) { return !!cache[n]; }, sfx: sfx, blip: blip, bgm: bgm, set: setSound, vol: vol, duck: duck, unlock: unlock, now: function () { return curSong; }, next: function () { if (cur && cur.sw) cur.force = true; },
+    lv: function () { return { b: BLV, s: SLV, d: duckK, g: bus ? bus.gain.value : null, v: cur ? cur.i : null, sw: cur ? cur.sw : null, t: A ? A.currentTime : null, len: cur ? cur.len : null, how: how, turn: turn, dec: order.slice() }; } };
 })();
