@@ -97,9 +97,9 @@
   var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '?', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
   function conv(items, o) {
     o = o || {}; items = slash(items);
-    var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null, big = false;
+    var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null, big = false, fnb = false;
     function tall() { st.forEach(function (g) { g.tall = true; }); }
-    function put(s, isBase) { out.push(s); base = isBase !== false; gap = false; ls = ''; big = false; }
+    function put(s, isBase) { out.push(s); base = isBase !== false; gap = false; ls = ''; big = false; fnb = false; }
     function sub(nodes, opt) { opt = opt || {}; if (o.scr) opt.scr = true; return conv(flat(nodes), opt).tex; }
     function scr(nodes) { return conv(flat(nodes), { scr: true }).tex; }
     function str(k) { return k < n && typeof items[k] === 'string' ? items[k] : ''; }
@@ -149,7 +149,7 @@
         if (o.ital) { put(c); i++; mac(); continue; }
         w = ''; j = i; while (j < n && typeof items[j] === 'string' && /[A-Za-z]/.test(items[j])) w += items[j++];
         var f = null; FN.forEach(function (x) { if (!f && w.indexOf(x) === 0) f = x; });
-        if (f) { put('\\' + f + ' '); trig = /sin|cos|tan/.test(f); i += f.length; continue; }
+        if (f) { put('\\' + f + ' '); fnb = true; trig = /sin|cos|tan/.test(f); i += f.length; continue; }
         if (/^[A-Z]{2,}$/.test(w)) { put('\\mathrm{' + w + '}'); i = j; continue; }
         if (/[A-Z]/.test(c)) {
           if (pre || (peek(i + 1) === '(' && 'PEVBN'.indexOf(c) >= 0 && !trig)) put('\\mathrm{' + c + '}'); else put(c);
@@ -172,7 +172,11 @@
       }
       if (c === '∫') { put('\\int ', false); big = true; ints++; i++; continue; }
       if (c === 'Σ') { put('\\sum ', false); big = true; i++; continue; }
-      if (OPEN[c]) { st.push({ at: out.length, ch: c, tall: false }); out.push(c === '{' ? '\\{' : c); base = false; gap = false; ls = ''; i++; continue; }
+      if (OPEN[c]) {
+        /* "t (t ≥ 0)" 처럼 띄어 쓴 괄호(조건)는 함숫값 f(x) 와 달리 띄어 놓는다. log₂ (x − 1), sin (π − θ) 와 거듭제곱이 붙는 인수 ₆C₅ (½)⁵ 는 그대로 붙인다 */
+        if (c === '(' && gap && base && !fnb && out.length) { var mc = matchFwd(items, i), nxp = mc < 0 ? null : peek(mc + 1); if (!(nxp && typeof nxp !== 'string' && nxp.tag === 'sup')) out.push('\\;'); }
+        st.push({ at: out.length, ch: c, tall: false }); out.push(c === '{' ? '\\{' : c); base = false; gap = false; ls = ''; fnb = false; i++; continue;
+      }
       if (CLOSE[c]) {
         var g = st.length && st[st.length - 1].ch === CLOSE[c] ? st.pop() : null, cl = c === '}' ? '\\}' : c, nxe = i + 1 < n ? items[i + 1] : null;
         if (g && (g.tall || (c === ']' && nxe && typeof nxe !== 'string' && nxe.tag === 'sub'))) { out[g.at] = '\\left' + out[g.at]; out.push('\\right' + cl); } else if (g) { out[g.at] = '{' + out[g.at]; out.push(cl + '}'); } else out.push(cl);

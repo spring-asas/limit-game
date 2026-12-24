@@ -503,7 +503,7 @@
             if (spOk) {
               var cur = lastIt, nn = GM && spawned < N ? pending || (pending = o.next(spawned)) : null;
               var f2 = !!(nn && ((nn.pair && nn.pair === cur.pair) || (nn.trio && nn.trio === cur.trio)));
-              nextSpawn = t + (f2 ? (nn.trio ? 450 : 700) : cur.last ? 1600 : GAP * 1000 / (slow < 1 ? .6 : 1) / (o.speedUp ? o.speedUp() : 1));
+              nextSpawn = t + (f2 ? (nn.trio ? 450 : 700) : cur.last ? 1600 : GAP * 1000 / (slow < 1 ? .6 : 1) / (o.gapUp ? o.gapUp() : o.speedUp ? o.speedUp() : 1));      // gapUp: 다음 식이 나오는 빠르기만 따로(러시의 단계)
             }
             else if (spawned < N) nextSpawn = t + 260;
           }

@@ -1031,7 +1031,7 @@
       box.querySelectorAll('#mgpad button').forEach(function (b) { b.onclick = function () { press4(b.dataset.k); }; });
       var tk4 = setInterval(function () { if (!box.isConnected) { clearInterval(tk4); document.removeEventListener('keydown', key4); return; } if (HELP) { t4 += 100; return; } var r = 1 - (Date.now() - t4) / 1000 / T4; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%'; if (r <= 0) end4(false); }, 100);
     } else {
-      var q2 = MG.gen(l.u, 1), T3 = l.sec || 25, t2 = Date.now(), over = false;
+      var q2 = MG.gen(l.u, 1, 2), T3 = l.sec || 25, t2 = Date.now(), over = false;
       box.innerHTML = '<div class="mgc" style="padding-bottom:4px"><div class="mgt">' + tag + ' · ' + T3 + '초 · 기회 2번</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgsheet" style="display:flex;flex-direction:column"></div></div>';
       var fin = function (ok) { if (over) return; over = true; clearInterval(tk3); master(q2.u, ok); setTimeout(function () { close(ok, ok ? '정답' : '정답은', q2.a); }, ok ? 500 : 1400); };
       var sh = sheet($('#mgsheet', box), q2, { tries: 2, hint: false, onSubmit: function (ok, h, more) { if (ok) fin(true); else if (!more) { addWrong(q2); fin(false); } } });
@@ -1300,22 +1300,23 @@
   function scopeBar() { return scopeHtml(BT.scope, BT.rec); }
   function chooseAct(msg) {
     stopTimer(); BT.q = null; $('#btimer i').style.width = '100%'; $('#battle').classList.remove('figq');
-    var owner = BT.o.owner, cheer = '', zf = zfit(BT.scope), fitT = Math.min(3, zf);
-    if (BT.fl >= 2 && BT.lastT < 3) { msg = (msg ? msg + ' ' : '') + '거뜬하다. 한 단계 올려도 되겠다.'; BT.fl = 0; } else if (BT.fl <= -2 && BT.lastT > 1) { msg = (msg ? msg + ' ' : '') + '한 단계 내려서 감을 잡고 다시 오자.'; BT.fl = 0; }
+    var owner = BT.o.owner, cheer = '', zf = zfit(BT.scope), fitT = Math.min(2, zf);
+    if (BT.fl >= 2 && BT.lastT < 2) { msg = (msg ? msg + ' ' : '') + '거뜬하다. 한 단계 올려도 되겠다.'; BT.fl = 0; } else if (BT.fl <= -2 && BT.lastT > 1) { msg = (msg ? msg + ' ' : '') + '한 단계 내려서 감을 잡고 다시 오자.'; BT.fl = 0; }
     if (BT.say) cheer = '<div class="line" style="display:flex;gap:8px;align-items:center">' + face(BT.say.id, BT.say.e) + '<span><b>' + esc(nameOf(BT.say.id)) + '</b> · ' + esc(BT.say.t) + '</span></div>';
     else if (BT.o.boss && BT.solved > 0) { var fr = D.chars[(BT.cheer++) % D.chars.length]; cheer = '<div class="line" style="display:flex;gap:8px;align-items:center">' + face(fr.id, 's') + '<span><b>' + esc(fr.name) + '</b> · ' + esc(fr.idle[0]) + '</span></div>'; }
     if (BT.missHtml) cheer += BT.missHtml;
-    /* 공격 단추는 맨 아래(엄지가 닿는 곳), 범위 고르기는 그 바로 위. 제출을 누르던 자리에 뒤로 가는 단추가 오지 않게 한다. */
-    $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 어려울수록 피해가 크다. 문제 범위는 공격 단추 위에서 고른다.</div>' + cheer +
-      '<div class="actdock">' + (zf >= 4 ? '<div class="line" style="min-height:0;padding-top:0;font-size:13px;color:var(--chalk)">이 범위는 계산 단계까지 찼다. 학교 화면의 「수능 기출」에 도전할 때다.</div>' : '') + scopeBar() +
-      '<div class="acts">' + [1, 2, 3].map(function (t) { return '<button class="act t' + t + (t === fitT ? ' fit' : '') + '" data-t="' + t + '"><b>' + TNAME[t] + '</b><span>피해 ' + DMG[t] + ' · ' + TT[t] + '초</span>' + (t === fitT ? '<em>지금 딱 맞음</em>' : '') + '</button>'; }).join('') + '</div></div>';
+    /* 공격 단추는 맨 아래(엄지가 닿는 곳), 범위 고르기는 그 바로 위. 제출을 누르던 자리에 뒤로 가는 단추가 오지 않게 한다.
+       공격은 암산 · 개념 둘뿐이다: 전투에는 시간제한이 있고 휴대폰으로는 받아 적기 어려워, 써서 풀어야 하는 계산 단계는 시간제한이 없는 곳(맞춤 연습 · 수능 기출)에서만 낸다. */
+    $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 둘 다 눈으로 보고 암산으로 풀린다. 한 번 더 생각해야 하는 개념 쪽이 피해가 크다. 문제 범위는 공격 단추 위에서 고른다.</div>' + cheer +
+      '<div class="actdock">' + (zf >= 3 ? '<div class="line" style="min-height:0;padding-top:0;font-size:13px;color:var(--chalk)">' + (zf >= 4 ? '이 범위는 계산 단계까지 찼다. 학교 화면의 「수능 기출」에 도전할 때다.' : '이 범위는 개념 단계까지 찼다. 써서 푸는 문제는 학교 화면의 「맞춤 연습」에서 시간제한 없이 푼다.') + '</div>' : '') + scopeBar() +
+      '<div class="acts two">' + [1, 2].map(function (t) { return '<button class="act t' + t + (t === fitT ? ' fit' : '') + '" data-t="' + t + '"><b>' + TNAME[t] + '</b><span>피해 ' + DMG[t] + ' · ' + TT[t] + '초</span>' + (t === fitT ? '<em>지금 딱 맞음</em>' : '') + '</button>'; }).join('') + '</div></div>';
     /* 「계속」을 눌러 막 돌아온 직후 0.4초 동안은 공격 단추가 눌리지 않는다(제출을 연달아 누르던 손이 다음 문제를 열지 않게) */
     $('#bbody').querySelectorAll('.act').forEach(function (b) { b.onclick = function () { if (BT.lock && Date.now() < BT.lock) return; SND.sfx('tap'); ask(+b.dataset.t); }; });
     scopeBind($('#bbody'), function (v) { BT.scope = v; chooseAct(msg); });
   }
   function stopTimer() { if (BT && BT.tm) { clearInterval(BT.tm); BT.tm = null; } }
   function ask(t) {
-    var q = MG.gen(BT.scope, t); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.lastT = t; BT.t0 = Date.now(); BT.limit = TT[t] * (BT.o.boss ? .8 : 1); BT.say = null; BT.missHtml = '';
+    var q = MG.gen(BT.scope, t, 2); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.lastT = t; BT.t0 = Date.now(); BT.limit = TT[t] * (BT.o.boss ? .8 : 1); BT.say = null; BT.missHtml = '';
     sheet($('#bbody'), q, { tries: 3, hint: true, onSubmit: grade, onBack: function () { chooseAct(''); } });
     stopTimer();
     BT.tm = setInterval(function () {
@@ -1533,7 +1534,7 @@
   function rushPage() {
     var due = cdDue(learned()), pile = cdPile(), sc = RUS.scope, ms = rushMates();
     var pid = ms.indexOf(S.rp) >= 0 ? S.rp : ms.length > 1 ? ms[ms.length - 2] : (ms[0] || ''); RUS.pid = pid;
-    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">식이 끝없이 몰려온다. 하트는 셋이고, 식이 책상에 닿거나 ○✕ 를 틀리게 누를 때마다 하나씩 준다. 받아칠수록 빨라지고, 이어서 받아칠수록 점수가 커진다.</p>' +
+    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">보자마자 답이 나오는 식만 끝없이 몰려온다. 실마리는 뜨지 않는다. 하트는 셋이고, 식이 책상에 닿거나 ○✕ 를 틀리게 누를 때마다 하나씩 준다. 단계가 오를수록 한 번에 더 많이, 더 빠르게 내려오고, 이어서 받아칠수록 점수가 커진다.</p>' +
       '<div class="kv" style="margin:0 16px 6px"><span>최고 점수 · ' + esc(scopeName(sc)) + '</span><b>' + (S.ru[sc] || 0) + '</b></div>' +
       (pile ? '<div class="kv" style="margin:0 16px 6px"><span>덮어 둔 문제</span><b>' + pile + '개' + (due.length ? ' · 오늘 다시 올 것 ' + due.length : '') + '</b></div>' : '') +
       '<h3 class="rh">범위</h3>' + scopeHtml(sc, null) +
@@ -1545,43 +1546,56 @@
     $('#rgo', el).onclick = function () { SND.sfx('tap'); rushRun(RUS.scope, false); };
     if ($('#rdue', el)) $('#rdue', el).onclick = function () { SND.sfx('tap'); rushRun('전체', true); };
   }
+  /* 러시는 빨리 받아치는 놀이다. 실마리를 띄우지 않고, 보자마자 답이 나오는 식(1단계)만 낸다.
+     어려움은 식이 아니라 한 번에 나오는 양과 내려오는 빠르기로 올린다. RST 한 줄 = [받아친 수가 이만큼이면, 화면에 함께 있는 식, 내려오는 빠르기(배), 다음 식이 나오는 빠르기(배)].
+     표가 끝난 뒤에도 서른 개마다 조금씩 더 빨라진다. '덮어 둔 문제만' 판은 복습이라 단계가 오르지 않는다. */
+  var RST = [[0, 2, 1, 1], [8, 2, 1.2, 1.25], [18, 3, 1.2, 1.5], [30, 3, 1.4, 1.8], [45, 3, 1.6, 2.1], [62, 4, 1.6, 2.5], [80, 4, 1.8, 2.8], [100, 4, 2, 3.1], [125, 4, 2.2, 3.4], [150, 4, 2.4, 3.7]];
+  function rushStage(k) { var i = 0; while (i < RST.length - 1 && k >= RST[i + 1][0]) i++; return i + (i === RST.length - 1 ? Math.floor((k - RST[i][0]) / 30) : 0); }
+  function rushRow(st) { var n = RST.length - 1, x = Math.max(0, st - n), r = RST[Math.min(st, n)]; return [r[0], r[1], Math.min(3.6, r[2] + .15 * x), Math.min(5.5, r[3] + .2 * x)]; }
   function rushRun(scope, dueOnly) {
     if (noWave()) { toast('받아치기를 불러오지 못했습니다'); return; }
-    var pid = RUS.pid, fd = fdOf(pid), hearts = 3, score = 0, kills = 0, avoid = [], used = {}, W;
+    var pid = RUS.pid, fd = fdOf(pid), hearts = 3, score = 0, kills = 0, stage = 0, avoid = [], used = {}, W;
     var list = dueOnly ? shuf(cdDue(learned())) : null;
+    function row() { return rushRow(stage); }
+    function label() { return dueOnly ? score + '점' : (stage + 1) + '단계 · ' + score + '점'; }
     show('battle'); tune('rush', pid); SND.sfx('start'); setBackdrop('night'); document.body.classList.remove('fever-bg');
     W = fight().wave({
       box: $('#battle'), n: dueOnly ? list.length : 1e9, fall: 12 * S.pc, gap: 3.8 * S.pc, bg: BGs.draw('night'), sub: dueOnly ? '다시 온 식' : scopeName(scope), name: dueOnly ? '덮어 둔 문제' : '러시',
-      flee: '그만하기', hearts: [hearts, 3], gauge: pid && fd ? gaugeAt(pid) : 0, need: pid ? needOf(pid) : 6, maxOn: function () { return !dueOnly && kills >= 15 ? 3 : 2; },
+      flee: '그만하기', hearts: [hearts, 3], gauge: pid && fd ? gaugeAt(pid) : 0, need: pid ? needOf(pid) : 6, maxOn: function () { return dueOnly ? 2 : row()[1]; },
       partner: fd ? { css: function (e) { return fcss(pid, e); } } : null, assist: fd ? fd.as : null,
-      speedUp: dueOnly ? null : function () { return 1 + Math.min(.6, kills * .012) + Math.max(0, Math.min(.6, (kills - 50) * .004)); },   // 50개까지 1.6배, 그 뒤로 천천히 2.2배까지
+      speedUp: dueOnly ? null : function () { return row()[2]; }, gapUp: dueOnly ? null : function () { return row()[3]; },
       next: function (i) {
         if (dueOnly) { var c0 = MG.cardById(list[i]); return c0 ? { card: c0, elite: true } : null; }
         var tk = i === 0 ? tutKind(scope) : '', it, d;
         if (tk) it = tutItem(scope, tk);
-        else if (i % 7 === 6 && (d = cdDue(learned()).filter(function (g) { return !used[g]; })).length) { used[d[0]] = 1; it = { card: MG.cardById(d[0]), elite: true }; }
-        else it = waveItem(scope, learned(), avoid.slice(-5));
+        else if (i % 7 === 6 && (d = cdDue(learned()).filter(function (g) { return !used[g] && CMAP[g].lv === 1; })).length) { used[d[0]] = 1; it = { card: MG.cardById(d[0]), elite: true }; }
+        else it = { card: MG.card(scope, { kinds: learned(), lv: 1, avoid: avoid.slice(-5) }) };      // 실마리 없이(ghostAt 을 주지 않는다)
         avoid.push(it.card.gid); return it;
       },
       bark: function (ev) { return pid ? barkOf(pid, ev) : null; },
       onFlee: function () { SND.sfx('tap'); leaveAsk('여기서 그만할까요?', '이번 판의 점수는 남지 않습니다.'); }, onFull: function () { fullTip(W); },
-      onKill: function (card, k) { waveKill(card, k); kills++; score += k.pts; W.score(score + '점'); },
+      onKill: function (card, k) {
+        waveKill(card, k); kills++; score += k.pts;
+        var st = dueOnly ? 0 : rushStage(kills);
+        if (st > stage) { var was = row()[1]; stage = st; var now = row()[1], txt = (stage + 1) + '단계 · ' + (now > was ? '한 번에 ' + (now === 3 ? '셋' : '넷') + '까지' : '더 빠르게'); setTimeout(function () { if (WV === W) { W.banner(txt, 'sky'); SND.sfx('combo'); } }, 950); }
+        W.score(label());
+      },
       onLand: function (card, k) { waveLand(card); if (!k.blocked) { hearts--; W.hearts(hearts, 3); } return hearts > 0; },
       onHeal: function () { hearts = Math.min(3, hearts + 1); W.hearts(hearts, 3); },
       onEnd: function (res) { WV = null; rushEnd(scope, dueOnly, score, res, list); }
     });
-    WV = W; W.score('0점');
+    WV = W; W.score(label());
   }
   function rushEnd(scope, dueOnly, score, res, list) {
     SND.bgm(null);
     var best = S.ru[scope] || 0, nb = !dueOnly && score > best, ch = dueOnly ? Math.min(6, res.kills) : Math.min(8, Math.floor(score / 100)), grad = GRAD; GRAD = 0;
-    var g = score >= 1500 ? 'S' : score >= 900 ? 'A' : score >= 500 ? 'B' : score >= 200 ? 'C' : 'D';
+    var g = score >= 2000 ? 'S' : score >= 1200 ? 'A' : score >= 600 ? 'B' : score >= 250 ? 'C' : 'D';      // 식이 간단해지고 단계로 빨라지는 만큼 기준을 올렸다(예전 1500 · 900 · 500 · 200)
     var pid = RUS.pid, bd = !pid ? 0 : dueOnly ? (res.kills >= 3 ? 4 : 0) : Math.min(8, 4 * Math.floor(score / 400));
-    var bk = pid ? barkOf(pid, dueOnly ? (res.lands ? 'ok' : 'perf') : score >= 500 ? 'rg' : 'rb') : null;
+    var bk = pid ? barkOf(pid, dueOnly ? (res.lands ? 'ok' : 'perf') : score >= 600 ? 'rg' : 'rb') : null;
     if (nb) S.ru[scope] = score; addChalk(ch); if (bd) bd = addBond(pid, bd, true); save();
     SND.sfx(dueOnly || g === 'D' ? 'ok' : 'rank');
     modal((dueOnly ? '<h2>덮어 둔 문제 ' + list.length + '개 가운데 ' + res.kills + '개를 받아쳤다</h2><p class="small" style="line-height:1.6">도움 없이 받아친 식은 며칠 뒤에 다시 온다. 다섯 번을 다 받아치면 끝난다.</p>' : '<div class="rgrade">' + g + '</div><h2>' + score + '점' + (nb ? ' · 새 기록' : '') + '</h2>') +
-      '<div class="kv"><span>받아친 식</span><b>' + res.kills + '</b></div><div class="kv"><span>가장 길게 이은 수</span><b>' + res.best + '</b></div>' + (dueOnly ? '' : '<div class="kv"><span>최고 점수</span><b>' + Math.max(best, score) + '</b></div>') + (grad ? '<div class="kv"><span>끝낸 덮어 둔 문제</span><b>' + grad + '</b></div>' : '') + '<div class="kv"><span>분필</span><b>+' + (ch + grad * 3) + '</b></div>' + (bd ? '<div class="kv"><span>' + esc(nameOf(pid)) + wa(nameOf(pid)) + '의 인연</span><b>+' + bd + ' · ' + bondTxt(pid) + '</b></div>' : '') +
+      '<div class="kv"><span>받아친 식</span><b>' + res.kills + '</b></div>' + (dueOnly ? '' : '<div class="kv"><span>올라간 단계</span><b>' + (rushStage(res.kills) + 1) + '단계</b></div>') + '<div class="kv"><span>가장 길게 이은 수</span><b>' + res.best + '</b></div>' + (dueOnly ? '' : '<div class="kv"><span>최고 점수</span><b>' + Math.max(best, score) + '</b></div>') + (grad ? '<div class="kv"><span>끝낸 덮어 둔 문제</span><b>' + grad + '</b></div>' : '') + '<div class="kv"><span>분필</span><b>+' + (ch + grad * 3) + '</b></div>' + (bd ? '<div class="kv"><span>' + esc(nameOf(pid)) + wa(nameOf(pid)) + '의 인연</span><b>+' + bd + ' · ' + bondTxt(pid) + '</b></div>' : '') +
       (bk ? '<div class="rsay">' + face(pid, bk.e) + '<span><b>' + esc(nameOf(pid)) + '</b> · ' + esc(bk.t) + '</span></div>' : '') +
       missList(res.missed) + '<div class="row" style="margin-top:12px"><button class="btn" id="lback">학교로</button><button class="btn y" id="rre">한 판 더</button></div>',
       function (m) { m.classList.add('wvres'); fight().fit(m); $('#lback', m).onclick = function () { m.remove(); $('#battle').innerHTML = ''; hub(); }; $('#rre', m).onclick = function () { m.remove(); if (dueOnly) rushPage(); else rushRun(scope, false); }; });
@@ -1726,36 +1740,38 @@
   }
 
   // ════════ 라이벌 승부 ════════
-  /* 따로 하는 라이벌 승부의 단계: 세 문제의 난이도와 상대의 빠르기(작을수록 빠르다) */
-  var RLV = [{ n: '몸풀기', t: [1, 1, 1], pace: 2 }, { n: '기본기', t: [2, 1, 2], pace: 1.8 }, { n: '맞수', t: [2, 2, 2], pace: 1.5 }, { n: '진검승부', t: [3, 2, 3], pace: 1.35 }, { n: '한 수 위', t: [4, 4, 4], pace: 1 }, { n: '끝장', t: [5, 5, 5], pace: 1 }], DUT = { 1: 20, 2: 30, 3: 60, 4: 180, 5: 300 }, DTN = { 1: '암산', 2: '개념', 3: '계산', 4: '기출 3점', 5: '기출 4점' };
+  /* 따로 하는 라이벌 승부의 단계. 1~3단계는 눈으로 보고 암산으로 풀리는 문제를 상대보다 먼저 푸는 승부다(pace 가 작을수록 상대가 빠르다).
+     4단계부터는 써서 풀어야 하는 문제(계산 · 수능 기출)라 시간제한이 없다(free): 세 문제 가운데 둘을 맞히면 이긴다.
+     이야기 속 승부(DST)도 암산 하나에 개념 둘이고, 써서 푸는 문제는 내지 않는다. */
+  var RLV = [{ n: '몸풀기', t: [1, 1, 1], pace: 2 }, { n: '기본기', t: [2, 1, 2], pace: 1.6 }, { n: '맞수', t: [2, 2, 2], pace: 1.2 }, { n: '진검승부', t: [3, 3, 3], free: 1 }, { n: '한 수 위', t: [4, 4, 4], free: 1 }, { n: '끝장', t: [5, 5, 5], free: 1 }], DUT = { 1: 20, 2: 30 }, DTN = { 1: '암산', 2: '개념', 3: '계산', 4: '기출 3점', 5: '기출 4점' }, DST = [1, 2, 2];
   function rivalPage() {
     var r = rivalDef(), top = S.rvl || 0, g = given(r.id);
-    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">세 문제 가운데 두 판을 먼저 따면 이긴다. 단계가 오를수록 문제가 어려워지고 ' + esc(g) + '의 풀이가 빨라진다. 한 단계를 이기면 다음 단계가 열리고, 처음 이긴 단계마다 ' + esc(g) + '의 옷을 한 벌 받는다.</p><div class="kv" style="margin:0 16px 8px"><span>전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="rlvs">' +
+    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">세 문제 가운데 두 판을 먼저 따면 이긴다. 1~3단계는 눈으로 보고 암산으로 풀리는 문제를 ' + esc(g) + '보다 먼저 푸는 승부이고, 단계가 오를수록 ' + esc(g) + '의 풀이가 빨라진다. 4단계부터는 써서 푸는 문제와 수능 기출이라 시간제한이 없다. 한 단계를 이기면 다음 단계가 열리고, 처음 이긴 단계마다 ' + esc(g) + '의 옷을 한 벌 받는다.</p><div class="kv" style="margin:0 16px 8px"><span>전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="rlvs">' +
       RLV.map(function (L, i) {
         var k = i + 1, won = k <= top, open = k <= top + 1;
-        return '<button class="rlv' + (won ? ' won' : open ? ' open' : ' lock') + '" data-l="' + k + '"><b>' + k + '단계 · ' + L.n + '</b><span>' + (L.t[0] >= 4 ? DTN[L.t[0]] + ' 세 문제 · 문제마다 ' + Math.round(DUT[L.t[0]] * L.pace / 60) + '분' : L.t.map(function (t) { return DTN[t] + ' ' + Math.round(DUT[t] * L.pace) + '초'; }).join(' · ')) + '</span><em>' + (won ? '✓ 이김 · 다시 겨루기' : open ? (owns(r.id, k) ? '이기면 다음 단계가 열린다' : '이기면 옷 「' + esc((OUT[r.id] || {})[k] || '') + '」') : (k - 1) + '단계를 이기면 열린다') + '</em></button>';
+        return '<button class="rlv' + (won ? ' won' : open ? ' open' : ' lock') + '" data-l="' + k + '"><b>' + k + '단계 · ' + L.n + '</b><span>' + (L.free ? DTN[L.t[0]] + ' 세 문제 · 시간제한 없음' : L.t.map(function (t) { return DTN[t] + ' ' + Math.round(DUT[t] * L.pace) + '초'; }).join(' · ')) + '</span><em>' + (won ? '✓ 이김 · 다시 겨루기' : open ? (owns(r.id, k) ? '이기면 다음 단계가 열린다' : '이기면 옷 「' + esc((OUT[r.id] || {})[k] || '') + '」') : (k - 1) + '단계를 이기면 열린다') + '</em></button>';
       }).join('') + '</div>';
     var el = page('라이벌 승부', body);
     el.querySelectorAll('[data-l]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.l; if (k > (S.rvl || 0) + 1) { toast((k - 1) + '단계를 먼저 이겨야 한다'); return; } SND.sfx('tap'); duel(r, 15, rivalPage, k); }; });
   }
   var DSCOPE = '전체';   // 승부에서 마지막으로 고른 문제 범위
   function duel(r, ch, done, lv) {
-    var LV = lv ? RLV[lv - 1] : null, pace = LV ? LV.pace : 2.2 - (Math.min(ch, 15) - 1) * (1 / 14), DT = DUT, round = 0, me = 0, rv = 0, scope = DSCOPE, KLV = LV && LV.t[0] >= 4 ? LV.t[0] : 0, kused = {}, askLine = fill(r.duelAsk[Math.floor(Math.random() * r.duelAsk.length)]);
+    var LV = lv ? RLV[lv - 1] : null, FREE = !!(LV && LV.free), pace = LV ? (LV.pace || 1) : 2.2 - (Math.min(ch, 15) - 1) * (1 / 14), DT = DUT, round = 0, me = 0, rv = 0, scope = DSCOPE, KLV = LV && LV.t[0] >= 4 ? LV.t[0] : 0, kused = {}, askLine = fill(r.duelAsk[Math.floor(Math.random() * r.duelAsk.length)]);
     show('battle'); tune('tense', r.id); setBackdrop('class');
     var el = $('#battle');
     function top() {
       return '<div class="field" style="background-image:url(' + BGs.draw('class') + ');height:30%"><div class="mname"><span class="small">라이벌 승부 · ' + (LV ? lv + '단계 ' + LV.n + ' · ' : '') + '세 문제, 두 판 먼저</span><b>' + esc(r.name) + '</b></div><i style="position:absolute;right:8px;bottom:-30px;height:105%;z-index:1;' + bcss(r.id, round ? (rv > me ? 's' : me > rv ? 'a' : 't') : 't') + '"></i><div class="combo" style="font-size:26px">나 ' + me + ' : ' + rv + ' ' + esc(given(r.id)) + '</div></div>';
     }
     function intro() {
-      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(askLine) + '</div><div class="line">' + esc(given(r.id)) + '의 풀이 막대가 다 차기 전에 맞히면 내 점. 힌트는 없다.</div>' + (KLV ? '<div class="line" style="min-height:0;padding-bottom:4px">문제 · <b>수능 기출 ' + (KLV === 4 ? '3점' : '4점') + '</b> (평가원 문항 그대로, 답은 숫자로)</div>' : '<div class="line" style="min-height:0;padding-bottom:4px">문제 범위 · <b>' + esc(scopeName(scope)) + '</b></div>' + scopeHtml(scope, null)) + '<div style="padding:12px;margin-top:auto"><button class="btn y" id="dgo" style="width:100%">승부 시작</button></div>';
+      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(askLine) + '</div><div class="line">' + (FREE ? '세 문제 가운데 둘을 맞히면 이긴다. 써서 푸는 문제라 시간제한이 없다. 힌트는 없다.' : esc(given(r.id)) + '의 풀이 막대가 다 차기 전에 맞히면 내 점. 눈으로 보고 암산으로 풀리는 문제만 나온다. 힌트는 없다.') + '</div>' + (KLV ? '<div class="line" style="min-height:0;padding-bottom:4px">문제 · <b>수능 기출 ' + (KLV === 4 ? '3점' : '4점') + '</b> (평가원 문항 그대로, 답은 숫자로)</div>' : '<div class="line" style="min-height:0;padding-bottom:4px">문제 범위 · <b>' + esc(scopeName(scope)) + '</b></div>' + scopeHtml(scope, null)) + '<div style="padding:12px;margin-top:auto"><button class="btn y" id="dgo" style="width:100%">승부 시작</button></div>';
       $('#dgo').onclick = play; scopeBind(el, function (v) { scope = DSCOPE = v; intro(); });
     }
     function play() {
-      tune('urgent', r.id); round++; var t = LV ? LV.t[round - 1] : round, kx = t >= 4 ? kpick(t === 4 ? 3 : 4, null, kused, t === 5 ? 2 : 0) : null, q = kx ? kq(kx) : MG.gen(scope, t), limit = DT[t] * pace, t0 = Date.now(), over = false;
+      if (!FREE) tune('urgent', r.id); round++; var t = LV ? LV.t[round - 1] : DST[round - 1], kx = t >= 4 ? kpick(t === 4 ? 3 : 4, null, kused, t === 5 ? 2 : 0) : null, q = kx ? kq(kx) : FREE ? MG.gen(scope, t) : MG.gen(scope, t, 2), limit = FREE ? 0 : DT[t] * pace, t0 = Date.now(), over = false;
       if (kx) kused[kx.id] = 1;
-      el.innerHTML = top() + '<div class="timer"><i id="race" style="width:0;background:var(--red)"></i></div><div class="line" style="padding:4px 14px;min-height:0">' + esc(given(r.id)) + '의 풀이 · ' + Math.round(limit) + '초</div><div id="dbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
-      var tm = setInterval(function () { if (HELP) { t0 += 100; return; } var p = (Date.now() - t0) / 1000 / limit; var bar = $('#race'); if (!bar) return clearInterval(tm); bar.style.width = Math.min(100, p * 100) + '%'; if (p >= 1 && !over) { over = true; clearInterval(tm); end(false, '시간 끝. ' + given(r.id) + '이 먼저 풀었다.'); } }, 100);
-      var h = sheet($('#dbody'), q, kopt(kx, { tries: 3, hint: false, onSubmit: function (ok, sh, more) { if (over) return; if (ok) { over = true; clearInterval(tm); S.stat.solved++; master(q.u, true); mission('solve', 1); if (kx) kmark(kx, true, sh.clean); end(true, '내 점!'); } else if (!more) { over = true; clearInterval(tm); master(q.u, false); if (kx) kmark(kx, false); else addWrong(q); end(false, '세 번 틀렸다.'); } } }));
+      el.innerHTML = top() + (FREE ? '<div class="line" style="padding:8px 14px 4px;min-height:0">' + round + '번째 문제 · 시간제한 없음</div>' : '<div class="timer"><i id="race" style="width:0;background:var(--red)"></i></div><div class="line" style="padding:4px 14px;min-height:0">' + esc(given(r.id)) + '의 풀이 · ' + Math.round(limit) + '초</div>') + '<div id="dbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
+      var tm = FREE ? 0 : setInterval(function () { if (HELP) { t0 += 100; return; } var p = (Date.now() - t0) / 1000 / limit; var bar = $('#race'); if (!bar) return clearInterval(tm); bar.style.width = Math.min(100, p * 100) + '%'; if (p >= 1 && !over) { over = true; clearInterval(tm); end(false, '시간 끝. ' + given(r.id) + '이 먼저 풀었다.'); } }, 100);
+      var h = sheet($('#dbody'), q, kopt(kx, { tries: 3, hint: false, onSubmit: function (ok, sh, more) { if (over) return; if (ok) { over = true; clearInterval(tm); S.stat.solved++; master(q.u, true); mission('solve', 1); if (kx) kmark(kx, true, sh.clean); end(true, '내 점!'); } else if (!more) { over = true; clearInterval(tm); master(q.u, false); if (kx) kmark(kx, false); else addWrong(q); end(false, '세 번 틀렸다.' + (FREE ? ' ' + given(r.id) + '의 점.' : '')); } } }));
       function end(ok, msg) { if (ok) me++; else rv++; SND.sfx(ok ? 'ok' : 'hurt'); var m = $('#bmsg'); if (m) m.innerHTML = '<b>' + esc(msg) + '</b>'; h.sol(true); h.after(function () { if (me >= 2 || rv >= 2) finish(); else play(); }); }
     }
     function finish() {
@@ -2224,7 +2240,7 @@
   function towerStart() {
     show('play'); tune('hub');
     var scopes = ['전체', '대수', '미적분Ⅰ', '확률과 통계'];
-    $('#play').innerHTML = '<div class="top"><button class="back" id="tb">◀ 학교</button><span>무한의 탑</span></div><div class="scroll"><div style="padding:18px;text-align:center"><div class="bigtime">▲</div><h2 style="margin:8px 0">무한의 탑</h2><p class="small">60초로 시작. 맞히면 시간이 늘고 층이 오른다. 높이 오를수록 문제가 어려워진다. 틀리면 4초가 깎인다.</p></div>' +
+    $('#play').innerHTML = '<div class="top"><button class="back" id="tb">◀ 학교</button><span>무한의 탑</span></div><div class="scroll"><div style="padding:18px;text-align:center"><div class="bigtime">▲</div><h2 style="margin:8px 0">무한의 탑</h2><p class="small">60초로 시작. 맞히면 시간이 늘고 층이 오른다. 눈으로 보고 암산으로 풀리는 문제만 나오고, 높이 오를수록 늘어나는 시간이 줄어든다. 틀리면 4초가 깎인다.</p></div>' +
       scopes.map(function (s) { return '<div style="padding:0 16px 10px"><button class="btn' + (s === '전체' ? ' y' : '') + '" data-s="' + s + '" style="width:100%;justify-content:space-between"><span>' + s + '</span><span>최고 ' + (S.tower[s] || 0) + '층</span></button></div>'; }).join('') + '<p class="small" style="padding:6px 16px">순위는 이 기기 안의 기록입니다.</p></div>';
     $('#tb').onclick = hub;
     $('#play').querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { tower(b.dataset.s); }; });
@@ -2233,12 +2249,14 @@
     tune('tower'); var time = 60, floor = 1, end = false, last = Date.now(), solvedHere = 0;
     $('#play').innerHTML = '<div class="top"><span>무한의 탑 · ' + esc(scope) + '</span><span style="margin-left:auto">최고 <b>' + (S.tower[scope] || 0) + '층</b></span></div><div style="display:flex;justify-content:space-around;padding:8px"><div><div class="small">층</div><div class="bigtime" id="tf">1</div></div><div><div class="small">남은 시간</div><div class="bigtime" id="tt">60</div></div></div><div class="timer"><i id="tbar" style="width:100%"></i></div><div id="tbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
     var tm = setInterval(function () { if (end) return; if (HELP) { last = Date.now(); return; } var now = Date.now(); time -= (now - last) / 1000; last = now; if (!$('#tt')) { clearInterval(tm); return; } var sec = Math.max(0, Math.ceil(time)); if (sec <= 10 && sec > 0 && String(sec) !== $('#tt').textContent) SND.sfx('warn', sec <= 5 ? 1.25 : 1); $('#tt').textContent = sec; $('#tbar').style.width = Math.min(100, time / 60 * 100) + '%'; if (time <= 0) over(); }, 100);
-    function tierOf(f) { if (f < 6) return 1; if (f < 14) return Math.random() < .7 ? 2 : 1; if (f < 22) return Math.random() < .55 ? 2 : 3; return Math.random() < .6 ? 3 : 2; }
+    /* 시간에 쫓기는 곳이라 써서 푸는 계산 단계는 내지 않는다. 높이 오를수록 어려워지는 것은 문제가 아니라 시간이다: 맞혔을 때 늘어나는 시간이 층마다 줄어든다. */
+    function tierOf(f) { if (f < 6) return 1; if (f < 14) return Math.random() < .7 ? 2 : 1; return Math.random() < .85 ? 2 : 1; }
+    function gainOf(f, t) { var g = t >= 2 ? 11 : 7, cut = f < 14 ? 0 : f < 22 ? 2 : f < 30 ? 3 : f < 40 ? 4 : 5; return Math.max(3, g - cut); }
     function next() {
-      if (end) return; var q = MG.gen(scope, tierOf(floor)); $('#tf').textContent = floor;
+      if (end) return; var q = MG.gen(scope, tierOf(floor), 2); $('#tf').textContent = floor;
       var h = sheet($('#tbody'), q, { tries: 3, hint: false, onSubmit: function (ok, sh, more) {
         if (end) return;
-        if (ok) { time += { 1: 7, 2: 11, 3: 16 }[q.t]; floor++; solvedHere++; if (floor % 5 === 1) SND.sfx('combo'); S.stat.solved++; master(q.u, true); addChalk(1); S.xp += 5; mission('solve', 1); next(); }
+        if (ok) { time += gainOf(floor, q.t); floor++; solvedHere++; if (floor % 5 === 1) SND.sfx('combo'); S.stat.solved++; master(q.u, true); addChalk(1); S.xp += 5; mission('solve', 1); next(); }
         else { time -= 4; if (!more) { master(q.u, false); addWrong(q); sh.after(next); } }
       } });
     }
