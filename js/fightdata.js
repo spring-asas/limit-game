@@ -1,7 +1,8 @@
 // LIMIT 웹판 · 받아치기에서 인물이 맡는 것
 //   as  : 도움 기술(게이지가 차면 얼굴을 눌러 쓴다). type = slow 느리게 · freeze 멈춤 · clear 아래 둘 치우기 · mark 실마리 보이기 · double 다음 넷 두 배 · shield 한 번 막기 · heal 하트 반 칸
 //   gim : 그 인물의 괴물이 부리는 버릇(기믹). 뜻은 맨 위 gim 표와 fight.js 의 머리말에 있다. 마지막 싸움의 「백지」는 옆에 선 사람의 괴물을 흉내 낸다.
-//   asks: 「접다 만 종이학」이 내미는 부탁 쪽지의 글
+//   asks: 「접다 만 종이학」의 부탁 쪽지에 붙는 말
+//   reqs: 부탁 쪽지에 실리는 식. 단원마다 [식, 답(값이 없는 식이면 null), 가린 뒤에 보여 줄 한 줄]. 값이 있는 식은 풀어 주고, 값이 없는 식만 거절한다
 //   w   : 괴물이 속삭이는 말 = 그 인물이 미뤄 온 걱정의 목소리 (이야기 전투에서만)
 //   b   : 옆에서 하는 말. start 시작 · combo 연속 · hurt 식이 닿음 · assist 도움 · gim 괴물의 버릇을 깨뜨림 · perf 하나도 안 놓침 · ok 막아 냄 · bad 여럿 닿음
 //         rg 러시를 잘 끝냄(500점부터) · rb 러시가 일찍 끝남
@@ -9,10 +10,10 @@
 window.FIGHTDATA = {
   gim: {
     lamp: { name: '온 에어', note: '빨간 불이 켜진 식을 받아치면 피해가 세 배' },
-    ask: { name: '부탁 쪽지', note: '「부탁」 쪽지는 풀지 말고 「거절」을 누른다' },
+    ask: { name: '부탁 쪽지', note: '「부탁」은 가려서 받는다. 값이 있는 식은 풀어 주고, 값이 없는 식은 「거절」' },
     knight: { name: '기사', note: '「기사」 식은 두 번 받아쳐야 쓰러진다' },
     tails: { name: '꼬리 셋', note: '작은 식이 셋씩 온다. 셋을 다 받아치면 큰 피해' },
-    key: { name: '자물쇠', note: '맨 아래 식부터만 받아칠 수 있다. 「열쇠」 식을 받아치면 풀린다' },
+    key: { name: '열쇠 셋', note: '「열쇠」 셋 가운데 답이 가장 큰 것이 맞는 열쇠다. 그것부터 받아친다' },
     record: { name: '초시계', note: '앞의 기록보다 빨리 받아치면 「신기록」, 피해가 세 배' },
     echo: { name: '그림자', note: '받아친 식의 그림자가 돌아온다. 같은 답으로 한 번 더' },
     bounce: { name: '리바운드', note: '식이 책상에서 한 번 튕긴다. 튕긴 식을 받아치면 피해가 세 배' },
@@ -24,7 +25,65 @@ window.FIGHTDATA = {
     stars: { name: '별자리', note: '3초 안에 이어서 받아치면 별이 이어진다. 피해가 두 배' },
     steal: { name: '가로채기', note: '늦으면 그림자가 식을 가로챈다. 뺏기면 괴물이 자란다' }
   },
-  asks: ['회의록 좀 대신 써 줘', '청소 당번 한 번만 바꿔 줘', '이 상자 3층까지만 옮겨 줘', '포스터 열 장만 더 붙여 줘', '설문지 좀 걷어다 줘', '영수증 풀칠 조금만 도와줘', '발표 순서 나랑 바꿔 줘', '의자 서른 개만 날라 줘'],
+  asks: ['이 값 좀 대신 구해 줘', '이것도 해 줄 수 있지?', '금방 되잖아, 이것 좀', '너밖에 없어서 그래', '바쁘겠지만 이것만', '저번에도 해 줬잖아', '딱 이것만 봐 줘', '급해서 그래, 이 값 좀'],
+  reqs: {
+    A1: [
+      ['log<sub>2</sub> 0', null, '진수는 양수여야 한다'],
+      ['log<sub>3</sub> (−9)', null, '진수는 양수여야 한다'],
+      ['log<sub>1</sub> 5', null, '밑은 1 이 아닌 양수여야 한다'],
+      ['log<sub>−2</sub> 4', null, '밑은 1 이 아닌 양수여야 한다'],
+      ['0<sup>0</sup>', null, '0<sup>0</sup> 은 정의하지 않는다'],
+      ['0<sup>−2</sup>', null, '밑이 0 이면 음의 정수 지수는 정의하지 않는다'],
+      ['(−4)<sup><span class="fr"><span>1</span><span>2</span></span></sup>', null, '지수가 유리수이면 밑은 양수여야 한다'],
+      ['<sup>4</sup>√<span class="rt">−16</span>', null, '−16 의 네제곱근 가운데 실수인 것은 없다'],
+      ['log<sub>2</sub> 1', '0', 'log<sub>2</sub> 1 = 0'],
+      ['log<sub>3</sub> <span class="fr"><span>1</span><span>3</span></span>', '-1', 'log<sub>3</sub> <span class="fr"><span>1</span><span>3</span></span> = −1'],
+      ['log<sub>5</sub> 5', '1', 'log<sub>5</sub> 5 = 1'],
+      ['log<sub>2</sub> <span class="fr"><span>1</span><span>4</span></span>', '-2', 'log<sub>2</sub> <span class="fr"><span>1</span><span>4</span></span> = −2'],
+      ['(−3)<sup>0</sup>', '1', '(−3)<sup>0</sup> = 1'],
+      ['(−1)<sup>−3</sup>', '-1', '(−1)<sup>−3</sup> = −1'],
+      ['<sup>3</sup>√<span class="rt">−8</span>', '-2', '<sup>3</sup>√<span class="rt">−8</span> = −2'],
+      ['4<sup><span class="fr"><span>1</span><span>2</span></span></sup>', '2', '4<sup><span class="fr"><span>1</span><span>2</span></span></sup> = 2']
+    ],
+    A3: [
+      ['tan 90°', null, '<i>x</i>좌표가 0 이라 tan 의 값은 정의되지 않는다'],
+      ['tan 270°', null, '<i>x</i>좌표가 0 이라 tan 의 값은 정의되지 않는다'],
+      ['tan <span class="fr"><span>π</span><span>2</span></span>', null, '<i>x</i>좌표가 0 이라 tan 의 값은 정의되지 않는다'],
+      ['tan <span class="fr"><span>3π</span><span>2</span></span>', null, '<i>x</i>좌표가 0 이라 tan 의 값은 정의되지 않는다'],
+      ['tan 0°', '0', 'tan 0° = 0'],
+      ['tan 180°', '0', 'tan 180° = 0'],
+      ['cos 90°', '0', 'cos 90° = 0'],
+      ['sin 180°', '0', 'sin 180° = 0'],
+      ['sin 270°', '-1', 'sin 270° = −1'],
+      ['cos 180°', '-1', 'cos 180° = −1'],
+      ['tan 45°', '1', 'tan 45° = 1'],
+      ['cos <span class="fr"><span>π</span><span>2</span></span>', '0', 'cos <span class="fr"><span>π</span><span>2</span></span> = 0']
+    ],
+    C1: [
+      ['<span class="lim">lim<small><i>x</i>→0</small></span> <span class="fr"><span>1</span><span><i>x</i></span></span>', null, '오른쪽에서는 ∞, 왼쪽에서는 −∞ 로 발산한다'],
+      ['<span class="lim">lim<small><i>x</i>→0</small></span> <span class="fr"><span>1</span><span><i>x</i><sup>2</sup></span></span>', null, '양의 무한대로 발산한다'],
+      ['<span class="lim">lim<small><i>x</i>→0</small></span> <span class="fr"><span>|<i>x</i>|</span><span><i>x</i></span></span>', null, '우극한은 1, 좌극한은 −1 로 서로 다르다'],
+      ['<span class="lim">lim<small><i>x</i>→∞</small></span> (2<i>x</i> + 1)', null, '양의 무한대로 발산한다'],
+      ['<span class="lim">lim<small><i>x</i>→∞</small></span> (−<i>x</i><sup>2</sup>)', null, '음의 무한대로 발산한다'],
+      ['<span class="lim">lim<small><i>x</i>→1</small></span> <span class="fr"><span><i>x</i><sup>2</sup> − 1</span><span><i>x</i> − 1</span></span>', '2', '<i>x</i> + 1 로 약분된다. 극한값은 2'],
+      ['<span class="lim">lim<small><i>x</i>→0</small></span> <span class="fr"><span><i>x</i><sup>2</sup> + 3<i>x</i></span><span><i>x</i></span></span>', '3', '<i>x</i> + 3 으로 약분된다. 극한값은 3'],
+      ['<span class="lim">lim<small><i>x</i>→∞</small></span> <span class="fr"><span>1</span><span><i>x</i></span></span>', '0', '0 에 한없이 가까워진다'],
+      ['<span class="lim">lim<small><i>x</i>→∞</small></span> <span class="fr"><span>2<i>x</i> + 1</span><span><i>x</i></span></span>', '2', '2 + <span class="fr"><span>1</span><span><i>x</i></span></span> 은 2 에 가까워진다'],
+      ['<span class="lim">lim<small><i>x</i>→0</small></span> |<i>x</i>|', '0', '양쪽에서 모두 0 에 가까워진다']
+    ],
+    P1: [
+      ['<sub>3</sub>C<sub>5</sub>', null, '3 개에서 5 개를 택할 수는 없다'],
+      ['<sub>2</sub>P<sub>3</sub>', null, '2 개에서 3 개를 택해 늘어놓을 수는 없다'],
+      ['<sub>4</sub>C<sub>6</sub>', null, '4 개에서 6 개를 택할 수는 없다'],
+      ['<sub>3</sub>P<sub>4</sub>', null, '3 개에서 4 개를 택해 늘어놓을 수는 없다'],
+      ['0!', '1', '0! = 1'],
+      ['<sub>5</sub>C<sub>0</sub>', '1', '<sub>5</sub>C<sub>0</sub> = 1'],
+      ['<sub>3</sub>P<sub>0</sub>', '1', '<sub>3</sub>P<sub>0</sub> = 1'],
+      ['<sub>4</sub>C<sub>4</sub>', '1', '<sub>4</sub>C<sub>4</sub> = 1'],
+      ['<sub>2</sub>H<sub>3</sub>', '4', '<sub>2</sub>H<sub>3</sub> = <sub>4</sub>C<sub>3</sub> = 4'],
+      ['<sub>2</sub>Π<sub>3</sub>', '8', '<sub>2</sub>Π<sub>3</sub> = 2<sup>3</sup> = 8']
+    ]
+  },
   c08: {
     as: { type: 'freeze', name: '스탠바이' }, gim: 'lamp',
     w: ['“노래만 틀면 돼. 말은 안 해도 돼.”', '“또 막히면, 이번엔 전교생이 듣는 거야.”', '“금요일은 아직 멀었어. 내일 올려도 돼.”'],
@@ -49,7 +108,7 @@ window.FIGHTDATA = {
       combo: ['와, 그건 내가 도울 틈이 없네.', '계산 빠르다. 영수증 좀 맡기고 싶을 만큼. …부탁하는 건 아니야.'],
       hurt: ['어, 괜찮아? 그건 내가 볼까?', ['하나쯤은 놓쳐도 돼. 나한테는 그 말이 어렵지만.', 'n']],
       assist: ['그 정도야 뭐. 아래 두 개는 내가 치울게.'],
-      gim: [['…방금 거절한 거야? 그렇게 짧게 되는 거였어?', 'x'], ['나는 그 한마디를 구백구십구 번 못 했는데.', 'n']],
+      gim: [['…받을 부탁이랑 거절할 부탁을 가리네. 그게 되는 거였어?', 'x'], ['나는 그 구분을 구백구십구 번 못 했는데.', 'n']],
       perf: ['다 해냈네. 나는 부탁 하나 안 받고 구경만 했어. 신기하다.', '깔끔해. 차 한 잔 살게. 이건 내가 사고 싶어서.'],
       ok: ['다 막았네. 남은 건 남은 대로 두자.'],
       bad: [['쉬었다 해. 쉬는 것도 일이라고, 누가 그러더라.', 'n'], '다 받아 주려다 탈 나는 건 내가 잘 알아. 몇 개는 흘려도 돼.'],
@@ -97,7 +156,7 @@ window.FIGHTDATA = {
       combo: ['연속 정답. 기록해 둔다.', '속도 위반은 아니야. 그대로 가.'],
       hurt: [['하나 놓쳤어. …괜찮냐고 묻는 거야, 지금.', 'f'], ['실수 한 건. 경고까지는 아니야.', 'n']],
       assist: [['여기부터는 통제선이야. 하나는 내가 막아.', 'n']],
-      gim: [['잠금 해제. 여기부터 순서는 네 재량이야.', 'n'], ['열쇠 확보. …자물쇠도 열리긴 하는구나.', 't']],
+      gim: [['잠금 해제. 맞는 열쇠를 한 번에 골랐어. 기록해 둔다.', 'n'], ['열쇠 확보. …자물쇠도 열리긴 하는구나.', 't']],
       perf: [['이상 없음. 전부 통과야.', 'n'], ['무결점이네. 규정집에 상 주는 조항이 없는 게 아쉽다.', 't']],
       ok: ['상황 종료. 기록은 양호.'],
       bad: ['무슨 일 있어? …연습 삼아 물어봤어. 대답은 안 해도 돼.', ['쉬어. 쉬는 건 위반이 아니야.', 'n']],

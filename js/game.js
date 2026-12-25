@@ -1730,12 +1730,12 @@
       else it = waveItem(scope, kinds, avoid, gim === 'tails' ? 1 : 0);
       plan.push(it); avoid.push(it.card.gid);
     }
-    if (gim) gimPlan(plan, scope, kinds, gim, glv || 1, avoid);
+    if (gim && gimPlan(plan, scope, kinds, gim, glv || 1, avoid) === false) gim = '';      // 버릇을 차릴 수 없는 물결(열쇠로 세울 식이 모자람)은 버릇 없이 간다
     plan.gim = gim;
     return plan;
   }
   /* 괴물의 버릇에 맞게 식의 차례에 표시를 붙인다(화면과 움직임은 fight.js).
-     beg 뒤따라올 부탁 글 · armor 기사의 두 번째 식 · trio 꼬리 묶음 · key 열쇠 · door 문 · last 마지막 한 칸 · pair 펼친 쪽 묶음 */
+     beg 뒤따라올 부탁({ q, a, why, tx }) · armor 기사의 두 번째 식 · trio 꼬리 묶음 · key 열쇠(kfit 맞는 열쇠) · door 문 · last 마지막 한 칸 · pair 펼친 쪽 묶음 */
   function twinOf(scope, a) {          // 답이 같은 다른 식(모양은 다르고 값은 같다). 마흔 번 안에 못 찾으면 없다
     for (var i = 0; i < 40; i++) {
       var c = MG.card(scope, { kinds: a.k, lv: lvCap, avoid: [a.gid] });
@@ -1744,13 +1744,70 @@
     }
     return null;
   }
+  /* 종이학의 부탁에 실을 식. 그 과목에서 먼저 배우는 단원의 것만 쓴다(대수: 지수와 로그, 삼각함수부터는 tan 도 · 미적분Ⅰ: 함수의 극한 · 확률과 통계: 순열과 조합).
+     한 전투의 첫 물결에는 값이 있는 식과 없는 식이 하나씩은 꼭 나오고, 한 전투 안에서는 같은 식을 되도록 다시 쓰지 않는다. */
+  function askPool(scope) {
+    var R = FD.reqs || {}, u = MG.unit(scope), s = u ? u.s : scope, ks, a = [];
+    if (s === '대수') ks = u && (u.id === 'A1' || u.id === 'A2') ? ['A1'] : ['A1', 'A3'];
+    else if (s === '미적분Ⅰ') ks = ['C1'];
+    else if (s === '확률과 통계') ks = ['P1'];
+    else ks = ['A1', 'A3', 'C1', 'P1'];
+    ks.forEach(function (k) { (R[k] || []).forEach(function (r) { a.push(r); }); });
+    return a;
+  }
+  function askPicks(scope, k) {
+    var G = (BT && BT.gst) || {}, used = G.rqs || (G.rqs = []), all = askPool(scope), pool = all.filter(function (r) { return used.indexOf(r[0]) < 0; }), tx = shuf((FD.asks || ['']).slice()), out = [];
+    if (pool.length < k) { used.length = 0; pool = all.slice(); }
+    shuf(pool);
+    if (!G.rq1) {       // 첫 물결: 하나는 풀어 줄 것, 하나는 거절할 것
+      G.rq1 = 1; var y = pool.filter(function (r) { return r[1] != null; })[0], no = pool.filter(function (r) { return r[1] == null; })[0];
+      if (y && no) { out.push(y, no); pool = pool.filter(function (r) { return r !== y && r !== no; }); }
+    }
+    while (out.length < k && pool.length) out.push(pool.shift());
+    out.forEach(function (r) { used.push(r[0]); });
+    return shuf(out).map(function (r, i) { return { q: r[0], a: r[1], why: r[2], tx: tx[i % tx.length] }; });
+  }
+  /* 자물쇠의 「열쇠」 셋: 물결의 맨 앞에 값이 서로 다른 '치기' 식 셋을 한 줄에 나란히 세운다. 답이 가장 큰 것이 맞는 열쇠(kfit).
+     셋을 한눈에 견주어야 하므로 한 줄에 셋이 들어가는 좁은 식만 쓴다(열쇠 모양으로 너비를 실제로 재어 본다 · fight().keyW).
+     조건이 붙은 긴 식뿐인 단원에서는 같은 과목의 앞 단원에서 빌린다(가까운 단원부터. 뒤 단원의 것은 쓰지 않는다).
+     빈칸을 채우는 식(nq)은 값을 견주는 식이 아니라서 쓰지 않고, 실마리도 붙이지 않는다(좁은 줄에서 실마리가 붙으면 옆 열쇠를 민다).
+     그래도 셋을 못 찾으면 그 물결은 버릇 없이 간다(false). */
+  var KWC = {};
+  function keyPlan(plan, scope, avoid) {
+    var n = plan.length, pool = [], ks = null, i, j, mx, u = MG.unit(scope), from = [scope], box = $('#battle'), fw = (box && box.clientWidth) || 360, lim = Math.floor((fw - 18) / 3);
+    if (n < 4) return false;
+    if (u) MG.UNITS.filter(function (x) { return x.s === u.s; }).some(function (x) { if (x.id === u.id) return true; from.splice(1, 0, x.id); return false; });      // 가까운 앞 단원부터
+    else MG.UNITS.forEach(function (x) { if (!scope || scope === '전체' || x.s === scope) from.push(x.id); });      // 과목 · 전체: 섞어서 찾아 보고, 모자라면 앞 단원부터 하나씩
+    from.some(function (sc) {
+      var one = !!MG.unit(sc), got = 0, per = {}, have = function () { return pool.map(function (x) { return x.c.gid; }); };
+      for (var g = 0, c, v, w, k; g < 96 && got < 6 && (g < 24 || got); g++) {      // 좁은 식이 하나도 없는 단원은 일찍 넘어간다
+        c = MG.card(sc, { kinds: 'v', lv: 1, avoid: g < 24 ? avoid.concat(have()) : [] });      // 처음에는 아직 없는 종류를 찾고, 그다음에는 같은 종류에서 값이 다른 것도 받는다
+        v = MG.num(c.a);
+        if (c.k !== 'v' || c.lv > 1 || c.nq || isNaN(v) || (one && c.u !== sc) || per[c.gid] >= 3 || pool.some(function (x) { return Math.abs(x.v - v) < 1e-9; })) continue;
+        k = fw + '|' + c.gid + '|' + (c.c || '') + '|' + c.q; w = KWC[k] || (KWC[k] = fight().keyW(c, fw, box));
+        if (w <= lim) { pool.push({ c: c, v: v, w: w }); per[c.gid] = (per[c.gid] || 0) + 1; got++; }      // 한 줄에 셋이 서는 좁은 식만
+      }
+      var out = [], cnt = {};      // 서로 다른 종류부터 고르고, 모자라면 같은 종류를 둘까지(셋이 다 같은 종류면 식의 모양만 보고 고르게 된다)
+      pool.forEach(function (x) { if (out.length < 3 && !cnt[x.c.gid]) { cnt[x.c.gid] = 1; out.push(x); } });
+      pool.forEach(function (x) { if (out.length < 3 && out.indexOf(x) < 0 && cnt[x.c.gid] < 2) { cnt[x.c.gid]++; out.push(x); } });
+      if (out.length === 3) ks = out;
+      return !!ks;
+    });
+    if (!ks && pool.length >= 3) ks = pool.slice(0, 3);      // 좁은 식이 한 종류뿐인 범위: 그 종류 셋으로라도 차린다
+    if (!ks) return false;
+    for (i = 0; i < 3; i++) if (plan[i].elite) for (j = n - 1; j >= 3; j--) if (!plan[j].elite) { plan[j] = plan[i]; break; }      // 맨 앞에 있던 '덮어 둔 문제'는 뒤로 옮긴다
+    mx = Math.max.apply(null, ks.map(function (x) { return x.v; })); shuf(ks);
+    for (i = 0; i < 3; i++) { plan[i] = itemOf(ks[i].c); plan[i].hint = ''; plan[i].ghostAt = 9; plan[i].trio = 1; plan[i].tn = 3; plan[i].key = true; plan[i].kfit = ks[i].v === mx; plan[i].kw = ks[i].w; }
+    return true;
+  }
+  if (DEV) window.__keyPlan = function (scope, av) { var p = [{}, {}, {}, {}, {}, {}], t0 = performance.now(), ok = keyPlan(p, scope, av || []); return { ms: performance.now() - t0, keys: ok ? p.slice(0, 3).map(function (x) { return { gid: x.card.gid, u: x.card.u, lv: x.card.lv, q: x.card.q, c: x.card.c || '', a: x.card.a, w: x.kw, fit: x.kfit }; }) : null }; };
   function gimPlan(plan, scope, kinds, gim, glv, avoid) {
     var n = plan.length, i, f, made = 0, x;
     function free(lo, hi) { var a = []; for (var j = Math.max(0, lo); j <= Math.min(n - 1, hi); j++) if (!plan[j].elite && !plan[j].tut) a.push(j); return shuf(a); }
-    if (gim === 'ask') { var tx = shuf(FD.asks.slice()); free(0, n - 1).slice(0, glv > 1 ? 2 : 1).forEach(function (j, q) { plan[j].beg = tx[q]; }); }
+    if (gim === 'ask') { var rq = askPicks(scope, glv > 1 ? 3 : 2); free(0, n - 1).slice(0, rq.length).forEach(function (j, q) { plan[j].beg = rq[q]; }); }
     else if (gim === 'knight') { f = free(1, n - 2); if (f.length) plan[f[0]].armor = MG.card(scope, { kinds: kinds, lv: lvCap, avoid: avoid }); }
     else if (gim === 'tails') { for (i = 0; i < n; i++) { plan[i].trio = 1 + Math.floor(i / 3); plan[i].tn = Math.min(3, n - 3 * Math.floor(i / 3)); } }
-    else if (gim === 'key') { f = free(1, n - 2); if (f.length) plan[f[0]].key = true; }
+    else if (gim === 'key') return keyPlan(plan, scope, avoid);
     else if (gim === 'door') { free(1, n - 1).slice(0, glv > 1 ? 2 : 1).forEach(function (j) { plan[j].door = true; }); }
     else if (gim === 'last' && n >= 3) {
       i = n - 2; if (plan[i].elite) { f = free(1, n - 1); if (f.length) { x = plan[i]; plan[i] = plan[f[0]]; plan[f[0]] = x; } }
@@ -1793,7 +1850,7 @@
     return fd && fd.gim && FD.gim && FD.gim[fd.gim] && !tutKind(BT.scope) ? fd.gim : '';
   }
   function gimNote(g, pid) { var G = g && FD.gim ? FD.gim[g] : null; return !G ? '' : (BT.o.boss ? '「' + monInfo(pid || partnerOf()).name + '」 흉내 · ' : '') + G.note; }
-  function waveN(g) { var o = BT.o; return !(S.wt & 1) ? 4 : g === 'tails' ? 6 : o.boss ? 7 : o.strong ? 6 : 5; }
+  function waveN(g) { var o = BT.o; return !(S.wt & 1) ? 4 : g === 'tails' ? 6 : o.boss ? 7 : g === 'key' ? (o.strong ? 7 : 6) : o.strong ? 6 : 5; }   // 자물쇠는 맨 앞 셋이 열쇠라 하나 더
   function preWave(msg) {
     stopTimer(); BT.q = null;
     var gim = gimOf(), note = gimNote(gim);
