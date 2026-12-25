@@ -1926,6 +1926,7 @@
     else if (gim === 'tails') { for (i = 0; i < n; i++) { plan[i].trio = 1 + Math.floor(i / 3); plan[i].tn = Math.min(3, n - 3 * Math.floor(i / 3)); } }
     else if (gim === 'key') return keyPlan(plan, scope, avoid);
     else if (gim === 'door') { free(1, n - 1).slice(0, glv > 1 ? 2 : 1).forEach(function (j) { plan[j].door = true; }); }
+    else if (gim === 'shot') { free(1, n - 1).slice(0, glv > 1 ? 2 : 1).forEach(function (j) { plan[j].ball = true; }); }      // 「공」 식: 물결에 하나(센 판은 둘). 맨 처음 식은 피한다
     else if (gim === 'last' && n >= 3) {
       i = n - 2; if (plan[i].elite) { f = free(1, n - 1); if (f.length) { x = plan[i]; plan[i] = plan[f[0]]; plan[f[0]] = x; } }
       if (!plan[i].elite) plan[i].last = true;

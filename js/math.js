@@ -751,7 +751,7 @@
       hint: '(xⁿ)′ = nxⁿ⁻¹.', sol: [v('f') + "′(" + X + ') = ' + poly(d), '따라서 ' + v('f') + "′(" + sg(k) + ') = ' + pv(d, k)] };
   });
   add('C3', 'hlim', 2, function () {
-    var c = [ri(-5, 5), ri(-4, 4), nz(-3, 3)], a = ri(-2, 3), p = ri(1, 3), q = ri(0, 2), fp = pv(pd(c), a);
+    var c, a, p, q, fp; do { c = [ri(-5, 5), ri(-4, 4), nz(-2, 2)]; a = nz(-2, 2); p = ri(1, 3); q = ri(0, 2); fp = pv(pd(c), a); } while (Math.abs(fp) > 8 || p + q > 4);      // 답이 32 를 넘지 않게
     var num = v('f') + '(' + sg(a) + ' + ' + (p === 1 ? '' : p) + v('h') + ') ' + M + ' ' + v('f') + '(' + sg(a) + (q ? ' ' + M + ' ' + (q === 1 ? '' : q) + v('h') : '') + ')';
     return { q: v('f') + '(' + X + ') = ' + poly(c) + ' 일 때, ' + lim(v('h') + '→0', fr(num, v('h'))) + ' 의 값은?', a: String((p + q) * fp), p: { c: c, a: a, p: p, q: q },
       hint: '미분계수의 정의 꼴 두 개로 쪼개 봐. ' + v('h') + ' 의 계수만큼 곱해져.',
@@ -790,7 +790,7 @@
       hint: 'y = f(x) 와 y = k 의 교점 3개 → 극솟값 &lt; k &lt; 극댓값.',
       sol: [v('f') + '(' + X + ') = ' + poly(cf) + ' 라 하면 ' + v('f') + "′(" + X + ') = 3(' + poly([a, 1]) + ')(' + poly([-a, 1]) + ')', '극댓값은 ' + v('f') + '(' + sg(-a) + ') = ' + m + ', 극솟값은 ' + v('f') + '(' + a + ') = ' + sg(-m), sg(-m) + ' &lt; ' + v('k') + ' &lt; ' + m + ' 이어야 하므로 정수 ' + v('k') + ' 는 ' + (2 * m - 1) + ' 개'] };
   });
-  add('C4', 'vel', 2, function () {
+  add('C4', 'vel', 3, function () {
     var a = ri(1, 3), b = ri(0, 4); // x(t) = t³ − 3a t² + b t → a(t)=6t−6a=0 at t=a, v(a)= 3a² −6a² + b
     var val = 3 * a * a - 6 * a * a + b;
     return { q: '수직선 위를 움직이는 점 ' + up('P') + ' 의 시각 ' + v('t') + ' 에서의 위치가 ' + v('x') + ' = ' + poly([0, b, -3 * a, 1], v('t')) + ' 이다. 가속도가 0 인 순간의 속도는?', a: String(val), p: { a: a, b: b },
@@ -934,7 +934,7 @@
       hint: '평균변화율을 먼저 구하고, ' + Fd(cc) + ' 와 같다고 놓아.',
       sol: ['평균변화율은 ' + fr(F_(sg(q)) + ' ' + M + ' ' + F_(sg(p)), sg(q) + ' ' + M + ' ' + pn(p)) + ' = ' + (q - p === 1 ? '' : fr(sg(pv(c, q) - pv(c, p)), q - p) + ' = ') + sg(A), Fd(X) + ' = ' + poly(pd(c)) + ' 이므로 ' + Fd(cc) + ' = ' + poly(pd(c), cc) + ' = ' + sg(A), '따라서 ' + cc + ' = ' + fq(val)] };
   });
-  add('C3', 'xlim', 2, function () {
+  add('C3', 'xlim', 3, function () {
     var c = [ri(-4, 4), ri(-4, 4), nz(-2, 2)], a = nz(-2, 3), d = pv(pd(c), a), val = Q(d, 2 * a), half = Q(1, 2 * a);
     var num = F_(X) + ' ' + M + ' ' + F_(sg(a));
     return { q: F_(X) + ' = ' + poly(c) + ' 일 때, ' + lim(X + '→' + sg(a), fr(num, X + sup(2) + ' ' + M + ' ' + a * a)) + ' 의 값은?', a: qs(val), p: { c: c, a: a },
@@ -956,7 +956,7 @@
   });
   // C4
   add('C4', 'vt', 1, function () {
-    var a = ri(-3, 3), b = ri(-5, 5), k = ri(1, 3), want = pick(['v', 'a']), c = [0, b, a, 1], d1 = pd(c), d2 = pd(d1), val = want === 'v' ? pv(d1, k) : pv(d2, k);
+    var want = pick(['v', 'a']), k = ri(1, 2), two = want === 'a' ? 1 : pick([0, 1]), a = two ? nz(-3, 3) : 0, b = two ? 0 : nz(-5, 5), c = [0, b, a, 1], d1 = pd(c), d2 = pd(d1), val = want === 'v' ? pv(d1, k) : pv(d2, k);      // 두 항, 시각은 1 · 2
     return { q: '수직선 위를 움직이는 점 ' + up('P') + ' 의 시각 ' + Tt + ' 에서의 위치가 ' + X + ' = ' + poly(c, Tt) + ' 일 때, 시각 ' + Tt + ' = ' + k + ' 에서의 점 ' + up('P') + ' 의 ' + (want === 'v' ? '속도는?' : '가속도는?'), a: String(val), p: { c: c, k: k, want: want },
       hint: '속도는 위치를 미분한 것, 가속도는 속도를 미분한 것이야.',
       sol: want === 'v' ? ['속도는 ' + v('v') + ' = ' + poly(d1, Tt), '따라서 ' + Tt + ' = ' + k + ' 일 때의 속도는 ' + sg(val)] : ['속도는 ' + v('v') + ' = ' + poly(d1, Tt) + ', 가속도는 ' + v('a') + ' = ' + poly(d2, Tt), '따라서 ' + Tt + ' = ' + k + ' 일 때의 가속도는 ' + sg(val)] };
@@ -1007,11 +1007,24 @@
       hint: '좌변을 ' + F_(X) + ' 라 하고 ' + X + ' ≥ 0 에서의 최솟값을 구해. 그 최솟값이 0 이상이면 돼.',
       sol: [F_(X) + ' = ' + poly(c) + ' + ' + K + ' 라 하면 ' + Fd(X) + ' = ' + poly(pd(c)) + ' = ' + (kind ? '3' + X + lf(2 * a) : '3' + lf(-a) + lf(a)), X + ' ≥ 0 에서 ' + F_(X) + ' 는 ' + X + ' = ' + xm + ' 일 때 최솟값 ' + F_(xm) + ' = ' + K + ' ' + M + ' ' + (-mn) + ' 을 갖는다.', K + ' ' + M + ' ' + (-mn) + ' ≥ 0 이어야 하므로 ' + K + ' 의 최솟값은 ' + (-mn)] };
   });
-  add('C4', 'turn', 2, function () {
+  add('C4', 'turn', 3, function () {
     var p = ri(1, 4), kind = pick([0, 1]), c = [0, 0, -3 * p, 1], val = kind ? 6 * p : 2 * p;
     return { q: '수직선 위를 움직이는 점 ' + up('P') + ' 의 시각 ' + Tt + ' (' + Tt + ' ≥ 0) 에서의 위치가 ' + X + ' = ' + poly(c, Tt) + ' 일 때, 점 ' + up('P') + ' 가 운동 방향을 바꾸는 ' + (kind ? '순간의 가속도는?' : '시각은?'), a: String(val), p: { p: p, kind: kind },
       hint: '운동 방향이 바뀌는 순간에는 속도가 0 이고, 그 앞뒤로 속도의 부호가 달라.',
       sol: ['속도는 ' + v('v') + ' = ' + poly(pd(c), Tt) + ' = 3' + Tt + lf(2 * p, Tt), Tt + ' = ' + 2 * p + ' 의 앞뒤에서 속도의 부호가 음에서 양으로 바뀌므로 이때 운동 방향을 바꾼다.'].concat(kind ? ['가속도는 ' + v('a') + ' = ' + poly(pd(pd(c)), Tt) + ' 이므로 ' + Tt + ' = ' + 2 * p + ' 일 때의 가속도는 ' + val] : ['따라서 구하는 시각은 ' + val]) };
+  });
+  // 속도와 가속도 가운데 눈으로 풀리는 꼴. 미분 두 번에 인수분해와 대입이 이어지는 꼴(turn · vel)은 3단계(예제 풀이)에 둔다.
+  add('C4', 'rev', 2, function () {
+    var kind = pick([0, 0, 1]), p = kind ? ri(1, 3) : ri(1, 6), s = kind ? 1 : pick([1, -1]), c = kind ? [0, -3 * p * p, 0, 1] : [0, -2 * p * s, s], d = pd(c);
+    return { q: '수직선 위를 움직이는 점 ' + up('P') + ' 의 시각 ' + Tt + ' (' + Tt + ' ≥ 0) 에서의 위치가 ' + X + ' = ' + poly(c, Tt) + ' 일 때, 점 ' + up('P') + ' 가 운동 방향을 바꾸는 시각은?', a: String(p), p: { c: c },
+      hint: '운동 방향이 바뀌는 순간에는 속도가 0 이고, 그 앞뒤로 속도의 부호가 달라.',
+      sol: ['속도는 ' + v('v') + ' = ' + poly(d, Tt) + (kind ? ' = 3' + lf(-p, Tt) + lf(p, Tt) : ''), (kind ? Tt + ' ≥ 0 에서 속도가 0 인 시각은 ' + Tt + ' = ' + p + ' 이고, 그 앞뒤에서 속도의 부호가 음에서 양으로 바뀐다.' : Tt + ' = ' + p + ' 의 앞뒤에서 속도의 부호가 ' + (s > 0 ? '음에서 양으로' : '양에서 음으로') + ' 바뀌므로 이때 운동 방향을 바꾼다.'), '따라서 구하는 시각은 ' + p] };
+  });
+  add('C4', 'acc0', 2, function () {
+    var p = ri(1, 4), b = ri(-4, 4), c = [0, b, -3 * p, 1], d1 = pd(c), d2 = pd(d1);
+    return { q: '수직선 위를 움직이는 점 ' + up('P') + ' 의 시각 ' + Tt + ' 에서의 위치가 ' + X + ' = ' + poly(c, Tt) + ' 일 때, 점 ' + up('P') + ' 의 가속도가 0 이 되는 시각은?', a: String(p), p: { c: c },
+      hint: '속도는 위치를 미분한 것, 가속도는 속도를 미분한 것이야.',
+      sol: ['속도는 ' + v('v') + ' = ' + poly(d1, Tt) + ', 가속도는 ' + v('a') + ' = ' + poly(d2, Tt), '가속도가 0 이 되는 시각은 ' + poly(d2, Tt) + ' = 0 에서 ' + Tt + ' = ' + p] };
   });
   // C5
   add('C5', 'fromd', 1, function () {
@@ -1033,7 +1046,7 @@
       sol: [X + ' &lt; ' + a + ' 일 때 ' + ab + ' = ' + poly([a, -1]) + ', ' + X + ' ≥ ' + a + ' 일 때 ' + ab + ' = ' + poly([-a, 1]), '(주어진 식) = ' + intg(0, a, par(poly([a, -1]))) + ' + ' + intg(a, b, par(poly([-a, 1]))), '두 정적분의 값은 차례로 ' + fq(Q(a * a, 2)) + ', ' + fq(Q((b - a) * (b - a), 2)) + ' 이므로 구하는 값은 ' + fq(val)] };
   });
   add('C5', 'join', 2, function () {
-    var a = ri(-1, 0), b = a + ri(1, 2), d = b + ri(1, 2), c = [ri(-3, 3), 2 * ri(-2, 2), 3 * nz(-1, 1)], kind = pick([0, 1]);
+    var kind = pick([0, 1]), iv = pick(kind ? [[0, 1, 2], [0, 1, 3], [0, 2, 3], [-1, 1, 2], [-1, 1, 3]] : [[0, 1, 2], [-1, 0, 1]]), a = iv[0], b = iv[1], d = iv[2], c = [ri(-3, 3), 2 * ri(-2, 2), 3 * nz(-1, 1)];      // 이어 붙인 구간은 [0, 1] · [0, 2] · [−1, 1] 뿐
     var Fc = [0, c[0], c[1] / 2, c[2] / 3], lo = a, hi = kind ? b : d, val = pv(Fc, hi) - pv(Fc, lo), body = par(poly(c));
     var q = kind ? intg(sg(a), d, body) + ' ' + M + ' ' + intg(b, d, body) : intg(sg(a), b, body) + ' + ' + intg(b, d, body);
     return { q: q + ' 의 값은?', a: String(val), p: { c: c, lo: lo, hi: hi },
@@ -1346,7 +1359,8 @@
   });
   add('P2', 'sum1', 2, function () {
     var n = ri(4, 9), kind = pick([0, 1]), tot = Math.pow(2, n), val = kind ? tot - 2 : tot - 1;
-    return { q: cnr(n, 1) + ' + ' + cnr(n, 2) + ' + ' + cnr(n, 3) + ' + … + ' + cnr(n, kind ? n - 1 : n) + ' 의 값은?', a: String(val), p: { n: n, kind: kind },
+    var last = kind ? n - 1 : n, lst = last <= 4 ? [1, 2, 3, 4].slice(0, last).map(function (r) { return cnr(n, r); }).join(' + ') : cnr(n, 1) + ' + ' + cnr(n, 2) + ' + ' + cnr(n, 3) + ' + … + ' + cnr(n, last);      // 항이 넷 이하면 줄임표 없이 다 쓴다
+    return { q: lst + ' 의 값은?', a: String(val), p: { n: n, kind: kind },
       hint: cnr(n, 0) + ' 부터 ' + cnr(n, n) + ' 까지 모두 더하면 2' + sup(n) + ' 이야. 빠진 항만 빼.',
       sol: ['(1 + ' + X + ')' + sup(n) + ' 의 전개식에 ' + X + ' = 1 을 대입하면 ' + cnr(n, 0) + ' + ' + cnr(n, 1) + ' + … + ' + cnr(n, n) + ' = 2' + sup(n) + ' = ' + tot, '여기에서 ' + cnr(n, 0) + ' = 1' + (kind ? ' 과 ' + cnr(n, n) + ' = 1 을' : ' 을') + ' 빼면 구하는 값은 ' + val] };
   });

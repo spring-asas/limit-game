@@ -122,7 +122,7 @@
       var box = o.box, dead = false, raf = 0, last = 0, t = 0, holdUntil = 0, ended = false;
       var ens = [], spawned = 0, kills = 0, lands = 0, combo = 0, best = 0, helped = 0, missed = [], multi = 0, frSum = 0, close = 0;
       var nextSpawn = o.first == null ? 700 : o.first, lockUntil = 0, slowUntil = 0, sayUntil = 0, saidAt = -9999, frozen = null;
-      var N = o.n, T = o.fall, GAP = o.gap, lanes = [0.2, 0.5, 0.8], lastLane = -1, DESK = 40;   // 화면 맨 아래 40px 는 책상: 식이 여기 닿으면 진다
+      var N = env.DEV && window.__wn ? Math.min(o.n, window.__wn) : o.n, T = o.fall, GAP = o.gap, lanes = [0.2, 0.5, 0.8], lastLane = -1, DESK = 40;   // 화면 맨 아래 40px 는 책상: 식이 여기 닿으면 진다
       var gauge = o.gauge || 0, need = o.need || 6, markLeft = 0, freezeUntil = 0, dblLeft = 0, shield = false, graceUntil = 0, pending = null, fever = false;
       var fld, W = 0, H = 0, cv, cx, dpr = 1, strokePts = null, strokeId = null, trail = [], parts = [], flashes = [], eid = 0;
       /* ── 괴물의 버릇(기믹) ──
@@ -130,7 +130,7 @@
          GM  lamp   빨간 불이 켜진 식을 받아치면 세 배            ask    「부탁」 쪽지의 식: 값이 있으면 풀어 주고, 값이 없으면 거절한다
              knight 「기사」는 두 번 받아쳐야 쓰러진다              tails  작은 식이 셋씩, 셋을 다 받아치면 덤
              key    「열쇠」 셋 가운데 답이 가장 큰 것부터 치면 열린다  record 앞의 기록보다 빨리 받아치면 세 배
-             echo   받아친 식의 그림자가 돌아온다                    bounce 책상에서 한 번 튕긴다, 튕긴 식은 세 배
+             echo   받아친 식의 그림자가 돌아온다                    shot   「공」 식을 받아치면 공이 튄다, 가장 높이 뜬 순간에 누르면 슛
              peek   거북이 고개를 내밀었을 때 받아치면 세 배         twin   두 쪽씩 온다, 한 번에 둘을 덮으면 덤
              letter 세 번 받아치면 편지가 날아간다                   door   문에 실린 식은 도중에 가 버린다, 그 전에 받아치면 덤
              last   금빛 액자의 식을 맨 마지막에 받아치면 덤         stars  3초 안에 이어 받아치면 별이 이어진다(두 배)
@@ -138,6 +138,7 @@
          한 판 내내 이어지는 값은 o.gst 에 둔다(편지의 줄 수, 가려낸 부탁의 수). */
       var GM = o.gim || '', GL = o.glv || 1, GS = o.gst || {}, extra = [], lastIt = null, gimN = 0, gsaid = -99999, KT = T * 1000 / 4.3;
       var lampE = null, lampAt = 0, lampOff = 1200, locked = GM === 'key', kst = 0, askHold = 0, whyEl = null, sayLater = null, echoN = 0, steals = 0, stealE = null, folNow = false, trios = {}, peekOn = false, stars = [], links = [], lastStar = null, chain = 0, recBest = 0;
+      var BALL = null, ballQ = [], btags = [], lstay = [], tapB = null, BR = 15, BWIN = GL > 1 ? .92 : .86;      // 공(슛): 튀고 있는 공 · 기다리는 공 · 공 자리를 누른 기록 · 공의 반지름 · 「가장 높이」로 쳐 주는 높이의 비. 넣은 수는 판 전체로 센다(GS.shots)
       var keys = [['7'], ['8'], ['9'], ['⌫'], ['4'], ['5'], ['6'], ['−'], ['1'], ['2'], ['3'], ['F', '분수'], ['0'], ['.']];
       box.innerHTML =
         '<div class="field wvf" id="wvf" style="background-image:url(' + o.bg + ')">' +
@@ -165,7 +166,7 @@
         if (!o.bark) return; if (whyEl) { if (force || !sayLater) sayLater = [ev, force]; return; }      // 부탁을 가린 까닭 한 줄이 같은 띠에 떠 있다
         if (!force && t - saidAt < 4200) return;
         var b = o.bark(ev); if (!b) return; saidAt = t; sayUntil = t + 2600;
-        var el = $('#wvsay', box); if (!el) return; el.textContent = b.t; el.classList.add('on');
+        var el = $('#wvsay', box); if (!el) return; el.textContent = b.t; el.classList.add('on'); btagYield();
         var pi = $('#wvpi', box); if (pi && o.partner) pi.style.cssText = o.partner.css(b.e || 'n');
       }
       function whisper(txt, ms, note) { var w = $('#wvwh', box); if (!w) return; w.innerHTML = esc(txt || '') + (note ? '<small>' + esc(note) + '</small>' : ''); w.classList.toggle('on', !!(txt || note)); fld.classList.toggle('say', !!txt); clearTimeout(whisper.tm); if (txt || note) whisper.tm = setTimeout(function () { w.classList.remove('on'); fld.classList.remove('say'); }, ms || 3400); }
@@ -187,19 +188,20 @@
         else if (GM === 'stars') h = chain >= 2 ? '별 ' + chain : '';
         else if (GM === 'steal') h = steals ? '뺏김 ' + steals : '';
         else if (GM === 'ask') h = GS.no ? '가려낸 부탁 ' + GS.no : '';
+        else if (GM === 'shot') h = GS.shots ? '슛 ' + GS.shots : '';
         g.innerHTML = h; g.className = 'wvg' + (h ? ' on' : '') + (GM === 'key' && !locked ? ' op' : '');
       }
       hud();
 
       // ── 식 내보내기 ──
-      function clash(x, w, h, me) { return ens.some(function (e) { return e !== me && !e.dead && e.y < 58 + h + 12 && x < e.x + e.w + 8 && e.x < x + w + 8; }); }
+      function clash(x, w, h, me) { return ballIn(x, w, h) || ens.some(function (e) { return e !== me && !e.dead && e.y < 58 + h + 12 && x < e.x + e.w + 8 && e.x < x + w + 8; }); }
       function bindOx(e) { if (e.card.k === 'o') e.el.querySelectorAll('.ob').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); oxTap(e, b.dataset.ox === '1'); }; }); }
       function laneX(ln, w) { return Math.max(6, Math.min(W - w - 6, W * lanes[ln] - w / 2)); }
       // it = { card, elite, tut, tip, ghostAt, hint } 에 더해  key 열쇠(kfit 맞는 열쇠) · door 문 · last 마지막 한 칸 · armor 기사의 두 번째 식 · beg 뒤따라올 부탁 · pair 펼친 쪽 묶음 · trio 꼬리 묶음(tn 묶음의 크기)
       //      덤으로 오는 것: { ask: { q 식, a 답(값이 없으면 null), why 가린 뒤의 한 줄, tx 붙는 말 } } · { card, shadow: true, lane }
       function build(it) {
         var c = it.card || { k: 'x', gid: '' }, el = document.createElement('div'), tabs = '';
-        el.className = 'en ek-' + c.k + (it.elite ? ' rv' : '') + (it.trio ? ' sm' : '') + (GM === 'record' ? ' big' : '') + (it.shadow ? ' shw' : '') + (it.door ? ' dor' : '') + (it.last ? ' lst' : '') + (it.armor ? ' kni' : '') + (it.key ? ' kyc' : '') + (it.ask ? ' ask' : '') + (it.pair ? ' pg' : '');
+        el.className = 'en ek-' + c.k + (it.elite ? ' rv' : '') + (it.trio ? ' sm' : '') + (GM === 'record' ? ' big' : '') + (it.shadow ? ' shw' : '') + (it.door ? ' dor' : '') + (it.last ? ' lst' : '') + (it.armor ? ' kni' : '') + (it.key ? ' kyc' : '') + (it.ask ? ' ask' : '') + (it.pair ? ' pg' : '') + (it.ball ? ' bal' : '');
         if (it.elite) tabs += '<span class="enr">덮어 둔 문제</span>';
         if (it.shadow) tabs += '<span class="gt shw">그림자</span>';
         if (it.door) tabs += '<span class="gt dor">문</span>';
@@ -208,6 +210,7 @@
         if (it.key) tabs += '<span class="gt kyc">열쇠</span>';
         if (it.pair) tabs += '<span class="gt pg">펼친 쪽</span>';
         if (it.ask) tabs += '<span class="gt ask">부탁</span>';
+        if (it.ball) tabs += '<span class="gt bal">공</span>';
         el.innerHTML = (tabs ? '<div class="ent">' + tabs + '</div>' : '') + '<div class="enb">' + (it.ask ? '<div class="enw">' + esc(it.ask.tx || '') + '</div><div class="enq">' + MX.html(it.ask.q) + '</div><div class="eno"><button class="ob no" data-no="1">거절</button></div>' : cardHtml(c)) + '</div>';
         layer.appendChild(el); fitCard(el);
         return el;
@@ -230,7 +233,7 @@
         var best = null, bd = 9;
         cand.forEach(function (ln) {
           var x = laneX(ln, w), d = 0, bl = ens.filter(function (q) { return !q.dead && q.y < 58 + h + 12 && x < q.x + q.w + 8 && q.x < x + w + 8; });
-          bl.forEach(function (q) { d = Math.max(d, q.bz || q.kn || q.ask || q.tut ? 9 : depthFor(q.h, h)); });
+          bl.forEach(function (q) { d = Math.max(d, q.kn || q.ask || q.tut ? 9 : depthFor(q.h, h)); });
           if (d < bd) { bd = d; best = bl; }
         });
         if (!best || bd > ROOM) return;
@@ -255,14 +258,14 @@
         }
         lastLane = lane;
         var e = { el: el, card: c, w: w, h: h, x: it.kx != null ? it.kx : laneX(lane, w), y: 58, kw: it.kw || 0, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: c.lv >= 3 ? 1.3 : c.lv === 2 ? 1.15 : 1, tx: null, hopAt: t + 2200, enb: el.querySelector('.enb'), id: ++eid,
-          ask: !!it.ask, rq: it.ask || null, shadow: !!it.shadow, door: !!it.door, last: !!it.last, key: !!it.key, kfit: !!it.kfit, armor: it.armor || null, kn: !!it.armor, pair: it.pair || 0, trio: it.trio || 0, age: 0, b: 0, bz: null, row: 0, kt: 0, ty: null, py: null, ps: 1, sl: 0, sb: null, sw: null, sws: '' };
+          ask: !!it.ask, rq: it.ask || null, shadow: !!it.shadow, door: !!it.door, last: !!it.last, ball: !!it.ball, key: !!it.key, kfit: !!it.kfit, armor: it.armor || null, kn: !!it.armor, pair: it.pair || 0, trio: it.trio || 0, age: 0, row: 0, kt: 0, ty: null, py: null, ps: 1, sl: 0, sb: null, sw: null, sws: '' };
         el.dataset.e = e.id; bindOx(e);
         if (e.ask) el.querySelector('.ob.no').onclick = function (ev) { ev.stopPropagation(); refuse(e); };
         if (GM === 'lamp' && !e.ask) badge(e, 'glamp', 'ON AIR');
         if (GM === 'peek' && !e.ask) badge(e, 'gpk', '<b></b>');
         if (GM === 'record') e.sw = badge(e, 'gsw', '0.0');
         if (e.trio) { var tr = trios[e.trio] || (trios[e.trio] = { n: 0, d: 0, ok: true, size: it.tn || 3 }); tr.n++; }
-        e.tx = e.x; ens.push(e); place(e);
+        e.tx = e.x; ens.push(e); place(e); btagYield();
         return e;
       }
       /* 열쇠 셋은 한 줄에 나란히, 거의 한꺼번에 선다(셋을 견주어 고르는 버릇이라 하나씩 내려오면 뜻이 없다). 첫 열쇠를 낼 때 셋의 너비를 재어 자리(kx)를 정해 둔다.
@@ -347,9 +350,114 @@
         e.el.classList.add('jolt'); setTimeout(function () { e.el.classList.remove('jolt'); }, 260);
         banner('한 번 더!', 'sky'); gev('armor', 1);
       }
-      function bounce(e) {        // 공: 책상에서 한 번 튕겨 오른다(이때는 다치지 않는다)
-        var span = Math.max(40, H - DESK - 58 - e.h), y1 = Math.min(58 + span * .45, e.y - 16);      // 위에 다른 식이 있으면 그 식이 밀려 올라간다(겹침 막기가 맡는다)
-        e.b = 1; e.bz = { t: 0, y0: e.y, y1: y1 }; e.el.classList.add('bnc'); SND.sfx('pop', .62, .6); buzz(12); gev('bounce', 0); ftag(e, '통!', true);
+      /* 공(슛): 「공」 식을 받아치면 농구공이 튀어나와 책상 위에서 통통 튄다. 가장 높이 뜬 순간(속도가 0 이 되는 때)에 공을 누르면 슛.
+         공은 식이 없는 자리에서만 튄다(식의 글을 가리지 않는다): 자리마다 책상 위로 빈 높이를 재어 넓게 빈 곳으로 옮겨 가고, 튀는 높이도 그 안으로 맞춘다.
+         튀는 동안과 책상 띠에 있을 때만 식보다 앞에 그리고(fr), 날아가거나 굴러갈 때, 그리고 식과 겹치는 동안에는 식의 뒤로 지나간다(식의 글은 언제나 보인다).
+         앞이라고 해도 식과 책상 띠의 바로 위까지다: 알림 글 · 옆 사람의 말 · 콤보 글은 언제나 공보다 위에 그려진다.
+         튀어 오를 자리가 없으면(아래가 식으로 꽉 찼을 때) 책상 띠의 오른쪽 끝으로 내려가 기다린다. 책상 띠에는 식이 오지 않는다.
+         한 공에 누를 기회는 한 번. 네 번 튀는 동안 누르지 않으면 굴러가 버린다(벌은 없다). 공이 있는 동안에는 물결이 끝나지 않는다. */
+      function ballFree(x) {      // 그 자리에서 공이 오를 수 있는 높이. 식은 공이 한 번 튀는 사이에도 조금 내려오므로 그만큼 덜어 둔다
+        if (env.DEV && window.__wlow) return -99;      // 시험: 자리가 없는 것으로 친다
+        var top = 58; live().forEach(function (q) { if (q.x < x + BR + 10 && x - BR - 10 < q.x + q.w) top = Math.max(top, q.y + q.h); });
+        return (H - DESK) - top - 2 * BR - 28 - (BALL && BALL.tp ? 20 : 0);      // 그 판의 첫 공은 「지금!」 글이 들어갈 만큼 더 비워 둔다
+      }
+      function ballIn(x, w, h) {  // 새 식이 설 자리가 튀고 있는 공의 길과 겹치는가. 겹치면 그 줄에는 세우지 않는다(세로가 짧은 화면에서는 키 큰 식이 공 위에 새로 서서, 공이 그 식의 글을 가렸다)
+        var b = BALL; if (!b || b.ph !== 'up') return false;
+        return x < Math.max(b.x, b.tx) + BR + 10 && Math.min(b.x, b.tx) - BR - 10 < x + w && 58 + h + 28 > H - DESK - 2 * BR - b.h - (b.tp ? 20 : 0);
+      }
+      function ballSpot(x0) {     // 지금 자리가 넉넉하면 그대로, 아니면 가장 넓게 빈 자리(비슷하면 가까운 쪽)
+        var best = x0, bf = ballFree(x0), i, x, f; if (bf >= 96) return { x: x0, f: bf };
+        for (i = 0; i < 8; i++) { x = W * (.08 + .12 * i); f = Math.min(110, ballFree(x)); if (f > bf + 8 || (f > bf - 8 && f >= 96 && Math.abs(x - x0) < Math.abs(best - x0))) { bf = Math.max(bf, f); best = x; } }
+        return { x: best, f: bf };
+      }
+      function ballPut() {
+        var b = BALL, fy = H - DESK - BR, k = Math.max(.4, Math.min(1, 1 - (fy - b.y) / 160)), inDesk = b.y > fy + 1;
+        b.el.style.transform = 'translate3d(' + (b.x - BR).toFixed(1) + 'px,' + (b.y - BR).toFixed(1) + 'px,0) rotate(' + Math.round(b.rot) + 'deg)';
+        b.el.classList.toggle('fr', (b.ph === 'up' || inDesk) && !live().some(function (q) { return b.x + BR + 2 > q.x && b.x - BR - 2 < q.x + q.w && b.y + BR + 2 > q.y && b.y - BR - 2 < q.y + q.h; })); fld.classList.toggle('bw', inDesk);
+        if (b.tp) b.tp.style.opacity = b.ph === 'up' && b.hi >= b.h * BWIN ? 1 : 0;
+        b.sh.style.transform = 'translate3d(' + (b.x - BR).toFixed(1) + 'px,' + (H - DESK - 4) + 'px,0) scale(' + k.toFixed(2) + ',1)'; b.sh.style.opacity = b.ph === 'in' || b.ph === 'up' ? (.5 * k).toFixed(2) : 0;
+      }
+      function ballEnd() { if (!BALL) return; BALL.el.remove(); BALL.sh.remove(); if (BALL.tp) BALL.tp.remove(); BALL = null; fld.classList.remove('bw'); if (ballQ.length && !ended) ballNew(ballQ.shift()); }
+      function ballNew(at) {
+        var el = document.createElement('i'), sh = document.createElement('i'); el.className = 'gball'; sh.className = 'gbsh'; fld.appendChild(sh); fld.appendChild(el);
+        BALL = { el: el, sh: sh, tp: null, x: at[0], y: at[1], x0: at[0], y0: at[1], tx: ballSpot(at[0]).x, ph: 'in', t: 0, n: 0, low: 0, h: 0, hi: 0, P: 1, rot: 0, dir: 1, gx: 0, gy: 0, off: 0 };
+        if (!GS.btip) { GS.btip = 1; var tp = document.createElement('b'); tp.className = 'gbnow'; tp.textContent = '지금!'; fld.appendChild(tp); BALL.tp = tp; }      // 그 판의 첫 공: 가장 높이 뜬 동안 공 위에 「지금!」
+        var wh = $('#wvwh', box); if (wh && wh.classList.contains('on') && o.note && wh.textContent.indexOf(o.note) >= 0) { wh.classList.remove('on'); fld.classList.remove('say'); clearTimeout(whisper.tm); }      // 물결 첫머리의 알림(괴물의 말과 버릇 한 줄)이 아직 떠 있으면 물린다: 공이 튀는 자리가 바로 그 글 자리다
+        gev('ball', 0); ballPut();
+      }
+      function dropBall(e) { var at = [Math.max(BR + 8, Math.min(W - BR - 8, e.x + e.w / 2)), Math.min(H - DESK - BR, e.y + e.h / 2)]; if (BALL) ballQ.push(at); else ballNew(at); }
+      function comboBox() {      // 콤보 글이 서는 칸(글이 없으면 null): 말풍선이 뜨거나 공이 책상 띠에 있으면 띠 위로 올라와 있다
+        var cb = $('#wvcombo', box), lift; if (!cb || !cb.textContent) return null;
+        lift = fld.classList.contains('bw') || $('#wvsay', box).classList.contains('on') ? 46 : 7;
+        return { x: W - 12 - cb.offsetWidth - 4, y: H - lift - cb.offsetHeight - 2, b: H - lift + 2 };
+      }
+      function seen() {      // 글이 피할 식: 살아 있는 식과, 책상에 닿아 답을 보여 주고 있는 식(죽은 식이지만 사라질 때까지 화면에 남는다)
+        lstay = lstay.filter(function (q) { return q.el.parentNode && !q.el.classList.contains('gone'); });
+        return live().concat(lstay);
+      }
+      function btagFree(cx, cy, w, th, cr, up) {      // 그 칸에 콤보 글도 식도 없는가(up: 글이 떠오를 길까지 볼 높이)
+        if (cr && cx + w > cr.x && cy > cr.y && cy - th - up < cr.b) return false;
+        return !seen().some(function (q) { return cx + w > q.x && cx - w < q.x + q.w && cy > q.y && cy - th - up < q.y + q.h; });
+      }
+      function btagOk(cx, cy, w, th, cr) { return Math.abs(cx - BALL.x) >= BR + w - 2 && btagFree(cx, cy, w, th, cr, 16); }      // 공 옆자리에 글을 세워도 되는가: 공 위에 얹히지 않고, 콤보 글 · 식과 겹치지 않는다(글은 떠오르면서 흐려지므로 위로 16 만큼 더 본다)
+      function btagYield() {      // 떠 있는 글의 자리에 나중에 식이나 콤보 글이 들어오면 글이 비킨다(글보다 식과 콤보 글이 먼저다)
+        if (!btags.length) return;
+        var now = performance.now(), cr = comboBox();
+        btags = btags.filter(function (g) {
+          var u = (now - g.at) / 900; if (u >= 1 || !g.el.parentNode) return false;
+          if (btagFree(g.x, g.y - 24 * u, g.w, g.th, cr, 0)) return true;
+          if (env.DEV) (window.__byield = window.__byield || []).push({ txt: g.el.textContent, why: btagFree(g.x, g.y - 24 * u, g.w, g.th, null, 0) ? 'combo' : 'card', t: Math.round(t), u: +u.toFixed(2) });      // 시험: 비킨 글과 까닭
+          g.el.remove(); return false;
+        });
+      }
+      function btag(txt, high, side) {      // 공이 튀는 자리에 뜨는 글: side 면 공의 옆 바닥(통!), 아니면 공 위(high 면 공이 가장 높이 뜨는 곳 바로 아래). 조금만 떠오르고(식 쪽으로 올라가지 않게), 가장자리에서도 잘리지 않게 폭을 재어 놓는다
+        var d = document.createElement('div'), w, th, fy = H - DESK - BR, sd = !side ? 0 : BALL.tx > BALL.x + 10 ? -1 : BALL.tx < BALL.x - 10 ? 1 : BALL.x < W - 70 ? 1 : -1, od = BALL.dir > 0 ? -1 : 1, x = 0, y, i, c, cx, cr, hy, cand, ok = false;
+        d.className = 'wvgt lo bt'; d.textContent = txt; fld.appendChild(d); w = d.offsetWidth / 2 + 4; th = d.offsetHeight;
+        y = side ? fy + 6 : Math.min(fy - BR - 4, high ? fy - BALL.h - BR + 44 : fy); cr = comboBox();
+        if (side) { hy = Math.min(fy - BR - 4, cr ? cr.y : H); cand = [[sd, y], [-sd, y], [sd, hy], [-sd, hy]]; }      // 옆에 뜨는 글이 설 자리: 공이 옮겨 가지 않는 쪽의 바닥 → 반대쪽 바닥 → 조금 위
+        else { if (cr && Math.max(w, Math.min(W - w, BALL.x)) + w > cr.x && y > cr.y) y = cr.y; cand = [[0, y], [od, fy + 6], [-od, fy + 6]]; }      // 공 위에 뜨는 글: 공 위(콤보 글 바로 위까지만 내려온다) → 공이 떠나는 반대쪽 바닥 → 그 반대쪽
+        for (i = 0; i < cand.length && !ok; i++) {      // 콤보 글이나 식과 겹치는 자리는 건너뛴다
+          c = cand[i]; cx = Math.max(w, Math.min(W - w, BALL.x + c[0] * (BR + w + 2)));
+          if (c[0] ? btagOk(cx, c[1], w, th, cr) : btagFree(cx, c[1], w, th, cr, 16)) { x = cx; y = c[1]; ok = true; }
+        }
+        if (!ok) { d.remove(); return; }      // 설 자리가 없으면 띄우지 않는다
+        d.style.left = x.toFixed(0) + 'px'; d.style.top = y.toFixed(0) + 'px'; btags.push({ el: d, x: x, y: y, w: w, th: th, at: performance.now() }); setTimeout(function () { d.remove(); }, 900);
+      }
+      function ballTouch() {      // 책상에 닿았다: 다음에 튀어 오를 자리와 높이를 정한다. 자리가 없으면 책상 띠의 오른쪽 끝에서 기다린다(그동안은 슛을 못 한다)
+        var b = BALL, sp = ballSpot(b.x), h = Math.min(96, sp.f), fy = H - DESK - BR;
+        b.t = 0;
+        if (h < 40) { if (++b.low > 6) return ballRoll(); b.ph = 'low'; b.tx = W - BR - 10; b.h = 0; b.hi = 0; b.P = 380; b.el.classList.remove('top'); return; }
+        else {
+          if (b.n >= 4) return ballRoll(); b.off = b.y - fy; b.y = fy; b.tx = sp.x; b.n++; b.ph = 'up'; if (b.n === 1) btag('통!', false, true);
+          if (b.tp) { var tw = b.tp.offsetWidth / 2 + 4; b.tp.style.left = Math.max(tw, Math.min(W - tw, sp.x)).toFixed(0) + 'px'; b.tp.style.top = (fy - h - BR - 5).toFixed(0) + 'px'; }
+        }
+        b.h = h; b.hi = 0; b.P = 2 * Math.sqrt(2 * h / .00075); SND.sfx('pop', .5, .6);
+      }
+      function ballRoll() { var b = BALL; b.ph = 'roll'; b.t = 0; b.dir = b.x < W / 2 ? -1 : 1; b.el.classList.remove('top'); gev('roll', 0); btag('넘겼다'); }
+      function ballStep(dt) {
+        var b = BALL, fy = H - DESK - BR, u;
+        b.t += dt;
+        if (b.ph === 'in') { u = Math.min(1, b.t / 320); b.x = b.x0 + (b.tx - b.x0) * u; b.y = b.y0 + (fy - b.y0) * u * u; b.rot += dt * .5; if (u >= 1) ballTouch(); }
+        else if (b.ph === 'up') {
+          u = Math.min(1, b.t / b.P); b.hi = b.h * (1 - (2 * u - 1) * (2 * u - 1)); b.off *= Math.max(0, 1 - dt / 90); b.y = fy - b.hi + b.off; b.x += (b.tx - b.x) * Math.min(1, dt / 130); b.rot += dt * .25;
+          b.el.classList.toggle('top', b.hi >= b.h * BWIN);
+          if (u >= 1) ballTouch();
+        }
+        else if (b.ph === 'low') { b.x += (b.tx - b.x) * Math.min(1, dt / 160); b.y += (fy + 2 * BR + 3 - b.y) * Math.min(1, dt / 90); b.rot += dt * .3 * (b.tx - b.x > 2 ? 1 : .15); if (b.t >= b.P) ballTouch(); }      // 책상 띠 안에서 기다린다
+        else if (b.ph === 'shot') { u = Math.min(1, b.t / 340); b.x = b.x0 + (b.gx - b.x0) * u; b.y = b.y0 + (b.gy - b.y0) * u - 46 * Math.sin(Math.PI * u); b.rot += dt * .9; if (u >= 1) { burst(b.gx, b.gy, 18, '#f2a65c'); GS.shots = (GS.shots || 0) + 1; ballEnd(); hud(); ghit('shot', .08, '슛!'); return; } }
+        else if (b.ph === 'miss') { u = Math.min(1, b.t / 520); b.x = b.x0 + b.dir * 150 * u; b.y = b.y0 - 190 * u + 150 * u * u; b.rot += dt * .9; b.el.style.opacity = (1 - u * u).toFixed(2); if (u >= 1) { ballEnd(); return; } }
+        else { u = Math.min(1, b.t / 620); b.x += b.dir * dt * .22; b.rot += b.dir * dt * .6; b.el.style.opacity = (1 - u).toFixed(2); if (u >= 1) { ballEnd(); return; } }
+        if (BALL) ballPut();
+      }
+      function shoot(tb) {        // 공을 눌렀다: 가장 높이 뜬 순간이면 슛, 아니면 빗나간다. tb: 손가락이 닿은 순간에 적어 둔 높이(자판으로 누르면 없다)
+        var b = BALL; if (!b || b.ph !== 'up' || ended) return false;
+        var hi = tb ? tb.hi : b.hi, h0 = tb ? tb.h : b.h, ok = hi >= h0 * BWIN, near = hi >= h0 * .7, rising = tb ? tb.rise : b.t < b.P / 2;
+        b.x0 = b.x; b.y0 = b.y; b.t = 0; b.el.classList.remove('top');
+        if (ok) {
+          var hp = $('.mname .hp', box), fr = fld.getBoundingClientRect(), r = hp ? hp.getBoundingClientRect() : null, fill = $('#bhp', box), w = fill ? fill.getBoundingClientRect().width : 0;
+          b.gx = r ? r.left - fr.left + Math.max(10, w - 6) : W / 2; b.gy = r ? r.top - fr.top + r.height / 2 : 40; b.ph = 'shot'; SND.sfx('slash', 1.15); buzz(18);
+        } else { b.ph = 'miss'; b.dir = b.x < W / 2 ? 1 : -1; SND.sfx('key', .55, .8); buzz(30); gev('rim', 0); btag(near ? '거의.' : rising ? '빨랐다' : '늦었다', true); }
+        ballPut(); return true;
       }
       function leave(e) {         // 문: 책상까지 오지 않고 가 버린다
         e.dead = true; var el = e.el; el.style.transition = 'transform .5s ease-in, opacity .5s'; e.x += (e.x + e.w / 2 < W / 2 ? -1 : 1) * 120; place(e); el.style.opacity = 0; setTimeout(function () { el.remove(); }, 520);
@@ -413,7 +521,6 @@
           if (!stay) {          // 괴물의 버릇: 이 한 번에 붙는 덤
             if (GM === 'lamp' && e === lampE) { mul = 3; tag = '온 에어!'; }
             else if (GM === 'record' && recBest && e.age < recBest) { mul = 3; tag = '신기록!'; }
-            else if (GM === 'bounce' && e.b) { mul = 3; tag = '리바운드!'; }
             else if (GM === 'peek' && peekOn) { mul = 3; tag = '빈틈!'; }
             else if (e.shadow) { mul = 2; tag = '떼어 냈다!'; }
             else if (e.kn) { mul = 3; tag = '쓰러뜨렸다!'; }
@@ -440,7 +547,7 @@
         if (how === 'g') graceUntil = t + 650;
         if (n > 1) { multi++; banner(n === 2 ? '더블!' : n === 3 ? '트리플!' : n + '연쇄!', 'gold'); setTimeout(function () { SND.sfx('multi'); }, 90); }
         else if (combo === 5 || combo === 10 || (combo > 10 && combo % 10 === 0)) { banner(combo + ' COMBO', 'gold'); setTimeout(function () { SND.sfx('combo'); }, 120); }
-        var cb = $('#wvcombo', box); cb.textContent = combo >= 2 ? combo + ' COMBO' : ''; cb.classList.toggle('fever', combo >= 5);
+        var cb = $('#wvcombo', box); cb.textContent = combo >= 2 ? combo + ' COMBO' : ''; cb.classList.toggle('fever', combo >= 5); btagYield();
         if (combo >= 5 && !fever) { fever = true; fld.classList.add('fev'); SND.sfx('fever'); }
         if (combo === 3 || combo === 7 || combo === 12) say('combo');
         // 괴물의 버릇: 한 번의 받아침이 끝난 뒤에 따지는 것
@@ -451,6 +558,7 @@
           if (e.trio && trios[e.trio] && !e.key) { var tr = trios[e.trio]; tr.d++; if (tr.ok && tr.n >= tr.size && tr.d >= tr.n) ghit('tails', .05, '꼬리 잡았다!'); }
           if (e.key && !kst) keyHit(e);
           if (e.door) ghit('door', .08, '그 방을 찾았다!');
+          if (e.ball) dropBall(e);
           if (e.last) { if (!lm().length && spawned >= N && !extra.length) ghit('last', .1, '완성!'); else banner('아직 칸이 남았다', 'sky'); }
           if (e.pair) (byp[e.pair] = byp[e.pair] || []).push(e);
         });
@@ -463,7 +571,7 @@
         var cb = $('#wvcombo', box); cb.textContent = ''; cb.classList.remove('fever');
         banner(label ? label + ' 빗나감' : '빗나감', 'bad');
         // 빗나가면 가장 아래 식이 한 칸 내려온다
-        var l = lm().filter(function (e) { return !e.tut && !e.bz && !e.kn; }); if (l.length) { var low = l[0]; l.forEach(function (e) { if (e.y > low.y) low = e; }); low.y += Math.min(18, H * .04); low.el.classList.add('jolt'); setTimeout(function () { low.el.classList.remove('jolt'); }, 260); }
+        var l = lm().filter(function (e) { return !e.tut && !e.kn; }); if (l.length) { var low = l[0]; l.forEach(function (e) { if (e.y > low.y) low = e; }); low.y += Math.min(18, H * .04); low.el.classList.add('jolt'); setTimeout(function () { low.el.classList.remove('jolt'); }, 260); }
         if (o.onMiss) o.onMiss();
       }
       function attack() {
@@ -513,7 +621,7 @@
         if (GM === 'stars') { lastStar = null; chain = 0; }
         ['gst', 'gsw', 'gpk', 'glamp'].forEach(function (k) { var x = e.el.querySelector('.' + k); if (x) x.remove(); });
         e.el.classList.remove('lit', 'stl', 'lock');
-        e.el.classList.add('landed'); e.enb.style.opacity = ''; e.enb.innerHTML = cardHtml(e.card, true); fitCard(e.el); e.x = Math.max(6, Math.min(W - e.el.offsetWidth - 6, e.x)); place(e);
+        e.el.classList.add('landed'); e.enb.style.opacity = ''; e.enb.innerHTML = cardHtml(e.card, true); fitCard(e.el); e.x = Math.max(6, Math.min(W - e.el.offsetWidth - 6, e.x)); place(e); lstay.push({ el: e.el, x: e.x, y: e.y, w: e.el.offsetWidth, h: e.el.offsetHeight });
         var el = e.el; setTimeout(function () { el.classList.add('gone'); setTimeout(function () { el.remove(); }, 300); }, 1500);
         if (blocked) { SND.sfx('assist', 1.3, .7); banner('막았다', 'sky'); }
         else { if (wrong) banner('틀렸다', 'bad'); SND.sfx('hurt'); buzz(60); var st = env.stage; if (st) { st.style.animation = 'shake .3s'; setTimeout(function () { st.style.animation = ''; }, 320); } say('hurt', true); }
@@ -528,7 +636,7 @@
         gauge = o.keepHalf ? Math.floor(need / 2) : 0; setGauge(); SND.sfx('assist'); buzz(30); say('assist', true);
         var a = o.assist.type, l = lm();
         if (a === 'slow') { slowUntil = t + 6500; banner(o.assist.name, 'sky'); }
-        else if (a === 'clear') { l.sort(function (p, q) { return q.y - p.y; }); l.slice(0, 2).forEach(function (e) { e.dead = true; helped++; e.enb.style.opacity = ''; e.el.classList.add('pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380); burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#fff'); if (frozen === e) { frozen = null; tip(''); } if (stealE === e) stealE = null; if (e.trio && trios[e.trio]) trios[e.trio].d++; if (e.key && e.kfit && !kst) { kst = 2; hud(); } if (o.onSkip) o.onSkip(e.card); }); banner(o.assist.name, 'sky'); }
+        else if (a === 'clear') { l.sort(function (p, q) { return q.y - p.y; }); l.slice(0, 2).forEach(function (e) { e.dead = true; helped++; e.enb.style.opacity = ''; e.el.classList.add('pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380); burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#fff'); if (frozen === e) { frozen = null; tip(''); } if (stealE === e) stealE = null; if (e.trio && trios[e.trio]) trios[e.trio].d++; if (e.key && e.kfit && !kst) { kst = 2; hud(); } if (e.ball) dropBall(e); if (o.onSkip) o.onSkip(e.card); }); banner(o.assist.name, 'sky'); }
         else if (a === 'mark') { l.forEach(ghost); markLeft = 2; banner(o.assist.name, 'sky'); }
         else if (a === 'heal') { if (o.onHeal) o.onHeal(); banner(o.assist.name, 'sky'); }
         else if (a === 'freeze') { freezeUntil = t + 4500; banner(o.assist.name, 'sky'); }
@@ -599,15 +707,13 @@
           var k = base * slow * su * Math.min(1, span / (.72 * (H - DESK - 64))) / e.lw / e.ps;   // 한 번 더 생각해야 하는 식(2 · 3단계)은 그만큼 천천히 내려온다
           e.fr = fr; if (!frz && !frozen) e.age += dt;
           if (GM === 'record') k *= 1.15;
-          if (GM === 'bounce') k *= e.b ? 1.5 : 1.25;
           if (GM === 'peek') k *= .85;
           if (e.trio) k *= .85;
           if (e.shadow) k *= 1.45;
           if (e.last) k *= .75;
           if (e.tut) { if (fr >= .24) { k = 0; if (frozen !== e) { frozen = e; tip(e.tip); } } }
           else if (frozen) k = 0;
-          if (e.bz) { e.bz.t += dt; var u = Math.min(1, e.bz.t / 460); e.y = e.bz.y0 + (e.bz.y1 - e.bz.y0) * (1 - (1 - u) * (1 - u)); if (u >= 1) e.bz = null; }
-          else if (e.kn) {      // 기사: 가만히 서 있다가 한 번씩 뛴다(옆줄로 한 칸, 아래로 한 칸)
+          if (e.kn) {      // 기사: 가만히 서 있다가 한 번씩 뛴다(옆줄로 한 칸, 아래로 한 칸)
             if (!frozen && slow > 0) e.kt += dt * slow * su;
             if (e.kt >= KT * e.lw) { e.kt = 0; e.row++; setRow(e); hopLane(e, e.ty); SND.sfx('key', .7, .5); }
             if (e.ty != null) { e.y += (e.ty - e.y) * Math.min(1, dt / 110); if (Math.abs(e.ty - e.y) < .6) { e.y = e.ty; e.ty = null; } }
@@ -620,7 +726,7 @@
         });
         // 빠르기가 서로 달라도 겹치지 않게: 위의 식은 아래 식을 파고들지 못하고 그 위에서 기다린다
         var srt = l.slice().sort(function (a, b) { return (b.y + b.h) - (a.y + a.h); });
-        for (i = 1; i < srt.length; i++) { var a = srt[i]; if (a.bz || a.ty != null) continue; for (j = 0; j < i; j++) { var b = srt[j]; if (a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y + a.h + 6 > b.y && a.y < b.y + b.h) a.y = Math.max(40, b.y - a.h - 6); } }
+        for (i = 1; i < srt.length; i++) { var a = srt[i]; if (a.ty != null) continue; for (j = 0; j < i; j++) { var b = srt[j]; if (a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y + a.h + 6 > b.y && a.y < b.y + b.h) a.y = Math.max(40, b.y - a.h - 6); } }
         l.forEach(function (e) {
           if (e.dead) return;
           var span = Math.max(40, H - DESK - 58 - e.h), fr = (e.y - 58) / span; e.fr = fr;
@@ -635,11 +741,13 @@
             if (!e.sb && !stealE && steals < 2 && fr >= .58) { stealE = e; e.sl = 2600; e.el.classList.add('stl'); e.sb = badge(e, 'gst', '<b></b>'); SND.sfx('warn', .8, .35); gev('aim', 0); }
             if (e.sb && stealE === e) { if (!frz && !frozen) e.sl -= dt * (slow < 1 ? .5 : 1); if (e.sl <= 0) { stolen(e); return; } e.sb.firstChild.style.width = Math.max(0, e.sl / 26).toFixed(0) + '%'; }
           }
-          if (e.y + e.h >= H - DESK - .5 && !e.tut) { if (e.ask) granted(e); else if (GM === 'bounce' && !e.b) bounce(e); else land(e); }
+          if (e.y + e.h >= H - DESK - .5 && !e.tut) { if (e.ask) granted(e); else land(e); }
         });
         ens = ens.filter(function (e) { return !e.dead; });
         if (t > sayUntil) { var sy = $('#wvsay', box); if (sy.classList.contains('on')) sy.classList.remove('on'); }
-        if (!ended && spawned >= N && !ens.length && !extra.length && t >= askHold) finish(false);
+        if (BALL) ballStep(dt);
+        btagYield();
+        if (!ended && spawned >= N && !ens.length && !extra.length && t >= askHold && !BALL && !ballQ.length) finish(false);
       }
       function draw(dt) {
         cx.clearRect(0, 0, W, H);
@@ -681,6 +789,7 @@
       function key(e) {
         if (dead || paused()) return;
         if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === '/') press('F'); else if (e.key === '-') press('−'); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') { e.preventDefault(); press('OK'); } else if (e.key === ' ') { e.preventDefault(); assist(); }
+        else if (/^[sS]$/.test(e.key)) shoot();      // 자판: S 는 슛
         else if (/^[oOxX]$/.test(e.key)) { var ol = open().filter(function (q) { return q.card.k === 'o'; }), low = ol[0]; ol.forEach(function (q) { if (q.y > low.y) low = q; }); if (low) oxTap(low, /o/i.test(e.key)); }   // 자판: O · X 는 가장 아래의 가리기 식에
         else if (/^[nN]$/.test(e.key) || e.key === 'Delete') { var al = live().filter(function (q) { return q.ask; }), lo = al[0]; al.forEach(function (q) { if (q.y > lo.y) lo = q; }); if (lo) refuse(lo); }                 // 자판: N 은 가장 아래의 부탁 쪽지를 거절
       }
@@ -688,6 +797,8 @@
       function pt(e) { var r = fld.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
       fld.addEventListener('pointerdown', function (e) {
         if (ended || (e.target.closest && e.target.closest('button'))) return;
+        var q0 = pt(e), bb = BALL;      // 공이 튀는 자리를 눌렀는지 적어 둔다. 톡 누른 것인지 긋기를 시작한 것인지는 손을 떼는 순간에 가린다(슛의 판정은 닿은 순간의 높이로 한다)
+        tapB = bb && bb.ph === 'up' && Math.abs(q0[0] - bb.x) <= 36 && q0[1] >= H - DESK - BR - bb.h - BR - 26 ? { b: bb, at: Date.now(), hi: bb.hi, h: bb.h, rise: bb.t < bb.P / 2, x: q0[0], y: q0[1] } : null;
         e.preventDefault(); strokeId = e.pointerId; strokePts = [pt(e)]; try { fld.setPointerCapture(e.pointerId); } catch (x) { }
       });
       fld.addEventListener('pointermove', function (e) {
@@ -695,19 +806,25 @@
         var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null; if (!evs || !evs.length) evs = [e];
         evs.forEach(function (x) { var q = pt(x), l = strokePts[strokePts.length - 1]; if (Math.abs(q[0] - l[0]) + Math.abs(q[1] - l[1]) >= 2) strokePts.push(q); });
       });
-      function up(e) { if (!strokePts || e.pointerId !== strokeId) return; var pts = strokePts; strokePts = null; strokeId = null; if (e.type === 'pointerup' && pts.length >= 3) strokeEnd(pts); }
+      function up(e) {
+        if (!strokePts || e.pointerId !== strokeId) return; var pts = strokePts, tb = tapB; strokePts = null; strokeId = null; tapB = null;
+        if (e.type === 'pointerup' && tb && tb.b === BALL && Date.now() - tb.at < 400 && !pts.some(function (q) { return Math.abs(q[0] - tb.x) > 14 || Math.abs(q[1] - tb.y) > 14; })) { shoot(tb); return; }      // 공 자리를 톡 눌렀다(움직이지 않고 곧 뗐다): 슛
+        if (e.type === 'pointerup' && pts.length >= 3) strokeEnd(pts);
+      }
       fld.addEventListener('pointerup', up); fld.addEventListener('pointercancel', up);
 
       if (env.DEV) {
         window.__gev = [];
-        window.__wave = function () { return { ended: ended, dead: dead, t: Math.round(t), W: W, H: H, spawned: spawned, n: N, kills: kills, lands: lands, combo: combo, gauge: gauge, need: need, frozen: !!frozen, lock: t < lockUntil, gim: GM, g: { lamp: lampE ? lampE.id : 0, locked: locked, kst: kst, rec: Math.round(recBest), lines: GS.lines || 0, chain: chain, steals: steals, peek: peekOn, extra: extra.length, no: GS.no || 0, n: gimN, swap: gfit.swap, unp: gfit.unp, need: gfit.need },
-          ens: live().map(function (e) { var c = e.card; return { id: e.id, k: c.k, gid: c.gid, a: e.rq ? e.rq.a : c.a, ok: c.ok, keys: e.rq ? (e.rq.a != null ? MX.keysOf(e.rq.a) : '') : c.k === 'v' ? MX.keysOf(c.a) : '', rel: c.rel, pat: c.pat, x: Math.round(e.x), y: Math.round(e.y), w: Math.round(e.w), h: Math.round(e.h), fr: Math.round(e.fr * 100) / 100, open: open().indexOf(e) >= 0, elite: e.elite, tut: e.tut, ghosted: e.ghosted, ask: e.ask, key: e.key, kfit: e.kfit, kw: e.kw, door: e.door, last: e.last, kn: e.kn, armor: !!e.armor, shadow: e.shadow, pair: e.pair, trio: e.trio, b: e.b, st: stealE === e, age: Math.round(e.age) }; }) }; };
+        window.__wave = function () { return { ended: ended, dead: dead, t: Math.round(t), W: W, H: H, spawned: spawned, n: N, kills: kills, lands: lands, combo: combo, gauge: gauge, need: need, frozen: !!frozen, lock: t < lockUntil, gim: GM, g: { lamp: lampE ? lampE.id : 0, locked: locked, kst: kst, rec: Math.round(recBest), lines: GS.lines || 0, chain: chain, steals: steals, peek: peekOn, extra: extra.length, no: GS.no || 0, n: gimN, swap: gfit.swap, unp: gfit.unp, need: gfit.need, shots: GS.shots || 0, win: BWIN, ball: BALL ? { x: Math.round(BALL.x), y: Math.round(BALL.y), ph: BALL.ph, h: Math.round(BALL.h), hi: Math.round(BALL.hi * 10) / 10, n: BALL.n, low: BALL.low, r: BR, t: Math.round(BALL.t), P: Math.round(BALL.P), top: BALL.el.classList.contains('top'), fr: BALL.el.classList.contains('fr'), tip: !!BALL.tp && BALL.tp.style.opacity === '1' } : null },
+          ens: live().map(function (e) { var c = e.card; return { id: e.id, k: c.k, gid: c.gid, a: e.rq ? e.rq.a : c.a, ok: c.ok, keys: e.rq ? (e.rq.a != null ? MX.keysOf(e.rq.a) : '') : c.k === 'v' ? MX.keysOf(c.a) : '', rel: c.rel, pat: c.pat, x: Math.round(e.x), y: Math.round(e.y), w: Math.round(e.w), h: Math.round(e.h), fr: Math.round(e.fr * 100) / 100, open: open().indexOf(e) >= 0, elite: e.elite, tut: e.tut, ghosted: e.ghosted, ask: e.ask, key: e.key, kfit: e.kfit, kw: e.kw, door: e.door, last: e.last, kn: e.kn, armor: !!e.armor, shadow: e.shadow, pair: e.pair, trio: e.trio, ball: e.ball, st: stealE === e, age: Math.round(e.age) }; }) }; };
         window.__wdemo = function (what, w, h) { return demoPath(what, w, h); };
         window.__wsay = function (ev) { say(ev, true); };
+        window.__wfill = function () { gauge = need; setGauge(); };      // 시험: 도움 게이지를 채운다
+        window.__wball = function (x, y) { dropBall({ x: x, w: 0, y: y == null ? 120 : y, h: 0 }); };      // 시험: 그 자리에서 공을 하나 떨어뜨린다
       }
       if (!o.quiet) SND.sfx('wstart');
       if (o.whisper || o.note) setTimeout(function () { if (!dead) whisper(o.whisper, o.note ? 4600 : o.whisper ? 2900 : 3600, o.note); }, 250);
-      setTimeout(function () { if (!dead && !ended) say('start', true); }, o.whisper ? 3300 : 500);
+      setTimeout(function () { if (!dead && !ended && t >= sayUntil) say('start', true); }, o.whisper ? 3300 : 500);
       raf = requestAnimationFrame(frame);
       return { stop: stop, whisper: whisper, gauge: function () { return gauge; }, hearts: hearts, hp: function (pct) { var b = $('#bhp', box); if (b) b.style.width = Math.max(0, pct) + '%'; }, score: function (s) { var e = $('#wvscore', box); if (e) e.textContent = s; }, banner: banner, say: say, state: function () { return { kills: kills, lands: lands, combo: combo, t: t }; } };
     }

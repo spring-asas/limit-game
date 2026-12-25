@@ -547,7 +547,7 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .wvpt b{position:absolute;left:-4px;right:-4px;bottom:-5px;font-size:10.5px;line-height:1.5;color:#1a1630;background:var(--chalk);border-radius:8px;font-weight:400;display:none}
 .wvpt.full{animation:wvfull .8s infinite}.wvpt.full b{display:block}
 @keyframes wvfull{50%{box-shadow:0 0 0 4px #f2d45c66,0 0 14px #f2d45c}}
-.wvans{min-width:0}.wvans:empty::before{content:'값을 치고 「치기」'}
+.wvans{min-width:0;height:50px;min-height:0;padding-top:0;padding-bottom:0}.wvans:has(.mfrac) .katex{font-size:.78em}@media (max-height:740px){.wvans{height:47px}}.wvans:empty::before{content:'값을 치고 「치기」'}
 .wvh{flex:none;font-size:17px;color:var(--red);letter-spacing:1px;white-space:nowrap}
 .wvh .no{opacity:.22}.wvh .hf{background:linear-gradient(90deg,var(--red) 50%,#ff5a6e38 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pad.wvpad{grid-template-columns:repeat(4,1fr);margin-top:0;padding-top:6px}
@@ -593,13 +593,13 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .field.wvf.fev{box-shadow:inset 0 0 0 2px #f2d45c,inset 0 0 46px #ff5a6e99}
 .field.wvf.shd .wvdesk{border-top-color:var(--sky);box-shadow:0 -5px 14px #7fd3f5aa}
 /* ── 괴물의 버릇(기믹): 식에 붙는 표시. 글은 가리지도 깜박이지도 않는다 ── */
-.gt.shw{background:#9a97c9}.gt.dor{background:#d9a95b}.gt.lst,.gt.kyc{background:var(--chalk)}.gt.kni{background:#d6d2f5}.gt.kni.chk{background:var(--red)}.gt.pg{background:#eadfc4}.gt.ask{background:#fff}
+.gt.shw{background:#9a97c9}.gt.dor{background:#d9a95b}.gt.lst,.gt.kyc{background:var(--chalk)}.gt.kni{background:#d6d2f5}.gt.kni.chk{background:var(--red)}.gt.pg{background:#eadfc4}.gt.ask{background:#fff}.gt.bal{background:#f2a65c}
 .en.shw .enb{border-color:#9a97c9;background:#0c0a1ff5}
 .en.dor .enb{border-color:#d9a95b;border-width:3px;border-radius:14px 14px 4px 4px}
 .en.lst .enb{border:3px double var(--chalk);box-shadow:0 4px 0 #0009,0 0 10px #f2d45c88}
 .en.lst.rdy .enb{box-shadow:0 4px 0 #0009,0 0 0 2px #f2d45c,0 0 18px #f2d45c}
 .en.lst.rdy .gt.lst{background:#fff3b0;font-weight:700}
-.en.kni .enb{border-color:#d6d2f5}.en.kyc .enb{border-color:#ffd76a;background:#2b2210f2;box-shadow:0 4px 0 #0009,0 0 10px #f2d45c99}.en.kyc.dud .enb{border-color:var(--chalk);background:#191638f2;box-shadow:0 4px 0 #0009}.en.dud .gt.kyc{background:#8a86b8}.en.pg .enb{border-color:#eadfc4}.en.bnc .enb{border-color:#f2a65c}.en.stl .enb{border-color:#9a97c9}
+.en.kni .enb{border-color:#d6d2f5}.en.kyc .enb{border-color:#ffd76a;background:#2b2210f2;box-shadow:0 4px 0 #0009,0 0 10px #f2d45c99}.en.kyc.dud .enb{border-color:var(--chalk);background:#191638f2;box-shadow:0 4px 0 #0009}.en.dud .gt.kyc{background:#8a86b8}.en.pg .enb{border-color:#eadfc4}.en.bal .enb{border-color:#f2a65c}.en.stl .enb{border-color:#9a97c9}
 .en.ask{min-width:156px}
 .en.ask .enb{background:#fffbe9;border-color:#fff;color:#2a2440}
 .en.ask .enq{font-size:19px;line-height:1.5}
@@ -621,6 +621,14 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .gl{display:flex;gap:3px;align-items:center;height:17px}.gl i{width:13px;height:3px;border-radius:2px;background:#ffffff38}.gl i.on{background:var(--chalk)}
 .wvgt{position:absolute;z-index:6;transform:translate(-50%,-100%);font-family:Galmuri14;font-size:17px;white-space:nowrap;color:var(--chalk);pointer-events:none;animation:wvup .9s forwards;text-shadow:2px 2px 0 #000b}
 .wvgt.lo{color:#f2a65c;font-size:15px}
+.gball{position:absolute;left:0;top:0;width:30px;height:30px;box-sizing:border-box;border-radius:50%;z-index:2;pointer-events:none;border:2px solid #4a2208;background:radial-gradient(circle at 34% 30%,#ffd09a 0 15%,#0000 16%),#e8842c;box-shadow:inset -3px -3px 0 #b85d14;will-change:transform}
+.gball::before,.gball::after{content:"";position:absolute;background:#4a2208}.gball::before{left:50%;top:0;bottom:0;width:2px;margin-left:-1px}.gball::after{top:50%;left:0;right:0;height:2px;margin-top:-1px}
+.gball.top{box-shadow:inset -3px -3px 0 #b85d14,0 0 0 3px #fff,0 0 12px 3px #fff9}
+.gball.fr{z-index:3}
+.gbsh{position:absolute;left:0;top:0;width:30px;height:7px;border-radius:50%;background:#000;z-index:2;pointer-events:none;will-change:transform}
+.gbnow{position:absolute;z-index:6;transform:translate(-50%,-100%);font-family:Galmuri14;font-weight:400;font-size:15px;white-space:nowrap;color:#fff;text-shadow:2px 2px 0 #000b;opacity:0;pointer-events:none}
+.wvgt.bt{animation-name:wvupb;animation-timing-function:linear}@keyframes wvupb{to{margin-top:-24px;opacity:0}}
+.wvf.bw .wvcombo{bottom:46px}
 .wvgt.why{z-index:6;font-family:inherit;font-size:14px;line-height:1.5;color:#fff;background:#0d0c22f2;border:1px solid var(--sky);border-radius:8px;padding:3px 9px;text-shadow:none;transform:translate(-50%,-50%);animation:wvwhy 2.1s forwards;white-space:normal;width:max-content;max-width:calc(100% - 12px);text-align:center;word-break:keep-all}.wvgt.why.sm{font-size:12.5px;line-height:1.35}#wvf.wy .wvcombo{opacity:0}.wvgt.why.bad{border-color:var(--red)}
 @keyframes wvwhy{0%{opacity:0;margin-top:6px}8%{opacity:1;margin-top:0}82%{opacity:1}100%{opacity:0}}
 .gimn{color:var(--pink)}
