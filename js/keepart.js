@@ -125,15 +125,17 @@
         T(74, 116, '오늘 방송은 여기까지.', 13, { c: PEN }) + T(74, 131, '내일 또.', 13, { c: PEN });
       return rot(3, s);
     },
-    function (c) {   // 뒷면부터 보는 사진: 뒷면의 글씨 → 뒤집으면 불 꺼진 방송실에서 선을 감는 내 뒷모습
-      var f = 'kd' + (++uid);
+    function (c) {   // 뒷면부터 보는 사진: 뒷면의 글씨 → 뒤집으면 불 꺼진 방송실에서 선을 감는 내 뒷모습 (감은 선은 손에 들려 있고 남은 선은 바닥을 지나 마이크대로 간다)
+      var f = 'kd' + (++uid), CB = '#7d78c6', coil = '', i;
       var back = shadow(100, 142, 56) + rot(4, polaroid(null, { f: '#e7e2d4' }) + R(56, 16, 88, 90, '#ddd7c6', { opacity: .6 }) + T(62, 62, '방송 끝.', 17) + T(62, 86, '끝까지 남아', 16) + T(62, 104, '있던 사람.', 16));
+      for (i = 0; i < 4; i++) coil += E(57.8, 78.6, 3.4 + (i % 2) * .5, 8, 'none', { stroke: CB, 'stroke-width': .8, transform: 'rotate(' + (-9 + i * 6) + ' 57.8 70.8)' });
       var room = '<defs><filter id="' + f + '"><feColorMatrix type="matrix" values="0 0 0 0 .035  0 0 0 0 .03  0 0 0 0 .08  0 0 0 1 0"/></filter><filter id="' + f + 'r"><feColorMatrix type="matrix" values="0 0 0 0 .22  0 0 0 0 .3  0 0 0 0 .62  0 0 0 1 0"/></filter></defs>' +
         R(0, 0, 88, 90, '#0e0d24') + R(52, 8, 30, 34, '#1b2450') + L(67, 8, 67, 42, '#0e0d24', 1.5) + L(52, 25, 82, 25, '#0e0d24', 1.5) + P('52,42 82,42 70,90 30,90', '#1b2450', { opacity: .25 }) +
         R(4, 10, 26, 11, '#191733', { stroke: '#2a2750', rx: 2 }) + T(17, 18, 'ON AIR', 5, { f: PX, c: '#3a3660', a: 'middle' }) +
-        R(0, 62, 88, 28, '#14122c') + R(2, 56, 40, 8, '#1c1a3a') + C(8, 60, 1, '#c93a4c') + C(13, 60, 1, '#3f9b5e', { opacity: .7 }) + C(18, 60, 1, '#35325c') + C(23, 60, 1, '#35325c') + R(28, 58, 10, 3, '#2a2750') +
-        (c.stand ? '<g filter="url(#' + f + 'r)"><image' + at({ href: c.stand, x: 23.2, y: 18, width: 46, height: 181, preserveAspectRatio: 'xMidYMin meet' }) + '/></g><g filter="url(#' + f + ')"><image' + at({ href: c.stand, x: 22, y: 18, width: 46, height: 181, preserveAspectRatio: 'xMidYMin meet' }) + '/></g>' : E(55, 40, 9, 10, '#090818') + R(42, 50, 26, 44, '#090818', { rx: 8 })) +
-        E(66, 74, 8, 10, 'none', { stroke: '#5d589a', 'stroke-width': 1.2 }) + E(66, 74, 5.6, 7.6, 'none', { stroke: '#5d589a', 'stroke-width': 1 }) + E(66, 74, 3.2, 5, 'none', { stroke: '#5d589a', 'stroke-width': .8 }) + D('M72,80 C80,84 84,86 88,84', 'none', { stroke: '#5d589a', 'stroke-width': 1 });
+        R(0, 62, 88, 28, '#14122c') + R(2, 56, 26, 8, '#1c1a3a') + C(7, 60, 1, '#c93a4c') + C(11.5, 60, 1, '#3f9b5e', { opacity: .7 }) + C(16, 60, 1, '#35325c') + R(19.5, 58.4, 6, 3, '#2a2750') +
+        L(77, 30, 77, 84.4, '#070614', 1.2) + L(71.6, 85, 82.4, 85, '#070614', 1.8) + G('rotate(-30 77 30)', R(72.6, 28.2, 8.4, 3.6, '#070614', { rx: 1.8 })) +
+        (c.stand ? '<g filter="url(#' + f + 'r)"><image' + at({ href: c.stand, x: 31.8, y: 12, width: 30, height: 102, preserveAspectRatio: 'xMidYMin meet' }) + '/></g><g filter="url(#' + f + ')"><image' + at({ href: c.stand, x: 31, y: 12, width: 30, height: 102, preserveAspectRatio: 'xMidYMin meet' }) + '/></g>' : E(46, 19, 5, 5.6, '#090818') + R(39.5, 25, 13, 70, '#090818', { rx: 5 })) +
+        coil + D('M58.6,71 C63.6,73 63.4,83.4 68.4,85.6 C71.4,86.8 73.6,83.8 76.6,84.4', 'none', { stroke: CB, 'stroke-width': .8, 'stroke-linecap': 'round' });
       return { a: back, b: shadow(100, 142, 56) + rot(-3, polaroid(room)) };
     }
   ];
@@ -151,15 +153,20 @@
         P('74,108 126,108 114,96 86,96', md, { stroke: dd, 'stroke-width': .6 }) +          // 등
         P('76,104 124,100 58,10', lt, { stroke: dd, 'stroke-width': .6 }) + P('100,102 124,100 58,10', md, { opacity: .75 }) + L(100, 102, 58, 10, dd, .6);   // 앞 날개
     },
-    function () {   // 학생회실 티백 두 개 (고무줄로 묶음)
+    function () {   // 학생회실 티백 2개 (고무줄이 두 봉지를 감고 있고, 감긴 자리가 살짝 들어가 있다)
+      var id = 'kc' + (++uid);
+      var SH = 'M0,12 L10,0 L34,0 L44,12 L44,27 Q40.8,33 44,39 L44,60 L0,60 L0,39 Q3.2,33 0,27 Z';
+      var TA = 'translate(-11 -3) rotate(-8 22 33)', TB = 'rotate(3 22 33)';
       function bag(tag) {
-        return D('M0,12 L10,0 L34,0 L44,12 L44,60 L0,60 Z', '#f1e9d2', { stroke: '#cbbd98', 'stroke-width': 1 }) + D('M5,30 Q22,22 39,30 L39,55 L5,55 Z', '#9b6a35', { opacity: .55 }) + D('M8,38 Q22,32 36,40', 'none', { stroke: '#7a4f24', 'stroke-width': 1, opacity: .5 }) +
+        return D(SH, '#f1e9d2', { stroke: '#cbbd98', 'stroke-width': 1, 'stroke-linejoin': 'round' }) + D('M5,24 Q22,17 39,24 L39,28 Q36.6,33 39,38 L39,55 L5,55 L5,38 Q7.4,33 5,28 Z', '#9b6a35', { opacity: .5 }) + [[10, 45], [15, 50], [21, 43.6], [27, 49.4], [33, 44.6], [36, 51], [12, 25.4], [24, 23], [31, 26.6], [18, 28.4]].map(function (q) { return C(q[0], q[1], .8, '#7a4f24', { opacity: .5 }); }).join('') +
           L(2, 12, 42, 12, '#cbbd98', .8, { 'stroke-dasharray': '2 1.5' }) + R(19, -2, 6, 4, '#b8bcc6') + tag;
       }
-      var tag1 = D('M22,-1 C20,-22 40,-30 58,-26', 'none', { stroke: '#f1ead8', 'stroke-width': .9 }) + G('rotate(12 68 -24)', R(56, -34, 24, 20, '#fbf8ef', { stroke: '#cbbd98', rx: 1 }) + R(56, -34, 24, 6, '#b5803c') + T(68, -18, '보리차', 6.5, { f: PX, c: '#6b4a1e', a: 'middle' }));
-      var tag2 = D('M22,-1 C24,-18 44,-14 52,-2', 'none', { stroke: '#f1ead8', 'stroke-width': .9 }) + G('rotate(28 60 6)', R(50, -4, 24, 20, '#fbf8ef', { stroke: '#cbbd98', rx: 1 }) + R(50, -4, 24, 6, '#b5803c') + T(62, 12, '보리차', 6.5, { f: PX, c: '#6b4a1e', a: 'middle' }));
-      return shadow(96, 136, 56) + G('translate(50 62) rotate(-9)', bag(tag1)) + G('translate(82 56) rotate(7)', bag(tag2)) +
-        D('M44,96 Q90,110 138,92', 'none', { stroke: '#c98a2b', 'stroke-width': 3.4, 'stroke-linecap': 'round' }) + D('M44,96 Q90,110 138,92', 'none', { stroke: '#f0c56a', 'stroke-width': 1.2, 'stroke-linecap': 'round' }) + D('M45,91 Q90,104 137,87', 'none', { stroke: '#c98a2b', 'stroke-width': 1.6, 'stroke-linecap': 'round', opacity: .8 });
+      function label(x, y, a) { return G('rotate(' + a + ' ' + (x + 12) + ' ' + (y + 10) + ')', R(x, y, 24, 20, '#fbf8ef', { stroke: '#cbbd98', rx: 1 }) + R(x, y, 24, 6, '#b5803c') + T(x + 12, y + 16, '보리차', 6.5, { f: PX, c: '#6b4a1e', a: 'middle' })); }
+      var tag1 = D('M22,-1 C16,-20 30,-30 47,-25', 'none', { stroke: '#f1ead8', 'stroke-width': .9 }) + label(45, -36, 12);
+      var tag2 = D('M22,-1 C30,-16 50,-12 55,2', 'none', { stroke: '#f1ead8', 'stroke-width': .9 }) + label(46, 0, 26);
+      function strand(d) { return D(d, 'none', { stroke: '#3b2a10', 'stroke-width': 3.4, opacity: .22, transform: 'translate(0 1.3)' }) + D(d, 'none', { stroke: '#c98a2b', 'stroke-width': 2.6 }) + D(d, 'none', { stroke: '#f0c56a', 'stroke-width': .9, transform: 'translate(0 -.5)' }); }
+      var band = '<defs><clipPath id="' + id + '"><path d="' + SH + '" transform="' + TA + '"/><path d="' + SH + '" transform="' + TB + '"/></clipPath></defs><g clip-path="url(#' + id + ')">' + strand('M-20,35.6 Q14,38.4 52,31.4') + strand('M-20,31.6 Q18,32.4 52,35.8') + '</g>';
+      return shadow(96, 137, 50) + G('translate(70 58) scale(1.2) rotate(-5 22 33)', G(TA, bag(tag1)) + G(TB, bag(tag2)) + band);
     },
     function () {   // 거절 연습 24번 (수첩에서 뜯은 쪽)
       var top = torn(38, 16, 124, 1, 4);
@@ -284,13 +291,14 @@
       [['10. 5.', '3분 41초'], ['10. 8.', '3분 29초'], ['10. 13.', '3분 12초']].forEach(function (r, i) { s += T(46, 58 + i * 22, r[0], 14) + T(96, 58 + i * 22, r[1], 16, { c: i === 2 ? RED : INK }); });
       return rot(-3, s);
     },
-    function () {   // 닳은 스파이크 핀
-      var s = shadow(100, 138, 30) + R(90, 14, 20, 34, '#aab2c2', { stroke: '#6e7588', 'stroke-width': .8 });
-      for (var i = 0; i < 6; i++) s += L(90, 19 + i * 5, 110, 16 + i * 5, '#6e7588', 1);
-      s += P('72,48 128,48 132,62 68,62', '#c9cfdb', { stroke: '#6e7588', 'stroke-width': .8 }) + L(86, 48, 84, 62, '#8e95a6', .8) + L(114, 48, 116, 62, '#8e95a6', .8) +
-        D('M78,62 L122,62 L108,118 Q100,132 92,118 Z', '#d9dee8', { stroke: '#6e7588', 'stroke-width': .8 }) + D('M106,62 L122,62 L108,118 Q103,127 100,128 Z', '#8e95a6', { opacity: .5 }) + D('M86,68 L95,114', 'none', { stroke: '#fff', 'stroke-width': 2.2, 'stroke-linecap': 'round', opacity: .7 }) +
-        L(94, 112, 99, 108, '#6e7588', .6) + L(96, 118, 104, 113, '#6e7588', .6) + L(98, 122, 104, 119, '#6e7588', .6);
-      return s;
+    function () {   // 닳은 스파이크 핀 (나사 자루, 둥근 받침, 끝이 둥글게 닳은 짧은 핀. 눕혀 놓은 모습)
+      var i, s = R(58, 65, 31, 20, '#aab2c2', { stroke: '#6e7588', 'stroke-width': .8, rx: 2 });
+      for (i = 0; i < 6; i++) s += L(63 + i * 4.4, 65.4, 60.6 + i * 4.4, 84.6, '#6e7588', 1);
+      s += R(58.6, 66.2, 30, 3.6, '#fff', { opacity: .4 }) + R(58.6, 80.6, 30, 3.6, '#4d5466', { opacity: .3 });
+      s += E(88.4, 75, 5, 21, '#8e95a6', { stroke: '#6e7588', 'stroke-width': .8 }) + E(91.2, 75, 5, 21, '#cfd5e0', { stroke: '#6e7588', 'stroke-width': .8 }) + D('M89.4,58.6 A5,21 0 0 0 88.4,90', 'none', { stroke: '#fff', 'stroke-width': 1.1, 'stroke-linecap': 'round', opacity: .7 });
+      s += D('M93,66.4 L118.6,70.2 Q127.6,75 118.6,79.8 L93,83.6 Q91.4,75 93,66.4 Z', '#dde2ea', { stroke: '#6e7588', 'stroke-width': .8, 'stroke-linejoin': 'round' }) + D('M92.2,77.4 L122,76.4 Q121.6,78.6 118.6,79.8 L93,83.6 Z', '#8e95a6', { opacity: .5 }) + L(96, 69.2, 114, 71.9, '#fff', 1.7, { opacity: .75 });
+      s += L(116, 71, 117.6, 78.8, '#6e7588', .6, { opacity: .8 }) + L(119.4, 72, 120.6, 77.8, '#6e7588', .6) + L(112.6, 70.6, 114, 79.6, '#6e7588', .5, { opacity: .6 });
+      return shadow(100, 124, 42) + G('translate(100 75) rotate(-24) scale(1.3) translate(-91 -75)', s);
     },
     function () {   // 줄을 줄인 스톱워치
       var s = shadow(100, 140, 40, 4) + D('M96,44 C74,22 60,4 84,4 C104,4 112,22 104,44', 'none', { stroke: '#d1494f', 'stroke-width': 3.5, 'stroke-linecap': 'round' }) + R(93, 24, 14, 8, '#23222e', { rx: 2 }) + R(94, 38, 12, 12, '#c9ced8', { rx: 2, stroke: '#6e7588' }) + G('rotate(40 100 92)', R(95, 44, 10, 8, '#c9ced8', { rx: 2, stroke: '#6e7588' })) +
@@ -312,10 +320,15 @@
 
   /* ── 강나래 ── */
   A.c06 = [
-    function () {   // 소시지빵 반쪽 교환권 (손으로 그린 쿠폰)
+    function () {   // 소시지빵 반쪽 교환권 (손으로 그린 쿠폰. 받는 반쪽만 칠하고 나머지 반쪽은 점선)
+      var BR = '#8b5a22', DS = { stroke: BR, 'stroke-width': 1, 'stroke-dasharray': '2.4 2', 'stroke-linecap': 'round' };
       var s = sheet(20, 34, 160, 84, { f: '#fbf3d8' }) + R(25, 39, 150, 74, 'none', { stroke: '#d1494f', 'stroke-width': 1.4, 'stroke-dasharray': '5 3', rx: 3 });
-      s += D('M36,82 Q34,62 56,60 L66,60 L66,92 L52,92 Q38,92 36,82 Z', '#e3a857', { stroke: '#8b5a22', 'stroke-width': 1.2 }) + R(60, 69, 10, 12, '#c9503f', { rx: 3, stroke: '#8b5a22', 'stroke-width': 1 }) + D('M44,68 q6,-4 12,0', 'none', { stroke: '#8b5a22', 'stroke-width': 1 }) + D('M66,58 l3,6 l-3,6 l3,6 l-3,6 l3,6 l-3,6', 'none', { stroke: '#8b5a22', 'stroke-width': 1 });
-      return rot(3, s + T(82, 66, '소시지빵 반쪽', 19, { c: '#b3302f' }) + T(82, 86, '교환권', 19, { c: '#b3302f' }) + T(34, 107, '유효 기간: 내가 배고프지 않을 때까지', 11));
+      s += D('M53,63 L45,63 Q32,63 32,75 Q32,87 45,87 L53,87 Z', '#e8b565', { stroke: BR, 'stroke-width': 1.2, 'stroke-linejoin': 'round' }) + D('M37,67.4 q6,-2.2 12,-.4', 'none', { stroke: '#fff3d0', 'stroke-width': 1.2, 'stroke-linecap': 'round' }) +
+        D('M53,70.4 L33.6,70.4 Q28.4,70.8 28.4,75 Q28.4,79.2 33.6,79.6 L53,79.6 Z', '#c9503f', { stroke: BR, 'stroke-width': 1, 'stroke-linejoin': 'round' }) +
+        D('M33.4,76.4 l3,-3 l3,3.2 l3,-3.2 l3,3.2 l3,-3.2 l2.4,2.6', 'none', { stroke: '#f6dc6a', 'stroke-width': 1.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }) +
+        D('M53,63 L61,63 Q74,63 74,75 Q74,87 61,87 L53,87', 'none', DS) + D('M53,70.4 L72.4,70.4 Q77.6,70.8 77.6,75 Q77.6,79.2 72.4,79.6 L53,79.6', 'none', DS) +
+        L(53, 57.6, 53, 92.4, '#d1494f', 1.1, { 'stroke-dasharray': '2 2.2' });
+      return rot(3, s + T(84, 66, '소시지빵 반쪽', 19, { c: '#b3302f' }) + T(84, 86, '교환권', 19, { c: '#b3302f' }) + T(34, 107, '유효 기간: 내가 배고프지 않을 때까지', 11));
     },
     function () {   // 응원 수건 (끝이 해짐)
       var s = R(26, 51, 142, 56, '#000', { opacity: .28 }) + R(24, 48, 142, 56, '#e4484a') + R(24, 54, 142, 4, '#fff') + R(24, 94, 142, 4, '#fff') + T(95, 84, '가자가자!', 20, { f: PX, c: '#fff', a: 'middle' });
@@ -325,11 +338,18 @@
       s += P('166,48 160,48 163,58 158,66 164,74 159,86 165,94 160,104 166,104', '#1e1b47', { opacity: .001 });
       return rot(-5, s);
     },
-    function () {   // 손자국 난 연습 바통 (분필 가루 묻은 손자국)
-      var g = 'kg' + (++uid);
-      var s = '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#f0bd2e"/><stop offset="1" stop-color="#b98512"/></linearGradient></defs>' +
+    function () {   // 손자국 난 연습 바통 (분필 가루 묻은 손자국: 위에서 감싼 손가락 넷, 아래에서 올라온 엄지)
+      var g = 'kg' + (++uid), cl = 'kh' + uid, m = '', gap = '';
+      var s = '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".45" stop-color="#f0bd2e"/><stop offset="1" stop-color="#b98512"/></linearGradient><clipPath id="' + cl + '"><rect x="22" y="62" width="156" height="24"/></clipPath><filter id="' + cl + 'f" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".55"/></filter></defs>' +
         R(24, 67, 156, 24, '#000', { opacity: .28, rx: 12 }) + R(22, 62, 156, 24, 'url(#' + g + ')', { rx: 3 }) + E(22, 74, 5, 12, '#c9961c') + E(178, 74, 5, 12, '#7a5a10') + E(178, 74, 3, 9, '#3a2a08') + L(30, 66, 170, 66, '#fff', 1.5, { opacity: .5 });
-      s += '<g opacity=".72">' + E(112, 76, 13, 9, '#fff') + R(126, 63, 22, 5.5, '#fff', { rx: 2.7, transform: 'rotate(-8 126 66)' }) + R(127, 70, 25, 5.5, '#fff', { rx: 2.7, transform: 'rotate(-2 127 73)' }) + R(127, 77, 23, 5.5, '#fff', { rx: 2.7, transform: 'rotate(4 127 80)' }) + R(124, 83.5, 17, 5, '#fff', { rx: 2.5, transform: 'rotate(10 124 86)' }) + R(100, 62, 14, 6, '#fff', { rx: 3, transform: 'rotate(-38 107 65)' }) + '</g>';
+      [[119, 79.6], [129, 82.6], [139, 81], [148.6, 76.4]].forEach(function (q) {
+        var x = q[0], y = q[1], my = (56 + y) / 2;
+        m += D('M' + (x + 6) + ',56 Q' + (x + 3.6) + ',' + my + ' ' + x + ',' + y, 'none', { stroke: '#fff', 'stroke-width': 6.6, 'stroke-linecap': 'round' });
+        gap += L(x - .8, my + 1.6, x + 7.4, my + 3, '#eab830', 1);
+      });
+      m += D('M101,94 Q102.6,83 109.4,75', 'none', { stroke: '#fff', 'stroke-width': 7.6, 'stroke-linecap': 'round' });
+      s += '<g clip-path="url(#' + cl + ')"><g opacity=".78" filter="url(#' + cl + 'f)">' + m + '</g>' + gap + L(100.6, 83.6, 108, 86, '#cf9b1c', 1) + '</g>';
+      [[113, 84.6, .8], [124, 86.4, .6], [143, 85.4, .7], [154, 81, .8], [156, 70, .6], [97, 70, .7], [112.6, 64.6, .6], [134.6, 87.6, .5]].forEach(function (q) { s += C(q[0], q[1], q[2], '#fff', { opacity: .55 }); });
       return rot(-16, s);
     },
     function () {   // 작년 결승 기록지 (실격 줄에 나래 이름, 접힌 자국)
@@ -347,11 +367,12 @@
 
   /* ── 서준혁 ── */
   A.c09 = [
-    function () {   // 삼 할짜리 손목 밴드
-      var s = shadow(100, 130, 52) + E(100, 50, 48, 14, '#7d2318') + D('M52,50 L52,100 A48,14 0 0 0 148,100 L148,50 A48,14 0 0 1 52,50 Z', '#e8553a', { stroke: '#a8341f', 'stroke-width': 1 });
-      for (var i = 0; i < 23; i++) s += L(56 + i * 4, 62 + Math.sin(i / 22 * Math.PI) * 5, 56 + i * 4, 104 + Math.sin(i / 22 * Math.PI) * 5 - 2, '#c2412a', .7, { opacity: .7 });
-      s += D('M52,60 A48,14 0 0 0 148,60', 'none', { stroke: '#fff', 'stroke-width': 3.5 }) + D('M52,94 A48,14 0 0 0 148,94', 'none', { stroke: '#fff', 'stroke-width': 3.5 }) + T(100, 96, '3할', 16, { f: PX, c: '#fff', a: 'middle' });
-      return s;
+    function () {   // 3할짜리 손목 밴드 (짧고 두꺼운 고리. 위에서 안쪽이 들여다보인다)
+      var i, x, dy, id = 'kw' + (++uid), BD = 'M54,58 Q51.4,75 54,92 A46,15 0 0 0 146,92 Q148.6,75 146,58 A46,15 0 0 1 54,58 Z', s = '<defs><clipPath id="' + id + '"><path d="' + BD + '"/></clipPath></defs>' + D(BD, '#e8553a', { stroke: '#a8341f', 'stroke-width': 1, 'stroke-linejoin': 'round' });
+      for (i = 0; i < 23; i++) { x = 56 + i * 4; dy = Math.sqrt(Math.max(0, 1 - Math.pow((x - 100) / 46, 2))) * 15; s += L(x, 62 + dy, x, 88.4 + dy, '#c2412a', .7, { opacity: .7 }); }
+      s += '<g clip-path="url(#' + id + ')">' + D('M54,67 A46,15 0 0 0 146,67', 'none', { stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'square' }) + D('M54,85.4 A46,15 0 0 0 146,85.4', 'none', { stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'square' }) + '</g>' + D(BD, 'none', { stroke: '#a8341f', 'stroke-width': 1, 'stroke-linejoin': 'round' }) + T(100, 96.4, '3할', 13, { f: PX, c: '#fff', a: 'middle' });
+      s += E(100, 58, 46, 15, '#f2775e', { stroke: '#a8341f', 'stroke-width': 1 }) + E(100, 58.8, 39.6, 10.8, '#8a2617') + D('M63.6,61.6 A36.6,8 0 0 0 136.4,61.6 A39.6,10.8 0 0 1 63.6,61.6 Z', '#56140c') + D('M62,56 A39.6,10.8 0 0 1 138,56', 'none', { stroke: '#b23a26', 'stroke-width': 1, opacity: .7 });
+      return shadow(100, 122, 50) + rot(-5, s);
     },
     function (c) {   // 수첩 한 쪽
       var s = sheet(44, 10, 112, 130, { rule: 18, top: 44 });
@@ -411,9 +432,15 @@
       s += R(76, 21, 52, 118, '#000', { opacity: .28, rx: 3 }) + R(74, 18, 52, 118, '#e6d7b4', { rx: 3, stroke: '#bfae84' }) + C(100, 27, 3, '#1e1b47') + R(79, 36, 42, 95, 'none', { stroke: '#bfae84', 'stroke-width': .6 });
       return shadow(104, 142, 36, 4) + rot(7, s + N(100, 78, c.me, 16, 40, { a: 'middle' }) + T(100, 98, '10. 14.', 14, { a: 'middle' }));
     },
-    function () {   // 공책의 작은 열쇠
-      return shadow(100, 124, 54) + D('M50,60 C20,40 30,100 70,112 C90,118 96,104 80,98', 'none', { stroke: '#c93a4c', 'stroke-width': 1.6, 'stroke-linecap': 'round' }) +
-        rot(18, C(62, 75, 13, 'none', { stroke: '#d9b45a', 'stroke-width': 6 }) + C(62, 75, 4, '#d9b45a', { opacity: .001 }) + R(74, 72, 62, 6, '#d9b45a', { rx: 2 }) + R(74, 76, 62, 2, '#9c7a2c', { opacity: .5 }) + R(118, 78, 6, 9, '#d9b45a') + R(128, 78, 6, 12, '#d9b45a') + C(62, 75, 13, 'none', { stroke: '#9c7a2c', 'stroke-width': .8, opacity: .6 }) + D('M52,68 A13,13 0 0 1 66,63', 'none', { stroke: '#fff', 'stroke-width': 1.6, 'stroke-linecap': 'round', opacity: .7 }));
+    function () {   // 공책의 작은 열쇠 (붉은 실이 고리 구멍을 지나 매듭으로 묶여 있다)
+      var TH = { stroke: '#c93a4c', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, GD = '#d9b45a';
+      var s = D('M61,79 C54,84.6 50,100 38,104 C27,107.4 19,98 19,86', 'none', TH);   // 고리 밑으로 빠져나간 쪽
+      s += C(70, 75, 12, 'none', { stroke: GD, 'stroke-width': 5.6 }) + C(70, 75, 14.8, 'none', { stroke: '#9c7a2c', 'stroke-width': .8, opacity: .6 }) + C(70, 75, 9.2, 'none', { stroke: '#9c7a2c', 'stroke-width': .7, opacity: .5 }) +
+        R(84, 72.4, 50, 5.2, GD, { rx: 2 }) + R(84.6, 75.8, 49, 1.8, '#9c7a2c', { opacity: .5 }) + R(86, 70.4, 3.6, 9.2, '#c9a24a', { rx: 1, stroke: '#9c7a2c', 'stroke-width': .5 }) + R(119, 77, 5, 7, GD) + R(127.4, 77, 5, 10, GD) +
+        D('M60.4,68.4 A12,12 0 0 1 73,63.4', 'none', { stroke: '#fff', 'stroke-width': 1.5, 'stroke-linecap': 'round', opacity: .7 });
+      s += D('M65,74.4 C56,70 44,60 34,62 C24,64 17.4,74 19,86', 'none', TH);   // 고리 위를 넘어 구멍으로 들어간 쪽
+      s += D('M19,86 q-6.4,2.6 -9,8.6 M19,86 q-1.4,7 1.6,12', 'none', TH) + E(19, 86, 2.7, 2.3, '#a82c3d');
+      return shadow(104, 128, 54) + G('translate(22 8)', rot(18, s));
     },
     function (c) {   // 제목 없는 대출 카드
       var s = sheet(22, 22, 156, 106, { f: '#f3e9c9' }) + T(30, 40, '책 이름', 7, { f: PX, c: '#55556a' }) + L(64, 42, 170, 42, '#8a7a45', .8) + L(26, 52, 174, 52, '#8a7a45', 1);
@@ -436,8 +463,13 @@
       var s = sheet(36, 8, 128, 134, { f: '#f6efdc', rule: 26, top: 50, lc: '#d9b0a0' }) + T(46, 26, '대필 견본', 7, { f: PX, c: '#8a6a5a' });
       return rot(-2, s + T(48, 46, '늦어서 미안.', 19) + T(48, 72, '풀다가 왔어.', 19) + T(48, 98, '한 문제만 더.', 19));
     },
-    function () {   // 밀랍 토막
-      return shadow(100, 126, 56) + rot(-18, R(42, 64, 92, 24, '#000', { opacity: .28, rx: 4 }) + R(40, 60, 92, 24, '#b3202c', { rx: 4, stroke: '#7d121c' }) + R(44, 63, 84, 5, '#e2566a', { rx: 2.5, opacity: .7 }) + D('M132,60 C146,58 152,66 146,72 C154,76 148,88 138,84 C136,90 128,88 130,84 Z', '#8f1722', { stroke: '#7d121c', 'stroke-width': .8 }) + C(144, 96, 4.5, '#b3202c') + C(154, 104, 2.6, '#b3202c') + R(36, 62, 8, 20, '#8f1722', { rx: 2 }));
+    function () {   // 밀랍 토막 (한쪽은 반듯하게 잘린 면, 한쪽은 녹아서 둥글게 흘러내리다 굳은 끝)
+      var BD = 'M56,62 L118,62 C126,61 132,64 135,69 C138,74 137,80 133,83 C131.4,84.6 129.4,85.4 127.6,85.4 C128,90.4 127,96 123.6,96.4 C120.4,96.8 119,91 119.6,86 L56,86 Z';
+      var s = D(BD, '#000', { opacity: .28, transform: 'translate(2 4)' }) + D(BD, '#b3202c', { stroke: '#7d121c', 'stroke-width': 1, 'stroke-linejoin': 'round' }) +
+        R(57, 78.4, 62, 7, '#8f1722', { opacity: .55 }) + R(60, 64.6, 56, 4.2, '#e2566a', { rx: 2.1, opacity: .75 }) + L(77, 62.6, 77, 85.4, '#7d121c', .8, { opacity: .45 }) + L(98, 62.6, 98, 85.4, '#7d121c', .8, { opacity: .45 }) +
+        D('M121,65.4 C127,64.6 131.6,68 132.8,73', 'none', { stroke: '#f08a98', 'stroke-width': 1.6, 'stroke-linecap': 'round', opacity: .85 }) + C(122.6, 91.4, 1, '#f08a98', { opacity: .85 }) +
+        E(56, 74, 3.8, 12, '#96212c', { stroke: '#7d121c', 'stroke-width': 1 }) + E(55.6, 74, 2, 9.2, '#c4505c', { opacity: .55 });
+      return shadow(100, 128, 54) + G('translate(100 73) rotate(-16) scale(1.16) translate(-96 -76)', s) + E(138, 121.6, 6.2, 3.3, '#b3202c', { stroke: '#7d121c', 'stroke-width': .8 }) + E(136.4, 120.5, 2, .9, '#f08a98', { opacity: .85 });
     },
     function () {   // 닳은 봉투 (안은 비어 있음)
       var s = R(30, 47, 144, 86, '#000', { opacity: .28 }) + P('28,44 172,44 100,6', '#e2d6b6', { stroke: '#bfae84' }) + R(28, 44, 144, 86, '#efe5c9', { stroke: '#bfae84' }) + P('28,44 172,44 100,92', '#cdbf99') + P('28,130 84,84 100,92 116,84 172,130', '#f4ecd4', { stroke: '#bfae84', 'stroke-width': .8 });
@@ -486,10 +518,15 @@
 
   /* ── 주하린 ── */
   A.c04 = [
-    function () {   // 다 쓴 물감 튜브 (끝까지 말아 올림)
-      return shadow(100, 126, 56) + rot(-22, R(38, 64, 16, 22, '#23222e', { rx: 2 }) + L(42, 64, 42, 86, '#44435a', 1) + L(46, 64, 46, 86, '#44435a', 1) + L(50, 64, 50, 86, '#44435a', 1) + P('54,68 74,54 74,96 54,82', '#c9ced8', { stroke: '#8e95a6', 'stroke-width': .8 }) +
-        R(74, 54, 50, 42, '#2f6fd6', { stroke: '#1f4fa3', 'stroke-width': .8 }) + R(82, 62, 30, 14, '#fff', { rx: 1 }) + T(97, 72, 'BLUE', 7, { f: PX, c: '#1f4fa3', a: 'middle' }) + L(74, 58, 124, 58, '#8fb6f2', 1.4) +
-        C(138, 75, 21, '#c9ced8', { stroke: '#8e95a6', 'stroke-width': 1 }) + D('M138,75 m-15,0 a15,15 0 1 1 15,15 a10,10 0 1 1 -10,-10 a5,5 0 1 1 5,5', 'none', { stroke: '#6e7588', 'stroke-width': 1.3 }) + R(122, 54, 6, 42, '#1f4fa3', { opacity: .5 }));
+    function () {   // 다 쓴 물감 튜브 (납작해진 꼬리를 끝에서부터 어깨 가까이까지 돌돌 말아 올림. 옆에서 본 모습)
+      var i, t, r, a, sp = '', cx = 114, cy = 76.4;
+      for (i = 0; i <= 96; i++) { t = i / 96 * Math.PI * 6.4; r = 14.6 - t * .62; a = Math.PI / 2 - t; sp += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }
+      var s = R(36, 63, 15, 22, '#23222e', { rx: 2 }) + L(40, 63.6, 40, 84.4, '#44435a', 1) + L(44, 63.6, 44, 84.4, '#44435a', 1) + L(48, 63.6, 48, 84.4, '#44435a', 1) + P('51,66 64,56 64,92 51,82', '#c9ced8', { stroke: '#8e95a6', 'stroke-width': .8, 'stroke-linejoin': 'round' }) +
+        D('M64,56 C74,56.6 87,61 99.6,69.4 L114,92 L64,92 Z', '#2f6fd6', { stroke: '#1f4fa3', 'stroke-width': .8, 'stroke-linejoin': 'round' }) + D('M66,58.4 C75,59.2 86,63 96,69.4', 'none', { stroke: '#8fb6f2', 'stroke-width': 1.4, 'stroke-linecap': 'round' }) + R(64, 87.6, 44, 4, '#1f4fa3', { opacity: .35 }) +
+        D('M92,69 l4,19 M86,72 l2.6,15', 'none', { stroke: '#1f4fa3', 'stroke-width': .8, 'stroke-linecap': 'round', opacity: .6 }) + D('M94.2,69.6 l3.6,17', 'none', { stroke: '#8fb6f2', 'stroke-width': .7, 'stroke-linecap': 'round', opacity: .6 }) +
+        G('rotate(9 77 72)', R(66.4, 65, 20.6, 11.6, '#fff', { rx: 1 }) + T(76.7, 73, 'COBALT', 4.2, { f: PX, c: '#1f4fa3', a: 'middle' })) +
+        C(cx, cy, 14.6, '#c3c9d4', { stroke: '#2f6fd6', 'stroke-width': 2.6 }) + C(cx, cy, 16, 'none', { stroke: '#1f4fa3', 'stroke-width': .8 }) + D(sp, 'none', { stroke: '#5d6578', 'stroke-width': 1, 'stroke-linecap': 'round' }) + C(cx, cy, 1.4, '#5d6578');
+      return shadow(100, 124, 50) + G('translate(17 0)', rot(-10, s, 83, 75));
     },
     function () {   // 색 견본 카드 (뒷면에 색 이름)
       var g = 'kg' + (++uid);
