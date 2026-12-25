@@ -280,8 +280,27 @@
         else if (c.k === 'c') g.innerHTML = '<span class="gsg">' + (c.rel === '<' ? '&lt;' : c.rel === '>' ? '&gt;' : '=') + '</span>';
         else g.innerHTML = c.h ? MX.html(c.h) : '';
         if (!g.innerHTML) { e.ghosted = false; return; }
-        var h0 = e.h; e.el.querySelector('.enb').appendChild(g); fitLine(g, .7); e.h = e.el.offsetHeight; e.w = e.el.offsetWidth;
-        if (e.h > h0) e.y = Math.max(58, e.y - (e.h - h0));       // 실마리가 붙어 키가 커져도 책상까지 남은 길은 그대로 둔다(위로 자란다)
+        var h0 = e.h, w0 = e.w; e.el.querySelector('.enb').appendChild(g); fitLine(g, .7); e.h = e.el.offsetHeight; e.w = e.el.offsetWidth;
+        /* 실마리가 붙어 넓어질 때. 그대로 두면 오른쪽 줄의 식은 화면 밖으로 넓어지고, 나란히 오는 식은 서로를 덮는다.
+           ① 같은 높이에 옆 식이 서 있으면 그 사이만 쓴다(모자라면 실마리가 낱말 사이에서 줄을 바꿔 위로 길어진다). 줄 하나에 안 들어가는 수식이면 넓어지게 둔다.
+           ② 제 줄의 가운데에 다시 세우고 화면 안으로 붙잡는다. 옆줄로 옮겨 가던 식은 가는 곳만 고친다. */
+        if (e.w !== w0) {
+          var top = Math.max(58, e.y - Math.max(0, e.h - h0)), bot = e.y + h0, cx = e.x + w0 / 2, L = 6, R = W - 6;
+          ens.forEach(function (q) { if (q === e || q.dead || q.y + q.h + 6 <= top || q.y >= bot + 6) return; if (q.x + q.w / 2 < cx) L = Math.max(L, q.x + q.w + 8); else R = Math.min(R, q.x - 8); });
+          if (e.w > R - L) {
+            e.el.style.maxWidth = Math.max(w0, Math.floor(R - L)) + 'px'; g.style.fontSize = '';
+            if (!fitLine(g, .76)) { e.el.style.maxWidth = ''; g.style.fontSize = ''; fitLine(g, .7); }      // 좁힌 칸에서는 글자를 9.5px 아래로 줄이지 않는다(그래도 안 들어가면 넓어지게 둔다)
+            e.h = e.el.offsetHeight; e.w = e.el.offsetWidth;
+          }
+          var still = e.tx == null || Math.abs(e.tx - e.x) <= .5, nx = Math.max(6, Math.min(W - e.w - 6, Math.max(L, Math.min(R - e.w, laneX(e.lane, e.w)))));
+          e.tx = nx; e.x = still ? nx : Math.max(6, Math.min(W - e.w - 6, e.x));
+        }
+        /* 실마리가 붙어 키가 커져도 책상까지 남은 길은 그대로 둔다(위로 자란다). 다만 바로 위에 선 식들이 비켜 설 자리(맨 위 58px 아래)는 남긴다. 그만큼은 아래로 자란다. */
+        if (e.h > h0) {
+          var ny = Math.max(58, e.y - (e.h - h0)), need = 58;
+          ens.forEach(function (q) { if (q === e || q.dead || q.y >= e.y || q.y + q.h + 6 <= ny || !(e.x < q.x + q.w + 6 && q.x < e.x + e.w + 6)) return; need += q.h + 6; });
+          e.y = Math.min(e.y, Math.max(ny, need));
+        }
       }
 
       // ── 괴물의 버릇: 움직임 ──
