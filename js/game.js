@@ -411,11 +411,12 @@
   }
   function lvl() { return Math.floor(Math.sqrt(S.xp / 40)) + 1; }
   /* ════════ 인연 ════════
-     사람마다 0~200점의 정수. 그 사람의 장을 마쳤을 때 가장 높으면 60점이고, 고른 대답에 따라 그보다 낮다(마음에 닿지 않은 대답마다 2점, 힌트를 본 길목 예제마다 1점).
-     "스토리가 끝날 때 … 반드시 60점이 되라는 얘기가 아니야. 최대 60점이라는 거고 선택에 따라 더 낮아질 수도"(2026-12-25). 그래서 장을 마치기 전에는 이야기 안의 일로만 오른다.
-     그동안 이야기 밖의 일(예제 도장 · 기출 · 말 걸기 · 러시 · 자유 전투 · 간식)로 생긴 몫은 S.bw 에 모아 두었다가 장을 마치면 한꺼번에 준다(bondBank). 막는 것은 없다.
-     모아 둘 때는 「♥ +3 · 이야기를 끝까지 보면 더해진다」로 알린다(점수와 막대는 그대로라 보이지 않는다). 아직 만나지 않은 사람의 몫은 알림 없이 모은다.
-     그 위 140점은 장을 마친 뒤에 말을 걸고, 간식을 사 주고, 같이 싸우고, 그 사람 단원의 예제와 수능 기출을 풀면서 쌓는다.
+     사람마다 0~200점의 정수. 이야기만 따라갔을 때 얻는 점수는 가장 높아야 60점이고(BCAP0 = 아래 SB 를 다 더한 값), 고른 대답에 따라 그보다 낮다(마음에 닿지 않은 대답마다 2점, 힌트를 본 길목 예제마다 1점).
+     "스토리만 따랐을 때 얻을 수 있는 인연의 점수가 최대 60이고 더 낮게 될 수도 있다는 거야. 그 캐릭터의 장에서 인연 점수의 최대가 60이 아니라."(2026-12-25 15:22)
+     그래서 60 은 한도가 아니다. 이야기 밖의 일(예제 도장 · 기출 · 말 걸기 · 러시 · 자유 전투 · 간식)은 그 사람을 만난 뒤라면 장을 마치기 전에도 바로 오른다.
+     (같은 날 낮 몇 시간 동안은 장을 마칠 때까지 60 에서 막고 이야기 밖의 몫을 S.bw 에 모아 두었다. 잘못 읽은 것이라 걷어 냈고, 그때 모아 둔 몫은 학교 화면에 들어올 때 준다.)
+     아직 만나지 않은 사람의 몫(뒤 장 단원의 예제)만 알림 없이 S.bw 에 모아 두었다가 만난 뒤에 준다(bondBank).
+     그 위 140점은 말을 걸고, 간식을 사 주고, 같이 싸우고, 그 사람 단원의 예제와 수능 기출을 풀면서 쌓는다.
      화면에는 언제나 「38/200」으로 보인다(처음에는 100점까지 「38/100」으로 보였는데, 단계 칸이 200까지 있어 헷갈린다고 해서 바꿨다). 막대도 0~200 한 줄이고 눈금은 20점마다다.
      20점마다 하나씩 열린다(BOND_STEPS · js/items.js): 물건 다섯 개와 장면 다섯 개. 낮은 점수의 것부터 차례로 받는다.
      말 걸기 단계(40 · 100)와 옆자리 도움이 차는 빠르기(40 · 120 · 160)는 점수에 따라 바로 달라지고, 분필과 옷은 장면을 본 뒤에 받는다.
@@ -428,9 +429,9 @@
      이야기 속 전투와 놀이는 어느 단원으로 풀든 주는 인연이 같다. 그 사람의 단원이 힘을 쓰는 곳은 예제 풀이다(길목 · 도장 · 옷 · 인연).
      (2026-12-25 전에는 한 장에 100점쯤이 찼다. "퍼주는 느낌"이라는 말을 듣고 줄였다. 놀이·맞힌 문제마다·안 놓친 판의 점수는 없앴다.) */
   var BMAX = 200, BCAP0 = 60, BSTEPS = window.BOND_STEPS || [], BSC = window.BOND_SCENES || {}, BP = null, BNQ = [], BKEPT = 0;   // BKEPT: 방금 addBond 가 모아 둔 양(결과 표가 따로 알릴 때 읽는다)
-  function bondLim(id) { return cleared(id) ? BMAX : BCAP0; }   // 그 사람의 장을 마치기 전에는 여기까지만 오른다
+  function bondLim(id) { return BMAX; }   // 장을 마치기 전에도 200까지 오른다. BCAP0(60)은 이야기만 따랐을 때의 가장 높은 합이지 한도가 아니다
   var SB = { best: 4, low: 2, card: 8, b1: 5, b2: 9, act: 6, gate: 2, gateH: 1, rv: 1 };   // rv: 라이벌에게 한 가장 좋은 대답(그 밖의 대답은 0)
-  function bondOpen(id) { return id === rival() || cleared(id); }   // 이야기 밖의 일로 인연이 오르는 때: 그 사람의 장을 마친 뒤. 라이벌은 처음부터.
+  function bondOpen(id) { return id === rival() || !!met(id); }   // 이야기 밖의 일로 인연이 오르는 때: 그 사람을 만난 뒤(그 장의 첫 장면을 본 뒤). 라이벌은 처음부터.
   function bondKept(id) { return Math.max(0, Math.floor((S.bw && S.bw[id]) || 0)); }   // 모아 둔 양
   /* 장을 마친 사람에게, 그동안 모아 둔 몫을 한꺼번에 준다 */
   function bondBank() { var n = 0; if (!S.bw) S.bw = {}; Object.keys(S.bw).forEach(function (id) { if (!bondOpen(id)) return; var v = S.bw[id]; delete S.bw[id]; if (v > 0 && addBond(id, v)) n++; }); return n > 0; }
@@ -1321,7 +1322,7 @@
     if (stamp) { S.ex[gid] = had + 1; SND.sfx('combo'); }
     if (S.ch <= 16 && (!gu || gu === u)) S.exg = [S.ch, Math.min(9, gateHave() + 1)];
     /* 그 장 단원의 처음 두 문제(길목)는 이야기 몫이다. 그 사람을 만나기 전에 풀었으면 알림 없이 올린다. 그 밖의 예제는 이야기 밖의 몫. */
-    if (ow) { if (gu === u && !bondOpen(ow) && gh0 < GATEN) addBond(ow, sh.hinted ? SB.gateH : SB.gate, !met(ow), true); else addBond(ow, stamp ? 3 : 1); }
+    if (ow) { if (gu === u && !cleared(ow) && gh0 < GATEN) addBond(ow, sh.hinted ? SB.gateH : SB.gate, !met(ow), true); else addBond(ow, stamp ? 3 : 1); }
     mission('ex', 1); grantExOutfits(); grantExGifts();
     if (exStamps(u) >= exMax(u) && !S.exs[u]) { S.exs[u] = 1; addChalk(EXALL); toast('「' + MG.unit(u).n + '」의 도장을 모두 모았다 · 분필 +' + EXALL); }
     save();
@@ -2972,7 +2973,7 @@
   function bondLine(id, b) { return '<div class="bnum"><span>인연</span><b>' + b + '</b><em>/' + bondCap(b) + '</em></div><div class="bondbar"><i style="width:' + bondPct(b) + '%"></i></div>'; }
   function snackMenu(id, sp) {
     var g = given(id);
-    if (bond(id) >= bondLim(id)) { toast(bond(id) >= BMAX ? '인연이 가득 찼다' : '지금은 더 오르지 않는다. ' + g + '의 이야기를 끝까지 본 뒤에 사 가자'); return; }
+    if (bond(id) >= bondLim(id)) { toast('인연이 가득 찼다'); return; }
     modal('<div class="snhead"><h3>매점</h3><p>' + esc(g) + '에게 줄 간식</p><em>분필 ' + S.chalk + '</em></div><div class="sbond">' + face(id, 'n') + '<div>' + bondLine(id, bond(id)) + '</div></div><div class="snacks">' + SNACKS.map(function (x) {
       var p = snackPlan(id, x), mark = p.first ? '' : p.kind === 2 ? '<i class="tg fav">♥</i>' : p.kind === 0 ? '<i class="tg dis">곤란</i>' : '';      // 건네 보고 알게 된 것만 남긴다
       return '<button data-s="' + x.id + '" class="' + (S.chalk < x.p ? 'poor' : '') + '"><span><b>' + esc(x.n) + '</b>' + mark + '</span><em>분필 ' + x.p + '</em></button>';
@@ -3028,8 +3029,6 @@
     var found = '';
     var note = wait ? '<p class="bnote on">' + (crossed.length ? '인연 ' + crossed[crossed.length - 1] + ' 달성 · ' : '') + (BSTEPS[f].k === 'keep' ? esc(g) + '에게 받을 물건이 있다' : esc(gwa(g)) + ' 나눌 이야기가 있다') + '</p>' : '<p class="bnote">' + esc(stepNext(id) || '인연을 끝까지 쌓았다') + '</p>';
     var capped = bond(id) >= bondLim(id), more = !capped && S.chalk >= SNACKS.reduce(function (a, y) { return Math.min(a, y.p); }, 999);
-    if (capped && b < BMAX) found += '<p class="snfound">지금은 ' + bondLim(id) + '에서 멈춘다. ' + esc(g) + '의 이야기를 끝까지 보면 더 오른다</p>';
-    else if (kp) found += '<p class="snfound">' + esc(g) + '의 이야기를 끝까지 보면 더해진다</p>';
     profile(id);
     modal('<div class="bgift">' + face(id, p.kind === 0 ? 'f' : 's') + '<h3>' + esc(g) + ' · 인연 ' + (d ? '+' + d : kp ? '+' + kp : '그대로') + '</h3><div class="kf snparts"><b>' + esc(x.n) + '</b></div></div>' + found +
       '<div class="bmeter"><div class="bnum"><span>인연</span><b>' + b + '</b><em>/' + bondCap(b) + '</em>' + (d ? '<small>' + b0 + ' → ' + b + '</small>' : '') + '</div><div class="bondbar"><i id="sbar" style="width:' + bondPct(b0) + '%"></i></div></div>' + note +
