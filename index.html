@@ -424,8 +424,10 @@ canvas.plot{display:block;margin:8px auto;max-width:calc(100% - 20px);height:aut
 .sq{aspect-ratio:1;position:relative;border-radius:0;padding:0}.sq.lt{background:#e8dcc0}.sq.dk{background:#b89b72}.sq svg{width:78%;height:78%;display:block;margin:auto}
 .sq.lg::after{content:'';position:absolute;inset:8%;border:3px solid #e0633d;border-radius:50%;animation:pop2 .2s}
 .cbt{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:8px;font-size:12px;color:var(--dim)}.cbm{display:grid;grid-template-columns:repeat(3,18px);gap:2px}.cbm i{height:18px;border-radius:2px}
-.cb{display:grid;grid-template-columns:44px repeat(3,64px) 44px;gap:5px;justify-content:center}.cb i{height:64px;border-radius:6px;box-shadow:inset 0 -5px 0 #0003;border:2px solid #0d0c22}
-.cb button{background:#2a2660;border:2px solid var(--line);border-radius:6px;min-height:40px;font-size:15px}.cb b{display:block}
+.cb2{position:relative;display:grid;grid-template-columns:repeat(3,70px);gap:6px;width:222px;margin:0 auto}.cb2 i{height:70px;border-radius:8px;box-shadow:inset 0 -5px 0 #0003;border:2px solid #0d0c22}
+.cb2 i.mv{animation:cbmv .18s ease-out}@keyframes cbmv{from{transform:translate(var(--dx),var(--dy))}to{transform:none}}
+.cbk{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#16143af0;border:2px solid var(--line);color:#e9e4ff;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}.cbk.k0{left:73px;top:73px}.cbk.k1{left:149px;top:73px}.cbk.k2{left:73px;top:149px}.cbk.k3{left:149px;top:149px}
+.cbk:active{transform:scale(.9)}.cbk.hint{border-color:var(--chalk);color:var(--chalk);animation:cbh 1s infinite}@keyframes cbh{50%{box-shadow:0 0 0 7px #f2d45c40}}
 .seg7{display:flex;justify-content:center;align-items:flex-end;gap:4px;padding:18px 8px;background:#0a0918;border:3px solid var(--line);border-radius:8px}
 .dg{position:relative;width:56px;height:100px;flex:0 0 56px}.s{position:absolute;background:#26224f;border-radius:4px;padding:0}.s::after{content:'';position:absolute;inset:-7px}
 .s.on{background:#ff5a6e;box-shadow:0 0 10px #ff5a6eaa}.s.held{outline:2px dashed var(--chalk);outline-offset:2px}

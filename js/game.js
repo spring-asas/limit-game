@@ -2161,7 +2161,7 @@
   function activity(c, done) {
     var a = c.act, ep = EP;
     story(a.intro, function () { play(); }, { chip: chip() + ' · 활동', bg: LOC[c.id], who: c.id });
-    var mistakes = 0, allowed = a.type === 'graph' ? 1 : a.type === 'order' ? 3 : 2, ri = 0, puzDone = false;
+    var mistakes = 0, allowed = a.type === 'graph' ? 1 : a.type === 'order' || a.type === 'dial' || a.type === 'relay' ? 3 : 2, ri = 0, puzDone = false;
     if (DEV) window.__act = function () { return { type: a.type, ri: ri, r: a.rounds[ri] || null, pz: !!$('#pz') }; };
     function finish() {
       var perfect = mistakes === 0; addChalk(15 + (perfect ? 10 : 0)); addBond(c.id, SB.act, false, true); S.xp += 40; save();
@@ -2234,6 +2234,8 @@
           };
           if (DEV) window.__mark = function (i) { choose(i, null); };
         } else $('#pbody').querySelectorAll('.bins button').forEach(function (b) { b.onclick = function () { choose(+b.dataset.i, b); }; });
+      } else if (a.type === 'dial') { dialRound(r);
+      } else if (a.type === 'relay') { relayRound(r);
       } else if (a.type === 'timing') {
         shell(cq(r.q, 'min-height:0') + '<canvas class="plot" id="pl" width="320" height="240"></canvas><div style="padding:12px"><button class="btn y" id="stop" style="width:100%;min-height:64px;font-size:20px">멈춰!</button></div><div id="why"></div>');
         var target = targetOf(r), x = 0, dir = 1, last = performance.now(), live = true, tol = .07;
@@ -2248,6 +2250,130 @@
           why('정확해!', r.why || '', false); setTimeout(nextRound, r.why ? 2200 : 1200);
         };
       }
+    }
+    // ── 다이얼 자물쇠: 동경 OP 를 돌려 각 θ 를 나타낸다 ──
+    /* 돌린 각은 쌓아서 센다(한 바퀴 넘게, 거꾸로도). 그래서 적힌 일반각 그대로 돌려 볼 수도 있고, 판정은 동경의 자리만 본다(같은 자리에 서는 각은 여럿이다).
+       눈금은 15° 마다 걸린다. 판을 톡 누르면 동경이 그쪽으로 가장 가까운 길로 돈다. 차근차근 수준에서는 π 라디안이 180° 라는 한 줄이 붙는다. r = { q, deg, why } */
+    function dialRound(r) {
+      shell(cq(r.q, 'min-height:0;word-break:keep-all') + '<canvas class="plot" id="pl" width="300" height="240" style="touch-action:none"></canvas><div style="padding:4px 12px 12px"><button class="btn y" id="dok" style="width:100%;min-height:54px;font-size:18px">' + esc(a.okb || '이 자리다') + '</button></div><div id="why"></div>', a.how + (lvAt(REC[c.id]) === 1 ? ' π 라디안은 180° 다.' : ''));
+      $('#play .actq').style.wordBreak = 'keep-all';
+      var cv = $('#pl'), g = hiDpi(cv), W = 300, H = 240, cx = 150, cy = 122, R = 90, raw = 0, th = 0, dn = false, pa = 0, mv = 0, res = null, tgt = ((r.deg % 360) + 360) % 360;
+      function P(deg, rad) { var t = deg * Math.PI / 180; return [cx + rad * Math.cos(t), cy - rad * Math.sin(t)]; }
+      function wrap(d) { return ((d % 360) + 540) % 360 - 180; }
+      function draw() {
+        var k, q, e1;
+        g.fillStyle = '#0f0e26'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#17153c'; g.beginPath(); g.arc(cx, cy, R + 12, 0, 7); g.fill();
+        g.strokeStyle = '#3b3770'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+        for (k = 0; k < 24; k++) { if (k % 6 === 0) continue; var big = k % 2 === 0, mid = k % 3 === 0, p0 = P(k * 15, R - (big ? 10 : mid ? 7 : 4)), p1 = P(k * 15, R); g.strokeStyle = big || mid ? '#8480bd' : '#4a4686'; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke(); }
+        // 좌표축
+        g.strokeStyle = '#a7a3e0'; g.fillStyle = '#a7a3e0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx - R - 22, cy); g.lineTo(cx + R + 24, cy); g.moveTo(cx, cy + R + 18); g.lineTo(cx, cy - R - 20); g.stroke();
+        g.beginPath(); g.moveTo(cx + R + 29, cy); g.lineTo(cx + R + 22, cy - 4); g.lineTo(cx + R + 22, cy + 4); g.fill(); g.beginPath(); g.moveTo(cx, cy - R - 25); g.lineTo(cx - 4, cy - R - 18); g.lineTo(cx + 4, cy - R - 18); g.fill();
+        g.font = '11px Galmuri11'; g.textAlign = 'left'; g.fillText('x', cx + R + 25, cy + 15); g.textAlign = 'right'; g.fillText('y', cx - 8, cy - R - 16); g.fillText('O', cx - 5, cy + 13);
+        // 시초선
+        g.strokeStyle = '#f2d45c'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + R, cy); g.stroke();
+        // 돌린 각: 한 바퀴마다 조금씩 넓어지는 소용돌이와 화살촉
+        if (th) {
+          var n = Math.max(8, Math.round(Math.abs(th) / 5)), rr = function (f) { return 20 + 13 * Math.abs(f) / 360; }, sg = th > 0 ? 1 : -1;
+          g.strokeStyle = '#7fd3f5'; g.lineWidth = 2.5; g.beginPath(); for (k = 0; k <= n; k++) { q = P(th * k / n, rr(th * k / n)); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.stroke();
+          e1 = P(th, rr(th)); var tg = (th + 90 * sg) * Math.PI / 180, ux = Math.cos(tg), uy = -Math.sin(tg); g.fillStyle = '#7fd3f5'; g.beginPath(); g.moveTo(e1[0] + ux * 7, e1[1] + uy * 7); g.lineTo(e1[0] - uy * 4.5, e1[1] + ux * 4.5); g.lineTo(e1[0] + uy * 4.5, e1[1] - ux * 4.5); g.fill();
+        }
+        // 동경과 손잡이. 틀렸으면 맞는 자리를 초록 점선으로 함께 보인다.
+        var col = res ? (res.ok ? '#6fe3a5' : '#ff5a6e') : '#e9e4ff', pe = P(th, R), lb = P(th - 13, R + 19);
+        if (res && !res.ok) { q = P(tgt, R); g.strokeStyle = '#6fe3a5'; g.lineWidth = 4; g.lineCap = 'round'; g.setLineDash([7, 7]); g.beginPath(); g.moveTo(cx, cy); g.lineTo(q[0], q[1]); g.stroke(); g.setLineDash([]); g.fillStyle = '#6fe3a5'; g.beginPath(); g.arc(q[0], q[1], 8, 0, 7); g.fill(); }
+        g.strokeStyle = col; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(pe[0], pe[1]); g.stroke(); g.lineCap = 'butt';
+        g.fillStyle = res ? col : '#f2d45c'; g.beginPath(); g.arc(pe[0], pe[1], 10, 0, 7); g.fill(); g.strokeStyle = '#0f0e26'; g.lineWidth = 2; g.stroke();
+        g.font = '13px Galmuri11'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#0f0e26'; g.strokeText('P', lb[0], lb[1] + 5); g.fillStyle = '#fff'; g.fillText('P', lb[0], lb[1] + 5);
+        g.fillStyle = '#f2d45c'; g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fill();
+      }
+      function at(e) { var q = cv.getBoundingClientRect(), x = (e.clientX - q.left) / q.width * W - cx, y = (e.clientY - q.top) / q.height * H - cy; return { a: Math.atan2(-y, x) * 180 / Math.PI, d: Math.hypot(x, y) }; }
+      function setRaw(v) { raw = Math.max(-1080, Math.min(1080, v)); var s = Math.round(raw / 15) * 15; if (s !== th) { th = s; SND.sfx('tick', 1, .8); buzz(5); } draw(); }
+      cv.onpointerdown = function (e) { if (res) return; dn = true; mv = 0; pa = at(e).a; try { cv.setPointerCapture(e.pointerId); } catch (x) {} };
+      cv.onpointermove = function (e) { if (!dn || res) return; var q = at(e); if (q.d < 14) { pa = q.a; return; } var d = wrap(q.a - pa); pa = q.a; mv += Math.abs(d); setRaw(raw + d); };
+      cv.onpointerup = cv.onpointercancel = function (e) {
+        if (!dn) return; dn = false; if (res) return;
+        if (mv < 3 && e.type === 'pointerup') { var q = at(e); if (q.d > 24) setRaw(raw + wrap(q.a - raw)); }
+        raw = th; draw();
+      };
+      $('#dok').onclick = function () {
+        if (res) return; var ok = ((th % 360) + 360) % 360 === tgt;
+        if (!ok && miss()) return;
+        res = { ok: ok }; dn = false; $('#dok').parentNode.style.display = 'none'; if (ok) { SND.sfx('ok'); SND.sfx('key', .55, .8); buzz([15, 30, 40]); }
+        draw(); why(ok ? '철컥' : '맞는 자리는 초록 점선', r.why || '');
+      };
+      if (DEV) window.__dial = function (v) { if (v != null && !res) { raw = v; th = Math.round(v / 15) * 15; draw(); } return { th: th, t: tgt, deg: r.deg, res: res }; };
+      draw();
+    }
+    // ── 바통 존: 받는 주자가 나갈 때를 정한다 ──
+    /* 가로는 시간, 세로는 위치(왼쪽 세로 줄이 트랙이다). 1번 주자(하늘색)는 정해진 대로 달려오고, 나래(분홍)는 기다리던 자리 r.s0 에서 정한 때 t0 에 나간다.
+       출발 표시를 좌우로 끌어 놓고 「출발!」을 누르면 두 사람이 실제로 달린다. 따라잡히는 자리(두 그래프가 만나는 점)가 바통 존(노란 띠) 안이면 성공이다.
+       나래의 그래프는 r.see 만큼만 미리 보인다. 꺾이는 직선으로만 달리므로 모눈을 세면 정확히 풀린다.
+       r = { q, T, S, f: [[시각, 위치]…] 1번 주자, g: [[나간 뒤 시간, 간 거리]…] 나래, s0, zone: [z0, z1], see, t0 처음 자리, tmax, why } */
+    function relayRound(r) {
+      shell(cq(r.q, 'min-height:0;word-break:keep-all') + '<canvas class="plot" id="pl" width="320" height="250" style="touch-action:none"></canvas><div style="padding:4px 12px 12px"><button class="btn y" id="rgo" style="width:100%;min-height:54px;font-size:18px">출발!</button></div><div id="why"></div>');
+      $('#play .actq').style.wordBreak = 'keep-all';
+      var cv = $('#pl'), g = hiDpi(cv), W = 320, H = 250, PL = 44, PR = 12, PT = 18, PB = 34, T = r.T, SM = r.S, z0 = r.zone[0], z1 = r.zone[1], s0 = r.s0, t0 = r.t0, now = -1, res = null, dn = false, okT = [], SPD = 4.5;
+      function X(t) { return PL + t / T * (W - PL - PR); }
+      function Y(s) { return H - PB - s / SM * (H - PT - PB); }
+      function lin(pts, t) { var n = pts.length, i = 0; if (t >= pts[n - 1][0]) i = n - 2; else while (i < n - 2 && t > pts[i + 1][0]) i++; var p0 = pts[i], p1 = pts[i + 1]; return p0[1] + (p1[1] - p0[1]) * (t - p0[0]) / (p1[0] - p0[0]); }
+      function pf(t) { return lin(r.f, t); }
+      function qf(t, st) { return t <= st ? s0 : s0 + lin(r.g, t - st); }
+      // 따라잡히는 때와 자리. 못 따라잡으면 none.
+      function sim(st) {
+        var h = function (t) { return pf(t) - qf(t, st); };
+        for (var k = 1; k <= T * 100; k++) { if (h(k / 100) < 0) continue; var lo = (k - 1) / 100, hi = k / 100; for (var i = 0; i < 30; i++) { var m = (lo + hi) / 2; if (h(m) >= 0) hi = m; else lo = m; } var s = pf(hi); return { t: hi, s: s, k: s < z0 - 1e-6 ? 'late' : s <= z1 + 1e-6 ? 'ok' : 'early' }; }
+        return { t: T, s: pf(T), k: 'early', none: true };
+      }
+      for (var v0 = 0; v0 <= r.tmax + 1e-9; v0 += .25) if (sim(v0).k === 'ok') okT.push(v0);
+      function line(fn, ta, tb, col, lw, dash) { if (tb <= ta) return; g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = 'round'; g.setLineDash(dash || []); g.beginPath(); var n = Math.max(1, Math.ceil((tb - ta) * 8)); for (var i = 0; i <= n; i++) { var t = ta + (tb - ta) * i / n; if (i) g.lineTo(X(t), Y(fn(t))); else g.moveTo(X(t), Y(fn(t))); } g.stroke(); g.setLineDash([]); }
+      function dot(x, y, col, rad) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, rad + 3, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); }
+      function draw() {
+        var i, run = now >= 0, tn = run ? now : 0, qn = function (t) { return qf(t, t0); }, hx = Math.max(PL + 22, Math.min(W - PR - 22, X(t0)));
+        g.fillStyle = '#0f0e26'; g.fillRect(0, 0, W, H);
+        g.strokeStyle = '#1f1d4a'; g.lineWidth = 1; g.beginPath(); for (i = 0; i <= T; i++) { g.moveTo(X(i), Y(0)); g.lineTo(X(i), Y(SM)); } for (i = 0; i <= SM; i++) { g.moveTo(X(0), Y(i)); g.lineTo(X(T), Y(i)); } g.stroke();
+        // 바통 존(띠)과 왼쪽의 트랙
+        g.fillStyle = '#f2d45c30'; g.fillRect(X(0), Y(z1), X(T) - X(0), Y(z0) - Y(z1));
+        g.fillStyle = '#1a1840'; g.fillRect(12, Y(SM), 16, Y(0) - Y(SM)); g.fillStyle = '#f2d45c66'; g.fillRect(12, Y(z1), 16, Y(z0) - Y(z1)); g.strokeStyle = '#3b3770'; g.lineWidth = 1.5; g.strokeRect(12, Y(SM), 16, Y(0) - Y(SM));
+        g.font = '11px Galmuri11'; g.fillStyle = '#f2d45c'; g.textAlign = 'left'; g.fillText('바통 존', X(0) + 6, Y(z1) + 14);
+        // 축
+        g.strokeStyle = '#a7a3e0'; g.fillStyle = '#a7a3e0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(T) + 6, Y(0)); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(SM) - 6); g.stroke();
+        g.textAlign = 'right'; g.fillText('시간', W - 4, Y(0) + 14); g.textAlign = 'left'; g.fillText('위치', X(0) + 6, PT - 5);
+        g.fillStyle = '#7fd3f5'; g.fillText('━ 1번 주자', X(0) + 44, PT - 5); g.fillStyle = '#ff9ec7'; g.fillText('━ 나래', X(0) + 124, PT - 5);
+        g.save(); g.beginPath(); g.rect(X(0), Y(SM) - 1, X(T) - X(0) + 1, Y(0) - Y(SM) + 2); g.clip();
+        // 1번 주자: 달리기 전에는 온 길 전체가 보인다. 달리는 동안에는 지나온 만큼만 진하게.
+        line(pf, 0, T, run ? '#7fd3f555' : '#7fd3f5', 3); if (run) line(pf, 0, tn, '#7fd3f5', 3);
+        // 나래: 기다리는 동안은 가로선, 나간 뒤는 미리 보이는 만큼만 점선
+        if (run) { line(qn, 0, tn, '#ff9ec7', 3); }
+        else { line(qn, 0, t0, '#ff9ec7', 3); line(qn, t0, Math.min(T, t0 + r.see), '#ff9ec7', 2.5, [6, 5]); }
+        g.restore();
+        if (res) { g.strokeStyle = res.k === 'ok' ? '#6fe3a5' : '#ff5a6e'; g.lineWidth = 3; g.beginPath(); g.arc(X(res.t), Y(Math.min(SM, res.s)), 11, 0, 7); g.stroke(); }
+        if (run) { if (pf(tn) >= 0 && pf(tn) <= SM) dot(X(tn), Y(pf(tn)), '#2f9fd0', 5); if (qn(tn) <= SM) dot(X(tn), Y(qn(tn)), '#e0559a', 5); }
+        // 트랙 위의 두 사람
+        dot(20, Y(Math.max(0, Math.min(SM, pf(tn)))), '#2f9fd0', 4); dot(20, Y(Math.min(SM, qn(tn))), '#e0559a', 4);
+        // 출발 표시
+        g.strokeStyle = '#ff9ec7'; g.lineWidth = 1.5; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(X(t0), Y(0)); g.lineTo(X(t0), Y(s0)); g.stroke(); g.setLineDash([]);
+        g.fillStyle = run ? '#5b3a5e' : '#e0559a'; g.beginPath(); g.moveTo(X(t0), Y(0) + 2); g.lineTo(X(t0) - 6, Y(0) + 10); g.lineTo(X(t0) + 6, Y(0) + 10); g.fill();
+        g.beginPath(); if (g.roundRect) g.roundRect(hx - 22, Y(0) + 10, 44, 20, 6); else g.rect(hx - 22, Y(0) + 10, 44, 20); g.fill();
+        g.fillStyle = '#fff'; g.font = '12px Galmuri11'; g.textAlign = 'center'; g.fillText('출발', hx, Y(0) + 24);
+      }
+      function setT(e) { var q = cv.getBoundingClientRect(), v = Math.max(0, Math.min(r.tmax, Math.round(((e.clientX - q.left) / q.width * W - PL) / (W - PL - PR) * T * 4) / 4)); if (v !== t0) { t0 = v; SND.sfx('tick', 1, .8); buzz(5); draw(); } }
+      cv.onpointerdown = function (e) { if (now >= 0 || res) return; dn = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} setT(e); };
+      cv.onpointermove = function (e) { if (dn && now < 0 && !res) setT(e); };
+      cv.onpointerup = cv.onpointercancel = function () { dn = false; };
+      function end(sm) {
+        var ok = sm.k === 'ok';
+        if (!ok && miss()) return;
+        res = sm; draw();
+        if (ok) { SND.sfx('ok'); buzz([15, 30, 40]); $('#rgo').parentNode.style.display = 'none'; why('넘겼다!', r.why || ''); return; }
+        why(sm.k === 'late' ? '늦게 나갔다 · 존에 닿기 전에 따라잡혔다' : sm.none ? '일찍 나갔다 · 따라잡히지 않았다' : '일찍 나갔다 · 존을 지나서야 따라잡혔다', '', false);
+        setTimeout(function () { if (ep !== EP || $('#pl') !== cv) return; res = null; now = -1; $('#rgo').disabled = false; $('#why').innerHTML = ''; draw(); }, 1700);
+      }
+      $('#rgo').onclick = function () {
+        if (now >= 0 || res) return; var sm = sim(t0), t1 = sm.t, st = performance.now(); dn = false; $('#rgo').disabled = true; SND.sfx('tap');
+        (function loop(tn) { if (ep !== EP || $('#pl') !== cv) return; now = Math.min(t1, Math.max(0, tn - st) / 1000 * SPD); draw(); if (now < t1) requestAnimationFrame(loop); else end(sm); })(st);
+      };
+      if (DEV) window.__relay = function (v) { if (v != null && now < 0 && !res) { t0 = v; draw(); } return { t0: t0, ok: okT, now: now, res: res && res.k, tmax: r.tmax }; };
+      draw();
     }
     // ── 찾기 활동: 세 곳마다 손으로 푸는 작은 수수께끼가 있다 ──
     function hunt() {
@@ -2402,21 +2528,32 @@
         if (DEV) window.__stroke = function () { return p; };
         drawS(); st.textContent = '아무 점에서나 시작한다.'; reset = function () { cur4 = -1; usedE = {}; nU = 0; drawS(); st.textContent = '아무 점에서나 시작한다.'; };
       } else if (p.k === 'cube') {
-        // 큐브 한 면: 줄을 밀어 보기와 같게 만든다.
-        var COL = ['#f2d45c', '#e0533d', '#4f8fe8'], T5 = p.target.slice(), G5 = T5.slice(), mvN = 0;
-        var shiftR = function (g, i, d) { var r = [g[i * 3], g[i * 3 + 1], g[i * 3 + 2]]; for (var k = 0; k < 3; k++) g[i * 3 + (k + d + 3) % 3] = r[k]; }, shiftC = function (g, j, d) { var c = [g[j], g[3 + j], g[6 + j]]; for (var k = 0; k < 3; k++) g[((k + d + 3) % 3) * 3 + j] = c[k]; };
-        var same5 = function () { return G5.join() === T5.join(); };
-        do { for (var k5 = 0; k5 < 4; k5++) { if (k5 % 2) shiftR(G5, Math.floor(Math.random() * 3), rnd1([1, -1])); else shiftC(G5, Math.floor(Math.random() * 3), rnd1([1, -1])); } } while (same5());
-        var start5 = G5.slice(), cell = function (v) { return '<i style="background:' + COL[v] + '"></i>'; };
+        /* 큐브 한 면: 네 칸이 만나는 자리의 둥근 단추를 누르면 그 둘레의 네 칸이 시계 방향으로 한 칸씩 돈다. 큰 그림이 보기와 같아지면 끝난다.
+           섞인 자리는 보기에서 꼭 p.par 번(기본 4) 떨어진 것 가운데 하나를 고른다. 그 횟수가 태오의 기록이다. 기록보다 다섯 번 넘게 돌리면 보기에 가장 가까워지는 단추가 깜박인다.
+           ("권태오 큐브 맞추는 활동이 너무나 시시한데" 2026-12-25. 예전에는 줄을 네 번 밀어 섞은 것을 되밀면 끝났다.) */
+        var COL = ['#f2d45c', '#e0533d', '#4f8fe8'], T5 = p.target.slice(), BL5 = [[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], [4, 5, 8, 7]], PAR5 = p.par || 4, mvN = 0, lastB = -1;
+        var turn5 = function (gr, b, inv) { var q = BL5[b], a0 = gr[q[0]], a1 = gr[q[1]], a2 = gr[q[2]], a3 = gr[q[3]]; if (inv) { gr[q[0]] = a1; gr[q[1]] = a2; gr[q[2]] = a3; gr[q[3]] = a0; } else { gr[q[1]] = a0; gr[q[2]] = a1; gr[q[3]] = a2; gr[q[0]] = a3; } return gr; };
+        // 보기에서 거꾸로 넓혀 가며 모든 자리의 거리(보기까지 남은 가장 적은 횟수)를 잰다. 자리는 1,260가지뿐이다.
+        var D5 = {}, Q5 = [T5.slice()], far5 = []; D5[T5.join('')] = 0;
+        for (var i5 = 0; i5 < Q5.length; i5++) { var u5 = Q5[i5], du5 = D5[u5.join('')]; if (du5 === PAR5) far5.push(u5); for (var b5 = 0; b5 < 4; b5++) { var s5 = turn5(u5.slice(), b5, true), k5 = s5.join(''); if (D5[k5] == null) { D5[k5] = du5 + 1; Q5.push(s5); } } }
+        var G5 = rnd1(far5.length ? far5 : [Q5[Q5.length - 1]]).slice(), start5 = G5.slice();
+        var best5 = function () { var d0 = D5[G5.join('')]; for (var b = 0; b < 4; b++) if (D5[turn5(G5.slice(), b).join('')] === d0 - 1) return b; return -1; };
+        var cell = function (v) { return '<i style="background:' + COL[v] + '"></i>'; }, FROM5 = [[0, 76], [-76, 0], [0, -76], [76, 0]];
+        var ARW5 = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.4 9.9A6 6 0 1 1 8.1 16.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5.2 14.1L6.2 19 10.2 15z" fill="currentColor"/></svg>';
+        var say5 = function () { st.textContent = '돌린 횟수 ' + mvN + ' · 태오의 기록 ' + PAR5; };
         var drawC = function () {
-          var h = '<div class="cbt"><span>보기</span><div class="cbm">' + T5.map(cell).join('') + '</div></div><div class="cb"><b></b>';
-          for (var j = 0; j < 3; j++) h += '<button data-c="' + j + '" data-d="-1">▲</button>'; h += '<b></b>';
-          for (var i = 0; i < 3; i++) { h += '<button data-r="' + i + '" data-d="-1">◀</button>'; for (j = 0; j < 3; j++) h += cell(G5[i * 3 + j]); h += '<button data-r="' + i + '" data-d="1">▶</button>'; }
-          h += '<b></b>'; for (j = 0; j < 3; j++) h += '<button data-c="' + j + '" data-d="1">▼</button>'; box.innerHTML = h + '<b></b></div>';
-          box.querySelectorAll('.cb button').forEach(function (b) { b.onclick = function () { if (solved) return; if (b.dataset.r != null) shiftR(G5, +b.dataset.r, +b.dataset.d); else shiftC(G5, +b.dataset.c, +b.dataset.d); mvN++; SND.sfx('tap'); buzz(10); drawC(); st.textContent = '움직인 횟수 ' + mvN; if (same5()) win('한 면이 맞았다. 기록 ' + mvN + '번'); }; });
+          var hb = mvN >= PAR5 + 5 ? best5() : -1, mvd = {};
+          if (lastB >= 0) BL5[lastB].forEach(function (ci, n) { mvd[ci] = FROM5[n]; });
+          var h = '<div class="cbt"><span>보기</span><div class="cbm">' + T5.map(function (v) { return cell(v); }).join('') + '</div></div><div class="cb2">' + G5.map(function (v, ci) { return mvd[ci] ? '<i class="mv" style="background:' + COL[v] + ';--dx:' + mvd[ci][0] + 'px;--dy:' + mvd[ci][1] + 'px"></i>' : cell(v); }).join('');
+          for (var b = 0; b < 4; b++) h += '<button class="cbk k' + b + (b === hb ? ' hint' : '') + '" data-b="' + b + '" aria-label="둘레 네 칸을 시계 방향으로 돌리기">' + ARW5 + '</button>';
+          box.innerHTML = h + '</div>'; lastB = -1;
+          box.querySelectorAll('.cbk').forEach(function (bt) { bt.onclick = function () {
+            if (solved) return; lastB = +bt.dataset.b; turn5(G5, lastB); mvN++; SND.sfx('tap'); buzz(10); drawC(); say5();
+            if (G5.join('') === T5.join('')) win(mvN <= PAR5 ? mvN + '번에 맞췄다. 태오의 기록과 같다' : '한 면이 맞았다. ' + mvN + '번');
+          }; });
         };
-        if (DEV) window.__cube = function () { return { g: G5, t: T5 }; };
-        drawC(); st.textContent = '움직인 횟수 0'; reset = function () { G5 = start5.slice(); mvN = 0; drawC(); st.textContent = '움직인 횟수 0'; };
+        if (DEV) window.__cube = function () { return { g: G5.slice(), t: T5.slice(), d: D5[G5.join('')], best: best5(), n: mvN, par: PAR5 }; };
+        drawC(); say5(); reset = function () { G5 = start5.slice(); mvN = 0; lastB = -1; drawC(); say5(); };
       } else if (p.k === 'seg') {
         // 전광판: 막대 하나를 옮겨 더 빠른 기록으로 바꾼다.
         var SEG = { '1111110': 0, '0110000': 1, '1101101': 2, '1111001': 3, '0110011': 4, '1011011': 5, '1011111': 6, '1110000': 7, '1111111': 8, '1111011': 9 }, PAT = {}; for (var kk in SEG) PAT[SEG[kk]] = kk;
