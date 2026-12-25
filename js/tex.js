@@ -204,39 +204,79 @@
   var MATHY = /[A-Za-z0-9∞π√θαβσ∫ΣΠ]/;
   function mathy(items) { return items.some(function (x) { return typeof x !== 'string' || MATHY.test(x); }); }
   function raw(items) { return items.map(function (x) { return typeof x === 'string' ? esc(x) : ser([x]); }).join(''); }
+  // 짧은 수식과 거기에 바로 붙은 한글(3번, 2가지, 제3항)은 줄 끝에서 갈라지지 않게 한 묶음(.nbu.mxg)으로 싼다.
+  // 식 뒤에 한 칸 띄어 쓰는 조사·어미("= 2 이다", "x = 1 에서")와 단위 이름("x 축", "0 꼴")도 같은 묶음에 넣는다.
+  var GL = false, GO = '<span class="nbu mxg">';   // GL: 방금 그린 덩어리가 앞뒤 한글과 묶을 수 있는 짧은 수식 하나인가
+  var PT = {}, PU = /^(축|좌표|절편|항|꼴|제곱|개|번|배|가지|자리|라디안)/;
+  '의 일 인 에 에서 에서의 에서는 에서도 에는 에도 가 이 은 는 을 를 와 과 로 으로 로의 도 만 다 이다 이고 고 이며 며 이므로 므로 이면 면 이라 라 이라고 라고 이라는 라는 이야 야 이어야 여야 이니까 이지만 인데 인지 인가 임을 까지 까지의 부터 보다 만큼 씩 처럼 마다 뿐이다 이상 이하 미만 초과 이상의 이하의 이상인 이하인 이상일 이하일'.split(' ').forEach(function (w) { PT[w] = 1; });
+  function joins(w) { return PT[w] === 1 || (w.length <= 5 && PU.test(w)); }
+  var HANW = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/;   // 한글만(따옴표는 빼고)
+  function endsL(w) { var c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 8; }   // 끝 글자의 받침이 ㄹ(일, 할, 커질, 있을 …)
+  var GLMAX = 12;   // 묶는 수식의 길이 한도(너비 어림: 글자 1, 연산 기호 2, sin·log 같은 이름 3). 더 긴 식까지 묶으면 좁은 화면에서 묶음이 줄보다 넓어질 수 있다
+  function wlen(tx) { return tx.replace(/\\(sin|cos|tan|log|lim|max|min)(?![a-zA-Z])/g, 'fff').replace(/\\(times|div|le|ge|ne|to|cdots|pm|approx|Leftrightarrow|Rightarrow|cup|cap)(?![a-zA-Z])|[-+=<>]/g, 'oo').replace(/\\(alpha|beta|gamma|theta|pi|sigma|infty|Pi)(?![a-zA-Z])/g, 'g').replace(/\\[a-zA-Z]+|[{}_^\s]/g, '').length; }
   function one(items) {   // 수식 한 덩어리
     var a = 0, b = items.length; while (a < b && typeof items[a] === 'string' && /\s/.test(items[a])) a++; while (b > a && typeof items[b - 1] === 'string' && /\s/.test(items[b - 1])) b--;
     var pre = raw(items.slice(0, a)), post = raw(items.slice(b)), mid = items.slice(a, b);
+    GL = false;
     if (!mathy(mid)) return raw(items);
     var tx = conv(mid, { root: true }).tex, h = rend('\\displaystyle ' + tx), shortish = tx.replace(/\\[a-zA-Z]+|[{}_^\s]/g, '').length <= 22;
+    GL = h !== null && shortish && !pre && !post && wlen(tx) <= GLMAX;
     return pre + (h === null ? raw(mid) : '<span class="mx' + (shortish ? ' nb' : '') + '">' + h + '</span>') + post;
   }
-  function run(items) {   // 한글 사이에 낀 한 구간
-    if (!mathy(items)) return raw(items);
+  // 한글 사이에 낀 한 구간 → { s: 글, he: 맨 앞이 묶을 수 있는 수식이면 그것이 끝나는 자리(아니면 −1), ta: 맨 뒤가 묶을 수 있는 수식이면 그것이 시작하는 자리(아니면 −1) }
+  function run(items) {
+    if (!mathy(items)) return { s: raw(items), he: -1, ta: -1 };
     var st = [], bad = {}, a = 0, b = items.length, i, c;
     items.forEach(function (x, k) { if (typeof x !== 'string') return; if (OPEN[x]) st.push(k); else if (CLOSE[x]) { if (st.length && items[st[st.length - 1]] === CLOSE[x]) st.pop(); else bad[k] = 1; } });
     st.forEach(function (k) { bad[k] = 1; });
     while (a < b && typeof items[a] === 'string' && (/[\s,.:;?]/.test(items[a]) || bad[a])) a++;
     while (b > a && typeof items[b - 1] === 'string' && (/[\s,.:;?]/.test(items[b - 1]) || bad[b - 1])) b--;
-    var out = raw(items.slice(0, a)), cur = [], depth = 0;
+    var out = raw(items.slice(0, a)), cur = [], depth = 0, he = -1, ta = -1, first = true, s1;
     for (i = a; i < b; i++) {
       c = items[i];
       if (typeof c === 'string' && !bad[i]) { if (OPEN[c]) depth++; else if (CLOSE[c]) depth--; }
-      if ((c === ',' || c === '.') && depth === 0 && i + 1 < b && typeof items[i + 1] === 'string' && /\s/.test(items[i + 1])) { out += one(cur) + c + ' '; cur = []; i++; continue; }
+      if ((c === ',' || c === '.') && depth === 0 && i + 1 < b && typeof items[i + 1] === 'string' && /\s/.test(items[i + 1])) { s1 = one(cur); if (first && !out && GL) he = s1.length; first = false; out += s1 + c + ' '; cur = []; i++; continue; }
       cur.push(c);
     }
-    return out + one(cur) + raw(items.slice(b));
+    s1 = one(cur);
+    if (first && !out && GL) he = s1.length;
+    if (GL && b === items.length) ta = out.length;
+    return { s: out + s1 + raw(items.slice(b)), he: he, ta: ta };
   }
   function blocks(nodes) {
-    var out = '', cur = [];
-    function flush() { if (cur.length) { out += run(cur); cur = []; } }
-    slash(flat(nodes)).forEach(function (n) {
-      if (typeof n === 'string') { for (var i = 0; i < n.length; i++) { var c = n.charAt(i); if (isHan(c)) { flush(); out += c; } else cur.push(c); } }
+    var out = '', cur = [], hs = -1, open = false, pw = '';   // hs: out 끝에 붙어 있는 한글 낱말이 시작하는 자리(없으면 −1), open: 묶음이 열려 있는가, pw: out 끝의 한글 낱말
+    function shut() { if (open) { out += '</span>'; open = false; } hs = -1; }
+    function flush(han) {   // han: 바로 뒤에 한글이 오는가
+      if (!cur.length) return;
+      var r = run(cur), s = r.s, he = r.he, ta = han ? r.ta : -1; cur = []; pw = '';
+      if (he >= 0 && (open || hs >= 0)) {   // 앞 한글에 바로 붙은 수식: 그 낱말부터 수식까지 묶는다
+        if (!open) { out = out.slice(0, hs) + GO + out.slice(hs); open = true; }
+        if (ta === 0) { out += s; hs = -1; return; }   // 수식 하나가 앞뒤 한글에 모두 붙었다: 묶음을 열어 둔다
+        out += s.slice(0, he); s = s.slice(he); if (ta >= 0) ta -= he;
+      }
+      shut();
+      if (ta >= 0) { out += s.slice(0, ta) + GO + s.slice(ta); open = true; } else out += s;
+    }
+    var fl = slash(flat(nodes));
+    function word(j) { var w = ''; while (j < fl.length && typeof fl[j] === 'string' && HANW.test(fl[j])) w += fl[j++]; return w; }   // j 에서 시작하는 한글 낱말(닫는 따옴표 앞에서 끊는다: “… 8 인가”)
+    fl.forEach(function (n, j) {
+      if (typeof n === 'string') {
+        if (!isHan(n)) { cur.push(n); return; }
+        var L = cur.length, sp = L >= 2 && cur[L - 1] === ' ' && !(typeof cur[L - 2] === 'string' && /[\s,.:;?]/.test(cur[L - 2])) && joins(word(j));   // 식 + 한 칸 + 조사
+        if (L === 1 && cur[0] === ' ' && n === '때' && endsL(pw)) { cur = []; out += '\u00A0'; pw = ''; if (!open) hs = -1; }   // "…ㄹ 때"(x = 1 일 때, 실수일 때, 커질 때, 있을 때)는 갈라놓지 않는다
+        else {
+          if (sp) cur.pop();
+          flush(true);
+          if (sp) { out += open ? '\u00A0' : ' '; if (!open) hs = -1; }   // 묶음 안의 빈칸은 줄을 바꾸지 않는 빈칸으로(줄 길이를 고르게 맞추는 칸에서 보통 빈칸이면 묶음이 칸 밖으로 밀려난다)
+        }
+        if (hs < 0 && !open) hs = out.length;
+        out += n; pw += n;
+      }
       else if (isMath(n)) cur.push(n);
-      else if (n.tag === 'br') { flush(); out += '<br>'; }
-      else { flush(); out += '<' + n.tag + n.attrs + '>' + blocks(n.kids) + '</' + n.tag + '>'; }
+      else if (n.tag === 'br') { flush(false); shut(); out += '<br>'; pw = ''; }
+      else { flush(false); shut(); out += '<' + n.tag + n.attrs + '>' + blocks(n.kids) + '</' + n.tag + '>'; pw = ''; }
     });
-    flush(); return out;
+    flush(false); shut(); return out;
   }
   // 글과 수식이 섞인 한 토막(문제, 힌트, 개념 설명)
   function html(src) { if (!K || src == null) return src == null ? '' : String(src); try { return blocks(parse(src)); } catch (e) { return String(src); } }
@@ -263,11 +303,27 @@
     return lines.map(function (l) { return '<div class="sl">' + line(l) + '</div>'; }).join('');
   }
   // LaTeX 가 든 글("…$식$…", 기출 풀이·힌트): 달러 사이만 수식으로 그린다. 줄바꿈은 단을 나눈다.
+  var HAN0 = /^(?:일\u00A0때[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]*|[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]+)/, HAN1 = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]+$/;
   function tex1(src) {
-    return String(src == null ? '' : src).split('$').map(function (seg, i) {
-      if (i % 2 === 0) return esc(seg);
-      var h = rend(seg); return h === null ? esc(seg) : '<span class="mx' + (seg.replace(/\\[a-zA-Z]+|[{}_^\s]/g, '').length <= 22 ? ' nb' : '') + '">' + h + '</span>';
-    }).join('');
+    var segs = String(src == null ? '' : src).split('$'), n = segs.length, H = [], G = [], out = '', open = false, i, t, m, hd, tl;
+    for (i = 0; i < n; i += 2) segs[i] = segs[i].replace(/([\uAC00-\uD7A3]) 때/g, function (m, c) { return endsL(c) ? c + '\u00A0때' : m; });   // "…ㄹ 때"는 갈라놓지 않는다
+    for (i = 1; i < n; i += 2) { H[i] = rend(segs[i]); G[i] = H[i] !== null && wlen(segs[i]) <= GLMAX; }
+    for (i = 0; i < n; i++) {
+      if (i % 2) {   // 수식: 짧으면 바로 붙은 한글과 묶는다
+        m = G[i] && i + 1 < n && HAN0.test(segs[i + 1]);
+        if (m && !open) { out += GO; open = true; }
+        out += H[i] === null ? esc(segs[i]) : '<span class="mx' + (segs[i].replace(/\\[a-zA-Z]+|[{}_^\s]/g, '').length <= 22 ? ' nb' : '') + '">' + H[i] + '</span>';
+        if (open && !m) { out += '</span>'; open = false; }
+        continue;
+      }
+      t = segs[i]; hd = open ? (HAN0.exec(t) || [''])[0] : ''; t = t.slice(hd.length); out += esc(hd);
+      if (open && (t || i + 1 >= n || !G[i + 1])) { out += '</span>'; open = false; }
+      if (open) continue;   // 한글만 낀 채 다음 수식으로 이어진다
+      tl = i + 1 < n && G[i + 1] ? (HAN1.exec(t) || [''])[0] : '';
+      out += esc(t.slice(0, t.length - tl.length));
+      if (tl) { out += GO + esc(tl); open = true; }
+    }
+    return out;
   }
   function texs(src) { return String(src == null ? '' : src).split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<div class="sl">' + tex1(l) + '</div>'; }).join(''); }
   // 답 나무 → LaTeX
@@ -295,9 +351,11 @@
         }
       }
       w = 0; for (k = 0; k < rs.length; k++) w = Math.max(w, rs[k].width);
-      if (w > av + 1 && el.classList.contains('nb')) { el.classList.remove('nb'); rs = el.getClientRects(); w = 0; for (k = 0; k < rs.length; k++) w = Math.max(w, rs[k].width); }
+      if (w > av + 1 && el.classList.contains('nb')) { el.classList.remove('nb'); if (el.parentNode.classList.contains('mxg')) el.parentNode.classList.remove('nbu'); rs = el.getClientRects(); w = 0; for (k = 0; k < rs.length; k++) w = Math.max(w, rs[k].width); }
       if (w > av + 1 && !el.style.fontSize) el.style.fontSize = Math.max(55, Math.floor(av / w * 98)) + '%';
     }
+    list = root.querySelectorAll('.mxg.nbu');   // 수식과 한글을 묶은 것이 칸보다 넓으면 묶음을 푼다
+    for (i = 0; i < list.length; i++) { el = list[i]; p = boxOf(el); if (!p || !el.getClientRects().length) continue; av = room(p); if (av >= 40 && el.getBoundingClientRect().width > av + 1) el.classList.remove('nbu'); }
   }
 
   // ── 답 입력 칸 ──

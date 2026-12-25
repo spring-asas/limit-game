@@ -1138,7 +1138,7 @@
     if (kind === 0) {
       n = ri(2, 4); r = ri(2, 4); if (n === 4 && r === 4) r = 3;
       var ds = [1, 2, 3, 4].slice(0, n).join(', ');
-      return { q: '숫자 ' + ds + ' 중에서 중복을 허락하여 ' + r + '개를 택해 일렬로 나열하여 만들 수 있는 ' + r + '자리 자연수의 개수는?', a: String(Math.pow(n, r)), p: { n: n, r: r },
+      return { q: '숫자 ' + ds + ' 중에서 중복을 허락하여 ' + r + '개를 택해 일렬로 나열하여 만들 수 있는 ' + ['', '', '두', '세', '네'][r] + ' 자리 자연수의 개수는?', a: String(Math.pow(n, r)), p: { n: n, r: r },
         hint: '자리마다 고를 수 있는 숫자가 ' + n + '가지씩. 중복순열 ' + cnr(n, r, 'Π') + ' = ' + v('n') + sup(v('r')) + '.', sol: ['각 자리에 ' + n + '가지씩, 자리는 ' + r + '개', cnr(n, r, 'Π') + ' = ' + n + sup(r) + ' = ' + Math.pow(n, r)] };
     }
     r = ri(2, 4); n = ri(2, 4); if (n === 4 && r === 4) r = 3;
@@ -1802,10 +1802,11 @@
     if (c.k === 'log') return x - p > 0 ? A * Math.log(x - p) / Math.log(fnum(c.b, 2)) + q : NaN;
     if (c.k === 'sin' || c.k === 'cos') { var th = fnum(c.n, 1) * x * Math.PI / fnum(c.pd, 1); return A * (c.k === 'sin' ? Math.sin(th) : Math.cos(th)) + fnum(c.D); }
     if (c.k === 'norm') { var m = fnum(c.m), sd = fnum(c.s, 1) || 1; return fnum(c.h, 1) * Math.exp(-(x - m) * (x - m) / (2 * sd * sd)); }
+    if (c.k === 'f') return typeof c.f === 'function' ? +c.f(x) : NaN;   /* 개념 공부의 그림에서만 쓴다(저장되는 자료에는 함수가 들어갈 수 없다) */
     if (c.k === 'seg') { var P = Array.isArray(c.p) ? c.p : []; for (var i = 0; i + 3 < P.length; i += 2) { var xa = fnum(P[i]), xb = fnum(P[i + 2]); if (x >= xa && x <= xb && xb > xa) return fnum(P[i + 1]) + (fnum(P[i + 3]) - fnum(P[i + 1])) * (x - xa) / (xb - xa); } return NaN; }
     return NaN;
   }
-  function fig(g) {
+  function fig(g, ov) {
     if (!g || !Array.isArray(g.x) || !Array.isArray(g.y)) return '';
     var x0 = fnum(g.x[0]), x1 = fnum(g.x[1], 1), y0 = fnum(g.y[0]), y1 = fnum(g.y[1], 1); if (!(x1 > x0) || !(y1 > y0) || x1 - x0 > 40 || y1 - y0 > 40) return '';
     var W = 280, mL = 18, mR = 22, mT = 20, mB = 20, sx = (W - mL - mR) / (x1 - x0), sy = g.uy ? Math.min(90, Math.max(6, fnum(g.uy, sx))) : sx; /* 작은 화면에서 숫자판 위에 들어가도록 키를 누른다 */ if ((y1 - y0) * sy > 176) sy = Math.max(24, 176 / (y1 - y0)); var H = Math.round(mT + mB + (y1 - y0) * sy);
@@ -1912,6 +1913,8 @@
       o.push('<circle cx="' + x + '" cy="' + y + '" r="3.3" stroke="#2f2a8a" stroke-width="1.6" style="fill:' + (p[2] ? '#2f2a8a' : 'var(--paper,#f6efdc)') + '"/>');
     });
     o = o.concat(LAB);
+    /* 덧그림: 개념 공부에서 화살표·색칠을 얹을 때 쓴다. 눈금 좌표를 화면 좌표로 바꾸는 PX·PY 를 넘겨준다 */
+    if (typeof ov === 'function') { try { o.push(ov(PX, PY, W, H)); } catch (e) { } }
     return '<svg class="fig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="그래프">' + o.join('') + '</svg>';
   }
   var PI = 'π';
