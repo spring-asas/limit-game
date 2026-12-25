@@ -206,7 +206,7 @@
         if (it.shadow) tabs += '<span class="gt shw">그림자</span>';
         if (it.door) tabs += '<span class="gt dor">문</span>';
         if (it.last) tabs += '<span class="gt lst">마지막 한 칸</span>';
-        if (it.armor) tabs += '<span class="gt kni">기사 · 두 번</span>';
+        if (it.armor) tabs += '<span class="gt kni">기사 · 2번</span>';
         if (it.key) tabs += '<span class="gt kyc">열쇠</span>';
         if (it.pair) tabs += '<span class="gt pg">펼친 쪽</span>';
         if (it.ask) tabs += '<span class="gt ask">부탁</span>';
@@ -340,7 +340,7 @@
         }
         return false;
       }
-      function kniTab(e) { var tb = e.el.querySelector('.gt.kni'); if (tb) { tb.textContent = e.row >= 3 ? '체크' : e.armor ? '기사 · 두 번' : '기사 · 한 번 더'; tb.classList.toggle('chk', e.row >= 3); } }
+      function kniTab(e) { var tb = e.el.querySelector('.gt.kni'); if (tb) { tb.textContent = e.row >= 3 ? '체크' : e.armor ? '기사 · 2번' : '기사 · 한 번 더'; tb.classList.toggle('chk', e.row >= 3); } }
       function setRow(e) { var span = Math.max(40, H - DESK - 58 - e.h); e.ty = 58 + span * Math.min(1, e.row / 4); kniTab(e); }
       function knock(e) {         // 기사: 한 번 맞으면 식을 바꿔 한 칸 물러난다
         var c2 = e.armor; e.armor = null; e.card = c2; e.ghosted = false; e.hint = ''; e.ghostAt = 9; e.lw = c2.lv >= 3 ? 1.3 : c2.lv === 2 ? 1.15 : 1;
