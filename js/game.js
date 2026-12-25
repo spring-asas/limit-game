@@ -973,19 +973,59 @@
     lines = (lines || []).slice(); if (lines.length < 4) return lines.filter(function (l) { return !l.mg; });
     var kind = KINDS[((c.ch || 1) + n) % 3], mk = lines.findIndex(function (l) { return l.mg; }), at = Math.max(2, Math.floor(lines.length * 0.55));
     /* 이야기에서 놀이가 들어갈 자리를 { mg: 1 }로 정해 둔 장면은 그 자리에, 아니면 가운데쯤에 넣는다 */
-    var g = { game: kind, who: c.id, u: scope || REC[c.id] || '전체' };
+    var g = { game: kind, who: c.id, u: scope || REC[c.id] || '전체', pi: n };   // pi: 장면 번호(순간 포착의 조건을 고른다)
     if (mk >= 0) { if (lines[mk].ok) g.ok = lines[mk].ok; if (lines[mk].no) g.no = lines[mk].no; lines.splice(mk, 1, g); } else lines.splice(at, 0, g);
     return lines;
   }
-  /* m: 나오는 수의 가장 큰 값. 보자마자 가릴 수 있는 크기까지만 낸다 */
-  var POP = [
-    { t: '3의 배수', m: 30, f: function (n) { return n % 3 === 0; } }, { t: '4의 배수', m: 40, f: function (n) { return n % 4 === 0; } },
-    { t: '소수', m: 30, f: function (n) { if (n < 2) return false; for (var i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; } },
-    { t: '제곱수', m: 50, f: function (n) { return Math.round(Math.sqrt(n)) ** 2 === n; } }, { t: '2의 거듭제곱', m: 40, f: function (n) { return (n & (n - 1)) === 0; } },
-    { t: '36의 약수', m: 36, f: function (n) { return 36 % n === 0; } }, { t: '24의 약수', m: 30, f: function (n) { return 24 % n === 0; } },
-    { t: 'log₂ 값이 정수인 수', m: 40, f: function (n) { return (n & (n - 1)) === 0; } }, { t: '₅C₂ 보다 큰 짝수', m: 30, f: function (n) { return n > 10 && n % 2 === 0; } },
-    { t: '√ 를 씌우면 자연수', m: 50, f: function (n) { return Math.round(Math.sqrt(n)) ** 2 === n; } }
-  ];
+  /* 순간 포착의 조건. 나오는 자리마다 하나씩 정해 둔다: 이야기 전체에서 같은 조건이 두 번 나오지 않고, 그 장 단원의 내용으로 묻는다.
+     n 끝났을 때 부르는 이름 · t 조건(수식 표기) · g 눌러야 하는 것 · b 누르면 안 되는 것([표기, 값] 이면 잘못 눌렀을 때 값을 보여 준다) · w 넓은 방울(식) · fs 방울 글자 크기(위첨자 속 분수처럼 잔 글자가 있을 때) · j 표기와 값을 잇는 말 · tip 한 줄 까닭
+     보자마자 가릴 수 있는 것만 싣는다. 경계에 걸려 헷갈리는 값(구간의 끝, 0 이 되는 자리)은 일부러 물을 때가 아니면 뺀다. */
+  var POPS = (function () {
+    var I = function (x) { return '<i>' + x + '</i>'; }, SU = function (b, e) { return b + '<sup>' + e + '</sup>'; }, LG = function (b, x) { return 'log<sub>' + b + '</sub> ' + x; },
+      RT = function (x, n) { return (n ? '<sup>' + n + '</sup>' : '') + '√<span class="rt">' + x + '</span>'; }, FR = function (a, b) { return '<span class="fr"><span>' + a + '</span><span>' + b + '</span></span>'; },
+      CB = function (n, r) { return '<sub>' + n + '</sub>C<sub>' + r + '</sub>'; }, BN = function (n, a, b) { return 'B(' + n + ', ' + FR(a, b) + ')'; },
+      X = I('x'), X2 = SU(X, 2), X3 = SU(X, 3), F1 = I('f') + '′', K = I('k'), P = function (a, b) { return '(' + FR(a, b) + ')'; },
+      SG = function (n, body) { return '<span class="sig">Σ<small class="ub">' + n + '</small><small class="lb">' + K + '=1</small></span>' + body; };
+    return {
+      /* 2장 지수와 로그 */
+      c05: [{ n: '값이 자연수', t: '값이 자연수인 것', w: 1, g: [SU(P(1, 2), '−1'), SU(P(1, 3), '−2'), SU(4, FR(1, 2)), SU(8, FR(1, 3)), SU(9, FR(1, 2)), SU(3, 0), SU(P(1, 2), '−3')], b: [[SU(2, '−1'), FR(1, 2)], [SU(P(1, 2), 2), FR(1, 4)], [SU(5, '−2'), FR(1, 25)], [SU(4, '−' + FR(1, 2)), FR(1, 2)], [SU(3, '−1'), FR(1, 3)], [SU(2, FR(1, 2)), RT(2)], [SU(P(2, 3), '−1'), FR(3, 2)], [SU(8, '−' + FR(1, 3)), FR(1, 2)]], fs: 22, tip: SU(2, '−1') + ' = ' + FR(1, 2) + ', ' + SU(4, FR(1, 2)) + ' = ' + RT(4) + ' = 2, ' + SU(3, 0) + ' = 1' },
+        { n: '값이 3', t: '값이 3 인 것', w: 1, g: [LG(2, 8), LG(3, 27), RT(9), RT(27, 3), LG(5, 125), RT(81, 4)], b: [[LG(2, 4), '2'], [LG(3, 9), '2'], [RT(16), '4'], [RT(8, 3), '2'], [LG(2, 16), '4'], [LG(3, 81), '4'], [RT(4), '2'], [RT(64, 3), '4'], [LG(4, 16), '2'], [RT(16, 4), '2']] }],
+      /* 3장 함수의 연속 */
+      c07: [{ n: '구간 [2, 7)', t: '구간 [2, 7) 에 속하는 수', g: [2, 3, 4, 5, 6], b: [0, 1, 7, 8, 9, 10], tip: '[2, 7) 은 2 이상 7 미만이다. 2 는 들어가고 7 은 빠진다.' },
+        { n: 'x = 1 에서 불연속', t: X + ' = 1 에서 불연속인 함수', w: 1, g: [FR(1, X + ' − 1'), FR(2, '1 − ' + X), FR(X, X + ' − 1'), FR(1, X2 + ' − 1')], b: [FR(1, X), FR(1, X + ' + 1'), X2 + ' − 1', '|' + X + ' − 1|', FR(1, X2 + ' + 1'), X + ' − 1', FR(1, X + ' − 2')], tip: X + ' = 1 에서 분모가 0 이 되면 함숫값이 없으므로 불연속이다.' }],
+      /* 5장 삼각함수 */
+      c13: [{ n: 'sin θ 가 양수', t: 'sin θ 의 값이 양수인 각 θ', g: ['30°', '45°', '60°', '90°', '120°', '135°', '150°'], b: ['210°', '225°', '240°', '270°', '300°', '315°', '330°'], tip: 'sin θ 는 제1사분면과 제2사분면의 각에서 양수다.' },
+        { n: 'sin 30° 와 같은 값', t: 'sin 30° 와 값이 같은 것', w: 1, g: ['cos 60°', 'sin 150°', 'cos 300°', 'sin 390°', 'cos 420°'], b: [['sin 60°', FR(RT(3), 2)], ['cos 30°', FR(RT(3), 2)], ['tan 45°', '1'], ['sin 90°', '1'], ['cos 120°', '−' + FR(1, 2)], ['sin 210°', '−' + FR(1, 2)], ['sin 330°', '−' + FR(1, 2)], ['cos 240°', '−' + FR(1, 2)], ['sin 45°', FR(RT(2), 2)]], tip: 'sin 30° = ' + FR(1, 2) }],
+      /* 6장 미분계수와 도함수 */
+      c03: [{ n: '도함수가 2x', t: '도함수가 2' + X + ' 인 함수', w: 1, j: ' 의 도함수는 ', g: [X2, X2 + ' + 1', X2 + ' − 3', X2 + ' + 5', X2 + ' − 7'], b: [['2' + X, '2'], [X3, '3' + X2], ['2' + X2, '4' + X], [X2 + ' + ' + X, '2' + X + ' + 1'], [X, '1'], ['2' + X + ' + 1', '2'], [X2 + ' − ' + X, '2' + X + ' − 1']], tip: '상수항은 미분하면 0 이 된다.' },
+        { n: 'x = 1 에서의 미분계수가 3', t: F1 + '(1) = 3 인 함수 ' + I('f') + '(' + X + ')', w: 1, j: ' 에서 ' + F1 + '(1) = ', g: ['3' + X, X3, '3' + X + ' − 2', X3 + ' + 4', X2 + ' + ' + X], b: [[X2, '2'], ['2' + X, '2'], [X3 + ' + ' + X, '4'], ['3', '0'], ['3' + X2, '6'], [X + ' + 3', '1']] }],
+      /* 8장 도함수의 활용 */
+      c09: [{ n: 'f′(x) 가 음수', t: F1 + '(' + X + ') = (' + X + ' − 2)(' + X + ' − 6) 일 때, ' + F1 + '(' + X + ') &lt; 0 인 ' + X, g: [3, 4, 5], b: [-1, 0, 1, 7, 8, 9], tip: '두 근 2 와 6 사이에서만 음수다. 그 구간에서 ' + I('f') + '(' + X + ') 는 감소한다.' },
+        { n: '속도가 양수', t: '점 P 의 위치가 ' + X + ' = ' + SU(I('t'), 2) + ' − 6' + I('t') + ' 일 때, 속도가 양수인 시각 ' + I('t'), g: [4, 5, 6, 7, 8], b: [0, 1, 2], tip: '속도는 ' + I('v') + ' = 2' + I('t') + ' − 6 이다. ' + I('t') + ' &gt; 3 일 때 양수다.' }],
+      /* 9장 등차수열과 등비수열 */
+      c14: [{ n: '등차수열을 이루는 세 수', t: '세 수가 이 순서대로 등차수열을 이루는 것', w: 1, j: ' 의 이웃한 차는 ', g: ['2, 5, 8', '7, 4, 1', '3, 7, 11', '10, 6, 2', '1, 6, 11', '9, 7, 5', '4, 8, 12'], b: [['1, 2, 4', '1, 2'], ['3, 6, 12', '3, 6'], ['1, 4, 9', '3, 5'], ['2, 6, 18', '4, 12'], ['8, 4, 2', '−4, −2'], ['1, 3, 6', '2, 3'], ['5, 6, 8', '1, 2'], ['9, 3, 1', '−6, −2']], tip: '이웃한 두 항의 차가 일정하면 등차수열이다.' },
+        { n: '등비수열의 항', t: '등비수열 3, 6, 12, 24, … 의 항', g: [6, 12, 24, 48, 96], b: [9, 15, 18, 21, 30, 36, 42, 54, 60, 72, 8, 16, 32, 64], tip: '첫째항 3, 공비 2. 3, 6, 12, 24, 48, 96, …' }],
+      /* 11장 부정적분과 정적분 */
+      c10: [{ n: '3x² 의 부정적분', t: '3' + X2 + ' 의 부정적분인 것', w: 1, j: ' 의 도함수는 ', g: [X3, X3 + ' + 1', X3 + ' − 2', X3 + ' + 5'], b: [['3' + X2, '6' + X], ['6' + X, '6'], [X2, '2' + X], ['3' + X3, '9' + X2], [X3 + ' + ' + X, '3' + X2 + ' + 1'], ['6' + X2, '12' + X]], tip: '미분하면 3' + X2 + ' 이 되는 함수다. 상수만큼 달라도 된다.' },
+        { n: '정적분의 값이 20 보다 큼', t: '<span class="int">∫<small class="ub">' + I('a') + '</small><small class="lb">0</small></span>2' + X + ' d' + X + ' 의 값이 20 보다 큰 ' + I('a'), g: [5, 6, 7, 8, 9], b: [1, 2, 3, 4], tip: '이 정적분의 값은 ' + SU(I('a'), 2) + ' 이다.' }],
+      /* 12장 수열의 합 */
+      c15: [{ n: '1 + 2 + 3 + … + n', t: '1 + 2 + 3 + … + ' + I('n') + ' 의 값이 될 수 있는 수', g: [3, 6, 10, 15, 21, 28, 36, 45], b: [4, 5, 8, 9, 12, 14, 16, 18, 20, 24, 25, 27, 30, 32, 35, 40, 42], tip: '3, 6, 10, 15, 21, 28, 36, 45, … 차례로 3, 4, 5, … 를 더해 간다.' },
+        { n: '합이 10', t: '합이 10 인 것', w: 1, g: [SG(4, K), SG(5, '2'), SG(10, '1'), SG(2, '5'), SG(2, '(2' + K + ' + 2)')], b: [[SG(5, K), '15'], [SG(3, K), '6'], [SG(4, '2'), '8'], [SG(10, '2'), '20'], [SG(3, SU(K, 2)), '14'], [SG(5, '1'), '5'], [SG(2, SU(K, 2)), '5'], [SG(3, '2' + K), '12'], [SG(3, '5'), '15']], tip: K + ' 에 1 부터 차례로 넣어 더한다. 상수는 항의 개수만큼 더해진다.' }],
+      /* 14장 확률분포 */
+      c11: [{ n: '평균이 6 인 이항분포', t: '평균이 6 인 이항분포', w: 1, j: ' 의 평균은 ', g: [BN(12, 1, 2), BN(18, 1, 3), BN(24, 1, 4), BN(9, 2, 3), BN(8, 3, 4)], b: [[BN(10, 1, 2), '5'], [BN(12, 1, 3), '4'], [BN(6, 1, 2), '3'], [BN(18, 1, 2), '9'], [BN(24, 1, 3), '8'], [BN(9, 1, 3), '3'], [BN(16, 1, 4), '4']], tip: 'B(' + I('n') + ', ' + I('p') + ') 의 평균은 ' + I('n') + I('p') + ' 이다.' },
+        { n: 'm − σ 이상 m + σ 이하', t: '정규분포 N(50, 10<sup>2</sup>) 에서 ' + I('m') + ' − σ 이상 ' + I('m') + ' + σ 이하인 값', g: [40, 45, 50, 55, 60], b: [20, 25, 30, 35, 65, 70, 75, 80], tip: '평균 50, 표준편차 10. 40 이상 60 이하다.' }],
+      /* 마지막 장 앞 */
+      all: [{ n: '값이 1', t: '값이 1 인 것', w: 1, g: [LG(2, 2), 'sin 90°', 'cos 0°', SU(5, 0), CB(4, 4), CB(3, 0), '0!', 'tan 45°', LG(5, 5)], b: [[LG(2, 1), '0'], ['sin 0°', '0'], ['cos 90°', '0'], [CB(4, 1), '4'], ['2!', '2'], ['sin 30°', FR(1, 2)], [LG(3, 9), '2'], [SU(2, 1), '2'], ['cos 180°', '−1'], [SU(0, 2), '0']] }]
+    };
+  })();
+  function popRule(l) { var a = POPS[l.who] || POPS.all; return a[(l.pi >= 4 ? 1 : 0) % a.length]; }   // 한 장에 두 번 나온다: 앞 장면(0·1)과 뒤 장면(4·6)
+  function popLab(x) { return typeof x === 'number' ? (x < 0 ? '−' + (-x) : String(x)) : MX.html(x); }
+  function popWhy(rule, wr, ok) {   /* 잘못 누른 것(값과 함께)과 한 줄 까닭. 하나도 잘못 누르지 않고 성공했으면 아무것도 붙이지 않는다 */
+    var seen = [], h = '';
+    wr.forEach(function (it) { var lab = it instanceof Array ? it[0] : it; if (seen.indexOf(lab) >= 0 || seen.length >= 4) return; seen.push(lab); h += '<span class="pw1">' + (it instanceof Array ? MX.html(lab + (rule.j || ' = ') + it[1]) : popLab(lab)) + '</span>'; });
+    if (!h && ok) return '';
+    return '<div class="mgpw">' + (h ? '<div class="small" style="color:var(--red)">잘못 누른 것</div><div class="pwl">' + h + '</div>' : '') + (rule.tip ? '<div class="mgwhy">' + MX.html(rule.tip) + '</div>' : '') + '</div>';
+  }
   /* 속공에 쓸 '그럴듯하게 틀린 값': 정수 또는 기약분수만 */
   function wrongVal(a) {
     var m = String(a).match(/^(-?)(\d+)(?:\/(\d+))?$/); if (!m) return null;
@@ -1035,21 +1075,36 @@
       drawPick(); return;
     }
     if (l.game === 'pop') {
-      var rule = POP[Math.floor(Math.random() * POP.length)], score = 0, miss = 0, T = Math.round(14 * ease(l.u, 1.4)), t0 = Date.now(), live = true;
-      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + T + '초</div><div class="mgq"><b>' + esc(rule.t) + '</b>만 눌러라. 틀린 수를 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"></div><div class="small" id="mgs">0개</div></div>';
+      /* 조건은 나오는 자리마다 정해져 있다(POPS). 방울에는 수나 짧은 식이 실리고, 눌러야 할 것과 아닌 것이 반반으로 나온다. 방울끼리는 겹치지 않게 놓는다. */
+      var rule = popRule(l), score = 0, miss = 0, wide = !!rule.w, T = Math.round((wide ? 16 : 14) * ease(l.u, 1.4)), need = wide ? 4 : 5, t0 = Date.now(), live = true, lastP = [], wr = [];
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + T + '초</div><div class="mgq"><b>' + MX.html(rule.t) + '</b>만 눌러라. 아닌 것을 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"></div><div class="small" id="mgs">0개</div></div>';
       var f = $('#mgf', box);
+      if (DEV) window.__pop = function () { return { n: rule.n, score: score, miss: miss, need: need, T: T, live: live }; };
       var spawn = setInterval(function () {
-        if (!live || HELP) return; var good = Math.random() < .5, n = 0, k = 0;
-        do { n = 1 + Math.floor(Math.random() * rule.m); k++; } while (rule.f(n) !== good && k < 200);
-        var b = document.createElement('button'); b.className = 'bub'; b.textContent = n;
-        b.style.left = (4 + Math.random() * 76) + '%'; b.style.top = (4 + Math.random() * 70) + '%'; f.appendChild(b);
-        b.onclick = function () { if (!live || b.dataset.x) return; b.dataset.x = 1; if (rule.f(n)) { score++; b.classList.add('yes'); SND.sfx('ok'); } else { miss++; b.classList.add('no'); SND.sfx('bad'); } $('#mgs', box).textContent = (score - miss) + '개'; setTimeout(function () { b.remove(); }, 250); };
-        setTimeout(function () { if (!b.dataset.x) b.remove(); }, 2800);
-      }, 650);
+        if (!live || HELP) return; var good = Math.random() < .5, it, onNow = [].map.call(f.children, function (o) { return o.dataset.x ? null : o._it; });
+        /* 화면에 떠 있는 것과 방금 나온 셋은 다시 내지 않는다. 그쪽 묶음이 다 떠 있으면 반대쪽에서 낸다. */
+        var pickFrom = function (pool, strict) { var c = pool.filter(function (q) { return onNow.indexOf(q) < 0 && (!strict || lastP.indexOf(q) < 0); }); return c.length ? c[Math.floor(Math.random() * c.length)] : null; };
+        it = pickFrom(good ? rule.g : rule.b, 1); if (it == null) it = pickFrom(good ? rule.g : rule.b, 0);
+        if (it == null) { good = !good; it = pickFrom(good ? rule.g : rule.b, 0); }
+        if (it == null) return;
+        var b = document.createElement('button'); b.className = 'bub' + (wide ? ' wd' : ''); b.innerHTML = popLab(it instanceof Array ? it[0] : it); if (rule.fs) b.style.fontSize = rule.fs + 'px';
+        if (DEV) b.dataset.ok = good ? 1 : 0;
+        b._it = it; b.style.visibility = 'hidden'; f.appendChild(b);
+        var fw = f.clientWidth, fh = f.clientHeight, bw = b.offsetWidth, bh = b.offsetHeight, x, y, n = 0, hit;
+        do {
+          x = 6 + Math.random() * Math.max(1, fw - bw - 12); y = 6 + Math.random() * Math.max(1, fh - bh - 12);
+          hit = [].some.call(f.children, function (o) { return o !== b && x < o.offsetLeft + o.offsetWidth + 4 && o.offsetLeft < x + bw + 4 && y < o.offsetTop + o.offsetHeight + 4 && o.offsetTop < y + bh + 4; });
+        } while (hit && ++n < 40);
+        if (hit) { b.remove(); return; }   /* 놓을 자리가 없으면 이번에는 내지 않는다(작은 화면에서 방울끼리 겹치면 엉뚱한 것이 눌린다) */
+        lastP.push(it); if (lastP.length > 3) lastP.shift();
+        b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.visibility = '';
+        b.onclick = function () { if (!live || b.dataset.x) return; b.dataset.x = 1; if (good) { score++; b.classList.add('yes'); SND.sfx('ok'); } else { miss++; b.classList.add('no'); SND.sfx('bad'); wr.push(it); } $('#mgs', box).textContent = (score - miss) + '개'; setTimeout(function () { b.remove(); }, 250); };
+        setTimeout(function () { if (!b.dataset.x) b.remove(); }, wide ? 3600 : 2800);
+      }, wide ? 800 : 650);
       var tick = setInterval(function () {
         if (HELP) { t0 += 100; return; }
         var r = 1 - (Date.now() - t0) / 1000 / T; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%';
-        if (r <= 0) { live = false; clearInterval(tick); clearInterval(spawn); var net = score - miss; close(net >= 5, rule.t + ' ' + net + '개 포착'); }
+        if (r <= 0) { live = false; clearInterval(tick); clearInterval(spawn); var net = score - miss; close(net >= need, net + '개 포착', null, popWhy(rule, wr, net >= need)); }
       }, 100);
     } else if (l.game === 'ox') {
       /* 한눈에 가릴 수 있는 주장 넷(개념 · 값 · 크기 비교). 받아치기 카드에서 뽑는다. 틀리게 가린 것은 끝에 풀이와 함께 보여 주고 「덮어 둔 문제」로 남긴다. */
