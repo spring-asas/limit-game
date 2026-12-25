@@ -25,7 +25,7 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, sl: {}, snh: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, exm: {}, mgs: '', bm4: 1, bmv: 0, lk: 0, lv: { a: 0, c: 0, p: 0, q: 0 } }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, sl: {}, snh: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, exm: {}, bw: {}, mgs: '', bm4: 1, bmv: 0, lk: 0, lv: { a: 0, c: 0, p: 0, q: 0 } }; }
   /* 설정: 저장(S)이 아직 없을 때(처음 화면)는 OPT0 에 쥐고 있다가 새 저장이 넘겨받는다. 새로 시작하거나 저장을 지워도 소리·글 속도는 그대로 둔다.
      bl · sl = 음악 · 효과음 크기(1 작게 · 2 보통 · 3 크게). */
   var OPT0 = null;
@@ -157,6 +157,8 @@
     Object.keys(r.exs).forEach(function (k3) { if (!MG.G[k3]) delete r.exs[k3]; else r.exs[k3] = 1; });
     /* 도장 보상을 받은 횟수(단원마다, 도장 세 개에 한 번). 이야기 속 놀이의 범위('' = 그 장면 사람의 단원을 따른다) */
     Object.keys(r.exm).forEach(function (k3) { if (!MG.G[k3]) { delete r.exm[k3]; return; } r.exm[k3] = Math.max(0, Math.min(20, Math.floor(r.exm[k3]) || 0)); });
+    /* 장을 마치면 줄 인연(사람마다 0~200) */
+    Object.keys(r.bw).forEach(function (k3) { var v3 = Math.max(0, Math.min(200, Math.floor(r.bw[k3]) || 0)); if (!/^c\d\d$/.test(k3) || !v3) delete r.bw[k3]; else r.bw[k3] = v3; });
     if (r.mgs && r.mgs !== '전체' && ['대수', '미적분Ⅰ', '확률과 통계'].indexOf(r.mgs) < 0 && !MG.unit(r.mgs)) r.mgs = '';
     /* 하루 기록(예전에 매점이 하루 세 번이던 때의 것): 지금은 쓰지 않지만, 예전 저장에 들어 있으므로 모양만 맞춰 둔다 */
     r.sd.d = r.sd.d.slice(0, 10);
@@ -409,21 +411,29 @@
   }
   function lvl() { return Math.floor(Math.sqrt(S.xp / 40)) + 1; }
   /* ════════ 인연 ════════
-     사람마다 0~200점의 정수. 그 사람의 장을 마치면 50~60점이 된다(이야기만 따라가면 50, 마음에 닿는 대답을 고를 때마다 2점씩 더해 60까지).
-     장을 마치기 전에는 60점(BCAP0)까지만 오른다. 그 위 140점은 장을 마친 뒤에 말을 걸고, 간식을 사 주고, 같이 싸우고, 그 사람 단원의 예제와 수능 기출을 풀면서 쌓는다.
+     사람마다 0~200점의 정수. 그 사람의 장을 마쳤을 때 가장 높으면 60점이고, 고른 대답에 따라 그보다 낮다(마음에 닿지 않은 대답마다 2점, 힌트를 본 길목 예제마다 1점).
+     "스토리가 끝날 때 … 반드시 60점이 되라는 얘기가 아니야. 최대 60점이라는 거고 선택에 따라 더 낮아질 수도"(2026-12-25). 그래서 장을 마치기 전에는 이야기 안의 일로만 오른다.
+     그동안 이야기 밖의 일(예제 도장 · 기출 · 말 걸기 · 러시 · 자유 전투 · 간식)로 생긴 몫은 S.bw 에 모아 두었다가 장을 마치면 한꺼번에 준다(bondBank). 막는 것은 없다.
+     모아 둘 때는 「♥ +3 · 이야기를 끝까지 보면 더해진다」로 알린다(점수와 막대는 그대로라 보이지 않는다). 아직 만나지 않은 사람의 몫은 알림 없이 모은다.
+     그 위 140점은 장을 마친 뒤에 말을 걸고, 간식을 사 주고, 같이 싸우고, 그 사람 단원의 예제와 수능 기출을 풀면서 쌓는다.
      화면에는 언제나 「38/200」으로 보인다(처음에는 100점까지 「38/100」으로 보였는데, 단계 칸이 200까지 있어 헷갈린다고 해서 바꿨다). 막대도 0~200 한 줄이고 눈금은 20점마다다.
      20점마다 하나씩 열린다(BOND_STEPS · js/items.js): 물건 다섯 개와 장면 다섯 개. 낮은 점수의 것부터 차례로 받는다.
      말 걸기 단계(40 · 100)와 옆자리 도움이 차는 빠르기(40 · 120 · 160)는 점수에 따라 바로 달라지고, 분필과 옷은 장면을 본 뒤에 받는다.
      점수가 오르면 누구의 인연이 몇 점 올라 지금 몇 점인지 화면 위에 뜬다(bondPop). 전투 중에는 띄우지 않고 끝난 뒤에 모아서 보여 준다.
-     오르는 양(이야기 한 장): 대화 선택지 다섯 번 × 2(마음에 닿은 대답 4) · 기억 카드 두 장 × 9 · 이야기 속 전투 6, 센 전투 10 · 활동 6. 더하면 50~60.
+     오르는 양(이야기 한 장, SB): 대화 선택지 다섯 번 × 2(마음에 닿은 대답 4) · 기억 카드 두 장 × 8 · 이야기 속 전투 5, 센 전투 9 · 활동 6 · 길목 예제 두 문제 × 2(힌트를 보면 1). 더하면 48~60.
        라이벌: 장마다 선택지 1 · 이야기 속 승부 1(이기든 지든), 마지막 장의 기억 카드 두 장 × 9 · 전투 10. 더하면 56~57.
      오르는 양(그 밖): 자유 전투에서 고른 사람의 덮어 둔 문제를 그 사람 단원의 문제로 흩으면 4(FREEB) · 러시 B 1, A 2, S 3 · 따로 하는 승부를 이기면 2
        · 기출과 기출 변형을 함께 맞히면 3점 3, 4점 7(KBOND. 힌트를 보고 맞히면 1, 2 · 맞힌 지 이레가 안 된 문항을 또 맞히면 0)
        · 예제를 맞히면 1(도장이 찍히면 3), 한 단원의 도장 세 개마다 3 더 · 그날 처음 말을 걸면 1 · 말 걸기의 질문에 답하면 2(마음에 닿으면 4) · 간식은 값 ÷ 10(반기는 것 +1, 곤란한 것 −1)
      이야기 속 전투와 놀이는 어느 단원으로 풀든 주는 인연이 같다. 그 사람의 단원이 힘을 쓰는 곳은 예제 풀이다(길목 · 도장 · 옷 · 인연).
      (2026-12-25 전에는 한 장에 100점쯤이 찼다. "퍼주는 느낌"이라는 말을 듣고 줄였다. 놀이·맞힌 문제마다·안 놓친 판의 점수는 없앴다.) */
-  var BMAX = 200, BCAP0 = 60, BSTEPS = window.BOND_STEPS || [], BSC = window.BOND_SCENES || {}, BP = null, BNQ = [];
+  var BMAX = 200, BCAP0 = 60, BSTEPS = window.BOND_STEPS || [], BSC = window.BOND_SCENES || {}, BP = null, BNQ = [], BKEPT = 0;   // BKEPT: 방금 addBond 가 모아 둔 양(결과 표가 따로 알릴 때 읽는다)
   function bondLim(id) { return cleared(id) ? BMAX : BCAP0; }   // 그 사람의 장을 마치기 전에는 여기까지만 오른다
+  var SB = { best: 4, low: 2, card: 8, b1: 5, b2: 9, act: 6, gate: 2, gateH: 1, rv: 1 };   // rv: 라이벌에게 한 가장 좋은 대답(그 밖의 대답은 0)
+  function bondOpen(id) { return id === rival() || cleared(id); }   // 이야기 밖의 일로 인연이 오르는 때: 그 사람의 장을 마친 뒤. 라이벌은 처음부터.
+  function bondKept(id) { return Math.max(0, Math.floor((S.bw && S.bw[id]) || 0)); }   // 모아 둔 양
+  /* 장을 마친 사람에게, 그동안 모아 둔 몫을 한꺼번에 준다 */
+  function bondBank() { var n = 0; if (!S.bw) S.bw = {}; Object.keys(S.bw).forEach(function (id) { if (!bondOpen(id)) return; var v = S.bw[id]; delete S.bw[id]; if (v > 0 && addBond(id, v)) n++; }); return n > 0; }
   function bondOk(id) { return !!S && typeof id === 'string' && /^c\d\d$/.test(id) && id !== S.av && (id === rival() || (!isPlayer(id) && !!charById(id))); }
   function bond(id) { return Math.max(0, Math.min(BMAX, Math.floor(S.bond[id] || 0))); }
   function bondCap() { return BMAX; }
@@ -431,9 +441,15 @@
   function bondTxt(id) { var b = bond(id); return b + '/' + bondCap(b); }
   function bondTier(id) { var b = bond(id); return b < 40 ? 0 : b < 100 ? 1 : 2; }
   /* 올린 만큼을 돌려준다(가득 찼으면 0). quiet: 알림을 띄우지 않는다(전투 중 · 결과 화면이 따로 알려 주는 곳). */
-  function addBond(id, n, quiet) {
+  function addBond(id, n, quiet, st) {   // st: 이야기 안에서 생긴 일(고른 대답 · 기억 카드 · 이야기 속 전투 · 활동 · 길목 예제)
+    BKEPT = 0;
     if (!bondOk(id)) return 0;
-    var b0 = bond(id), b1 = Math.max(b0, Math.min(bondLim(id), b0 + Math.max(0, Math.round(n)))), d = b1 - b0;
+    n = Math.max(0, Math.round(n));
+    if (!st && !bondOpen(id)) {
+      if (n) { if (!S.bw) S.bw = {}; S.bw[id] = Math.min(BMAX, Math.floor(S.bw[id] || 0) + n); BKEPT = n; if (!quiet && met(id)) bondPop(id, n, true); }
+      return 0;
+    }
+    var b0 = bond(id), b1 = Math.max(b0, Math.min(bondLim(id), b0 + n)), d = b1 - b0;
     if (!d) return 0;
     S.bond[id] = b1;
     BSTEPS.forEach(function (st) { if (b0 < st.at && b1 >= st.at) BNQ.push([id, st.at]); });
@@ -441,14 +457,15 @@
     return d;
   }
   /* 알림: 얼굴 · 이름 · +N · 지금 점수 · 막대 · 다음에 열리는 것. 같은 사람이 이어서 오르면 한 알림에 더해진다. */
-  function bondPop(id, d) {
+  function bondPop(id, d, kept) {   // kept: 지금 오르지 않고 모아 두는 몫
     var stg = $('#stage'); if (!stg) return;
-    if (BP && BP.id === id && BP.el.isConnected) { BP.d += d; clearTimeout(BP.tm); }
-    else { if (BP) { clearTimeout(BP.tm); BP.el.remove(); } var e = document.createElement('div'); e.className = 'bpop'; stg.appendChild(e); BP = { id: id, d: d, el: e, tm: 0 }; }
+    if (BP && BP.id === id && BP.kept === !!kept && BP.el.isConnected) { BP.d += d; clearTimeout(BP.tm); }
+    else { if (BP) { clearTimeout(BP.tm); BP.el.remove(); } var e = document.createElement('div'); e.className = 'bpop' + (kept ? ' kept' : ''); stg.appendChild(e); BP = { id: id, d: d, el: e, tm: 0, kept: !!kept }; }
     var me = BP, b = bond(id), nx = stepNext(id);
-    me.el.innerHTML = face(id, 's') + '<div class="bpt"><div class="bp1"><b>' + esc(given(id)) + '</b><em>♥ +' + me.d + '</em><span>' + b + '/' + bondCap(b) + '</span></div><div class="bbar"><i style="width:' + bondPct(b) + '%"></i></div>' + (nx ? '<div class="bp2">' + esc(nx) + '</div>' : '') + '</div>';
+    me.el.innerHTML = face(id, kept ? 'n' : 's') + '<div class="bpt"><div class="bp1"><b>' + esc(given(id)) + '</b><em>♥ +' + me.d + '</em>' + (kept ? '' : '<span>' + b + '/' + bondCap(b) + '</span>') + '</div>' +
+      (kept ? '<div class="bp2">이야기를 끝까지 보면 더해진다</div>' : '<div class="bbar"><i style="width:' + bondPct(b) + '%"></i></div>' + (nx ? '<div class="bp2">' + esc(nx) + '</div>' : '')) + '</div>';
     me.el.classList.remove('go', 'out'); void me.el.offsetWidth; me.el.classList.add('go');
-    SND.blip(988, .12, 'sine', .05); setTimeout(function () { SND.blip(1319, .24, 'sine', .05); }, 90);
+    SND.blip(988, .12, 'sine', .05); if (!kept) setTimeout(function () { SND.blip(1319, .24, 'sine', .05); }, 90);
     me.tm = setTimeout(function () { me.el.classList.add('out'); setTimeout(function () { me.el.remove(); if (BP === me) BP = null; }, 280); }, 2200);
   }
   /* 20점 선을 넘은 소식. 조용히 올린 것은 전투가 끝나거나 학교 화면으로 돌아올 때 알린다. */
@@ -607,7 +624,7 @@
     o = o || {};
     show('story');
     if (SV) clearInterval(SV.typing);   // 앞 장면이 글자를 찍던 중이었다면 그 타이머를 먼저 끈다
-    SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, last: null, bg: o.bg || 'class', abort: o.abort || null, wov: o.wov || null, who: o.who || null };
+    SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, side: !!o.side, last: null, bg: o.bg || 'class', abort: o.abort || null, wov: o.wov || null, who: o.who || null };   // side: 이야기 밖의 장면(말 걸기). 여기서 고른 대답은 이야기 몫으로 세지 않는다
     /* 장면 중간 저장: 도중에 페이지를 떠났다가 돌아오면 보던 줄부터 이어진다. */
     SV.key = (o.replay || o.keep === false || !S) ? null : [S.ch, S.node, lines.length, String((lines[0] && lines[0].t) || '').slice(0, 14)].join('|');
     if (SV.key && S.rs && S.rs.key === SV.key && S.rs.q && S.rs.i > 0 && S.rs.i < S.rs.q.length) { SV.q = S.rs.q.slice(); SV.i = S.rs.i - 1; if (S.rs.bg) SV.bg = S.rs.bg; toast('보던 곳부터 이어서 봅니다'); }
@@ -794,7 +811,7 @@
         ch.querySelectorAll('button').forEach(function (b) {
           b.onclick = function (e) {
             e.stopPropagation(); if (!SV || SV.i !== idx || !SV.wait) return; SND.sfx('select'); var op = l.opts[+b.dataset.i]; ch.innerHTML = ''; whoLift(false); SV.wait = false;
-            if (SV && !SV.replay && spk) { S.like[spk] = (S.like[spk] || 0) + (op.a || 0); addBond(spk, spk === rival() ? 1 : op.a >= 3 ? 4 : op.a >= 1 ? 2 : 0); }
+            if (SV && !SV.replay && spk) { S.like[spk] = (S.like[spk] || 0) + (op.a || 0); addBond(spk, spk === rival() ? (op.a >= 3 ? SB.rv : 0) : op.a >= 3 ? SB.best : op.a >= 1 ? SB.low : 0, false, !SV.side); }
             if (typeof op.on === 'function') op.on();
             if (SV) { SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(op.r || [])); next(); }
           };
@@ -1216,7 +1233,7 @@
      길목: 열네 장은 활동(5) 앞에서 한 문제, 센 전투(9) 앞에서 한 문제 더. 이번 장에서 그 장의 단원 예제를 맞힌 수 S.exg = [장, 개수]로 센다(힌트를 봐도 센다).
            라이벌 장과 마지막 장은 전투 앞에서 한 문제(아무 단원). 미리 풀어 두었으면 길목에서 멈추지 않는다.
      얻는 것: 분필, 그 단원 사람의 인연, 도장 EXOUT 개에 그 사람의 셋째 옷, 단원의 도장을 다 모으면 분필 EXALL. */
-  var EXTOP = 3, EXOUT = 6, EXALL = 40, GATE = { 5: 1, 9: 2 };
+  var EXTOP = 3, EXOUT = 6, EXALL = 40, GATE = { 5: 1, 9: 2 }, GATEN = 2;   // GATEN: 한 장의 길목 예제 수(이야기 몫의 인연이 붙는다)
   /* 도장 보상: 한 단원에서 도장 EXGIFT 개를 모을 때마다 분필 EXGC 와 그 단원 사람의 인연 EXGB(만난 사람일 때). 주인이 없는 단원은 분필 EXGC0. S.exm[단원] = 받은 횟수 */
   var EXGIFT = 3, EXGC = 15, EXGB = 3, EXGC0 = 25;
   function exGiftGot(u) { return Math.max(0, Math.floor((S.exm && S.exm[u]) || 0)); }
@@ -1225,7 +1242,7 @@
     var ch = 0, n = 0; if (!S.exm) S.exm = {};
     MG.UNITS.forEach(function (un) {
       var u = un.id, have = exGiftGot(u), can = Math.floor(exStamps(u) / EXGIFT), ow = exOwner(u), c1;
-      for (; have < can; have++) { c1 = ow ? EXGC : EXGC0; addChalk(c1); ch += c1; n++; if (ow && met(ow)) addBond(ow, EXGB, quiet); S.exm[u] = have + 1; }
+      for (; have < can; have++) { c1 = ow ? EXGC : EXGC0; addChalk(c1); ch += c1; n++; if (ow) addBond(ow, EXGB, quiet); S.exm[u] = have + 1; }
     });
     if (n) { var msg = (quiet ? '모아 둔 도장의 보상' : '도장 보상') + ' · 분필 +' + ch; if (quiet) setTimeout(function () { toast(msg); }, 1200); else toast(msg); }
     return n > 0;
@@ -1299,11 +1316,12 @@
   }
   /* 맞혔을 때: 분필·도장·길목·인연·옷. 화면 위에 띄울 한 줄을 돌려준다. */
   function exWin(q, sh) {
-    var u = q.u, gid = q.gid, ow = exOwner(u), had = exGot(gid), stamp = !sh.hinted && had < EXTOP, gu = gateUnit(), g0 = gateLeft(), ch = 6 + (sh.clean ? 2 : 0), sj = MG.unit(u).s, note;
+    var u = q.u, gid = q.gid, ow = exOwner(u), had = exGot(gid), stamp = !sh.hinted && had < EXTOP, gu = gateUnit(), g0 = gateLeft(), gh0 = gateHave(), ch = 6 + (sh.clean ? 2 : 0), sj = MG.unit(u).s, note;
     S.stat.solved++; master(u, sh.clean); mission('solve', 1); mission(sj === '대수' ? 'a' : sj === '미적분Ⅰ' ? 'c' : 'p', 1); addChalk(ch); S.xp += 30;
     if (stamp) { S.ex[gid] = had + 1; SND.sfx('combo'); }
     if (S.ch <= 16 && (!gu || gu === u)) S.exg = [S.ch, Math.min(9, gateHave() + 1)];
-    if (ow && met(ow)) addBond(ow, stamp ? 3 : 1);
+    /* 그 장 단원의 처음 두 문제(길목)는 이야기 몫이다. 그 사람을 만나기 전에 풀었으면 알림 없이 올린다. 그 밖의 예제는 이야기 밖의 몫. */
+    if (ow) { if (gu === u && !bondOpen(ow) && gh0 < GATEN) addBond(ow, sh.hinted ? SB.gateH : SB.gate, !met(ow), true); else addBond(ow, stamp ? 3 : 1); }
     mission('ex', 1); grantExOutfits(); grantExGifts();
     if (exStamps(u) >= exMax(u) && !S.exs[u]) { S.exs[u] = 1; addChalk(EXALL); toast('「' + MG.unit(u).n + '」의 도장을 모두 모았다 · 분필 +' + EXALL); }
     save();
@@ -1423,7 +1441,7 @@
   function card(c, i, done) {
     var st = c.steps[i];
     story([{ w: 'nar', t: '기억 카드 ' + (i + 1) + ' · 「' + st.title + '」' }].concat(st.lines), function () {
-      S.cards[c.id] = S.cards[c.id] || [false, false]; if (!S.cards[c.id][i]) { S.cards[c.id][i] = true; addBond(c.id, 9); toast('기억 카드 「' + st.title + '」 획득'); }
+      S.cards[c.id] = S.cards[c.id] || [false, false]; if (!S.cards[c.id][i]) { S.cards[c.id][i] = true; addBond(c.id, SB.card, false, true); toast('기억 카드 「' + st.title + '」 획득'); }
       done();
     }, { chip: chip(), bg: LOC[c.id], music: i ? 'sad' : 'story' });
   }
@@ -1433,9 +1451,9 @@
       case 0:   // 노트의 예언 → 모두가 옥상에 모이는 밤(EX.gather) → 다음 날의 교실(EX.rivalIntro)
         return story(EX.open({ id: 'rival', name: r.name }).map(function (l) { return { w: l.w, t: l.t.replace('rival의', r.name + '의'), m: l.m }; }).concat(EX.gather).concat(mus(EX.rivalIntro[r.id], 'story')), function () { lkSet(15); after(runNode)(); }, o);
       case 1: return duel(r, 15, after());
-      case 2: return story([{ w: 'nar', t: '기억 카드 1 · 「' + r.steps[0].title + '」' }].concat(r.steps[0].lines), after(function () { var had = (S.cards[r.id] || [])[0]; S.cards[r.id] = [true, (S.cards[r.id] || [])[1] || false]; if (!had) addBond(r.id, 9); save(); hub(); }), o);
+      case 2: return story([{ w: 'nar', t: '기억 카드 1 · 「' + r.steps[0].title + '」' }].concat(r.steps[0].lines), after(function () { var had = (S.cards[r.id] || [])[0]; S.cards[r.id] = [true, (S.cards[r.id] || [])[1] || false]; if (!had) addBond(r.id, SB.card); save(); hub(); }), o);
       case 3: return battle({ owner: r.id, strong: true, story: true, onWin: after(), intro: '{rv1}의 등 뒤, ‘2’가 적힌 메달을 건 그림자가 일어선다.' });
-      case 4: return story([{ w: 'nar', t: '기억 카드 2 · 「' + r.steps[1].title + '」' }].concat(r.steps[1].lines).concat(EX.close({ id: 'rival' })), function () { var had2 = (S.cards[r.id] || [])[1]; S.cards[r.id] = [true, true]; if (!had2) addBond(r.id, 9); addChalk(40); advance(); hub(); }, { chip: chip(), bg: 'class', music: 'sad' });
+      case 4: return story([{ w: 'nar', t: '기억 카드 2 · 「' + r.steps[1].title + '」' }].concat(r.steps[1].lines).concat(EX.close({ id: 'rival' })), function () { var had2 = (S.cards[r.id] || [])[1]; S.cards[r.id] = [true, true]; if (!had2) addBond(r.id, SB.card); addChalk(40); advance(); hub(); }, { chip: chip(), bg: 'class', music: 'sad' });
     }
   }
   function runFinalNode(n) {
@@ -1462,7 +1480,7 @@
     else { bg = 'gate'; img = stand(S.av); title = '끝까지 풀었다'; theme = '이야기를 모두 마쳤습니다. 탑과 오답노트로 실력을 다듬어요.'; no = '엔딩'; pred = '2027년 11월 17일. 이번에는, 끝까지 풀었다.'; }
     setBackdrop(bg);
     var heroId = (S.ch <= 15 && c) ? c.id : S.av;
-    if (grantPlayerOutfits() | grantKiceOutfits() | grantExOutfits() | grantSceneOutfits() | grantExGifts(true)) save();   // 예전 저장에서 못 받은 옷이 있으면 여기서 준다
+    if (grantPlayerOutfits() | grantKiceOutfits() | grantExOutfits() | grantSceneOutfits() | grantExGifts(true) | bondBank()) save();   // 예전 저장에서 못 받은 옷이 있으면 여기서 준다
     setTimeout(preCloset, 400);
     if (S.ch <= 14 && c && !S.cl[c.id]) { S.cl[c.id] = 1; S.fresh[c.id] = 1; save(); toast('옷장에 ' + given(c.id) + '의 칸이 생겼다'); }
     var nextName = S.ch <= 16 ? KIND_NAME[L.charAt(S.node)] : '엔딩 다시 보기';
@@ -1629,10 +1647,10 @@
     if (!BT) return;
     document.body.classList.remove('fever-bg'); stopTimer();
     var stars = BT.lost === 0 && BT.hints === 0 ? 3 : BT.lost <= 1 ? 2 : 1, ch = BT.o.boss ? 60 : BT.o.strong ? 18 : 10;
-    addChalk(ch); S.xp += 30; if (BT.o.owner && BT.o.owner !== 'boss') BT.bg += addBond(BT.o.owner, BT.o.story ? (BT.o.strong ? 10 : 6) : freeHome() ? FREEB : 0, true); save();
+    addChalk(ch); S.xp += 30; if (BT.o.owner && BT.o.owner !== 'boss') { BT.bg += addBond(BT.o.owner, BT.o.story ? (BT.o.owner === rival() ? (BT.o.strong ? 10 : 6) : BT.o.strong ? SB.b2 : SB.b1) : freeHome() ? FREEB : 0, true, !!BT.o.story); BT.bk = (BT.bk || 0) + BKEPT; } save();
     var o = BT.o, mi = BT.mi;
     modal('<h2>' + esc(mi.name) + ' — ' + (!o.story || o.boss ? '흩어졌다' : o.strong ? '손바닥만 해졌다' : '한 뼘 줄었다') + '</h2><div class="stars">' + [1, 2, 3].map(function (i) { return i <= stars ? '★' : '<span class="o">★</span>'; }).join('') + '</div>' +
-      '<div class="kv"><span>맞힌 문제</span><b>' + BT.solved + '</b></div>' + (BT.wkAll ? '<div class="kv"><span>받아친 식</span><b>' + BT.wkAll + '</b></div>' : '') + '<div class="kv"><span>최고 콤보</span><b>' + BT.best + '</b></div><div class="kv"><span>분필</span><b>+' + ch + '</b></div>' + (o.owner && bondOk(o.owner) ? '<div class="kv"><span>' + esc(nameOf(o.owner)) + wa(nameOf(o.owner)) + '의 인연</span><b>' + (BT.bg ? '+' + BT.bg + ' · ' : '') + bondTxt(o.owner) + '</b></div>' : '') +
+      '<div class="kv"><span>맞힌 문제</span><b>' + BT.solved + '</b></div>' + (BT.wkAll ? '<div class="kv"><span>받아친 식</span><b>' + BT.wkAll + '</b></div>' : '') + '<div class="kv"><span>최고 콤보</span><b>' + BT.best + '</b></div><div class="kv"><span>분필</span><b>+' + ch + '</b></div>' + (o.owner && bondOk(o.owner) ? '<div class="kv"><span>' + esc(nameOf(o.owner)) + wa(nameOf(o.owner)) + '의 인연</span><b>' + (BT.bg ? '+' + BT.bg + ' · ' + bondTxt(o.owner) : BT.bk ? '+' + BT.bk + ' · 이야기를 마친 뒤에' : bondTxt(o.owner)) + '</b></div>' : '') +
       '<button class="btn y" id="wok" style="width:100%;margin-top:14px">계속</button>', function (m) { $('#wok', m).onclick = function () { m.remove(); BT = null; if (o.onWin) o.onWin(); else hub(); }; });
     bondFlush();
   }
@@ -1651,7 +1669,7 @@
   var FREEB = 4;
   function homeUnit(id) { return !id || id === 'boss' ? '' : id === rival() ? REC.rival : (REC[id] || ''); }
   function freeIds() { var a = D.chars.filter(function (c) { return met(c.id); }).map(function (c) { return c.id; }); if (cleared(rival())) a.push(rival()); return a; }
-  function freeHome() { return !!BT && !BT.o.story && !BT.o.boss && met(BT.o.owner) && BT.own > 0 && BT.own * 2 >= BT.solved; }
+  function freeHome() { return !!BT && !BT.o.story && !BT.o.boss && freeIds().indexOf(BT.o.owner) >= 0 && BT.own > 0 && BT.own * 2 >= BT.solved; }
   function freePage() {
     var ids = freeIds(); if (!ids.length) return freeGo();
     var body = '<div class="fwho">' + ids.map(function (id) {
@@ -1885,10 +1903,10 @@
     var g = score >= 2000 ? 'S' : score >= 1200 ? 'A' : score >= 600 ? 'B' : score >= 250 ? 'C' : 'D';      // 식이 간단해지고 단계로 빨라지는 만큼 기준을 올렸다(예전 1500 · 900 · 500 · 200)
     var pid = RUS.pid, bd = !pid ? 0 : dueOnly ? (res.kills >= 3 ? 1 : 0) : g === 'S' ? 3 : g === 'A' ? 2 : g === 'B' ? 1 : 0;
     var bk = pid ? barkOf(pid, dueOnly ? (res.lands ? 'ok' : 'perf') : score >= 600 ? 'rg' : 'rb') : null;
-    if (nb) S.ru[scope] = score; addChalk(ch); if (bd) bd = addBond(pid, bd, true); save();
+    var bkp = 0; if (nb) S.ru[scope] = score; addChalk(ch); if (bd) { bd = addBond(pid, bd, true); bkp = BKEPT; } save();
     SND.sfx(dueOnly || g === 'D' ? 'ok' : 'rank');
     modal((dueOnly ? '<h2>덮어 둔 문제 ' + list.length + '개 가운데 ' + res.kills + '개를 받아쳤다</h2><p class="small" style="line-height:1.6">도움 없이 받아친 식은 며칠 뒤에 다시 온다. 다섯 번을 다 받아치면 끝난다.</p>' : '<div class="rgrade">' + g + '</div><h2>' + score + '점' + (nb ? ' · 새 기록' : '') + '</h2>') +
-      '<div class="kv"><span>받아친 식</span><b>' + res.kills + '</b></div>' + (dueOnly ? '' : '<div class="kv"><span>올라간 단계</span><b>' + (rushStage(res.kills) + 1) + '단계</b></div>') + '<div class="kv"><span>가장 길게 이은 수</span><b>' + res.best + '</b></div>' + (dueOnly ? '' : '<div class="kv"><span>최고 점수</span><b>' + Math.max(best, score) + '</b></div>') + (grad ? '<div class="kv"><span>끝낸 덮어 둔 문제</span><b>' + grad + '</b></div>' : '') + '<div class="kv"><span>분필</span><b>+' + (ch + grad * 3) + '</b></div>' + (bd ? '<div class="kv"><span>' + esc(nameOf(pid)) + wa(nameOf(pid)) + '의 인연</span><b>+' + bd + ' · ' + bondTxt(pid) + '</b></div>' : '') +
+      '<div class="kv"><span>받아친 식</span><b>' + res.kills + '</b></div>' + (dueOnly ? '' : '<div class="kv"><span>올라간 단계</span><b>' + (rushStage(res.kills) + 1) + '단계</b></div>') + '<div class="kv"><span>가장 길게 이은 수</span><b>' + res.best + '</b></div>' + (dueOnly ? '' : '<div class="kv"><span>최고 점수</span><b>' + Math.max(best, score) + '</b></div>') + (grad ? '<div class="kv"><span>끝낸 덮어 둔 문제</span><b>' + grad + '</b></div>' : '') + '<div class="kv"><span>분필</span><b>+' + (ch + grad * 3) + '</b></div>' + (bd ? '<div class="kv"><span>' + esc(nameOf(pid)) + wa(nameOf(pid)) + '의 인연</span><b>+' + bd + ' · ' + bondTxt(pid) + '</b></div>' : bkp ? '<div class="kv"><span>' + esc(nameOf(pid)) + wa(nameOf(pid)) + '의 인연</span><b>+' + bkp + ' · 이야기를 마친 뒤에</b></div>' : '') +
       (bk ? '<div class="rsay">' + face(pid, bk.e) + '<span><b>' + esc(nameOf(pid)) + '</b> · ' + esc(bk.t) + '</span></div>' : '') +
       missList(res.missed) + '<div class="row" style="margin-top:12px"><button class="btn" id="lback">학교로</button><button class="btn y" id="rre">한 판 더</button></div>',
       function (m) { m.classList.add('wvres'); fight().fit(m); $('#lback', m).onclick = function () { m.remove(); $('#battle').innerHTML = ''; hub(); }; $('#rre', m).onclick = function () { m.remove(); if (dueOnly) rushPage(); else rushRun(scope, false); }; });
@@ -2088,7 +2106,7 @@
     var mistakes = 0, allowed = a.type === 'graph' ? 1 : a.type === 'order' ? 3 : 2, ri = 0, puzDone = false;
     if (DEV) window.__act = function () { return { type: a.type, ri: ri, r: a.rounds[ri] || null, pz: !!$('#pz') }; };
     function finish() {
-      var perfect = mistakes === 0; addChalk(15 + (perfect ? 10 : 0)); addBond(c.id, 6); S.xp += 40; save();
+      var perfect = mistakes === 0; addChalk(15 + (perfect ? 10 : 0)); addBond(c.id, SB.act, false, true); S.xp += 40; save();
       if (perfect) toast('완벽! 실수 없이 끝냈다 · 분필 +25');
       story(a.outro, done, { chip: chip(), bg: LOC[c.id], who: c.id });
     }
@@ -2769,7 +2787,7 @@
     var steps = isR ? r.steps : c.steps, nx = stepNext(id), tot = 0; BSTEPS.forEach(function (st, i) { if (stepHas(id, i)) tot++; });
     var body = '<div class="prof"><img src="' + stand(id) + '" alt=""><div class="tx"><h2 style="color:' + colorOf(id) + '">' + esc(c.name) + '</h2><div class="club">' + esc(isR ? '2학년 3반' : c.club) + '</div>' +
       '<div class="bnum"><span>인연</span><b>' + b + '</b><em>/' + bondCap(b) + '</em></div><div class="bondbar"><i style="width:' + bondPct(b) + '%"></i></div>' +
-      '<div class="bnext">' + esc(nx || '인연을 끝까지 쌓았다') + '</div></div></div>' +
+      '<div class="bnext">' + esc(nx || '인연을 끝까지 쌓았다') + '</div>' + (bondKept(id) && !bondOpen(id) ? '<div class="bkept">모아 둔 인연 +' + bondKept(id) + '</div>' : '') + '</div></div>' +
       '<div class="row prow" style="padding:12px 14px 4px"><button class="btn" id="pcl">옷장</button><button class="btn" id="ptalk">말 걸기' + (tkNew(id) ? '<i class="tdot"></i>' : '') + '</button><button class="btn y" id="pgift">매점 간식</button></div>' +
       '<div class="row prow" style="padding:4px 14px 4px"><button class="btn" id="pex">예제 풀이</button>' + (isR ? '<button class="btn" id="pduel">라이벌 승부</button>' : '<button class="btn" id="pkice">수능 기출</button>') + (freeIds().indexOf(id) >= 0 ? '<button class="btn" id="pfree">자유 전투</button>' : '') + '</div>' +
       '<div class="subh">인연 단계 <span class="small">' + stepHave(id) + ' / ' + tot + ' · 받은 물건 ' + keepHave(id) + ' / 5</span></div><div class="keeps steps">' + BSTEPS.map(function (st, i) { return stepCell(id, i); }).join('') + '</div>' +
@@ -2890,7 +2908,7 @@
       marks.forEach(function (f) { f(); });
       t.n++; t.d = td; t.c = cnt; if (!(ev && ev.hold) || t.w < 0) { t.w = S.wear[S.av] || 0; t.y = S.wear[id] || 0; t.dw = S.duel.W; t.dl = S.duel.L; }
       save(); profile(id); if (first) { addBond(id, 1); save(); }
-    }, { who: id, bg: LOC[id] || 'class', chip: chip, keep: false });
+    }, { who: id, bg: LOC[id] || 'class', chip: chip, keep: false, side: true });
   }
   /* ════════ 매점 · 받은 물건 ════════
      간식은 여덟 가지. 인물마다 유난히 반기는 것(인연 두 배)과 곤란해하는 것(+1)이 하나씩 있고, 건네 보기 전에는 알 수 없다.
@@ -2965,11 +2983,11 @@
         var x = SNACKS.filter(function (y) { return y.id === bt.dataset.s; })[0];
         if (S.chalk < x.p) { toast('분필이 모자라다. 문제를 풀어 모으자'); return; }
         var p = snackPlan(id, x), b0 = bond(id), tier = bondTier(id);
-        S.chalk -= x.p; var d = addBond(id, p.gain, true);
+        S.chalk -= x.p; var d = addBond(id, p.gain, true), kp = BKEPT;
         S.snk[id] = S.snk[id] || {}; S.snk[id][x.id] = p.kind;
         S.sl[id] = [x.id].concat((S.sl[id] || []).filter(function (y) { return y !== x.id; })).slice(0, 2);
         save(); m.remove();
-        snackScene(id, sp, x, p, tier, function () { snackResult(id, sp, x, p, d, b0); });
+        snackScene(id, sp, x, p, tier, function () { snackResult(id, sp, x, p, d, b0, kp); });
       }; });
     });
   }
@@ -3004,15 +3022,16 @@
     story(L, done, { who: id, bg: 'yard', chip: '매점', keep: false });
   }
   /* 건넨 뒤: 인연이 얼마나 올랐는지, 다음에 무엇이 열리는지. 왜 그만큼인지는 적지 않는다. 새로 열린 것이 있으면 그 자리에서 받는다. */
-  function snackResult(id, sp, x, p, d, b0) {
+  function snackResult(id, sp, x, p, d, b0, kp) {   // kp: 모아 둔 양(그 사람의 이야기를 마치기 전)
     var b = bond(id), g = given(id), wait = stepWait(id), f = stepFirst(id), crossed = [];
     BNQ = BNQ.filter(function (q) { if (q[0] !== id) return true; crossed.push(q[1]); return false; });
     var found = '';
     var note = wait ? '<p class="bnote on">' + (crossed.length ? '인연 ' + crossed[crossed.length - 1] + ' 달성 · ' : '') + (BSTEPS[f].k === 'keep' ? esc(g) + '에게 받을 물건이 있다' : esc(gwa(g)) + ' 나눌 이야기가 있다') + '</p>' : '<p class="bnote">' + esc(stepNext(id) || '인연을 끝까지 쌓았다') + '</p>';
     var capped = bond(id) >= bondLim(id), more = !capped && S.chalk >= SNACKS.reduce(function (a, y) { return Math.min(a, y.p); }, 999);
     if (capped && b < BMAX) found += '<p class="snfound">지금은 ' + bondLim(id) + '에서 멈춘다. ' + esc(g) + '의 이야기를 끝까지 보면 더 오른다</p>';
+    else if (kp) found += '<p class="snfound">' + esc(g) + '의 이야기를 끝까지 보면 더해진다</p>';
     profile(id);
-    modal('<div class="bgift">' + face(id, p.kind === 0 ? 'f' : 's') + '<h3>' + esc(g) + ' · 인연 ' + (d ? '+' + d : '그대로') + '</h3><div class="kf snparts"><b>' + esc(x.n) + '</b></div></div>' + found +
+    modal('<div class="bgift">' + face(id, p.kind === 0 ? 'f' : 's') + '<h3>' + esc(g) + ' · 인연 ' + (d ? '+' + d : kp ? '+' + kp : '그대로') + '</h3><div class="kf snparts"><b>' + esc(x.n) + '</b></div></div>' + found +
       '<div class="bmeter"><div class="bnum"><span>인연</span><b>' + b + '</b><em>/' + bondCap(b) + '</em>' + (d ? '<small>' + b0 + ' → ' + b + '</small>' : '') + '</div><div class="bondbar"><i id="sbar" style="width:' + bondPct(b0) + '%"></i></div></div>' + note +
       '<p class="snsum"><span>가진 분필 ' + S.chalk + '</span></p>' +
       (wait ? '<button class="btn y" id="srg" style="width:100%;margin-top:12px">' + (BSTEPS[f].k === 'keep' ? '지금 받기' : '지금 듣기') + '</button>' : '') +
