@@ -239,9 +239,9 @@
   function adopt(doc, cs) { try { localStorage.setItem(skey(), JSON.stringify({ d: doc.d, h: doc.h })); } catch (e) { } if (!cs.ts && doc.t) cs.ts = +doc.t || 0; S = cs; CS.lastD = doc.d; LJ = { k: skey(), j: bare(cs) }; svTake(cs); }
   /* 로그인한 직후와 게임을 열 때: 서버의 저장과 이 기기의 저장 가운데 나중 것을 쓴다. */
   function cloudOpen() {
-    var gen = CS.gen, local = load(); CS.base = (local && local.ts) || 0;
+    var gen = CS.gen, who = ACCT, local = load(); CS.base = (local && local.ts) || 0;
     return CL.pull().then(function (doc) {
-      if (gen !== CS.gen) return 'old';
+      if (gen !== CS.gen) { if (who && who === ACCT) { var late = fromCloud(doc); if (late) svTake(late); } return 'old'; }   /* 늦게 온 답: 진행은 그대로 두고 저장 칸만 받는다(계정이 그새 바뀌었으면 버린다) */
       CS.synced = true; var cs = fromCloud(doc);
       if (cs && (!local || !local.av || (cs.ts || doc.t || 0) >= (local.ts || 0))) { adopt(doc, cs); CS.last = Date.now(); BROKEN = false; return 'cloud'; }
       S = local; if (cs) svTake(cs); if (doc && !cs && !local) BROKEN = true;
@@ -358,7 +358,7 @@
   function svSync() { try { var t = localStorage.getItem(svKey()), o = t ? unpack(t) : null; if (o) SLOT = svMerge(SLOT, svSane(o)); } catch (e) { } }
   function svStore() { try { if (SLOT.some(Boolean)) localStorage.setItem(svKey(), pack(JSON.stringify(SLOT))); else localStorage.removeItem(svKey()); return true; } catch (e) { return false; } }
   /* 저장 글 안에 들어 있던 저장 칸(서버에서 받은 글, 예전 판이 쓴 글)을 이 기기의 칸에 합친다. */
-  function svTake(o) { var a = o && o._sv; if (!a || !a.some(Boolean)) return; var was = JSON.stringify(SLOT); SLOT = svMerge(SLOT, a); if (JSON.stringify(SLOT) !== was) svStore(); }
+  function svTake(o) { var a = o && o._sv; if (!a || !a.some(Boolean)) return; var was = JSON.stringify(SLOT); SLOT = svMerge(SLOT, a); if (JSON.stringify(SLOT) !== was) { svStore(); var tl = document.getElementById('tl'); if (tl) tl.disabled = false; } }
   function svMeta() { return { t: Date.now(), c: S.ch, n: S.node, e: S.cleared ? 1 : 0, k: S.chalk, x: lvl(), a: S.av || '', m: S.name || '' }; }
   /* 지금의 저장을 칸 하나로 만든다. 줄인 글을 되풀어 원래 글과 같은지 본 뒤에만 담는다. */
   function svMake() {
@@ -392,11 +392,12 @@
   function svOpen(i) {
     var s = SLOT[i], o = s ? svRead(s) : null; if (!o) return false;
     abortAll();
-    var cur = S, undo = svMake(); if (!undo) return false;
-    svSync(); var nx = SLOT.slice(); nx[3] = undo;
-    o.opt = cur.opt; o.lv = cur.lv;
+    /* 처음 화면에서 진행 없이(S 가 없거나 주인공을 고르기 전) 불러올 때는 남길 기록이 없다. 설정은 이 기기의 것을, 수준과 출석은 칸의 것을 쓴다. */
+    var cur = S && S.av ? S : null, undo = cur ? svMake() : null; if (cur && !undo) return false;
+    svSync(); var nx = SLOT.slice(); if (undo) nx[3] = undo; else if (i === 3) nx[3] = null;
+    o.opt = cur ? cur.opt : keepOpt(); if (cur) o.lv = cur.lv;
     /* 출석은 실제 날짜의 일이라 되돌리지 않는다. 그 기록이 오늘 출석 분필을 받기 전의 것이면 그만큼 채운다. */
-    var got = o.streak.last === cur.streak.last; o.streak = { last: cur.streak.last, n: cur.streak.n };
+    var got = !cur || o.streak.last === cur.streak.last; if (cur) o.streak = { last: cur.streak.last, n: cur.streak.n };
     S = o; if (!got && cur.streak.last) addChalk(5 + Math.min(cur.streak.n, 7) * 2);
     SLOT = nx; svStore(); LJ = { k: null, j: null }; save(); cloudLater(true); warm();
     return true;
@@ -1206,10 +1207,12 @@
     }
     if (l.game === 'pop') {
       /* 조건은 나오는 자리마다 정해져 있다(POPS). 방울에는 수나 짧은 식이 실리고, 눌러야 할 것과 아닌 것이 반반으로 나온다. 방울끼리는 겹치지 않게 놓는다. */
-      var rule = popRule(l), score = 0, miss = 0, wide = !!rule.w, T = Math.round((wide ? 16 : 14) * ease(l.u, 1.4)), need = wide ? 4 : 5, t0 = Date.now(), live = true, lastP = [], wr = [];
-      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + T + '초</div><div class="mgq"><b>' + MX.html(rule.t) + '</b>만 눌러라. 아닌 것을 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"></div><div class="small" id="mgs">0개</div></div>';
+      var rule = popRule(l), score = 0, miss = 0, wide = !!rule.w, T = Math.round((wide ? 16 : 14) * ease(l.u, 1.4)), need = wide ? 4 : 5, t0 = Date.now(), live = false, lastP = [], wr = [];
+      box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + T + '초</div><div class="mgq"><b>' + MX.html(rule.t) + '</b>만 눌러라. 아닌 것을 누르면 감점.</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgfield" id="mgf"><div class="mgst"><button class="btn y" id="mggo">시작</button></div></div><div class="small" id="mgs">0개</div></div>';
       var f = $('#mgf', box);
-      if (DEV) window.__pop = function () { return { n: rule.n, score: score, miss: miss, need: need, T: T, live: live }; };
+      /* 조건을 읽을 시간을 준다: 「시작」을 누른 뒤부터 시계가 가고 방울이 나온다(다시 도전할 때도 같다) */
+      $('#mggo', box).onclick = function (e) { e.stopPropagation(); this.parentNode.remove(); SND.sfx('start'); t0 = Date.now(); live = true; };
+      if (DEV) window.__pop = function () { return { n: rule.n, score: score, miss: miss, need: need, T: T, live: live, ready: !!$('#mggo', box) }; };
       var spawn = setInterval(function () {
         if (!live || HELP) return; var good = Math.random() < .5, it, onNow = [].map.call(f.children, function (o) { return o.dataset.x ? null : o._it; });
         /* 화면에 떠 있는 것과 방금 나온 셋은 다시 내지 않는다. 그쪽 묶음이 다 떠 있으면 반대쪽에서 낸다. */
@@ -1232,6 +1235,7 @@
         setTimeout(function () { if (!b.dataset.x) b.remove(); }, wide ? 3600 : 2800);
       }, wide ? 800 : 650);
       var tick = setInterval(function () {
+        if (!live) return;
         if (HELP) { t0 += 100; return; }
         var r = 1 - (Date.now() - t0) / 1000 / T; var bar = $('#mgbar', box); if (bar) bar.style.width = Math.max(0, r * 100) + '%';
         if (r <= 0) { live = false; clearInterval(tick); clearInterval(spawn); var net = score - miss; close(net >= need, net + '개 포착', null, popWhy(rule, wr, net >= need)); }
@@ -3419,7 +3423,8 @@
   }
 
   // ════════ 저장 · 불러오기 ════════
-  /* 저장 칸 셋에 지금의 진행을 담아 두고 그때로 돌아간다(학교 화면에서만). 덮어쓰기와 불러오기는 한 번 더 묻는다. */
+  /* 저장 칸 셋에 지금의 진행을 담아 두고 그때로 돌아간다. 덮어쓰기와 불러오기는 한 번 더 묻는다.
+     저장은 학교 화면에서만 한다. 처음 화면의 「불러오기」(ld)로 열면 고르기만 하고, 불러오면 곧바로 이어 한다. */
   function svWhere(s) {
     if (s.e || s.c >= 17) return '엔딩 뒤';
     if (s.c === 16) return '최종장';
@@ -3431,16 +3436,16 @@
   function svTitle(s) { return '<b>' + esc(svWhere(s)) + '</b>'; }
   function svBar(s) { var len = s.c <= 14 ? NODE_KINDS.length : s.c === 15 ? RIVAL_KINDS.length : FINAL_KINDS.length; return '<i class="svbar"><u style="width:' + (s.e || s.c >= 17 ? 100 : Math.round(Math.min(1, s.n / len) * 100)) + '%"></u></i>'; }
   function svStat(s, who) { return '<em>Lv.' + s.x + ' · 분필 ' + s.k + (who ? ' · ' + esc(s.m || defName(s.a)) : '') + '</em>'; }
-  function savePage() {
+  function savePage(ld) {
     svSync();
-    var cur = svMeta(), other = function (s) { return s.a !== cur.a || s.m !== cur.m; }, u = SLOT[3];
+    var cur = S && S.av ? svMeta() : null, other = function (s) { return !cur || s.a !== cur.a || s.m !== cur.m; }, u = SLOT[3];
     var card = function (i) {
       var s = SLOT[i];
-      if (!s) return '<div class="svc emp"><span class="svn">' + (i + 1) + '</span><div class="svi"><b>비어 있다</b></div><button class="btn y" data-sv="' + i + '">여기에 저장</button></div>';
-      return '<div class="svc"><span class="svn">' + (i + 1) + '</span>' + svFace(s) + '<div class="svi">' + svTitle(s) + svBar(s) + '<span class="svl">' + svStat(s, other(s)) + '<span class="svt">' + svWhen(s.t) + '</span></span></div><div class="svb"><button class="btn" data-sv="' + i + '">덮어쓰기</button><button class="btn y" data-ld="' + i + '">불러오기</button></div></div>';
+      if (!s) return '<div class="svc emp"><span class="svn">' + (i + 1) + '</span><div class="svi"><b>비어 있다</b></div>' + (ld ? '' : '<button class="btn y" data-sv="' + i + '">여기에 저장</button>') + '</div>';
+      return '<div class="svc"><span class="svn">' + (i + 1) + '</span>' + svFace(s) + '<div class="svi">' + svTitle(s) + svBar(s) + '<span class="svl">' + svStat(s, other(s)) + '<span class="svt">' + svWhen(s.t) + '</span></span></div><div class="svb">' + (ld ? '' : '<button class="btn" data-sv="' + i + '">덮어쓰기</button>') + '<button class="btn y" data-ld="' + i + '">불러오기</button></div></div>';
     };
-    var el = page('저장 · 불러오기', '<div class="svp"><div class="svnow"><span>지금</span>' + svFace(cur) + '<div class="svi">' + svTitle(cur) + svStat(cur, false) + '</div></div>' + [0, 1, 2].map(card).join('') +
-      (u ? '<div class="svc undo">' + svFace(u) + '<div class="svi"><span class="svt">불러오기 전의 기록</span>' + svTitle(u) + '<span class="svt">' + svWhen(u.t) + '</span></div><button class="btn" data-ld="3">되돌리기</button></div>' : '') + '</div>');
+    var el = page(ld ? '불러오기' : '저장 · 불러오기', '<div class="svp">' + (cur ? '<div class="svnow"><span>지금</span>' + svFace(cur) + '<div class="svi">' + svTitle(cur) + svStat(cur, false) + '</div></div>' : '') + [0, 1, 2].map(card).join('') +
+      (u ? '<div class="svc undo">' + svFace(u) + '<div class="svi"><span class="svt">불러오기 전의 기록</span>' + svTitle(u) + '<span class="svt">' + svWhen(u.t) + '</span></div><button class="btn" data-ld="3">되돌리기</button></div>' : '') + '</div>', ld ? title : null);
     var ask = function (h, p, yes, go) {
       modal('<h2>' + h + '</h2><p style="line-height:1.7;word-break:keep-all">' + p + '</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn y" id="yy">' + yes + '</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); go(); }; });
     };
@@ -3456,9 +3461,11 @@
     el.querySelectorAll('[data-ld]').forEach(function (b) {
       b.onclick = function () {
         var i = +b.dataset.ld, s = SLOT[i]; if (!s) return; SND.sfx('tap');
-        ask(i === 3 ? '되돌릴까요?' : (i + 1) + '번 칸을 불러올까요?', i === 3 ? '불러오기 전의 「' + esc(svWhere(s)) + '」 진행으로 돌아갑니다. 지금 진행과 서로 바뀝니다.' : what(s) + '으로 돌아갑니다. 지금 진행은 「불러오기 전의 기록」에 한 번 남습니다.', i === 3 ? '되돌리기' : '불러오기', function () {
-          if (!svOpen(i)) { SND.sfx('bad'); toast('이 칸은 불러올 수 없습니다'); savePage(); return; }
-          hub(); toast(i === 3 ? '불러오기 전으로 되돌렸습니다' : (i + 1) + '번 칸을 불러왔습니다');
+        ask(i === 3 ? '되돌릴까요?' : (i + 1) + '번 칸을 불러올까요?', i === 3 ? '불러오기 전의 「' + esc(svWhere(s)) + '」 진행으로 돌아갑니다.' + (cur ? ' 지금 진행과 서로 바뀝니다.' : '') : what(s) + (cur ? '으로 돌아갑니다. 지금 진행은 「불러오기 전의 기록」에 한 번 남습니다.' : '으로 시작합니다.'), i === 3 ? '되돌리기' : '불러오기', function () {
+          if (!svOpen(i)) { SND.sfx('bad'); toast('이 칸은 불러올 수 없습니다'); savePage(ld); return; }
+          if (ld) sndApply();
+          if (ld && S.pro) prologue(); else hub();
+          toast(i === 3 ? '불러오기 전으로 되돌렸습니다' : (i + 1) + '번 칸을 불러왔습니다');
         });
       };
     });
@@ -3558,12 +3565,15 @@
         });
       };
     } else {
+      /* 불러오기: 저장 칸이 하나도 없으면 흐리게 둔다. 진행이 있으면 이어하기 아래에 불러오기 · 새로 시작을 나란히 둔다(차림표 높이는 그대로). */
+      var any = SLOT.some(Boolean), ld = '<button class="btn" id="tl"' + (any ? '' : ' disabled') + '>불러오기</button>';
       $('#tmenu').innerHTML = (has ? '<button class="btn y" id="tc">이어하기 · ' + esc(nameOf(S.av)) + '</button>' : '') +
-        (guest && !has ? '<button class="btn y" id="tup">계정 만들기</button><button class="btn" id="tin">로그인</button><div class="tsub"><button class="lnk" id="tn">로그인 없이 하기</button></div>'
-          : '<button class="btn' + (has ? '' : ' y') + '" id="tn">' + (has ? '새로 시작' : '시작하기') + '</button>') +
+        (guest && !has ? '<button class="btn y" id="tup">계정 만들기</button>' + (any ? '<div class="trow"><button class="btn" id="tin">로그인</button>' + ld + '</div>' : '<button class="btn" id="tin">로그인</button>') + '<div class="tsub"><button class="lnk" id="tn">로그인 없이 하기</button></div>'
+          : has ? '<div class="trow">' + ld + '<button class="btn" id="tn">새로 시작</button></div>' : '<button class="btn y" id="tn">시작하기</button>' + ld) +
         (guest && has ? '<div class="tsub"><button class="lnk" id="tin">로그인</button>·<button class="lnk" id="tup">계정 만들기</button></div>' : '') +
         (ACCT ? '<div class="tsub"><span><b>' + esc(ACCT) + '</b> 로그인 중</span>·<button class="lnk" id="tout">로그아웃</button></div>' : '');
       if (has) $('#tc').onclick = function () { SND.unlock(); sndApply(); if (S.pro) prologue(); else hub(); };
+      if ($('#tl')) $('#tl').onclick = function () { SND.unlock(); SND.sfx('tap'); savePage(true); };
       $('#tn').onclick = function () {
         SND.unlock();
         if (has) modal('<h2>새로 시작할까요?</h2><p>지금까지의 진행이 지워집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">새로 시작</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); pick(); }; });
