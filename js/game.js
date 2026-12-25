@@ -775,7 +775,7 @@
         }
       }, sp);
     }
-    var ch = $('#choices'); ch.innerHTML = '';
+    var ch = $('#choices'); ch.innerHTML = ''; whoLift(false);
     var quick = SV.fast; SV.fast = false;
     if (l.opts && l.opts.length) {
       var spk = id || w, idx = SV.i, mine = SV;
@@ -783,10 +783,10 @@
       SV.showOpts = function () {
         if (SV !== mine || SV.i !== idx || SV.optsShown === idx) return; SV.optsShown = idx;
         clearInterval(SV.typing); SV.typing = null; $('#stext').innerHTML = SV.full;
-        ch.innerHTML = l.opts.map(function (op, i) { return '<button data-i="' + i + '">' + esc(fill(op.t)) + '</button>'; }).join('');
+        ch.innerHTML = l.opts.map(function (op, i) { return '<button data-i="' + i + '">' + esc(fill(op.t)) + '</button>'; }).join(''); whoLift(true);
         ch.querySelectorAll('button').forEach(function (b) {
           b.onclick = function (e) {
-            e.stopPropagation(); if (!SV || SV.i !== idx || !SV.wait) return; SND.sfx('select'); var op = l.opts[+b.dataset.i]; ch.innerHTML = ''; SV.wait = false;
+            e.stopPropagation(); if (!SV || SV.i !== idx || !SV.wait) return; SND.sfx('select'); var op = l.opts[+b.dataset.i]; ch.innerHTML = ''; whoLift(false); SV.wait = false;
             if (SV && !SV.replay && spk) { S.like[spk] = (S.like[spk] || 0) + (op.a || 0); addBond(spk, spk === rival() ? 1 : op.a >= 3 ? 4 : op.a >= 1 ? 2 : 0); }
             if (typeof op.on === 'function') op.on();
             if (SV) { SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(op.r || [])); next(); }
@@ -836,10 +836,19 @@
   function petLater(fn, ms) { var g = PT.gen; PT.tm.push(setTimeout(function () { if (g === PT.gen && SV) fn(); }, ms)); }
   function petRow(id) { var P = window.PETS || {}, h = id === S.av ? 'h' : ''; return P[id + '_' + wearOf(id) + h] || P[id + '_0' + h] || null; }
   function petImg(id) { return id === S.av ? (PT.boss || (PT.boss = bossSprite())) : 'img/mon/' + id + '.png'; }
+  /* 선택지가 뜨면 얼굴이 가려지지 않게, 그동안만 인물과 그 뒤의 괴물을 선택지 위로 올린다(#story 의 --lift). 턱 끝이 선택지 위로 나오는 만큼만, 머리 끝이 화면 위로 나가지 않을 만큼만. */
+  function whoLift(on) {
+    var who = $('#who'), up = 0;
+    if (on && SV && SV.last && who.offsetHeight && !who.classList.contains('off')) {
+      var f = (window.BF || {})[SV.last + '_' + wearOf(SV.last)] || [.5, .45, .88];
+      up = Math.max(0, Math.min(Math.round(who.offsetTop + (f[1] + .42 * f[2]) * who.offsetWidth + 6 - $('#choices').offsetTop), who.offsetTop - 20));
+    }
+    $('#story').style.setProperty('--lift', up + 'px');
+  }
   /* 인물 그림 칸의 자리(무대 좌표). solo: 인물이 없을 때 인물이 서는 자리를 기준으로 삼는다. */
   function petGeo(solo) {
     var st = $('#story'), who = $('#who'), SW = st.clientWidth, SH = st.clientHeight;
-    if (solo || !who.offsetHeight) { var h = SH * .62; return { L: SW / 2 - h * .344, T: SH - 150 - h, W: h * .688, H: h, SW: SW, SH: SH }; }
+    if (solo || !who.offsetHeight) { var h = SH * .54; return { L: SW / 2 - h * .344, T: SH - 132 - h, W: h * .688, H: h, SW: SW, SH: SH }; }      // index.html 의 #story .who 와 같은 값(높이 54%, 아래 132px)
     var W = who.offsetWidth, H = who.offsetHeight;
     return { L: who.offsetLeft - W / 2, T: who.offsetTop, W: W, H: H, SW: SW, SH: SH };
   }
@@ -945,6 +954,7 @@
     PT.id = id; PT.on = true; PT.solo = true; PT.lv = lv; PT.m = m; PT.side = 0;
   }
   window.addEventListener('resize', function () {
+    if (SV && $('#choices').innerHTML) whoLift(true);
     if (!SV || !PT.on || !$('#story').classList.contains('on')) return;
     var el = $('#pet'), sp; if (PT.solo) { var g = petGeo(true), m = Math.min(Math.floor(g.SW * .7 / 16) * 16, Math.max(3, Math.round(PETK[Math.min(5, Math.abs(PT.lv))] * PETZ * g.H / 16)) * 16); petPut(el, g.SW / 2, g.T + g.H * .42, m, true); PT.m = m; }
     else { sp = petSpot(PT.id, PT.lv, PT.side, petGeo()); petPut(el, sp.x, sp.y, sp.m, true); PT.m = sp.m; }
@@ -1718,19 +1728,21 @@
   }
   /* 러시는 빨리 받아치는 놀이다. 실마리를 띄우지 않고, 보자마자 답이 나오는 식(1단계)만 낸다.
      어려움은 식이 아니라 한 번에 나오는 양과 내려오는 빠르기로 올린다. RST 한 줄 = [받아친 수가 이만큼이면, 화면에 함께 있는 식, 내려오는 빠르기(배), 다음 식이 나오는 빠르기(배)].
-     표가 끝난 뒤에도 서른 개마다 조금씩 더 빨라진다. '덮어 둔 문제만' 판은 복습이라 단계가 오르지 않는다. */
-  var RST = [[0, 2, 1, 1], [8, 2, 1.2, 1.25], [18, 3, 1.2, 1.5], [30, 3, 1.4, 1.8], [45, 3, 1.6, 2.1], [62, 4, 1.6, 2.5], [80, 4, 1.8, 2.8], [100, 4, 2, 3.1], [125, 4, 2.2, 3.4], [150, 4, 2.4, 3.7]];
+     표가 끝난 뒤에도 서른 개마다 조금씩 더 빨라진다. '덮어 둔 문제만' 판은 복습이라 단계가 오르지 않는다.
+     "처음부터 조금 빠르다"는 말 뒤로 첫 빠르기를 늦췄다: 기준 시간을 12초 → 13.5초, 간격을 3.8초 → 4.4초로 늘리고 앞 단계의 배수를 낮췄다.
+     전투에서 잘 받아쳐 빨라진 박자(S.pc < 1)는 러시에 가져오지 않는다. 러시의 빠르기는 러시의 단계가 올린다. */
+  var RST = [[0, 2, 1, 1], [8, 2, 1.15, 1.2], [18, 3, 1.15, 1.4], [30, 3, 1.3, 1.7], [45, 3, 1.45, 2], [62, 4, 1.55, 2.4], [80, 4, 1.7, 2.7], [100, 4, 1.9, 3], [125, 4, 2.1, 3.3], [150, 4, 2.3, 3.6]];
   function rushStage(k) { var i = 0; while (i < RST.length - 1 && k >= RST[i + 1][0]) i++; return i + (i === RST.length - 1 ? Math.floor((k - RST[i][0]) / 30) : 0); }
   function rushRow(st) { var n = RST.length - 1, x = Math.max(0, st - n), r = RST[Math.min(st, n)]; return [r[0], r[1], Math.min(3.6, r[2] + .15 * x), Math.min(5.5, r[3] + .2 * x)]; }
   function rushRun(scope, dueOnly) {
     if (noWave()) { toast('받아치기를 불러오지 못했습니다'); return; }
-    var pid = RUS.pid, fd = fdOf(pid), hearts = 3, score = 0, kills = 0, stage = 0, avoid = [], used = {}, W;
+    var pid = RUS.pid, fd = fdOf(pid), hearts = 3, score = 0, kills = 0, stage = 0, avoid = [], used = {}, W, rp = Math.max(1, S.pc);
     var list = dueOnly ? shuf(cdDue(learned())) : null;
     function row() { return rushRow(stage); }
     function label() { return dueOnly ? score + '점' : (stage + 1) + '단계 · ' + score + '점'; }
     show('battle'); tune('rush', pid); SND.sfx('start'); setBackdrop('night'); document.body.classList.remove('fever-bg');
     W = fight().wave({
-      box: $('#battle'), n: dueOnly ? list.length : 1e9, fall: 12 * S.pc, gap: 3.8 * S.pc, bg: BGs.draw('night'), sub: dueOnly ? '다시 온 식' : scopeName(scope), name: dueOnly ? '덮어 둔 문제' : '러시',
+      box: $('#battle'), n: dueOnly ? list.length : 1e9, fall: 13.5 * rp, gap: 4.4 * rp, bg: BGs.draw('night'), sub: dueOnly ? '다시 온 식' : scopeName(scope), name: dueOnly ? '덮어 둔 문제' : '러시',
       flee: '그만하기', hearts: [hearts, 3], gauge: pid && fd ? gaugeAt(pid) : 0, need: pid ? needOf(pid) : 6, keepHalf: !!pid && bondOk(pid) && bond(pid) >= 140, maxOn: function () { return dueOnly ? 2 : row()[1]; },
       partner: fd ? { css: function (e) { return fcss(pid, e); } } : null, assist: fd ? fd.as : null,
       speedUp: dueOnly ? null : function () { return row()[2]; }, gapUp: dueOnly ? null : function () { return row()[3]; },
@@ -2807,7 +2819,8 @@
   /* 매점: 분필 10 에 인연 1(값 10 · 20 · 30 → 1 · 2 · 3). 어느 간식이나 값과 점수의 비율이 같아서, 무엇이 이득인지는 그 사람의 취향과 요새 무엇을 건넸는지로 갈린다.
      좋아하는 것 +1 · 곤란한 것 −1 · 그 사람에게 처음 건네는 것 +1 · 요 두 번 사이에 건넨 것을 또 건네면 −1(0 아래로는 안 내려간다). 하루 제한은 없다.
      그 사람의 장을 마치기 전에는 60점에서 멈추므로, 다 찼으면 분필을 받지 않고 돌려보낸다.
-     장면: 매점에서 고른다 → 찾아가 건넨다 → 반응 → 먹는 모습 → 먹으면서 하는 말(아직 건넨 적 없는 간식의 취향을 흘리기도 한다). 곤란한 간식은 돌려받고 짧게 끝난다. */
+     장면: 매점에서 고른다 → 찾아가 건넨다 → 반응 → 먹는 모습 → 먹으면서 하는 말(아직 건넨 적 없는 간식의 취향을 흘리기도 한다). 곤란한 간식은 돌려받고 짧게 끝난다.
+     이 규칙을 화면에 풀어 쓰지 않는다("일일이 다 설명해주는 건 재미없어"). 차림표에는 이름과 값만 있고, 건네 보고 알게 된 취향만 ♥ · 곤란 으로 남는다. 얼마가 왜 올랐는지도 적지 않는다. */
   var SNAR = window.SNACK_NAR || { buy: {}, hand: [], back: [] };
   function eun(w) { w = String(w); var ch = w.charCodeAt(w.length - 1); return ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 ? '은' : '는'; }
   function snKind(id, x) { var T = STALK[id] || {}; return T.like && x in T.like ? 2 : T.hate && x in T.hate ? 0 : 1; }
@@ -2816,8 +2829,6 @@
     var kind = snKind(id, x.id), first = !snTried(id, x.id), recent = !first && (S.sl[id] || []).indexOf(x.id) >= 0, base = Math.round(x.p / 10);
     return { kind: kind, first: first, recent: recent, base: base, gain: Math.max(0, base + (kind === 2 ? 1 : kind === 0 ? -1 : 0) + (first ? 1 : 0) - (recent ? 1 : 0)) };
   }
-  function snKnown(id) { var T = STALK[id] || {}, L = Object.keys(T.like || {}), H = Object.keys(T.hate || {}), n = function (a) { return a.filter(function (x) { return snTried(id, x); }).length; }; return [n(L), L.length, n(H), H.length]; }
-  function snKnownLine(id) { var k = snKnown(id); return '알아낸 취향 · ♥ ' + k[0] + '/' + k[1] + ' · 곤란 ' + k[2] + '/' + k[3]; }
   function snFill(t, x, id) {
     var g = given(id), fn = nameOf(id); if (/^[가-힣]{2}$/.test(fn)) g = fn.slice(1);   // 해설은 본편처럼 이름만 부른다(유건 → 건)
     return String(t).replace(/\{sn(을|은)?\}/g, function (m, j) { return x.n + (j === '을' ? eul(x.n) : j === '은' ? eun(x.n) : ''); }).replace(/\{who(을|은|이)?\}/g, function (m, j) { return g + (j === '을' ? eul(g) : j === '은' ? eun(g) : j === '이' ? iga(g) : ''); });
@@ -2828,11 +2839,10 @@
   function snackMenu(id, sp) {
     var g = given(id);
     if (bond(id) >= bondLim(id)) { toast(bond(id) >= BMAX ? '인연이 가득 찼다' : '지금은 더 오르지 않는다. ' + g + '의 이야기를 끝까지 본 뒤에 사 가자'); return; }
-    modal('<div class="snhead"><h3>매점</h3><p>' + esc(g) + '에게 줄 간식</p><em>분필 ' + S.chalk + '</em></div><div class="sbond">' + face(id, 'n') + '<div>' + bondLine(id, bond(id)) + '<p class="snknow">' + snKnownLine(id) + '</p></div></div><div class="snacks">' + SNACKS.map(function (x) {
-      var p = snackPlan(id, x), heard = p.first && S.snh[id] && S.snh[id][x.id];
-      var tags = p.first ? '<i class="tg new">처음 +1</i>' + (heard ? '<i class="tg hin">들은 말 있음</i>' : '') : (p.kind === 2 ? '<i class="tg fav">♥ +1</i>' : p.kind === 0 ? '<i class="tg dis">곤란 −1</i>' : '<i class="tg">보통</i>') + (p.recent ? '<i class="tg rec">얼마 전 −1</i>' : '');
-      return '<button data-s="' + x.id + '" class="' + (S.chalk < x.p ? 'poor' : '') + '"><span><b>' + esc(x.n) + '</b>' + tags + '</span><em' + (!p.first && !p.gain ? ' class="z"' : '') + '>분필 ' + x.p + ' · 인연 ' + (p.first ? '+' + p.base + '~' + (p.base + 2) : '+' + p.gain) + '</em></button>';
-    }).join('') + '</div><p class="snrule"><span>분필 10에 인연 1</span><span>좋아하는 것(♥) +1</span><span>곤란한 것 −1</span><span>처음 건네는 것 +1</span><span>요 두 번 사이에 건넨 것 −1</span></p><div class="row"><button class="btn" id="snx" data-esc="1">그만두기</button></div>', function (m) {
+    modal('<div class="snhead"><h3>매점</h3><p>' + esc(g) + '에게 줄 간식</p><em>분필 ' + S.chalk + '</em></div><div class="sbond">' + face(id, 'n') + '<div>' + bondLine(id, bond(id)) + '</div></div><div class="snacks">' + SNACKS.map(function (x) {
+      var p = snackPlan(id, x), mark = p.first ? '' : p.kind === 2 ? '<i class="tg fav">♥</i>' : p.kind === 0 ? '<i class="tg dis">곤란</i>' : '';      // 건네 보고 알게 된 것만 남긴다
+      return '<button data-s="' + x.id + '" class="' + (S.chalk < x.p ? 'poor' : '') + '"><span><b>' + esc(x.n) + '</b>' + mark + '</span><em>분필 ' + x.p + '</em></button>';
+    }).join('') + '</div><div class="row"><button class="btn" id="snx" data-esc="1">그만두기</button></div>', function (m) {
       m.classList.add('snm');
       m.querySelector('#snx').onclick = function () { m.remove(); };
       m.querySelectorAll('[data-s]').forEach(function (bt) { bt.onclick = function () {
@@ -2877,19 +2887,18 @@
     if (hk) { S.snh[id] = S.snh[id] || {}; S.snh[id][hk] = 1; save(); }
     story(L, done, { who: id, bg: 'yard', chip: '매점', keep: false });
   }
-  /* 건넨 뒤: 몇 점이 어떻게 올랐는지(기본 · 처음 · 취향 · 물림), 다음에 무엇이 열리는지. 새로 열린 것이 있으면 그 자리에서 받는다. */
+  /* 건넨 뒤: 인연이 얼마나 올랐는지, 다음에 무엇이 열리는지. 왜 그만큼인지는 적지 않는다. 새로 열린 것이 있으면 그 자리에서 받는다. */
   function snackResult(id, sp, x, p, d, b0) {
     var b = bond(id), g = given(id), wait = stepWait(id), f = stepFirst(id), crossed = [];
     BNQ = BNQ.filter(function (q) { if (q[0] !== id) return true; crossed.push(q[1]); return false; });
-    var parts = ['기본 ' + p.base]; if (p.first) parts.push('처음 +1'); if (p.kind === 2) parts.push('좋아한다 +1'); if (p.kind === 0) parts.push('곤란해한다 −1'); if (p.recent) parts.push('얼마 전에 건넸다 −1'); if (d < p.gain) parts.push('가득 차서 ' + d + '만');
-    var found = p.first && p.kind !== 1 ? '<p class="snfound' + (p.kind === 2 ? ' fav' : '') + '">' + esc(g + iga(g)) + (p.kind === 2 ? ' 좋아하는 간식을 하나 알았다' : ' 곤란해하는 간식을 하나 알았다') + '</p>' : '';
+    var found = '';
     var note = wait ? '<p class="bnote on">' + (crossed.length ? '인연 ' + crossed[crossed.length - 1] + ' 달성 · ' : '') + (BSTEPS[f].k === 'keep' ? esc(g) + '에게 받을 물건이 있다' : esc(gwa(g)) + ' 나눌 이야기가 있다') + '</p>' : '<p class="bnote">' + esc(stepNext(id) || '인연을 끝까지 쌓았다') + '</p>';
     var capped = bond(id) >= bondLim(id), more = !capped && S.chalk >= SNACKS.reduce(function (a, y) { return Math.min(a, y.p); }, 999);
     if (capped && b < BMAX) found += '<p class="snfound">지금은 ' + bondLim(id) + '에서 멈춘다. ' + esc(g) + '의 이야기를 끝까지 보면 더 오른다</p>';
     profile(id);
-    modal('<div class="bgift">' + face(id, p.kind === 0 ? 'f' : 's') + '<h3>' + esc(g) + ' · 인연 ' + (d ? '+' + d : '그대로') + '</h3><div class="kf snparts"><b>' + esc(x.n) + '</b>' + parts.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div></div>' + found +
+    modal('<div class="bgift">' + face(id, p.kind === 0 ? 'f' : 's') + '<h3>' + esc(g) + ' · 인연 ' + (d ? '+' + d : '그대로') + '</h3><div class="kf snparts"><b>' + esc(x.n) + '</b></div></div>' + found +
       '<div class="bmeter"><div class="bnum"><span>인연</span><b>' + b + '</b><em>/' + bondCap(b) + '</em>' + (d ? '<small>' + b0 + ' → ' + b + '</small>' : '') + '</div><div class="bondbar"><i id="sbar" style="width:' + bondPct(b0) + '%"></i></div></div>' + note +
-      '<p class="snsum"><span>가진 분필 ' + S.chalk + '</span><span>' + snKnownLine(id) + '</span></p>' +
+      '<p class="snsum"><span>가진 분필 ' + S.chalk + '</span></p>' +
       (wait ? '<button class="btn y" id="srg" style="width:100%;margin-top:12px">' + (BSTEPS[f].k === 'keep' ? '지금 받기' : '지금 듣기') + '</button>' : '') +
       '<div class="row" style="margin-top:' + (wait ? 8 : 12) + 'px"><button class="btn" id="srx" data-esc="1">닫기</button>' + (more ? '<button class="btn" id="srm">한 번 더</button>' : '') + '</div>', function (m) {
       var bar = m.querySelector('#sbar'); requestAnimationFrame(function () { requestAnimationFrame(function () { if (bar) bar.style.width = bondPct(b) + '%'; }); });

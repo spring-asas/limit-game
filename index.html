@@ -123,12 +123,12 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 #story{background:#000}
 #story .bg{position:absolute;inset:0;background-size:cover;background-position:center;image-rendering:pixelated;transition:opacity .4s}
 #story .shade{position:absolute;inset:0;background:linear-gradient(transparent 40%,#000a 75%,#000d)}
-#story .who{background-size:700% 100%;background-repeat:no-repeat;position:absolute;left:50%;bottom:150px;height:62%;transform:translateX(-50%);transition:opacity .25s, transform .25s;filter:drop-shadow(0 6px 12px #000a)}
-#story .who.me{left:30%;height:54%;filter:brightness(.95) drop-shadow(0 6px 12px #000a)}
+#story .who{background-size:700% 100%;background-repeat:no-repeat;position:absolute;left:50%;bottom:calc(132px + var(--safe-b));height:54%;transform:translateX(-50%);translate:0 calc(var(--lift,0px)*-1);transition:opacity .25s, transform .25s, translate .28s;filter:drop-shadow(0 6px 12px #000a)}
+#story .who.me{left:30%;height:47%;filter:brightness(.95) drop-shadow(0 6px 12px #000a)}
 #story .who.off{opacity:0;transform:translateX(-50%) translateY(12px)}
 #story .who.bump{animation:bump .3s}
 /* 대화 화면의 괴물: 인물 그림 바로 뒤에서 머리·어깨 너머로 내다본다. 가운데 자리는 transform, 크기는 --pm (js: petSet) */
-#story .pet{position:absolute;left:0;top:0;width:var(--pm,80px);height:var(--pm,80px);margin:calc(var(--pm,80px)/-2) 0 0 calc(var(--pm,80px)/-2);pointer-events:none;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .18s,filter .25s}
+#story .pet{position:absolute;left:0;top:0;width:var(--pm,80px);height:var(--pm,80px);margin:calc(var(--pm,80px)/-2) 0 0 calc(var(--pm,80px)/-2);pointer-events:none;translate:0 calc(var(--lift,0px)*-1);transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .18s,filter .25s,translate .28s}
 #story .pet.off{opacity:0}
 #story .pet.snap,#story .pet.snap .pb{transition:none}
 #story .pet.in{transition:transform .34s cubic-bezier(.5,0,.8,.4),opacity .18s,filter .25s}
@@ -156,7 +156,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 #story .pet.ghost i{animation:monf 1.6s steps(1) infinite,petbob 4.2s ease-in-out infinite;filter:drop-shadow(0 0 3px #1a2040b0)}
 @media (prefers-reduced-motion:reduce){#story .pet,#story .pet .pb{transition:opacity .18s,filter .25s}#story .pet i,#story .pet .pb.res,#story .pet .pb.res2{animation:none}}
 @keyframes bump{40%{transform:translateX(-50%) translateY(-10px)}}
-#story .box{position:absolute;left:10px;right:10px;bottom:calc(14px + var(--safe-b));min-height:150px;background:#100f28ee;border:2px solid #4a4590;border-radius:8px;padding:28px 16px 16px;font-size:16px;line-height:1.7;box-shadow:0 6px 0 #0007}
+#story .box{position:absolute;left:10px;right:10px;bottom:calc(14px + var(--safe-b));min-height:176px;background:#100f28ee;border:2px solid #4a4590;border-radius:8px;padding:28px 16px 16px;font-size:17px;line-height:1.7;box-shadow:0 6px 0 #0007}
 #story .box.sys{background:#0c2a40ee;border-color:var(--sky);color:#d8f3ff}
 #story .box.note{background:var(--paper);border-color:#c9b98a;color:#2a2440;font-family:LimitPen;font-size:25px;line-height:1.35;transform:rotate(-.6deg)}
 #story .box.note2{background:#fffbe9;border-color:#d8c98f;color:#30283a;font-size:14px}
@@ -165,7 +165,7 @@ h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
 #story .name{position:absolute;left:14px;top:-16px;padding:4px 12px;border-radius:4px;font-size:14px;color:#151330;background:#fff;box-shadow:0 3px 0 #0007}
 #story .name:empty{display:none}
 #story .tap{position:absolute;right:14px;bottom:8px;font-size:12px;color:var(--dim);animation:tw 1.2s infinite}
-#story .ch{position:absolute;left:10px;right:10px;bottom:calc(176px + var(--safe-b));display:grid;gap:8px}
+#story .ch{position:absolute;left:10px;right:10px;bottom:calc(202px + var(--safe-b));display:grid;gap:8px}
 #story .ch button{background:#fbf6e9;color:#1d1a33;border:2px solid #fff;border-radius:6px;padding:12px 14px;text-align:left;font-size:15px;line-height:1.45;box-shadow:0 4px 0 #0008}
 #story .ch button:active{transform:translateY(2px)}
 #story .skip{position:absolute;right:10px;top:calc(10px + var(--safe-t));display:flex;gap:6px;z-index:5}
@@ -466,7 +466,8 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .kzoom{overflow:auto;max-height:70vh;background:#fff;border-radius:6px;padding:8px}.kzoom img{display:block;max-width:none;height:auto}
 .kwho{display:flex;gap:8px;padding:6px 14px;overflow-x:auto}.kwho button{flex:none;width:92px;padding:6px 4px 7px;border:2px solid var(--line);border-radius:8px;background:var(--panel);text-align:center}.kwho button.on{border-color:var(--chalk)}.kwho .fc{--s:52px;margin:0 auto 3px}.kwho b{display:block;font-size:13px;font-weight:400}.kwho span{display:block;font-size:10.5px;color:var(--dim);margin-top:1px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (min-height:820px){#story .box{font-size:17px}}
+@media (min-height:820px){#story .box{font-size:18px}}
+@media (max-height:620px){#story .ch{gap:6px}#story .ch button{padding:9px 12px}}
 /* 문제지: 화면이 낮아도 문제 카드가 눌려 잘리지 않게 한다. 넘치면 문제지 칸이 스크롤된다. */
 #bbody>*,#dbody>*,#tbody>*,#rbody>*,#pbody>*,#cbody>*,#kbody>*,#fbody>*,#prbody>*,#mgsheet>*{flex-shrink:0}
 .shb{position:sticky;bottom:0;z-index:3;margin-top:auto;padding-top:3px;background:#0d0c22;box-shadow:0 -8px 10px -8px #000c}
@@ -538,6 +539,8 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .enq .eq{color:var(--chalk)}.enq .eq b{font-weight:400}
 .enq.cmp{display:flex;align-items:center;justify-content:center;gap:7px}.enq.cmp>*{flex:none}
 .enq.wrp{white-space:normal;word-break:keep-all;line-height:1.4;text-wrap:balance}.en.wide{max-width:min(92%,330px)}
+.qb{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:1.2em;height:1.2em;padding:0 .1em;border:2px dashed var(--sky);border-radius:4px;vertical-align:middle;line-height:1}.qb.on{border-style:solid;border-color:var(--chalk);color:var(--chalk);background:#f2d45c22}
+.pas{display:inline-block;text-align:center;line-height:1.36;vertical-align:middle}.pasr{display:block;white-space:nowrap}.pasc{display:inline-block;min-width:1.45em;text-align:center}.pas.p7{font-size:.9em}.pas.p7 .pasc{min-width:1.4em}
 .enq.cmp .bx{flex:none;width:24px;height:24px;border:2px dashed var(--sky);border-radius:5px;line-height:20px;font-size:17px;color:var(--sky);text-align:center}.wvmiss .enq.cmp .bx.on{color:var(--chalk);border-color:var(--chalk);font-weight:700}.enq.cmp .bx.on{border-style:solid;background:#7fd3f522}
 .ens{font-size:11.5px;color:var(--pink);line-height:1.5;display:flex;align-items:center;justify-content:center;gap:5px}
 .eng path,.eng1 svg path{fill:none;stroke:var(--pink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}

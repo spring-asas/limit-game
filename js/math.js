@@ -2256,6 +2256,7 @@
   function cmp(l, r, why, c) { var d = l.v - r.v; return { l: l.m, r: r.m, rel: Math.abs(d) < 1e-9 ? '=' : d < 0 ? '<' : '>', why: why, c: c, x: l.v, y: r.v }; }
   function vq(q, a, why, c) { return { c: c, q: q, a: String(a), why: why }; }                 // 값을 묻는 카드
   function bq(q, a, why, c) { return { c: c, q: q, a: String(a), why: why, nq: 1 }; }          // 식 안의 ? 한 칸을 묻는 카드
+  var QB = '<span class="qb"></span>';      // 그림이나 표 안의 빈칸(□). 교과서의 "□ 안에 알맞은 수" 꼴. 답이 드러날 때는 fight.js 가 이 칸에 답을 채운다(같은 글을 거기서도 쓴다).
   function ox(q, ok, why, c) { return { c: c, q: q, ok: !!ok, why: why }; }                    // 옳은지 가리는 카드
   function OX(L) {      // 옳은 글과 틀린 글이 반반쯤 나오게 고른다(한쪽이 훨씬 많이 적혀 있어도 45~55% 안)
     var T = L.filter(function (o) { return o[1]; }), F = L.filter(function (o) { return !o[1]; }), p = Math.max(.45, Math.min(.55, T.length / L.length));
@@ -3758,9 +3759,11 @@
   kc('P2', 'gen', 'v', 2, function () { var n = ri(4, 6), r = ri(1, n - 1); return vq(pw1(Av, n - r) + pw1(Bv, r) + ' 의 계수', C(n, r), cnr(n, r) + ' = ' + C(n, r), bx(Av + ' + ' + Bv, n)); });
   kc('P2', 'odd', 'v', 3, function () { var n = ri(4, 6), odd = R() < .5, t = [], k; for (k = odd ? 1 : 0; k <= n; k += 2) t.push(cnr(n, k)); return vq(t.join(' + '), Math.pow(2, n - 1), '하나 걸러 더하면 전체 ' + pwm(2, n) + ' 의 절반'); });
   kc('P2', 'alt', 'v', 1, function () { var n = ri(4, 7); return vq(cnr(n, 0) + ' ' + M + ' ' + cnr(n, 1) + ' + ' + cnr(n, 2) + ' ' + M + ' … ' + (n % 2 ? M : '+') + ' ' + cnr(n, n), 0, '(1 ' + M + ' 1)' + sup(n) + ' 의 전개식'); });
+  /* 파스칼의 삼각형의 이어진 세 단계를 보여 주고 맨 아래 단계의 한 칸을 비운다(교과서의 "□ 안에 알맞은 수" 꼴). 교과서의 삼각형은 1 1 에서 시작한다. */
   kc('P2', 'row', 'v', 1, function () {
-    var n = ri(3, 6), k = ri(1, n - 1), row = [], i; for (i = 0; i <= n; i++) row.push(i === k ? '?' : C(n, i));
-    return bq(row.join(', '), C(n, k), k === 1 || k === n - 1 ? '둘째 수와 끝에서 둘째 수는 ' + cnr(n, 1) + ' = ' + n : '윗줄의 이웃한 두 수 ' + C(n - 1, k - 1) + ', ' + C(n - 1, k) + ' 의 합', '파스칼의 삼각형의 한 줄');
+    var n = ri(3, 6), k = ri(1, n - 1), h = '', i, j;
+    for (i = n - 2; i <= n; i++) { h += '<span class="pasr">'; for (j = 0; j <= i; j++) h += '<span class="pasc">' + (i === n && j === k ? QB : C(i, j)) + '</span>'; h += '</span>'; }
+    return bq('<span class="pas' + (n === 6 ? ' p7' : '') + '">' + h + '</span>', C(n, k), '이웃하는 두 수 ' + C(n - 1, k - 1) + ', ' + C(n - 1, k) + ' 의 합은 그 두 수의 아래쪽 중앙에 있는 수', '파스칼의 삼각형');
   });
   kc('P2', 'cpas', 'c', 2, function () {
     var n = ri(4, 6), r = ri(1, n - 2), a = C(n, r), b = C(n, r + 1);

@@ -94,12 +94,16 @@
   function make(env) {
     var $ = env.$, esc = env.esc, MX = env.MX, MG = env.MG, SND = env.SND, buzz = env.buzz || function () { };
 
+    var QB = '<span class="qb"></span>';      // 카드 은행(math.js)의 빈칸 표시와 같은 글
     var OXI = ['<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>', '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3.2"/></svg>'];
     function cardHtml(c, solved) {
       var cond = c.c ? '<div class="enc">' + MX.html(c.c) + '</div>' : '';
       // 가리기(○✕): 글이 늘 맞으면 ○, 그렇지 않으면 ✕ 를 카드에서 누른다
       if (c.k === 'o') return cond + '<div class="enq">' + MX.html(c.q) + '</div>' + (solved ? '<div class="ens oxr ' + (c.ok ? 'o' : 'x') + '">' + OXI[c.ok ? 1 : 0] + '<span>' + (c.ok ? '맞는 말' : '틀린 말') + '</span></div>' : '<div class="eno"><button class="ob o" data-ox="1" aria-label="맞다">' + OXI[1] + '</button><button class="ob x" data-ox="0" aria-label="틀리다">' + OXI[0] + '</button></div>');
-      if (c.k === 'v') return cond + '<div class="enq">' + MX.html(c.q) + (c.nq ? '' : '<span class="eq"> = ' + (solved ? '<b>' + MX.ans(c.a) + '</b>' : '?') + '</span>') + (c.nq && solved ? '<span class="eq"> → <b>' + MX.ans(c.a) + '</b></span>' : '') + '</div>';
+      if (c.k === 'v') {
+        var box = c.nq && String(c.q).indexOf(QB) >= 0;      // 그림 안의 빈칸(□): 답이 드러날 때는 그 칸에 답을 채운다
+        return cond + '<div class="enq">' + MX.html(box && solved ? String(c.q).replace(QB, '<span class="qb on">' + esc(c.a) + '</span>') : c.q) + (c.nq ? '' : '<span class="eq"> = ' + (solved ? '<b>' + MX.ans(c.a) + '</b>' : '?') + '</span>') + (c.nq && solved && !box ? '<span class="eq"> → <b>' + MX.ans(c.a) + '</b></span>' : '') + '</div>';
+      }
       if (c.k === 'c') return cond + '<div class="enq cmp"><span>' + MX.html(c.l) + '</span><span class="bx' + (solved ? ' on' : '') + '">' + (solved ? (c.rel === '<' ? '&lt;' : c.rel === '>' ? '&gt;' : '=') : '') + '</span><span>' + MX.html(c.r) + '</span></div>';
       return cond + '<div class="enq">' + MX.html(c.q) + '</div><div class="ens">' + (solved ? svgPath(c.pat, 64, 26, 'eng on') + '<span>' + arrows(c.pat) + '</span>' : '<span>〰 모양을 그어라</span>') + '</div>';
     }
