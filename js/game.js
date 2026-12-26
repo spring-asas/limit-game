@@ -829,6 +829,9 @@
     c06: [10, .16, .55, .74]     // 강나래: 가장 높고 크게
   };
   var VOICE0 = [6, .08, .5, .62], VOHZ = [329.63, 392, 440, 523.25, 587.33, 659.26, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98];
+  /* 말의 빠르기가 남다른 사람: [글자 사이를 늘리는 배수, 말 가운데 쉼(…)에서 멈추는가]. 고은채는 느긋하게 찍히고 쉼에서 한 박자 멈춘다. 윤이서는 쉴 틈 없이 찍힌다.
+     주인공의 속말(w:'me')과 해설에는 쓰지 않는다. 배수가 1 이면 다른 사람과 똑같다. */
+  var PACE = { c14: [1.25, 1], c02: [.8, 0] };
   var TKSKIP = ' \n.,!?…·:;\'"‘’“”()「」『』~-–—', TKSEED = 7, TKEND = { '?': 5, '!': 4, '…': 3, '.': 2, ',': 1 };   // 씨앗의 이름을 말 걸기의 TKS(장 진행 표시)와 겹치지 않게 둔다: 겹치면 글자 소리가 한 번 난 뒤로 말 걸기가 같은 말만 되풀이한다
   function tkRand() { TKSEED = (TKSEED * 1103515245 + 12345) & 0x7fffffff; return ((TKSEED >> 8) % 1000) / 1000; }
   /* 한 줄의 가락을 짠다: 글자마다 [판 번호, 세기, 낱말 번호]. 띄어쓰기·문장부호 사이의 글자들을 낱말 하나로 보고 낱말마다 음 하나를 준다.
@@ -934,17 +937,21 @@
     }
     SV.lw = w;
     petSet(l, t);
-    SV.full = glue(esc(t));
+    SV.full = glue(esc(t)); var lag = 0;   // lag: 말씨가 느린 사람의 줄이 다 찍히기까지 더 걸리는 시간(ms)
     if (!typed) { $('#stext').innerHTML = SV.full; }
     else {
       var n = 0, el = $('#stext'); el.textContent = '';
       var jump = {}; t.replace(GLUET, function (m, at) { for (var q = at + 1; q < at + m.length; q++) jump[q] = at + m.length; return m; });   // 숫자와 단위는 한 번에 찍는다(찍히다가 다음 줄로 옮겨 가지 않게)
       var sp = S.opt.speed === 2 ? 8 : S.opt.speed === 0 ? 38 : 22;
+      var pc = w !== 'me' && id && PACE[id] ? PACE[id] : null, rest = 0, hold = 0;   // rest: 말 가운데 쉼에서 쉬는 박자 수(보통 빠르기에서 0.25초쯤) · hold: 남은 쉬는 박자
+      if (pc) { sp = Math.max(5, Math.round(sp * pc[0])); if (pc[1]) rest = 6 + Math.round(80 / sp); lag = Math.min(900, Math.max(0, t.length * (sp - 22)) + (t.split('…').length - 1) * rest * sp); }
       var every = tk ? Math.max(1, Math.round(tk.gap / sp)) : 0, tn = -99, sv0 = SV;   // every 글자마다 한 번(띄어쓰기·문장부호는 쉰다)
       var iv = SV.typing = setInterval(function () {
         if (SV !== sv0) { clearInterval(iv); return; }   // 장면이 바뀌었으면 이 타이머는 스스로 꺼진다(남의 장면의 글을 건드리지 않는다)
         if (HELP) return;   /* 설정·도움말이 떠 있는 동안에는 글도 멈춘다 */
+        if (hold > 0) { hold--; return; }
         n += 1; if (jump[n]) n = jump[n]; el.innerHTML = glue(esc(t.slice(0, n)));
+        if (rest && n > 1 && n < t.length && t.charAt(n - 1) === '…') hold = rest;   // 말 가운데의 쉼: 잠깐 멈췄다가 잇는다(줄 첫머리·끝의 … 에서는 멈추지 않는다)
         if (tk && SV === sv0 && n - tn >= every && TKSKIP.indexOf(t.charAt(n - 1)) < 0) { tn = n; tickHit(tk, n - 1); }
         if (n >= t.length) {
           clearInterval(SV.typing); SV.typing = null; el.innerHTML = SV.full;
@@ -970,7 +977,7 @@
           };
         });
       };
-      if (quick) SV.showOpts(); else setTimeout(SV.showOpts, Math.min(1400, t.length * 22 + 200));
+      if (quick) SV.showOpts(); else setTimeout(SV.showOpts, Math.min(1400, t.length * 22 + 200) + lag);
     }
   }
   function autoNext() { if (SV && SV.auto && !(SV.q[SV.i].opts)) setTimeout(function () { if (HELP) return autoNext(); if (SV && SV.auto && !SV.typing && !$('#choices').innerHTML) next(); }, 1300); }
