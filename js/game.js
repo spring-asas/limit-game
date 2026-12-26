@@ -3629,12 +3629,27 @@
       T.keep.forEach(function (x, k) { if (keepGot(id, k)) pool.push(['keep' + k, x]); });
     }
     idle.forEach(function (x, i) { tips.push(['tip' + i, x]); });
+    /* 다른 과목의 풀이 요령(talk.js 의 tips: A 대수 · P 확률과 통계). idle 은 미적분Ⅰ이다. 셋을 한 주머니에 넣는다. */
+    ['A', 'P'].forEach(function (sb) { ((T.tips || {})[sb] || []).forEach(function (x, i) { tips.push(['tip' + sb + i, x]); }); });
     /* 새 말이 다 떨어져도 바로 앞에 한 말만은 피한다 */
     var fresh1 = function (a) { var f = a.filter(function (x) { return t.r.indexOf(x[0]) < 0; }); if (f.length) return f; var last = t.r[t.r.length - 1]; f = a.filter(function (x) { return x[0] !== last; }); return f.length ? f : a; };
     var from = pool.filter(function (x) { return t.r.indexOf(x[0]) < 0; });
-    var pick = (from.length && (Math.random() < .65 || !tips.length)) ? from : fresh1(tips.length ? tips : pool);
+    var pick = (from.length && (Math.random() < .65 || !tips.length)) ? from : tips.length ? tipPick(tips, t, isR ? 'rival' : id, isR ? 15 : src.ch) : fresh1(pool);
     if (!pick.length) return { key: '', s: '…' };
     var x = pick[Math.floor(Math.random() * pick.length)]; return { key: x[0], s: x[1] };
+  }
+  /* 풀이 요령 고르기(미적분Ⅰ · 대수 · 확률과 통계가 섞여 있다): 요즘 들은 요령 4줄은 빼고, 바로 앞에 들은 요령과 다른 과목부터 고른다.
+     그 인물의 장을 하는 동안에는 그 장 단원의 줄(tipA0 · tipP0)이 먼저 나온다. */
+  function tipSub(k) { return /^tip[AP]/.test(k) ? k.charAt(3) : 'C'; }
+  function tipPick(tips, t, who, ch) {
+    var seen = t.r.filter(function (k) { return /^tip/.test(k); }), last = seen[seen.length - 1] || '', recent = seen.slice(-4);
+    var rec = REC[who] || '', recKey = /^[AP]/.test(rec) ? 'tip' + rec.charAt(0) + '0' : '', a;
+    if (recKey && S.ch === ch && t.r.indexOf(recKey) < 0) { a = tips.filter(function (x) { return x[0] === recKey; }); if (a.length) return a; }
+    var fresh = tips.filter(function (x) { return recent.indexOf(x[0]) < 0; });
+    if (!fresh.length) fresh = tips.filter(function (x) { return x[0] !== last; });
+    if (!fresh.length) fresh = tips;
+    a = last ? fresh.filter(function (x) { return tipSub(x[0]) !== tipSub(last); }) : [];
+    return a.length ? a : fresh;
   }
   function talk(id) {
     var T = TK[id], isR = id === rival(), sp = isR ? 'rv' : id, t = tkOf(id), td = today(), tier = bondTier(id);
