@@ -4608,5 +4608,1004 @@
       ] }
   ]);
   })();
+
+  // ══════════ 미적분Ⅰ · 정적분의 활용 ══════════
+  (function () {
+  // ════════ 정적분의 활용 (C6) · 그림 ════════
+  var P0 = function (x, y) { return [x, y, 1, '']; }, O0 = function (x, y) { return [x, y, 0, '']; };
+  var sgn = function (n) { return n < 0 ? '−' + (-n) : String(n); };
+  var ST = function () { return ['stack', Array.prototype.slice.call(arguments)]; };
+  /* 넓이: 곡선 f 와 곡선 g(없으면 x축) 사이를 a 에서 b 까지 칠한다. 양수인 곳은 파랑, 음수인 곳은 K.fRED 를 넘긴다 */
+  var AR = function (PX, PY, f, a, b, c, g) {
+    var n = 48, i, x, d = '';
+    for (i = 0; i <= n; i++) { x = a + (b - a) * i / n; d += (i ? 'L' : 'M') + r1(PX(x)) + ' ' + r1(PY(f(x))); }
+    for (i = n; i >= 0; i--) { x = a + (b - a) * i / n; d += 'L' + r1(PX(x)) + ' ' + r1(PY(g ? g(x) : 0)); }
+    return pa(d + 'Z', c || K.fBLU);
+  };
+  /* 구간의 끝에 세우는 세로선 */
+  var ED = function (PX, PY, f, xs, c) { return xs.map(function (x) { return Math.abs(f(x)) > 1e-9 ? ln(PX(x), PY(0), PX(x), PY(f(x)), c || BLU, 1.7) : ''; }).join(''); };
+  /* 넓이 속에 쓰는 값('9/2' 는 세로 분수) */
+  var Nv = function (PX, PY, x, y, s, c) { return val(PX(x), PY(y) + 5, s, { z: 15, c: c || BLU, b: 1 }); };
+  /* 대문자 함수 이름이 든 이름표(기울임): (x, y) 는 눈금 좌표 */
+  var Fi = function (PX, PY, x, y, s, c, a, dx, dy) { return mt(PX(x) + (dx || 0), PY(y) + (dy || 0), s, { z: 13.5, c: c || BLU, a: a || 's', b: 1, it: 1 }); };
+  /* 짧은 접선 조각: 점 (a, b) 를 지나고 기울기가 m, 화면에서 반길이 r */
+  var TS = function (PX, PY, a, b, m, r, c, w) { var ux = PX(1) - PX(0), uy = PY(0) - PY(1), dx = ux, dy = -m * uy, d = Math.sqrt(dx * dx + dy * dy); return ln(PX(a) - dx / d * r, PY(b) - dy / d * r, PX(a) + dx / d * r, PY(b) + dy / d * r, c || RED, w || 2.2); };
+  /* 축 아래 · 축 왼쪽의 눈금 글자 */
+  var Ax = function (PX, PY, x, s, c, dx) { return mt(PX(x) + (dx || 0), PY(0) + 16, s, { z: 14, c: c || INK }); };
+  var Ay = function (PX, PY, y, s, c) { return mt(PX(0) - 5, PY(y) + 4.5, s, { z: 14, a: 'e', c: c || INK }); };
+  /* 양쪽 화살촉이 달린 세로 치수 */
+  var DV = function (X, y1, y2, c) { return ln(X, y1, X, y2, c || RED, 1.8) + K.head(X, y1, y1 < y2 ? -Math.PI / 2 : Math.PI / 2, c || RED, 6.5) + K.head(X, y2, y1 < y2 ? Math.PI / 2 : -Math.PI / 2, c || RED, 6.5); };
+  /* x축 아래에 나란한 화살표: 아래끝에서 위끝으로 */
+  var DR = function (PX, PY, a, b, c, dy) { var y = PY(0) + (dy || 22); return ci(PX(a), y, 3, c || GRN) + ar(PX(a), y, PX(b), y, c || GRN, 2); };
+  /* 작은 그래프: 왼쪽 위 (X, Y), 너비 w, 높이 h, 범위 xr · yr, 곡선 [함수, 색, 굵기, 점선] */
+  var MN = function (X, Y, w, h, xr, yr, cs) {
+    var px = function (x) { return X + (x - xr[0]) / (xr[1] - xr[0]) * w; }, py = function (y) { return Y + (yr[1] - y) / (yr[1] - yr[0]) * h; }, s = ln(X, py(0), X + w, py(0), GRY, 1) + ln(px(0), Y, px(0), Y + h, GRY, 1);
+    cs.forEach(function (c) { var d = '', pen = 0, i, x, y; for (i = 0; i <= 80; i++) { x = xr[0] + (xr[1] - xr[0]) * i / 80; y = c[0](x); if (!isFinite(y) || y < yr[0] || y > yr[1]) { pen = 0; continue; } d += (pen ? 'L' : 'M') + r1(px(x)) + ' ' + r1(py(y)); pen = 1; } s += pa(d, 'none', c[1] || BLU, c[2] || 2, c[3]); });
+    return { s: s, px: px, py: py };
+  };
+  var fSq = function (x) { return x * x; };
+  /* 넓이의 이름 S₁, S₂ · 경계가 되는 세로 직선과 그 이름 · 대문자 이름 S, A, B */
+  var Sn = function (PX, PY, x, y, i, c) { return mt(PX(x), PY(y) + 5, i ? 'S_' + i : 'S', { z: 15, c: c || BLU, b: 1, it: 1 }); };
+  var LX = function (PX, PY, k, y0, y1, s, a, dx, dy) { return ln(PX(k), PY(y0), PX(k), PY(y1), GRN, 1.7) + (s ? Lb(PX, PY, k, y1, s, GRN, a || 's', dx === undefined ? 5 : dx, dy === undefined ? 9 : dy) : ''); };
+  /* 일차·이차·삼차함수 */
+  var pol = function (c) { return function (x) { var s = 0, i; for (i = c.length - 1; i >= 0; i--) s = s * x + c[i]; return s; }; };
+
+  // ───── 0. 곡선과 x축 사이의 넓이 ─────
+  /* 벽의 물결 모양: 가로선 위쪽 6, 아래쪽 3(제곱미터). v: 칠한 곳의 수 */
+  F.c6wall = function (o) {
+    var v = o.v || 0, u = 34, X0 = 26, Y = 92, a = 3 * Math.SQRT2, b = 3, h = a / 2, k = 1.5, s, i, j, d1 = '', d2 = '', x, X = function (t) { return X0 + t * u; };
+    s = rc(8, 6, 284, 160, '#efe6d6', INK, 1.4, 3);
+    for (i = 1; i < 10; i++) { s += ln(8, 6 + 16 * i, 292, 6 + 16 * i, '#ddd0b8', 1); for (j = 0; j < 9; j++) s += ln(8 + 34 * j + (i % 2 ? 17 : 0) + 6, 6 + 16 * (i - 1), 8 + 34 * j + (i % 2 ? 17 : 0) + 6, 6 + 16 * i, '#ddd0b8', 1); }
+    for (i = 0; i <= 40; i++) { x = a * i / 40; d1 += (i ? 'L' : 'M') + r1(X(x)) + ' ' + r1(Y - u * 4 * h * x * (a - x) / (a * a)); }
+    for (i = 0; i <= 40; i++) { x = b * i / 40; d2 += (i ? 'L' : 'M') + r1(X(a + x)) + ' ' + r1(Y + u * 4 * k * x * (b - x) / (b * b)); }
+    if (v > 0) s += pa(d1 + 'Z', 'rgba(58,110,190,.62)');
+    if (v > 1) s += pa(d2 + 'Z', 'rgba(58,110,190,.62)');
+    s += pa(d1, 'none', INK, 2.2) + pa(d2, 'none', INK, 2.2) + ln(14, Y, 286, Y, INK, 1.8);
+    s += mt(X(a / 2), Y - 24, '6 m^2', { z: 17, b: 1, up: 1, c: v > 0 ? '#fff' : INK }) + mt(X(a + b / 2), Y + 27, '3 m^2', { z: 16, b: 1, up: 1, c: v > 1 ? '#fff' : INK });
+    /* 롤러 */
+    if (v) { x = v > 1 ? X(a + b) - 24 : X(a) - 10; j = v > 1 ? Y + 16 : Y - 26; s += rc(x, j, 26, 11, '#5f86c4', INK, 1.3, 3) + pa('M' + (x + 26) + ' ' + (j + 5.5) + 'h6v13h-19v7', 'none', INK, 2) + rc(x + 9.5, j + 25, 7, 20, '#c98a4b', INK, 1.2, 2); }
+    return svg(172, s);
+  };
+  var D6WALL = function (v) { return ['c6wall', { v: v }]; };
+  /* y = x − 1, 0 ≤ x ≤ 3 */
+  var D6A2 = G({ x: [-1.2, 4.2], y: [-1.6, 2.7], uy: 37, xt: tk(1, 3), yt: tk(-1, 2), c: [PL([-1, 1])], d: [[0, 2, 3, 2]], p: [] },
+    function (PX, PY) { var f = pol([-1, 1]); return AR(PX, PY, f, 0, 1, K.fRED) + AR(PX, PY, f, 1, 3) + ED(PX, PY, f, [0], RED) + ED(PX, PY, f, [3]) + val(PX(-.72), PY(-.42) + 4, '1/2', { z: 13.5, c: RED, b: 1 }) + ln(PX(-.5), PY(-.4), PX(.22), PY(-.4), RED, 1) + Nv(PX, PY, 2.3, .55, '2', BLU) + Lb(PX, PY, 1.75, 1.35, 'y = x − 1', BLU, 'e'); });
+  /* 일반: v 0 이면 y = f(x), 1 이면 y = |f(x)| */
+  var D6A3 = function (v) {
+    var f = function (x) { return .28 * (x - .4) * (x - 3) * (x - 5.3); }, g = v ? function (x) { return Math.abs(f(x)); } : f;
+    return G({ x: [-.6, 5.7], y: [-1.9, 2.2], uy: 39, xt: [], yt: [], c: v ? [FN(g, { d: [.4, 4.95] }), FN(f, { d: [3, 4.95], thin: 1, dash: 1 })] : [FN(f, { d: [.15, 5.45] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, g, 1, 3) + AR(PX, PY, g, 3, 4.7, v ? K.fBLU : K.fRED) + ED(PX, PY, g, [1]) + ED(PX, PY, g, [4.7], v ? BLU : RED) + Ax(PX, PY, 1, 'a') + (v ? Ax(PX, PY, 4.7, 'b') : mt(PX(4.7), PY(0) - 7, 'b', { z: 14 })) + Sn(PX, PY, 1.85, .6, 1, BLU) + Sn(PX, PY, 3.95, v ? .55 : -.55, 2, v ? BLU : RED) + Lb(PX, PY, 2.35, 1.75, v ? 'y = |f(x)|' : 'y = f(x)', BLU, 's', 2, 0); });
+  };
+  /* y = 3x², x축, x = 2 */
+  var D6A4 = G({ x: [-1.6, 3.8], y: [-1.3, 13.4], uy: 11.8, xt: tk(2), yt: tk(12), c: [PL([0, 0, 3], { d: [-1.6, 2.1] })], d: [[0, 12, 2, 12]], p: [] },
+    function (PX, PY) { return AR(PX, PY, pol([0, 0, 3]), 0, 2) + LX(PX, PY, 2, 0, 13, 'x = 2', 's', 6, 24) + Lb(PX, PY, 1.35, 7.4, 'y = 3x^2', BLU, 'e', -6, 0); });
+  /* y = −3x², x = 1, x = 2 */
+  var D6A5 = G({ x: [-1.6, 3.8], y: [-13.2, 1.5], uy: 11.6, xt: [], yt: [], c: [PL([0, 0, -3], { d: [-1.5, 2.06] })], p: [] },
+    function (PX, PY) { return AR(PX, PY, pol([0, 0, -3]), 1, 2, K.fRED) + ln(PX(1), PY(.8), PX(1), PY(-12.6), GRN, 1.7) + ln(PX(2), PY(.8), PX(2), PY(-12.6), GRN, 1.7) + mt(PX(1) - 5, PY(0) - 5, '1', { z: 13, a: 'e' }) + mt(PX(2) + 5, PY(0) - 5, '2', { z: 13, a: 's' }) + Lb(PX, PY, 1, -10.6, 'x = 1', GRN, 'e', -6, 0) + Lb(PX, PY, 2, -8, 'x = 2', GRN, 's', 6, 0) + Lb(PX, PY, -1.3, -6.1, 'y = −3x^2', BLU, 's', 4, 0); });
+  /* y = x² − 2x, x = 1, x = 3. d: 1 이면 값까지 */
+  var D6A6 = function (d) {
+    var f = pol([0, -2, 1]);
+    return G({ x: [-1.2, 4.7], y: [-2.1, 3.6], uy: 30, xt: [], yt: [], c: [PL([0, -2, 1], { d: [-.95, 3.08] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 1, 2, K.fRED) + AR(PX, PY, f, 2, 3) + ln(PX(1), PY(.9), PX(1), PY(-1.95), GRN, 1.7) + mt(PX(1) - 5, PY(0) - 6, '1', { z: 13, a: 'e' }) + ln(PX(3), PY(-.5), PX(3), PY(3.4), GRN, 1.7) + mt(PX(2) - 3, PY(0) - 6, '2', { z: 13 }) + mt(PX(3) + 5, PY(0) + 15, '3', { z: 13, a: 's' }) + Lb(PX, PY, 1, -1.8, 'x = 1', GRN, 'e', -5, 0) + Lb(PX, PY, 3, 3, 'x = 3', GRN, 's', 6, 0) + (d ? val(PX(1.4), PY(-.42) + 4, '2/3', { z: 12.5, c: RED, b: 1 }) + val(PX(2.76), PY(.72) + 4, '4/3', { z: 12.5, c: BLU, b: 1 }) : '') + Lb(PX, PY, .3, 2.5, 'y = x^2 − 2x', BLU, 's'); });
+  };
+  var D6A6A = D6A6(0), D6A6B = D6A6(1);
+  /* 0 ≤ x ≤ 2 에서 양수, 2 ≤ x ≤ 4 에서 음수. d: 1 이면 넓이의 값까지 */
+  var D6A7 = function (d) {
+    var f = function (x) { return x < 2 ? 1.25 * (2 - x) * (x + .8) * 1.12 : -.42 * (x - 2) * (5.4 - x) * 1.05; };
+    return G({ x: [-1, 5.6], y: [-1.9, 3.5], uy: 32, xt: [], yt: [], c: [FN(f, { d: [-.25, 4.5] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 2) + AR(PX, PY, f, 2, 4, K.fRED) + ED(PX, PY, f, [0]) + ED(PX, PY, f, [4], RED) + mt(PX(2) + 7, PY(0) - 6, '2', { z: 13 }) + mt(PX(4), PY(0) - 7, '4', { z: 13 }) + (d ? Nv(PX, PY, .85, 1, '5', BLU) + Nv(PX, PY, 3.1, -.55, '3', RED) : '') + Lb(PX, PY, 1.45, 2.7, 'y = f(x)', BLU, 's', 6, 0); });
+  };
+  var D6A7A = D6A7(0), D6A7B = D6A7(1);
+  /* y = x³, −1 ≤ x ≤ 1 */
+  var D6A8 = G({ x: [-2, 2.4], y: [-1.6, 1.7], uy: 52, xt: tk(1), yt: tk(1, -1), c: [PL([0, 0, 0, 1], { d: [-1.16, 1.18] })], d: [[0, 1, 1, 1], [-1, -1, 0, -1]], p: [] },
+    function (PX, PY) { var f = pol([0, 0, 0, 1]); return AR(PX, PY, f, -1, 0, K.fRED) + AR(PX, PY, f, 0, 1) + ED(PX, PY, f, [-1], RED) + ED(PX, PY, f, [1]) + mt(PX(-1), PY(0) - 7, '−1', { z: 12.5 }) + val(PX(1.5), PY(.42) + 4, '1/4', { z: 13.5, c: BLU, b: 1 }) + ln(PX(1.38), PY(.38), PX(.82), PY(.26), BLU, 1) + val(PX(-1.5), PY(-.42) + 4, '1/4', { z: 13.5, c: RED, b: 1 }) + ln(PX(-1.38), PY(-.38), PX(-.82), PY(-.26), RED, 1) + Lb(PX, PY, 1.2, 1.45, 'y = x^3', BLU, 's', 7, 0); });
+
+  // ───── 1. x축과의 교점으로 구간 정하기 ─────
+  /* y = 4 − x². v 0: x = ±1, 1: x축과 만나는 점, 2: x = ±3 */
+  var D6B1 = function (v) {
+    var f = pol([4, 0, -1]), k = v + 1;
+    return G({ x: [-4.2, 4.6], y: [-5.6, 4.9], uy: 16.5, xt: v === 1 ? tk(-2, 2) : [], yt: [], c: [PL([4, 0, -1], { d: [-3.07, 3.07] })], p: v === 1 ? [P0(-2, 0), P0(2, 0)] : [] },
+      function (PX, PY) { return AR(PX, PY, f, -Math.min(k, 2), Math.min(k, 2)) + (v === 2 ? AR(PX, PY, f, -3, -2, K.fRED) + AR(PX, PY, f, 2, 3, K.fRED) : '') +
+        (v === 1 ? '' : LX(PX, PY, -k, v ? .9 : -.9, v ? -5.4 : 4.6) + LX(PX, PY, k, v ? .9 : -.9, v ? -5.4 : 4.6) + Lb(PX, PY, -k, v ? 1.2 : -2.1, 'x = −' + k, GRN, 'm', v ? 0 : -8, 0) + Lb(PX, PY, k, v ? 1.2 : -2.1, 'x = ' + k, GRN, 'm', v ? 0 : 8, 0)) +
+        val(PX(v ? .55 : .52), PY(1.6) + 5, v ? '32/3' : '22/3', { z: 15, c: BLU, b: 1 }) + (v === 2 ? [-3.5, 3.5].map(function (x) { return val(PX(x), PY(-1.5) + 5, '7/3', { z: 13.5, c: RED, b: 1 }) + ln(PX(x) + (x < 0 ? 8 : -8), PY(-1.5), PX(x * 2.72 / 3.5), PY(-1.5), RED, 1); }).join('') : '') + Lb(PX, PY, 1.35, 3.6, 'y = 4 − x^2', BLU, 's', 6, 0); });
+  };
+  /* y = x² − 1 */
+  var D6B2 = G({ x: [-2.4, 3], y: [-1.6, 2.7], uy: 38, xt: tk(-1, 1), yt: tk(-1), c: [PL([-1, 0, 1], { d: [-1.9, 1.9] })], p: [P0(-1, 0), P0(1, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([-1, 0, 1]), -1, 1, K.fRED) + Lb(PX, PY, 1.62, 1.6, 'y = x^2 − 1', BLU, 's', 12, 0); });
+  /* y = −x² + x + 2 */
+  var D6B3 = G({ x: [-2.3, 4.2], y: [-1.7, 2.9], uy: 36, xt: tk(-1, 2), yt: tk(2), c: [PL([2, 1, -1], { d: [-1.45, 2.45] })], p: [P0(-1, 0), P0(2, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([2, 1, -1]), -1, 2) + Lb(PX, PY, 1.5, 1.7, 'y = −x^2 + x + 2', BLU, 's', 2, 0); });
+  /* y = x² − 2x − 3 */
+  var D6B4 = G({ x: [-2.4, 5.2], y: [-4.8, 3.1], uy: 22, xt: tk(-1, 3), yt: tk(-3), c: [PL([-3, -2, 1], { d: [-1.45, 3.45] })], p: [P0(-1, 0), P0(3, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([-3, -2, 1]), -1, 3, K.fRED) + Lb(PX, PY, 3.3, 1.5, 'y = x^2 − 2x − 3', BLU, 'e', -8, -6); });
+  /* 최고차항의 계수가 1, x축과 1 · 4 에서 만나는 이차함수 */
+  var D6B5 = G({ x: [-1, 5.9], y: [-3.1, 4.7], uy: 22, xt: tk(1, 4), yt: [], c: [PL([4, -5, 1], { d: [.02, 4.95] })], p: [P0(1, 0), P0(4, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([4, -5, 1]), 1, 4, K.fRED) + Lb(PX, PY, 4.55, 2.1, 'y = f(x)', BLU, 'e', -10, 0); });
+  /* 포물선과 x축 사이: v 0 이면 α 와 β, 1 이면 0 과 β − α 로 옮긴 것 */
+  var D6B6 = function (v) {
+    var p = 2.6, al = v ? 0 : 1.3, f = function (x) { return .85 * (x - al) * (x - al - p); };
+    return G({ x: [-1.2, 5], y: [-2, 2.2], uy: 38, xt: [], yt: [], c: [FN(f, { d: [al - .62, al + p + .62] })], p: [P0(al, 0), P0(al + p, 0)] },
+      function (PX, PY) { return AR(PX, PY, f, al, al + p, K.fRED) + (v ? mt(PX(p) - 2, PY(0) - 8, 'β − α', { z: 14, a: 'e' }) : mt(PX(al) + 9, PY(0) - 7, 'α', { z: 15 }) + mt(PX(al + p) - 9, PY(0) - 7, 'β', { z: 15 })) + Sn(PX, PY, al + p / 2, -.6, 0, RED) + (v ? Lb(PX, PY, .3, 1.95, 'y = ax{x − (β − α)}', BLU, 's') : Lb(PX, PY, al + p + .5, 1.45, 'y = a(x − α)(x − β)', BLU, 'e', -14, 0)); });
+  };
+  /* y = x² − 4 */
+  var D6B7 = G({ x: [-3.6, 4.2], y: [-4.9, 2.9], uy: 22, xt: tk(-2, 2), yt: tk(-4), c: [PL([-4, 0, 1], { d: [-2.6, 2.6] })], p: [P0(-2, 0), P0(2, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([-4, 0, 1]), -2, 2, K.fRED) + Lb(PX, PY, 2.45, 1.7, 'y = x^2 − 4', BLU, 's', 4, 0); });
+
+  // ───── 2. 부호가 여러 번 바뀌는 곡선 ─────
+  /* y = x³ − 4x. v 0: 왼쪽, 1: 오른쪽, 2: 둘 다 */
+  var D6C1 = function (v) {
+    var f = pol([0, -4, 0, 1]);
+    return G({ x: [-3.1, 3.5], y: [-4.2, 4.2], uy: 20.5, xt: tk(2), yt: [], c: [PL([0, -4, 0, 1], { d: [-2.42, 2.42] })], p: [P0(-2, 0), P0(0, 0), P0(2, 0)] },
+      function (PX, PY) { return (v !== 1 ? AR(PX, PY, f, -2, 0) + Nv(PX, PY, -1.05, 1.1, '4', BLU) : '') + (v !== 0 ? AR(PX, PY, f, 0, 2, K.fRED) + Nv(PX, PY, 1.05, -1.1, '4', RED) : '') + mt(PX(-2) - 7, PY(0) - 6, '−2', { z: 12.5, a: 'm' }) + Lb(PX, PY, 2.28, 2.8, 'y = x^3 − 4x', BLU, 'e', -8, 0); });
+  };
+  /* 일반: α < β < γ 에서 x축과 만나는 삼차함수 */
+  var D6C2 = G({ x: [-.8, 5.9], y: [-1.9, 2.2], uy: 39, xt: [], yt: [], c: [FN(function (x) { return .3 * (x - .7) * (x - 3) * (x - 5.1); }, { d: [.42, 5.38] })], p: [P0(.7, 0), P0(3, 0), P0(5.1, 0)] },
+    function (PX, PY) { var f = function (x) { return .3 * (x - .7) * (x - 3) * (x - 5.1); }; return AR(PX, PY, f, .7, 3) + AR(PX, PY, f, 3, 5.1, K.fRED) + mt(PX(.7) + 7, PY(0) + 16, 'α', { z: 15 }) + mt(PX(3) - 8, PY(0) + 16, 'β', { z: 15 }) + mt(PX(5.1) - 8, PY(0) - 7, 'γ', { z: 15 }) + Sn(PX, PY, 1.8, .6, 1, BLU) + Sn(PX, PY, 4.1, -.5, 2, RED) + Lb(PX, PY, 2.5, 1.55, 'y = f(x)', BLU, 's', 2, 0); });
+  /* y = 2x³ − 2x */
+  var D6C3 = G({ x: [-2, 2.4], y: [-1.45, 1.55], uy: 56, xt: tk(1), yt: [], c: [PL([0, -2, 0, 2], { d: [-1.31, 1.31] })], p: [P0(-1, 0), P0(0, 0), P0(1, 0)] },
+    function (PX, PY) { var f = pol([0, -2, 0, 2]); return AR(PX, PY, f, -1, 0) + AR(PX, PY, f, 0, 1, K.fRED) + mt(PX(-1) - 8, PY(0) - 6, '−1', { z: 12.5 }) + Lb(PX, PY, -.12, 1.15, 'y = 2x^3 − 2x', BLU, 'e'); });
+  /* y = x³ − x² − 2x */
+  var D6C4 = G({ x: [-3, 3.4], y: [-2.6, 1.9], uy: 38, xt: tk(2), yt: [], c: [PL([0, -2, -1, 1], { d: [-1.42, 2.24] })], p: [P0(-1, 0), P0(0, 0), P0(2, 0)] },
+    function (PX, PY) { var f = pol([0, -2, -1, 1]); return AR(PX, PY, f, -1, 0) + AR(PX, PY, f, 0, 2, K.fRED) + mt(PX(-1) - 8, PY(0) - 6, '−1', { z: 12.5 }) + Lb(PX, PY, -.12, 1.3, 'y = x^3 − x^2 − 2x', BLU, 'e'); });
+  /* y = x²(x − 3) */
+  var D6C5 = G({ x: [-1.5, 4.8], y: [-4.8, 2.5], uy: 23.5, xt: tk(3), yt: [], c: [PL([0, 0, -3, 1], { d: [-.86, 3.2] })], p: [P0(0, 0), P0(3, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([0, 0, -3, 1]), 0, 3, K.fRED) + Lb(PX, PY, 3.12, 1.5, 'y = x^3 − 3x^2', BLU, 'e', -8, 0); });
+  /* y = (x + 2)²(x − 2) */
+  var D6C6 = G({ x: [-3.7, 4.2], y: [-10.4, 4.2], uy: 11.8, xt: tk(-2, 2), yt: tk(-8), c: [PL([-8, -4, 2, 1], { d: [-3.05, 2.22] })], p: [P0(-2, 0), P0(2, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([-8, -4, 2, 1]), -2, 2, K.fRED) + Lb(PX, PY, 2.2, 2.6, 'y = f(x)', BLU, 'e', -8, 0); });
+  /* y = x³ − x */
+  var D6C7 = G({ x: [-2, 2.4], y: [-.9, .95], uy: 90, xt: tk(1), yt: [], c: [PL([0, -1, 0, 1], { d: [-1.32, 1.32] })], p: [P0(-1, 0), P0(0, 0), P0(1, 0)] },
+    function (PX, PY) { var f = pol([0, -1, 0, 1]); return AR(PX, PY, f, -1, 0) + AR(PX, PY, f, 0, 1, K.fRED) + mt(PX(-1) - 8, PY(0) - 6, '−1', { z: 12.5 }) + val(PX(-.55), PY(.17) + 4, '1/4', { z: 12.5, c: BLU, b: 1 }) + val(PX(.55), PY(-.17) + 4, '1/4', { z: 12.5, c: RED, b: 1 }) + Lb(PX, PY, 1.26, .7, 'y = x^3 − x', BLU, 'e', -8, 0); });
+
+  // ───── 3. 두 곡선 사이의 넓이 ─────
+  /* y = x + 2 와 y = x². v: x = −1, 0, 1, 2 에서의 세로 길이 */
+  var D6D1G = function (v) {
+    var x = v - 1, f = pol([2, 1]), h = f(x) - x * x;
+    return G({ x: [-2.5, 4.1], y: [-.8, 5.3], uy: 28, xt: tk(-1, 1, 2), yt: tk(2), c: [PL([2, 1], { d: [-2.5, 2.75] }), PL([0, 0, 1], { col: 1, d: [-2.2, 2.26] })], p: [P0(-1, 1), P0(2, 4)] },
+      function (PX, PY) { return AR(PX, PY, f, -1, 2, K.fGRY, fSq) + (h ? DV(PX(x), PY(f(x)) + 1, PY(x * x) - 1, GRN) + mt(PX(x) + (x ? -8 : 8), PY(x * x + h / 2) + 5, String(h), { z: 15, a: x ? 'e' : 's', b: 1, c: GRN }) : ci(PX(x), PY(f(x)), 5, GRN)) + Lb(PX, PY, 1.7, 4.55, 'y = x + 2', BLU, 'e', -6, 0) + Lb(PX, PY, -1.95, 4.4, 'y = x^2', RED, 's', 4, 0); });
+  };
+  var D6D1 = function (v) { return ST(D6D1G(v), ['tbl', { cols: ['−1', '0', '1', '2'], cn: 'x', rows: [{ n: 'x + 2', v: ['1', '2', '3', '4'], hc: v }, { n: 'x^2', v: ['1', '0', '1', '4'], c: RED, hc: v }, { n: '세로 길이', v: ['0', '2', '2', '0'], c: GRN, hc: v }], hc: v, lw: 66 }]); };
+  /* v 0: y = x 와 y = x² − 2, 1: 둘 다 위로 2 만큼 */
+  var D6D2 = function (v) {
+    var k = v ? 2 : 0, f = pol([k, 1]), g = pol([k - 2, 0, 1]);
+    return G({ x: [-2.6, 4.4], y: [-2.6, 5.2], uy: 22, xt: tk(-1, 2), yt: [], c: [PL([k, 1], { d: v ? [-2.4, 3] : [-2.4, 2.75] }), PL([k - 2, 0, 1], { col: 1, d: v ? [-2.1, 2.2] : [-2.35, 2.35] })], p: [P0(-1, f(-1)), P0(2, f(2))] },
+      function (PX, PY) { return AR(PX, PY, f, -1, 2, K.fBLU, g) + (v ? ar(PX(3.5), PY(0), PX(3.5), PY(2), AMB, 2.4) + mt(PX(3.5) + 8, PY(1) + 5, '2', { z: 14, a: 's', b: 1, c: AMB }) + Lb(PX, PY, 3, 4.75, 'y = x + 2', BLU, 's', -2, 14) + Lb(PX, PY, -1.3, 3, 'y = x^2', RED, 's', 0, 0) : Lb(PX, PY, 2.75, 2.75, 'y = x', BLU, 's', 5, 5) + Lb(PX, PY, 2.35, 3.52, 'y = x^2 − 2', RED, 's', 6, -4)); });
+  };
+  /* 일반: a ≤ x ≤ b 에서 f(x) ≥ g(x). v 1 이면 세로 막대 하나를 보인다 */
+  var D6D3 = (function () {
+    var f = function (x) { return 3.1 - .16 * (x - 2.4) * (x - 2.4) + .12 * x; }, g = function (x) { return .9 + .14 * (x - 2.7) * (x - 2.7); };
+    return G({ x: [-.8, 5.9], y: [-.6, 4.1], uy: 36, xt: [], yt: [], c: [FN(f, { d: [.35, 4.75] }), FN(g, { col: 1, d: [.35, 4.75] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 1, 4, K.fBLU, g) + [1, 4].map(function (x) { return ln(PX(x), PY(0), PX(x), PY(f(x)), GRN, 1.7); }).join('') + Ax(PX, PY, 1, 'a') + Ax(PX, PY, 4, 'b') + DV(PX(3.2), PY(f(3.2)) + 1, PY(g(3.2)) - 1, GRN) + mt(PX(3.2) - 6, PY(2.05) + 5, 'f(x) − g(x)', { z: 13.5, a: 'e', c: GRN, b: 1 }) + Lb(PX, PY, 4.75, f(4.75), 'y = f(x)', BLU, 's', 4, 4) + Lb(PX, PY, 4.75, g(4.75), 'y = g(x)', RED, 's', 4, 4); });
+  })();
+  /* y = x² 과 y = 2x + 3 */
+  var D6D4 = G({ x: [-3, 5.2], y: [-1.1, 10.4], uy: 14.8, xt: tk(-1, 3), yt: tk(3), c: [PL([3, 2], { d: [-1.9, 3.5] }), PL([0, 0, 1], { col: 1, d: [-2.6, 3.18] })], p: [P0(-1, 1), P0(3, 9)] },
+    function (PX, PY) { return AR(PX, PY, pol([3, 2]), -1, 3, K.fBLU, fSq) + Lb(PX, PY, 2.55, 8.5, 'y = 2x + 3', BLU, 'e', -8, 0) + Lb(PX, PY, 2.65, 6.1, 'y = x^2', RED, 's', 4, 0); });
+  /* y = x² − 4x + 3 과 y = −x² + 2x + 3 */
+  var D6D5 = G({ x: [-1.7, 5.5], y: [-2.1, 4.9], uy: 25, xt: tk(3), yt: tk(3), c: [PL([3, 2, -1], { d: [-1.2, 3.25] }), PL([3, -4, 1], { col: 1, d: [-.4, 4.3] })], p: [P0(0, 3), P0(3, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([3, 2, -1]), 0, 3, K.fBLU, pol([3, -4, 1])) + Lb(PX, PY, .3, 4.35, 'y = −x^2 + 2x + 3', BLU, 's', 0, 0) + Lb(PX, PY, 2.4, -1.75, 'y = x^2 − 4x + 3', RED, 's', 0, 0); });
+  /* y = 2x² + 1 과 y = −x² − 1, x = 0, x = 2 */
+  var D6D6 = G({ x: [-1.9, 4.6], y: [-6, 10.2], uy: 10.7, xt: [], yt: [], c: [PL([1, 0, 2], { d: [-1.7, 2.08] }), PL([-1, 0, -1], { col: 1, d: [-1.7, 2.12] })], p: [] },
+    function (PX, PY) { return AR(PX, PY, pol([1, 0, 2]), 0, 2, K.fBLU, pol([-1, 0, -1])) + ln(PX(2), PY(9.7), PX(2), PY(-5.7), GRN, 1.7) + mt(PX(2) + 6, PY(0) - 5, '2', { z: 13, a: 's' }) + mt(PX(0) - 6, PY(1) - 7, '1', { z: 13, a: 'e' }) + mt(PX(0) - 6, PY(-1) + 16, '−1', { z: 13, a: 'e' }) + Lb(PX, PY, 2, 3.2, 'x = 2', GRN, 's', 6, 0) + Lb(PX, PY, 2.1, 8.6, 'y = 2x^2 + 1', BLU, 's', 4, 0) + Lb(PX, PY, 2.1, -4.4, 'y = −x^2 − 1', RED, 's', 4, 0); });
+  /* y = x² 과 점 (2, 4) 에서의 접선, y축 */
+  var D6D7 = G({ x: [-2, 4.3], y: [-4.9, 7.4], uy: 13.8, xt: tk(1, 2), yt: tk(4, -4), c: [PL([0, 0, 1], { d: [-1.9, 2.7] }), PL([-4, 4], { col: 1, d: [-.2, 2.8] })], d: [[0, 4, 2, 4], [2, 0, 2, 4]], p: [P0(2, 4)] },
+    function (PX, PY) { return AR(PX, PY, fSq, 0, 2, K.fBLU, pol([-4, 4])) + Lb(PX, PY, 1.95, 6.2, 'y = x^2', BLU, 'e', 0, 0) + Lb(PX, PY, 2.45, 5, 'y = 4x − 4', RED, 's', 6, 0); });
+  /* y = x² 과 y = x */
+  var D6D8 = G({ x: [-1.2, 2.3], y: [-.6, 1.95], uy: 66, xt: tk(1), yt: tk(1), c: [PL([0, 1]), PL([0, 0, 1], { col: 1, d: [-1.1, 1.37] })], d: [[0, 1, 1, 1], [1, 0, 1, 1]], p: [P0(0, 0), P0(1, 1)] },
+    function (PX, PY) { return AR(PX, PY, pol([0, 1]), 0, 1, K.fBLU, fSq) + Lb(PX, PY, 1.62, 1.6, 'y = x', BLU, 's', 8, 6) + Lb(PX, PY, 1.32, 1.78, 'y = x^2', RED, 'e', -6, 0); });
+
+  // ───── 4. 위아래가 바뀌는 두 곡선 ─────
+  /* y = x³ 과 y = x. v 0: −1 ~ 0, 1: 0 ~ 1 */
+  var D6E1 = function (v) {
+    var f = pol([0, 0, 0, 1]), g = pol([0, 1]);
+    return G({ x: [-2, 2.4], y: [-1.6, 1.7], uy: 52, xt: [], yt: [], c: [PL([0, 0, 0, 1], { d: [-1.17, 1.19] }), PL([0, 1], { col: 1, d: [-1.5, 1.6] })], d: [[1, 0, 1, 1], [-1, 0, -1, -1]], p: [P0(-1, -1), P0(0, 0), P0(1, 1)] },
+      function (PX, PY) { return AR(PX, PY, f, -1, 0, v === 1 ? K.fGRY : K.fBLU, g) + AR(PX, PY, g, 0, 1, v === 0 ? K.fGRY : K.fRED, f) + mt(PX(-1), PY(0) - 7, '−1', { z: 13 }) + Ax(PX, PY, 1, '1') + Lb(PX, PY, 1.08, 1.45, 'y = x^3', BLU, 'e', -4, 0) + Lb(PX, PY, 1.5, 1.35, 'y = x', RED, 's', 10, 5); });
+  };
+  /* 일반: a, c, b 에서 만나는 두 곡선. S₁ 과 S₂ */
+  var D6E2 = (function () {
+    var m = function (x) { return 1.75 + .1 * x; }, w = function (x) { return .2 * (x - .7) * (x - 2.8) * (x - 4.9); }, f = function (x) { return m(x) + w(x) / 2; }, g = function (x) { return m(x) - w(x) / 2; };
+    return G({ x: [-.8, 6.5], y: [-.6, 3.7], uy: 39, xt: [], yt: [], c: [FN(f, { d: [.2, 5.45] }), FN(g, { col: 1, d: [.2, 5.45] })], d: [[.7, 0, .7, f(.7)], [2.8, 0, 2.8, f(2.8)], [4.9, 0, 4.9, f(4.9)]], p: [P0(.7, f(.7)), P0(2.8, f(2.8)), P0(4.9, f(4.9))] },
+      function (PX, PY) { return AR(PX, PY, f, .7, 2.8, K.fBLU, g) + AR(PX, PY, g, 2.8, 4.9, K.fRED, f) + Ax(PX, PY, .7, 'a') + Ax(PX, PY, 2.8, 'c') + Ax(PX, PY, 4.9, 'b') + Sn(PX, PY, 1.65, m(1.65), 1, BLU) + Sn(PX, PY, 3.95, m(3.95), 2, RED) + Lb(PX, PY, 5.4, f(5.4), 'y = f(x)', BLU, 's', -14, -10) + Lb(PX, PY, 5.4, g(5.4), 'y = g(x)', RED, 's', -4, 20); });
+  })();
+  /* y = x³ − 3x 와 y = x. d: 1 이면 값까지 */
+  var D6E3 = function (d) {
+    var f = pol([0, -3, 0, 1]), g = pol([0, 1]);
+    return G({ x: [-3.3, 3.9], y: [-3.4, 3.6], uy: 24.5, xt: [], yt: [], c: [PL([0, -3, 0, 1], { d: [-2.22, 2.24] }), PL([0, 1], { col: 1, d: [-2.9, 3] })], d: [[2, 0, 2, 2], [-2, 0, -2, -2]], p: [P0(-2, -2), P0(0, 0), P0(2, 2)] },
+      function (PX, PY) { return AR(PX, PY, f, -2, 0, K.fBLU, g) + AR(PX, PY, g, 0, 2, K.fRED, f) + mt(PX(-2), PY(0) - 7, '−2', { z: 13 }) + Ax(PX, PY, 2, '2') + (d ? Nv(PX, PY, -1.12, .55, '4', BLU) + Nv(PX, PY, 1.12, -.55, '4', RED) : '') + Lb(PX, PY, 2.12, 3, 'y = x^3 − 3x', BLU, 'e', -8, 0) + Lb(PX, PY, 2.8, 2.6, 'y = x', RED, 's', 6, 4); });
+  };
+  var D6E3A = D6E3(0), D6E3B = D6E3(1);
+  /* y = x³ − 2x² 과 y = x² − 2x */
+  var D6E4 = (function () {
+    var f = pol([0, 0, -2, 1]), g = pol([0, -2, 1]);
+    return G({ x: [-.9, 3.3], y: [-1.4, .55], uy: 90, xt: [], yt: tk(-1), c: [PL([0, 0, -2, 1], { d: [-.4, 2.11] }), PL([0, -2, 1], { col: 1, d: [-.2, 2.2] })], d: [[1, 0, 1, -1], [0, -1, 1, -1]], p: [P0(0, 0), P0(1, -1), P0(2, 0)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 1, K.fBLU, g) + AR(PX, PY, g, 1, 2, K.fRED, f) + mt(PX(1), PY(0) - 7, '1', { z: 13 }) + mt(PX(2) - 8, PY(0) - 7, '2', { z: 13 }) + ln(PX(1.62), PY(f(1.62)), PX(1.82), PY(-1.12), BLU, 1) + Lb(PX, PY, 1.84, -1.22, 'y = x^3 − 2x^2', BLU, 's', 2, 4) + Lb(PX, PY, 2.18, .4, 'y = x^2 − 2x', RED, 'e', -8, 0); });
+  })();
+  /* y = x³ 과 점 (1, 1) 에서의 접선 y = 3x − 2 */
+  var D6E5 = G({ x: [-3.2, 3], y: [-8.9, 3.4], uy: 13.8, xt: tk(-2, 1), yt: tk(-2, -8), c: [PL([0, 0, 0, 1], { d: [-2.06, 1.45] }), PL([-2, 3], { col: 1, d: [-2.2, 1.6] })], d: [[-2, 0, -2, -8], [0, -8, -2, -8], [1, 0, 1, 1]], p: [P0(-2, -8), P0(1, 1)] },
+    function (PX, PY) { return AR(PX, PY, pol([0, 0, 0, 1]), -2, 1, K.fBLU, pol([-2, 3])) + Lb(PX, PY, 1.32, 2.75, 'y = x^3', BLU, 'e', -6, 0) + Lb(PX, PY, -.6, -4.6, 'y = 3x − 2', RED, 's', 34, 0); });
+  /* y = 2x³ 과 y = 2x */
+  var D6E6 = (function () {
+    var f = pol([0, 0, 0, 2]), g = pol([0, 2]);
+    return G({ x: [-2, 2.4], y: [-2.7, 2.9], uy: 31, xt: [], yt: tk(2, -2), c: [PL([0, 0, 0, 2], { d: [-1.1, 1.12] }), PL([0, 2], { col: 1, d: [-1.3, 1.36] })], d: [[1, 0, 1, 2], [0, 2, 1, 2], [-1, 0, -1, -2], [-1, -2, 0, -2]], p: [P0(-1, -2), P0(0, 0), P0(1, 2)] },
+      function (PX, PY) { return AR(PX, PY, f, -1, 0, K.fBLU, g) + AR(PX, PY, g, 0, 1, K.fRED, f) + mt(PX(-1), PY(0) - 7, '−1', { z: 13 }) + Ax(PX, PY, 1, '1') + val(PX(1.6), PY(.75) + 4, '1/2', { z: 13.5, c: RED, b: 1 }) + ln(PX(1.48), PY(.75), PX(.66), PY(.9), RED, 1) + val(PX(-1.6), PY(-.75) + 4, '1/2', { z: 13.5, c: BLU, b: 1 }) + ln(PX(-1.48), PY(-.75), PX(-.66), PY(-.9), BLU, 1) + Lb(PX, PY, 1.05, 2.6, 'y = 2x^3', BLU, 'e', -6, 0) + Lb(PX, PY, 1.32, 2.5, 'y = 2x', RED, 's', 8, 4); });
+  })();
+
+  // ───── 5. 두 넓이가 같을 조건 ─────
+  /* y = 3x² − 6x. v: k = 2, 2.5, 3 */
+  var D6F1 = function (v) {
+    var f = pol([0, -6, 3]), k = 2 + v / 2;
+    return G({ x: [-1.2, 4.9], y: [-3.7, 9.7], uy: 12.6, xt: tk(2), yt: [], c: [PL([0, -6, 3], { d: [-.9, 3.06] })], p: [P0(0, 0), P0(2, 0)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 2, K.fRED) + Nv(PX, PY, 1, -1.4, '4', RED) + (v ? AR(PX, PY, f, 2, k) + ED(PX, PY, f, [k], GRN) + mt(PX(k) + 3, PY(0) + 15, v === 1 ? '2.5' : '3', { z: 13, a: 's' }) + (v === 1 ? mt(PX(2.95), PY(1.6), '0.875', { z: 13.5, a: 's', c: BLU, b: 1 }) + ln(PX(2.93), PY(1.4) - 3, PX(2.36), PY(.9), BLU, 1) : Nv(PX, PY, 2.72, 2, '4', BLU)) : '') + Lb(PX, PY, 2.86, 6.9, 'y = 3x^2 − 6x', BLU, 'e', -8, 0); });
+  };
+  /* 일반: x축 위쪽의 S₁ 과 아래쪽의 S₂ 가 같다 */
+  var D6F2 = (function () {
+    var f = function (x) { return .36 * (x - .8) * (x - 2.8) * (x - 4.8); };
+    return G({ x: [-.8, 6], y: [-1.9, 2.1], uy: 40, xt: [], yt: [], c: [FN(f, { d: [.45, 5.15] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, .8, 2.8) + AR(PX, PY, f, 2.8, 4.8, K.fRED) + mt(PX(.8) + 8, PY(0) + 16, 'a', { z: 14 }) + mt(PX(4.8) - 8, PY(0) - 7, 'b', { z: 14 }) + Sn(PX, PY, 1.75, .5, 1, BLU) + Sn(PX, PY, 3.9, -.5, 2, RED) + Lb(PX, PY, 2.35, 1.35, 'y = f(x)', BLU, 's', 2, 0); });
+  })();
+  /* y = x² − 4x, x = k */
+  var D6F3 = G({ x: [-1.6, 9.2], y: [-4.8, 13], uy: 9.6, xt: tk(4), yt: [], c: [PL([0, -4, 1], { d: [-1.2, 6.08] })], p: [P0(0, 0), P0(4, 0)] },
+    function (PX, PY) { var f = pol([0, -4, 1]); return AR(PX, PY, f, 0, 4, K.fRED) + AR(PX, PY, f, 4, 6) + ln(PX(6), PY(-1.6), PX(6), PY(12.7), GRN, 1.7) + Lb(PX, PY, 6, 9.4, 'x = k', GRN, 's', 6, 0) + mt(PX(6) + 5, PY(0) + 15, 'k', { z: 14, a: 's' }) + Sn(PX, PY, 2, -1.9, 1, RED) + Sn(PX, PY, 5.45, 2.2, 2, BLU) + Lb(PX, PY, 5.35, 8, 'y = x^2 − 4x', BLU, 'e', -8, 0); });
+  /* y = x(x − a)(x − 4) */
+  var D6F4 = (function () {
+    var f = pol([0, 8, -6, 1]);
+    return G({ x: [-1.3, 5.6], y: [-4.1, 4.3], uy: 20.5, xt: tk(4), yt: [], c: [PL([0, 8, -6, 1], { d: [-.36, 4.38] })], p: [P0(0, 0), P0(2, 0), P0(4, 0)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 2) + AR(PX, PY, f, 2, 4, K.fRED) + mt(PX(2) + 8, PY(0) - 7, 'a', { z: 14 }) + Sn(PX, PY, .9, 1.1, 1, BLU) + Sn(PX, PY, 3.1, -1.1, 2, RED) + Lb(PX, PY, 1.55, 2.9, 'y = f(x)', BLU, 's', 4, 0); });
+  })();
+  /* y = x² (x ≥ 0), y = k, x = 3 */
+  var D6F5 = (function () {
+    var r = Math.sqrt(3), h = pol([3]);
+    return G({ x: [-1.1, 4.8], y: [-1.3, 9.8], uy: 15.3, xt: [], yt: [], c: [PL([0, 0, 1], { d: [0, 3.08] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, h, 0, r, K.fRED, fSq) + AR(PX, PY, fSq, r, 3, K.fBLU, h) + ln(PX(-.45), PY(3), PX(3.6), PY(3), AMB, 1.9) + ln(PX(3), PY(-.7), PX(3), PY(9.6), GRN, 1.7) + mt(PX(3) + 5, PY(0) + 15, '3', { z: 13, a: 's' }) + mt(PX(.62), PY(2) + 4, 'A', { z: 15, c: RED, b: 1, it: 1 }) + mt(PX(2.66), PY(4.4) + 5, 'B', { z: 15, c: BLU, b: 1, it: 1 }) + Lb(PX, PY, 3.6, 3, 'y = k', AMB, 's', 4, 4) + Lb(PX, PY, 3, 8.2, 'x = 3', GRN, 's', 6, 0) + Lb(PX, PY, 2.5, 6.9, 'y = x^2 (x ≥ 0)', BLU, 'e', -8, 0); });
+  })();
+
+  // ───── 6. 역함수의 그래프와 넓이 ─────
+  /* y = x² (x ≥ 0) 과 역함수. v 0: 아래쪽 반, 1: 위쪽 반, 2: 전체 */
+  var D6G1 = function (v) {
+    var g = function (x) { return Math.sqrt(Math.max(x, 0)); }, h = pol([0, 1]);
+    return G({ x: [-.8, 2.5], y: [-.45, 1.95], uy: 72.7, xt: tk(1), yt: tk(1), c: [FN(fSq, { d: [0, 1.37] }), FN(g, { col: 1, d: [0, 1.85] })], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [P0(0, 0), P0(1, 1)] },
+      function (PX, PY) { return (v !== 1 ? AR(PX, PY, h, 0, 1, K.fBLU, fSq) : '') + (v !== 0 ? AR(PX, PY, g, 0, 1, K.fRED, h) : '') + ln(PX(0), PY(0), PX(1.75), PY(1.75), AMB, 1.6, '6 4') + Lb(PX, PY, 1.72, 1.72, 'y = x', AMB, 's', 6, -2) + Lb(PX, PY, 1.27, 1.6, 'y = f(x)', BLU, 'e', -6, 0) + Lb(PX, PY, 1.62, 1.17, 'y = g(x)', RED, 's', 0, 6); });
+  };
+  /* f(x) = x³ (x ≥ 0) 과 역함수 */
+  var D6G6 = (function () {
+    var f = pol([0, 0, 0, 1]), g = function (x) { return Math.cbrt(Math.max(x, 0)); }, h = pol([0, 1]);
+    return G({ x: [-.55, 2.117], y: [-.35, 1.55], uy: 90, xt: tk(1), yt: tk(1), c: [FN(f, { d: [0, 1.13] }), FN(g, { col: 1, d: [0, 1.5] })], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [P0(0, 0), P0(1, 1)] },
+      function (PX, PY) { return AR(PX, PY, h, 0, 1, K.fBLU, f) + AR(PX, PY, g, 0, 1, K.fRED, h) + ln(PX(0), PY(0), PX(1.42), PY(1.42), AMB, 1.6, '6 4') + Lb(PX, PY, 1.42, 1.42, 'y = x', AMB, 's', 5, -1) + Lb(PX, PY, 1.1, 1.36, 'y = f(x)', BLU, 'e', -5, 0) + Lb(PX, PY, 1.24, .92, 'y = g(x)', RED, 's', 0, 6) + val(PX(.61), PY(.42) + 4, '1/4', { z: 12, c: BLU, b: 1 }) + val(PX(.28), PY(.5) + 5, '1/4', { z: 12, c: RED, b: 1 }); });
+  })();
+  /* 일반: α, β 에서 만나는 y = f(x) 와 역함수 */
+  var D6G2 = (function () {
+    var A = .7, B = 2.9, f = function (x) { return x + .3 * (x - A) * (x - B); }, g = function (y) { var lo = .1334, hi = 6, i, m; for (i = 0; i < 40; i++) { m = (lo + hi) / 2; if (f(m) < y) lo = m; else hi = m; } return lo; }, h = pol([0, 1]);
+    return G({ x: [-.9, 5.2], y: [-.6, 3.8], uy: 39.3, xt: [], yt: [], c: [FN(f, { d: [.35, 3.4] }), FN(function (x) { return g(x); }, { col: 1, d: [.62, 3.8] })], d: [[A, 0, A, A], [B, 0, B, B]], p: [P0(A, A), P0(B, B)] },
+      function (PX, PY) { return AR(PX, PY, h, A, B, K.fBLU, f) + AR(PX, PY, g, A, B, K.fRED, h) + ln(PX(0), PY(0), PX(3.7), PY(3.7), AMB, 1.6, '6 4') + Ax(PX, PY, A, 'α') + Ax(PX, PY, B, 'β') + Lb(PX, PY, 3.68, 3.7, 'y = x', AMB, 's', 6, 2) + Lb(PX, PY, 3.1, 3.55, 'y = f(x)', BLU, 'e', -8, 0) + Lb(PX, PY, 3.95, 3.1, 'y = g(x)', RED, 's', -2, 14); });
+  })();
+  /* f(x) = x²/2 (x ≥ 0) */
+  var D6G3 = (function () {
+    var f = pol([0, 0, .5]), g = function (x) { return Math.sqrt(Math.max(2 * x, 0)); }, h = pol([0, 1]);
+    return G({ x: [-.9, 4], y: [-.45, 3], uy: 49, xt: tk(2), yt: tk(2), c: [FN(f, { d: [0, 2.4] }), FN(g, { col: 1, d: [0, 3.3] })], d: [[2, 0, 2, 2], [0, 2, 2, 2]], p: [P0(0, 0), P0(2, 2)] },
+      function (PX, PY) { return AR(PX, PY, h, 0, 2, K.fBLU, f) + AR(PX, PY, g, 0, 2, K.fRED, h) + ln(PX(0), PY(0), PX(2.85), PY(2.85), AMB, 1.6, '6 4') + Lb(PX, PY, 2.82, 2.85, 'y = x', AMB, 's', 6, 4) + Lb(PX, PY, 2.28, 2.7, 'y = f(x)', BLU, 'e', -8, 0) + Lb(PX, PY, 2.85, 2.05, 'y = g(x)', RED, 's', 2, 6); });
+  })();
+  /* f(x) = x² + 1 (x ≥ 0) 과 역함수 g(x): 0 ~ 2 와 1 ~ 5 의 정적분 */
+  var D6G4A = (function () {
+    var f = pol([1, 0, 1]), g = function (x) { return Math.sqrt(Math.max(x - 1, 0)); };
+    return G({ x: [-1.6, 7.4], y: [-.8, 5.6], uy: 26.7, xt: tk(1, 2, 5), yt: tk(1, 2, 5), c: [FN(f, { d: [0, 2.1] }), FN(g, { col: 1, d: [1, 5.6] })], d: [[0, 5, 2, 5], [0, 2, 5, 2]], p: [P0(0, 1), P0(1, 0)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 1) + AR(PX, PY, f, 1, 2) + AR(PX, PY, g, 1, 5, K.fRED) + ED(PX, PY, f, [2]) + ED(PX, PY, g, [5], RED) + ln(PX(0), PY(0), PX(5.3), PY(5.3), AMB, 1.5, '6 4') + Lb(PX, PY, 2.1, 4.3, 'y = f(x)', BLU, 's', 7, 0) + Lb(PX, PY, 5.6, 2.15, 'y = g(x)', RED, 's', 6, 4); });
+  })();
+  /* 넓이를 옮겨 직사각형 2 × 5 로 */
+  var D6G4B = (function () {
+    var f = pol([1, 0, 1]), five = pol([5]);
+    return G({ x: [-1.4, 4.2], y: [-.8, 5.8], uy: 26.5, xt: tk(2), yt: tk(1, 5), c: [FN(f, { d: [0, 2.12] })], p: [P0(0, 1), P0(2, 5)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 2) + AR(PX, PY, five, 0, 2, K.fRED, f) + ln(PX(0), PY(5), PX(2), PY(5), RED, 1.7) + ED(PX, PY, f, [2]) + Lb(PX, PY, 2.1, 4.4, 'y = f(x)', BLU, 's', 6, 0) + Sn(PX, PY, 1.3, .9, 1, BLU) + Sn(PX, PY, .6, 3.4, 2, RED); });
+  })();
+  /* (1, 1), (5, 5) 에서 만나는 y = f(x) 와 역함수. d: 1 이면 직선 y = x 아래의 사다리꼴까지 */
+  var D6G5 = (function () {
+    var f = function (x) { return x + .1875 * (x - 1) * (x - 5); }, g = function (y) { var lo = .3334, hi = 9, i, m; for (i = 0; i < 40; i++) { m = (lo + hi) / 2; if (f(m) < y) lo = m; else hi = m; } return lo; }, h = pol([0, 1]);
+    return G({ x: [-1.6, 8], y: [-.9, 6.1], uy: 25, xt: tk(1, 5), yt: tk(1, 5), c: [FN(f, { d: [.5, 5.4] }), FN(function (x) { return g(x); }, { col: 1, d: [.925, 5.72] })], d: [[1, 0, 1, 1], [5, 0, 5, 5], [0, 1, 1, 1], [0, 5, 5, 5]], p: [P0(1, 1), P0(5, 5)] },
+      function (PX, PY) { return AR(PX, PY, h, 1, 5, K.fBLU, f) + AR(PX, PY, g, 1, 5, K.fRED, h) + ln(PX(0), PY(0), PX(5.9), PY(5.9), AMB, 1.5, '6 4') + Lb(PX, PY, 3.2, 1.9, 'y = f(x)', BLU, 's', 0, 0) + Lb(PX, PY, 6.05, 5.2, 'y = g(x)', RED, 's', 0, 8); });
+  })();
+  var D6G5B = (function () {
+    var f = function (x) { return x + .1875 * (x - 1) * (x - 5); }, h = pol([0, 1]);
+    return G({ x: [-1.6, 8], y: [-.9, 6.1], uy: 25, xt: tk(1, 5), yt: tk(1, 5), c: [FN(f, { d: [.5, 5.4] })], d: [[0, 1, 1, 1], [0, 5, 5, 5]], p: [P0(1, 1), P0(5, 5)] },
+      function (PX, PY) { return AR(PX, PY, f, 1, 5, K.fGRY) + AR(PX, PY, h, 1, 5, K.fBLU, f) + ED(PX, PY, f, [1, 5], GRY) + ln(PX(0), PY(0), PX(5.6), PY(5.6), AMB, 1.5, '6 4') + Nv(PX, PY, 3.6, 1.1, '10', INK) + Lb(PX, PY, 3.5, 3.9, 'y = x', AMB, 'e', -6, 0) + Lb(PX, PY, 5.55, 4.95, 'y = f(x)', BLU, 's', 4, 0); });
+  })();
+
+  // ───── 7. 속도와 위치 ─────
+  /* 곧은 길을 3분 앞으로, 2분 뒤로 걷는다(1분에 60 m). v: 지난 시간 0~5분 */
+  F.c6map = function (o) {
+    var v = o.v || 0, X = function (m) { return 34 + m * 1.3; }, Y = 74, p = v <= 3 ? 60 * v : 360 - 60 * v, s = '', i, x = X(p);
+    s += rc(10, Y - 5, 280, 12, '#cfc7b4', 'none', 0, 6) + ln(16, Y + 1, 284, Y + 1, '#fff', 1.6, '9 7');
+    for (i = 0; i < 4; i++) s += ln(X(60 * i), Y + 8, X(60 * i), Y + 14, INK, 1.2) + mt(X(60 * i), Y + 29, String(60 * i), { z: 13 });
+    s += mt(X(180) + 14, Y + 29, 'm', { z: 13, up: 1, a: 's' });
+    if (v) s += ar(X(0), 26, X(Math.min(v, 3) * 60), 26, BLU, 2.6) + mt(X(Math.min(v, 3) * 30), 19, (Math.min(v, 3) * 60) + ' m', { z: 13, up: 1, c: BLU, b: 1 });
+    if (v > 3) s += ar(X(180), 46, X(p), 46, RED, 2.6) + mt((X(180) + X(p)) / 2 + (v === 4 ? -10 : 0), 41, ((v - 3) * 60) + ' m', { z: 13, up: 1, c: RED, b: 1 });
+    s += ci(x, Y - 19, 5, INK) + pa('M' + (x - 5) + ' ' + (Y - 3) + 'q0 -11 5 -11q5 0 5 11z', INK);
+    s += rc(10, 116, 134, 52, '#fff', INK, 1.3, 8) + rc(156, 116, 134, 52, '#fff', INK, 1.3, 8) + tx(77, 134, '출발점에서', { z: 12.5 }) + tx(223, 134, '걸은 거리', { z: 12.5 });
+    s += mt(77, 157, p + ' m', { z: 17, up: 1, b: 1, c: GRN }) + mt(223, 157, (60 * v) + ' m', { z: 17, up: 1, b: 1, c: AMB });
+    return svg(174, s);
+  };
+  var D6MAP = function (v) { return ['c6map', { v: v }]; };
+  /* 수직선 위의 점 P. o = { lo, hi, x, w(속도), tr: [[어디서, 어디로, 색, 높이], …], u(눈금 간격), nm } */
+  F.c6pt = function (o) {
+    var n = o.hi - o.lo, k = 250 / n, X = function (x) { return 20 + (x - o.lo) * k; }, tr = o.tr || [], Y = 34 + 17 * tr.length, s = ln(10, Y, 284, Y, INK, 1.4) + K.head(290, Y, 0, INK, 7), i;
+    for (i = Math.ceil(o.lo); i <= o.hi; i += (o.u || 1)) s += ln(X(i), Y - 4, X(i), Y + 4, INK, 1.1) + mt(X(i), Y + 20, i === 0 ? 'O' : sgn(i), { z: 13.5, up: 1 });
+    tr.forEach(function (t, j) { var y = Y - 26 - 17 * (t[3] === undefined ? j : t[3]); s += ci(X(t[0]), y, 2.6, t[2]) + (Math.abs(t[1] - t[0]) * k > 8 ? ar(X(t[0]), y, X(t[1]), y, t[2], 2.4) : ''); });
+    s += ci(X(o.x), Y, 6, BLU) + (o.w ? ar(X(o.x) + (o.w > 0 ? 9 : -9), Y, X(o.x) + (o.w > 0 ? 1 : -1) * (15 + 7 * Math.abs(o.w)), Y, o.w > 0 ? RED : GRN, 3.4) : '') + mt(X(o.x), Y - (tr.length ? 9 : 12), 'P', { z: 13.5, up: 1, b: 1, c: BLU });
+    return svg(Y + 26, s);
+  };
+  /* x₀ 에서 x 로 옮겨 가는 수직선 */
+  F.c6nl = function (o) {
+    var Y = 42, s = ln(10, Y, 284, Y, INK, 1.4) + K.head(290, Y, 0, INK, 7);
+    s += ln(40, Y - 4, 40, Y + 4, INK, 1.1) + mt(40, Y + 21, 'O', { z: 13.5, up: 1 }) + ci(98, Y, 5, PAPER, BLU, 2) + ci(222, Y, 6, BLU) + mt(98, Y + 22, o.p || 'x_0', { z: 15 }) + mt(222, Y + 22, o.q || 'x', { z: 15 });
+    s += ar(98, Y - 14, 222, Y - 14, RED, 2.4) + tx(160, Y - 22, '위치의 변화량', { z: 12.5, c: RED });
+    return svg(74, s);
+  };
+  /* v = 2t (위) 와 x = 1 + t² (아래). v: 시각 0~3 */
+  var D6H1 = function (v) {
+    var f = f2t, q = 1 + v * v;
+    return ST(G({ x: [-.7, 4.2], y: [-1, 7.2], uy: 10.5, xn: 't', yn: 'v', xt: tk(1, 2, 3), yt: [], c: [PL([0, 2], { d: [0, 3.4] })], p: [] },
+      function (PX, PY) { return (v ? AR(PX, PY, f, 0, v) + ED(PX, PY, f, [v]) + (v > 1 ? Nv(PX, PY, v * .7, v * .5 - .25, String(v * v), BLU) : mt(PX(1) + 9, PY(.5), '1', { z: 14, a: 's', b: 1, c: BLU })) : '') + Lb(PX, PY, 3.1, 5.2, 'v = 2t', BLU, 's', 14, 0); }),
+      G({ x: [-.7, 4.2], y: [-1.6, 11], uy: 8, xn: 't', yn: 'x', xt: tk(1, 2, 3), yt: v ? [[1, '1'], [q, String(q)]] : tk(1), c: [PL([1, 0, 1], { col: 1, d: [0, 3.1] })], d: v ? [[v, 0, v, q], [0, q, v, q]] : [], p: [P0(0, 1)] },
+        function (PX, PY) { return ci(PX(v), PY(q), 4.4, RED) + Lb(PX, PY, 3.05, 8.2, 'x = 1 + t^2', RED, 's', 4, 0); }));
+  };
+  var f2t = function (t) { return 2 * t; };
+  /* 일반: 시각 a 에서 t 까지의 넓이와 위치의 변화량 */
+  var D6H2_ = function (e, o) {
+    var f = function (x) { return 1.25 + .5 * Math.sin(.95 * x - .4); };
+    return ST(G({ x: [-.7, 5.8], y: [-.6, 2.4], uy: 34, xn: ' ', yn: 'v', xt: [], yt: [], c: [FN(f, { d: [.35, 5.1] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 1, 4) + ED(PX, PY, f, [1, 4]) + Ax(PX, PY, 1, 'a') + Ax(PX, PY, 4, e) + tx(PX(2.5), PY(.72) + 5, '위치의 변화량', { z: 12.5, c: BLU }) + Lb(PX, PY, 4.35, 1.75, 'v = v(t)', BLU, 's', 0, 0); }), ['c6nl', o]);
+  };
+  var D6H2 = D6H2_('t', {}), D6H2B = D6H2_('b', { p: 'x(a)', q: 'x(b)' });
+  /* v = 2t − 4, 0 ≤ t ≤ 3. d: 1 이면 넓이의 값까지 */
+  var D6H3 = function (d) {
+    var f = pol([-4, 2]);
+    return G({ x: [-.9, 4.7], y: [-4.9, 4], uy: 19, xn: 't', yn: 'v', xt: tk(3), yt: tk(-4), c: [PL([-4, 2], { d: [0, 3.8] })], p: [P0(0, -4)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 2, K.fRED) + AR(PX, PY, f, 2, 3) + ED(PX, PY, f, [0], RED) + ED(PX, PY, f, [3]) + mt(PX(2) - 7, PY(0) - 6, '2', { z: 13 }) + (d ? Nv(PX, PY, .62, -1.35, '4', RED) + mt(PX(3) + 7, PY(.75) + 4, '1', { z: 14, a: 's', b: 1, c: BLU }) : '') + Lb(PX, PY, 3.4, 3.1, 'v = 2t − 4', BLU, 'e', -8, 0); });
+  };
+  var D6H3A = D6H3(0), D6H3B = D6H3(1);
+  /* v = 3t² − 4t + 1, 0 ≤ t ≤ 2 */
+  var D6H4 = G({ x: [-.7, 3.5], y: [-1.2, 6.5], uy: 22, xn: 't', yn: 'v', xt: tk(1, 2), yt: tk(1), c: [PL([1, -4, 3], { d: [0, 2.12] })], p: [P0(0, 1)] },
+    function (PX, PY) { var f = pol([1, -4, 3]); return AR(PX, PY, f, 0, 1 / 3) + AR(PX, PY, f, 1 / 3, 1, K.fRED) + AR(PX, PY, f, 1, 2) + ED(PX, PY, f, [2]) + Lb(PX, PY, 1.72, 4.2, 'v = 3t^2 − 4t + 1', BLU, 'e', 0, 0); });
+  /* 가속도, 속도, 위치의 작은 그래프 셋 */
+  F.c6three = function (o) {
+    var n = o.n === undefined ? 2 : o.n, w = 76, h = 88, Y = 8, X = [4, 112, 220], s = '',
+      T = [[function (t) { return t < 0 ? NaN : 6 * t - 2; }, 'a = 6t − 2', [-4, 14]], [function (t) { return t < 0 ? NaN : 3 * t * t - 2 * t + 3; }, 'v = 3t^2 − 2t + 3', [-3, 14]], [function (t) { return t < 0 ? NaN : t * t * t - t * t + 3 * t; }, 'x = t^3 − t^2 + 3t', [-3, 14]]], i, m;
+    for (i = 0; i <= n; i++) { m = MN(X[i], Y, w, h, [-.5, 2.6], T[i][2], [[T[i][0], [GRN, RED, BLU][i], 2.4]]); s += rc(X[i] - 2, Y - 3, w + 4, h + 6, 'none', '#cdbfa3', 1, 5) + m.s + EX(X[i] + w / 2, Y + h + 22, T[i][1], { z: 12, c: [GRN, RED, BLU][i], a: 'm' }); }
+    for (i = 0; i < n; i++) s += ar(X[i] + w + 6, Y + h / 2 + 6, X[i + 1] - 5, Y + h / 2 + 6, INK, 2) + tx((X[i] + w + X[i + 1]) / 2, Y + h / 2 - 5, '적분', { z: 11.5 });
+    return svg(126, s);
+  };
+  /* 쏘아 올린 공: v = 20 − 10t (위), 높이 20t − 5t² (아래). 세로 눈금은 5 를 한 칸으로 */
+  var D6H6 = ST(G({ x: [-.8, 4.9], y: [-1.5, 5], uy: 13, xn: 't', yn: 'v', xt: tk(2), yt: [[4, '20']], c: [PL([4, -2], { d: [0, 2.7] })], p: [P0(0, 4), P0(2, 0)] },
+    function (PX, PY) { var f = pol([4, -2]); return AR(PX, PY, f, 0, 2) + Nv(PX, PY, .62, 1.05, '20', BLU) + Lb(PX, PY, 1.05, 3, 'v = 20 − 10t', BLU, 's', 6, 0); }),
+    G({ x: [-.8, 4.9], y: [-1.2, 5.2], uy: 14, xn: 't', yn: 'h', xt: tk(2, 4), yt: [[4, '20']], c: [PL([0, 4, -1], { col: 1, d: [0, 4] })], d: [[2, 0, 2, 4], [0, 4, 2, 4]], p: [P0(2, 4)] },
+      function (PX, PY) { return Lb(PX, PY, 3.15, 3.2, 'h = 20t − 5t^2', RED, 's', 0, 0); }));
+  var D6H6Q = G({ x: [-.8, 4.9], y: [-2.6, 5], uy: 22, xn: 't', yn: 'v', xt: tk(2), yt: [[4, '20']], c: [PL([4, -2], { d: [0, 3.1] })], p: [P0(0, 4), P0(2, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([4, -2]), 0, 2) + Lb(PX, PY, 1.05, 2.7, 'v = 20 − 10t', BLU, 's', 6, 0); });
+  /* 처음 위치가 4 인 점과 0 인 점: x = t² − 2t + 4, x = t² − 2t */
+  var D6H7 = G({ x: [-.8, 5], y: [-1.7, 8.4], uy: 17, xn: 't', yn: 'x', xt: tk(3), yt: tk(3, 4, 7), c: [PL([4, -2, 1], { d: [0, 3.15] }), PL([0, -2, 1], { col: 1, dash: 1, d: [0, 3.15] })], d: [[3, 0, 3, 7], [0, 7, 3, 7], [0, 3, 3, 3]], p: [P0(0, 4), P0(3, 7), P0(3, 3)] },
+    function (PX, PY) { return Lb(PX, PY, 2.95, 5.2, 'x = t^2 − 2t + 4', BLU, 's', 8, 0) + Lb(PX, PY, 2.95, 1.6, 'x = t^2 − 2t', RED, 's', 8, 0); });
+
+  // ───── 8. 운동 방향 ─────
+  /* v = 4 − 2t 와 점 P 의 위치 x = 4t − t². v: 시각 0~4 */
+  var D6I1 = function (v) {
+    var f = pol([4, -2]), x = 4 * v - v * v;
+    return ST(G({ x: [-.8, 5.2], y: [-4.8, 5], uy: 11.5, xn: 't', yn: 'v', xt: v === 3 ? tk(1, 2) : tk(1, 2, 3), yt: tk(4, -4), c: [PL([4, -2], { d: [0, 4.2] })], d: v === 4 ? [[4, 0, 4, -4], [0, -4, 4, -4]] : [], p: [] },
+      function (PX, PY) { return (v && v < 4 && v !== 2 ? ln(PX(v), PY(0), PX(v), PY(f(v)), f(v) > 0 ? RED : GRN, 3) : '') + (v === 3 ? mt(PX(3), PY(0) - 6, '3', { z: 11.5 }) : '') + mt(PX(4) + 3, PY(0) - 6, '4', { z: 11.5 }) + ci(PX(v), PY(f(v)), 4.6, f(v) > 0 ? RED : f(v) < 0 ? GRN : AMB) + Lb(PX, PY, .75, 3.1, 'v = 4 − 2t', BLU, 's', 6, 0); }),
+      ['c6pt', { lo: -1, hi: 5, x: x, w: f(v), tr: v ? [[0, v > 2 ? 4 : x, RED, v > 2 ? 1 : 0]].concat(v > 2 ? [[4, x, GRN, 0]] : [[0, 0, 'none', 1]]) : [[0, 0, 'none'], [0, 0, 'none']] }]);
+  };
+  /* 일반: 속도의 부호와 운동 방향 */
+  var D6I2 = (function () {
+    var f = function (x) { return .34 * (x - 1.6) * (x - 4.2) * (1 + .02 * x); };
+    return G({ x: [-.7, 6.2], y: [-1.6, 3], uy: 36, xn: 't', yn: 'v', xt: [], yt: [], c: [FN(f, { d: [0, 5.75] })], p: [P0(1.6, 0), P0(4.2, 0)] },
+      function (PX, PY) { return tx(PX(1.05), PY(1.35), '양의 방향', { z: 12.5, c: RED, a: 's' }) + ar(PX(1.1), PY(1.02), PX(1.95), PY(1.02), RED, 2.2) + tx(PX(2.9), PY(-1.2), '음의 방향', { z: 12.5, c: GRN }) + ar(PX(3.3), PY(-.32), PX(2.5), PY(-.32), GRN, 2.2) + tx(PX(5.3), PY(.72), '양의 방향', { z: 12.5, c: RED, a: 's' }) + ar(PX(5.4), PY(.38), PX(6.2), PY(.38), RED, 2.2) + mt(PX(1.6) - 9, PY(0) + 16, 'a', { z: 14 }) + mt(PX(4.2) + 9, PY(0) + 16, 'b', { z: 14 }) + Lb(PX, PY, 4.95, 2.25, 'v = v(t)', BLU, 'e', 0, 0); });
+  })();
+  /* v = t² − 5t + 4 */
+  var D6I3 = G({ x: [-.9, 6.2], y: [-3, 5], uy: 21, xn: 't', yn: 'v', xt: tk(1, 4), yt: tk(4), c: [PL([4, -5, 1], { d: [0, 5.1] })], p: [P0(0, 4), P0(1, 0), P0(4, 0)] },
+    function (PX, PY) { return mt(PX(.36), PY(.75), '+', { z: 18, b: 1, c: RED }) + mt(PX(2.5), PY(-1.35), '−', { z: 19, b: 1, c: GRN }) + mt(PX(4.95), PY(.8), '+', { z: 18, b: 1, c: RED }) + Lb(PX, PY, 4.85, 3.4, 'v = t^2 − 5t + 4', BLU, 'e', -6, 0); });
+  /* 일반: 출발한 뒤 t = c 에서 처음으로 방향이 바뀐다 */
+  var D6I4 = (function () {
+    var f = function (x) { return .21 * (3.3 - x) * (x + 2.4); };
+    return G({ x: [-.9, 5.6], y: [-1.7, 2.4], uy: 40, xn: 't', yn: 'v', xt: [], yt: [], c: [FN(f, { d: [0, 4.35] })], p: [P0(3.3, 0)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 3.3) + ED(PX, PY, f, [0]) + tx(PX(1.35), PY(.72) + 4, '움직인 거리', { z: 12.5, c: BLU }) + mt(PX(3.3) + 9, PY(0) - 7, 'c', { z: 14 }) + Lb(PX, PY, 2.1, 1.6, 'v = v(t)', BLU, 's', 6, 0); });
+  })();
+  /* v = −4t + 12 */
+  var D6I5 = G({ x: [-.9, 5.4], y: [-5.4, 13.4], uy: 9.2, xn: 't', yn: 'v', xt: tk(3), yt: tk(12), c: [PL([12, -4], { d: [0, 4.2] })], p: [P0(0, 12), P0(3, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([12, -4]), 0, 3) + Lb(PX, PY, 1.35, 7.8, 'v = −4t + 12', BLU, 's', 6, 0); });
+  /* 제동 거리: v = 20 − 4t */
+  var D6I6 = G({ x: [-1.1, 7.3], y: [-4.6, 22.8], uy: 6.3, xn: 't', yn: 'v', xt: tk(5), yt: tk(20), c: [PL([20, -4], { d: [0, 5] })], p: [P0(0, 20), P0(5, 0)] },
+    function (PX, PY) { return AR(PX, PY, pol([20, -4]), 0, 5) + Lb(PX, PY, 2.2, 13, 'v = 20 − 4t', BLU, 's', 6, 0); });
+  /* v = (t − 2)² (위) 과 x (아래) */
+  var D6I7 = ST(G({ x: [-.8, 5], y: [-.9, 4.8], uy: 14, xn: 't', yn: 'v', xt: tk(2), yt: tk(4), c: [PL([4, -4, 1], { d: [0, 4.12] })], p: [P0(0, 4), P0(2, 0)] },
+    function (PX, PY) { return mt(PX(.66), PY(.35), '+', { z: 18, b: 1, c: RED }) + mt(PX(3.36), PY(.35), '+', { z: 18, b: 1, c: RED }) + Lb(PX, PY, 1.2, 2.9, 'v = (t − 2)^2', BLU, 's', 0, 0); }),
+    G({ x: [-.8, 5], y: [-1.1, 6.4], uy: 12, xn: 't', yn: 'x', xt: tk(2), yt: [], c: [PL([0, 4, -2, 1 / 3], { col: 1, d: [0, 4.15] })], p: [P0(0, 0)] },
+      function (PX, PY) { return ci(PX(2), PY(8 / 3), 4.2, RED) + tx(PX(2.05), PY(1.15), '계속 앞으로 간다', { z: 12.5, c: RED, a: 's' }); }));
+
+  // ───── 9. 움직인 거리 ─────
+  /* v = 2t − 2, 0 ≤ t ≤ 3 과 수직선 위의 움직임 */
+  var D6J1 = ST(G({ x: [-.8, 4.6], y: [-2.8, 5.2], uy: 14, xn: 't', yn: 'v', xt: tk(1, 3), yt: tk(-2, 4), c: [PL([-2, 2], { d: [0, 3.4] })], d: [[0, 4, 3, 4]], p: [] },
+    function (PX, PY) { var f = pol([-2, 2]); return AR(PX, PY, f, 0, 1, K.fRED) + AR(PX, PY, f, 1, 3) + ED(PX, PY, f, [0], RED) + ED(PX, PY, f, [3]) + mt(PX(.3), PY(-.62) + 4, '1', { z: 13.5, b: 1, c: RED }) + Nv(PX, PY, 2.35, 1.1, '4', BLU) + Lb(PX, PY, 1.85, 2.6, 'v = 2t − 2', BLU, 'e', -4, 0); }),
+    ['c6pt', { lo: -2, hi: 4, x: 3, tr: [[-1, 3, BLU, 0], [0, -1, RED, 1]] }]);
+  /* 일반: v 0 이면 v(t), 1 이면 |v(t)| */
+  var D6J2 = function (v) {
+    var f = function (x) { return .28 * (x - .4) * (x - 3) * (x - 5.3); }, g = v ? function (x) { return Math.abs(f(x)); } : f;
+    return G({ x: [-.6, 5.7], y: [-1.9, 2.2], uy: 39, xn: 't', yn: 'v', xt: [], yt: [], c: v ? [FN(g, { d: [.4, 4.95] }), FN(f, { d: [3, 4.95], thin: 1, dash: 1 })] : [FN(f, { d: [.15, 5.45] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, g, 1, 3) + AR(PX, PY, g, 3, 4.7, v ? K.fBLU : K.fRED) + ED(PX, PY, g, [1]) + ED(PX, PY, g, [4.7], v ? BLU : RED) + Ax(PX, PY, 1, 'a') + (v ? Ax(PX, PY, 4.7, 'b') : mt(PX(4.7), PY(0) - 7, 'b', { z: 14 })) + Sn(PX, PY, 1.85, .6, 1, BLU) + Sn(PX, PY, 3.95, v ? .55 : -.55, 2, v ? BLU : RED) + Lb(PX, PY, 2.35, 1.75, v ? 'v = |v(t)|' : 'v = v(t)', BLU, 's', 2, 0); });
+  };
+  /* v = 2t − 6, 0 ≤ t ≤ 5. d: 1 이면 넓이의 값까지 */
+  var D6J3 = function (d) {
+    var f = pol([-6, 2]);
+    return G({ x: [-1, 6.6], y: [-6.9, 5.2], uy: 14.2, xn: 't', yn: 'v', xt: tk(5), yt: tk(-6, 4), c: [PL([-6, 2], { d: [0, 5.45] })], d: [[0, 4, 5, 4]], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 3, K.fRED) + AR(PX, PY, f, 3, 5) + ED(PX, PY, f, [0], RED) + ED(PX, PY, f, [5]) + mt(PX(3) - 7, PY(0) - 6, '3', { z: 13 }) + (d ? Nv(PX, PY, .92, -2, '9', RED) + Nv(PX, PY, 4.4, 1.05, '4', BLU) : '') + Lb(PX, PY, 4, 2.4, 'v = 2t − 6', BLU, 'e', -6, 0); });
+  };
+  var D6J3A = D6J3(0), D6J3B = D6J3(1);
+  /* v = 3t² − 12t + 9, 0 ≤ t ≤ 3 */
+  var D6J4 = function (d) {
+    var f = pol([9, -12, 3]);
+    return G({ x: [-.8, 5], y: [-3.9, 10.2], uy: 12.3, xn: 't', yn: 'v', xt: tk(1, 3), yt: tk(9), c: [PL([9, -12, 3], { d: [0, 3.95] })], p: [P0(0, 9), P0(1, 0), P0(3, 0)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 1) + AR(PX, PY, f, 1, 3, K.fRED) + ED(PX, PY, f, [0]) + (d ? Nv(PX, PY, .27, 2.4, '4', BLU) + Nv(PX, PY, 2, -1.4, '4', RED) : '') + Lb(PX, PY, .75, 6.6, 'v = 3t^2 − 12t + 9', BLU, 's'); });
+  };
+  var D6J4A = D6J4(0), D6J4B = D6J4(1);
+  /* v = 30 − 10t, 0 ≤ t ≤ 4. 세로 눈금은 10 을 한 칸으로 */
+  var D6J5 = function (d) {
+    var f = pol([3, -1]);
+    return G({ x: [-.9, 5.6], y: [-1.5, 3.5], uy: 34, xn: 't', yn: 'v', xt: [], yt: [[3, '30'], [-1, '−10']], c: [PL([3, -1], { d: [0, 4.3] })], d: [[0, -1, 4, -1]], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 3) + AR(PX, PY, f, 3, 4, K.fRED) + ED(PX, PY, f, [0]) + ED(PX, PY, f, [4], RED) + mt(PX(3) + 6, PY(0) - 7, '3', { z: 13 }) + mt(PX(4) + 2, PY(0) - 7, '4', { z: 13 }) + (d ? Nv(PX, PY, .95, .75, '45', BLU) + mt(PX(3.76), PY(-.36) + 3, '5', { z: 13, b: 1, c: RED }) : '') + Lb(PX, PY, 1.2, 2, 'v = 30 − 10t', BLU, 's', 6, 0); });
+  };
+  var D6J5A = D6J5(0), D6J5B = D6J5(1);
+  /* v = t (0 ≤ t ≤ 4), v = 12 − 2t (4 ≤ t ≤ 8) */
+  var D6J6 = function (d) {
+    var f = function (t) { return t < 4 ? t : 12 - 2 * t; };
+    return G({ x: [-1.2, 10], y: [-4.8, 5.1], uy: 17.2, xn: 't', yn: 'v', xt: tk(4), yt: tk(4, -4), c: [SG([0, 0, 4, 4, 8, -4])], d: [[4, 0, 4, 4], [0, 4, 4, 4], [0, -4, 8, -4]], p: [P0(4, 4)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 4) + AR(PX, PY, f, 4, 6) + AR(PX, PY, f, 6, 8, K.fRED) + ED(PX, PY, f, [8], RED) + mt(PX(6) + 8, PY(0) - 6, '6', { z: 13 }) + mt(PX(8), PY(0) - 7, '8', { z: 13 }) + (d ? Nv(PX, PY, 2.75, 1.05, '8', BLU) + Nv(PX, PY, 4.62, 1.05, '4', BLU) + Nv(PX, PY, 7.3, -1.1, '4', RED) : '') + Lb(PX, PY, 4.75, 3.3, 'v = v(t)', BLU, 's', 6, 0); });
+  };
+  var D6J6A = D6J6(0), D6J6B = D6J6(1);
+  /* v = 4 − 2t, 0 ≤ t ≤ 4 */
+  var D6J7 = G({ x: [-.9, 5.6], y: [-4.9, 5], uy: 17, xn: 't', yn: 'v', xt: tk(2), yt: tk(4, -4), c: [PL([4, -2], { d: [0, 4.3] })], d: [[0, -4, 4, -4]], p: [] },
+    function (PX, PY) { var f = pol([4, -2]); return AR(PX, PY, f, 0, 2) + AR(PX, PY, f, 2, 4, K.fRED) + ED(PX, PY, f, [0]) + ED(PX, PY, f, [4], RED) + mt(PX(4), PY(0) - 7, '4', { z: 13 }) + Nv(PX, PY, .62, 1.05, '4', BLU) + Nv(PX, PY, 3.4, -1.25, '4', RED) + Lb(PX, PY, .85, 2.9, 'v = 4 − 2t', BLU, 's', 6, 0); });
+
+  // ───── 10. 속도의 그래프 읽기 ─────
+  /* 꺾은선 (0, 2) – (2, 2) – (4, −2) (위) 와 위치의 그래프(아래). v: 시각 0~4 */
+  var D6K1 = function (v) {
+    var f = function (t) { return t < 2 ? 2 : 6 - 2 * t; }, q = function (t) { return t < 2 ? 2 * t : 6 * t - t * t - 4; }, y = q(v);
+    return ST(G({ x: [-.8, 5.2], y: [-2.8, 3.2], uy: 15.5, xn: 't', yn: 'v', xt: tk(1, 2), yt: tk(2, -2), c: [SG([0, 2, 2, 2, 4, -2])], d: [[0, -2, 4, -2]], p: [] },
+      function (PX, PY) { return (v ? AR(PX, PY, f, 0, Math.min(v, 2)) : '') + (v > 2 ? AR(PX, PY, f, 2, 3) : '') + (v > 3 ? AR(PX, PY, f, 3, 4, K.fRED) + ED(PX, PY, f, [4], RED) : '') + (v ? ED(PX, PY, f, [0]) : '') + (v === 1 || v === 2 ? ED(PX, PY, f, [v]) : '') + mt(PX(3) + 7, PY(0) - 6, '3', { z: 12 }) + mt(PX(4), PY(0) - 6, '4', { z: 12 }) + ci(PX(v), PY(f(v)), 4.2, BLU) + Lb(PX, PY, 2.35, 1.6, 'v = v(t)', BLU, 's', 6, 0); }),
+      G({ x: [-.8, 5.2], y: [-1.2, 6], uy: 13, xn: 't', yn: 'x', xt: tk(1, 2, 3, 4), yt: v ? [[y, String(y)]] : [], c: [FN(q, { col: 1, d: [0, 4.2] })], d: v ? [[v, 0, v, y], [0, y, v, y]] : [], p: [] },
+        function (PX, PY) { return ci(PX(v), PY(y), 4.4, RED) + (v === 3 || v === 4 ? '' : '') + Lb(PX, PY, 4.2, 3.2, 'x = x(t)', RED, 's', 2, 6); }));
+  };
+  /* 일반: 세 넓이 */
+  var D6K2 = (function () {
+    var f = function (x) { return .2 * (x - 1.9) * (x - 4) * (x - 6.6) * -1; };
+    f = function (x) { return .15 * (x - 1.7) * (x - 3.9) * (6.8 - x) + 0; };
+    var g = function (x) { return x < 1.7 ? 1.55 * (1.7 - x) * (x + .5) * .75 : x < 3.9 ? -.95 * (x - 1.7) * (3.9 - x) * 1.05 : .8 * (x - 3.9) * (6.9 - x) * .62; };
+    return G({ x: [-.6, 6.8], y: [-1.7, 2], uy: 42, xn: 't', yn: 'v', xt: [], yt: [], c: [FN(g, { d: [0, 5.85] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, g, 0, 1.7) + AR(PX, PY, g, 1.7, 3.9, K.fRED) + AR(PX, PY, g, 3.9, 5.6) + ED(PX, PY, g, [0, 5.6]) + Sn(PX, PY, .72, .55, 1, BLU) + Sn(PX, PY, 2.8, -.5, 2, RED) + Sn(PX, PY, 4.95, .42, 3, BLU) + Ax(PX, PY, 5.6, 'b') + Lb(PX, PY, 1.35, 1.35, 'v = v(t)', BLU, 's', 6, 0); });
+  })();
+  /* 꺾은선 (0, 0) – (1, 2) – (3, 2) – (4, 0) – (5, −2) – (6, 0). d: 0 물음, 1 색칠, 2 넓이의 값까지 */
+  var D6K3 = function (d) {
+    var P = [0, 0, 1, 2, 3, 2, 5, -2, 6, 0], f = function (t) { return t < 1 ? 2 * t : t < 3 ? 2 : t < 5 ? 8 - 2 * t : 2 * t - 12; };
+    return G({ x: [-.8, 7.2], y: [-2.8, 3], uy: 29, xn: 't', yn: 'v', xt: tk(1, 3), yt: tk(2, -2), c: [SG(P)], d: [[0, 2, 1, 2], [1, 0, 1, 2], [3, 0, 3, 2], [0, -2, 5, -2], [5, 0, 5, -2]], p: [] },
+      function (PX, PY) { return (d ? AR(PX, PY, f, 0, 4) + AR(PX, PY, f, 4, 6, K.fRED) : '') + mt(PX(4) + 7, PY(0) - 6, '4', { z: 12.5 }) + mt(PX(5), PY(0) - 6, '5', { z: 12.5 }) + mt(PX(6) + 4, PY(0) - 6, '6', { z: 12.5 }) + (d > 1 ? Nv(PX, PY, 2, .85, '6', BLU) + mt(PX(5) - 7, PY(-.75) + 5, '2', { z: 15, b: 1, c: RED }) : '') + Lb(PX, PY, 3.35, 1.55, 'v = v(t)', BLU, 's', 6, 0); });
+  };
+  var D6K3Q = D6K3(0), D6K3A = D6K3(1), D6K3B = D6K3(2);
+  /* 넓이가 3, 7, 2 인 속도의 그래프 */
+  var D6K5 = (function () {
+    var g = function (x) { return x < 2 ? 2.25 * x * (2 - x) : x < 5 ? -1.5556 * (x - 2) * (5 - x) : 1.5 * (x - 5) * (7 - x); };
+    return G({ x: [-.8, 8.3], y: [-4, 2.9], uy: 24.5, xn: 't', yn: 'v', xt: [], yt: [], c: [FN(g, { d: [0, 7] })], p: [P0(0, 0), P0(2, 0), P0(5, 0), P0(7, 0)] },
+      function (PX, PY) { return AR(PX, PY, g, 0, 2) + AR(PX, PY, g, 2, 5, K.fRED) + AR(PX, PY, g, 5, 7) + Nv(PX, PY, 1, .95, '3', BLU) + Nv(PX, PY, 3.5, -1.5, '7', RED) + Nv(PX, PY, 6, .6, '2', BLU) + mt(PX(2) + 8, PY(0) - 6, '2', { z: 13 }) + mt(PX(5) - 8, PY(0) - 6, '5', { z: 13 }) + Ax(PX, PY, 7, '7') + Lb(PX, PY, 1.75, 2, 'v = v(t)', BLU, 's', 6, 0); });
+  })();
+  /* 넓이가 3, 7, 2 일 때의 위치 */
+  var D6K5S = ['c6pt', { lo: -5, hi: 4, x: -2, tr: [[-4, -2, BLU, 0], [3, -4, RED, 1], [0, 3, BLU, 2]] }];
+  /* 전동차: 5초 동안 빨라지고 8초 동안 15, 5초 동안 느려진다. 세로 눈금은 5 를 한 칸으로 */
+  var D6K6 = G({ x: [-2.6, 21.6], y: [-.7, 3.7], uy: 38, xn: 't', yn: 'v', xt: tk(5, 13, 18), yt: [[3, '15']], c: [SG([0, 0, 5, 3, 13, 3, 18, 0])], d: [[0, 3, 5, 3], [5, 0, 5, 3], [13, 0, 13, 3]], p: [] },
+    function (PX, PY) { var f = function (t) { return t < 5 ? .6 * t : t < 13 ? 3 : 3 - .6 * (t - 13); }; return AR(PX, PY, f, 0, 5) + AR(PX, PY, f, 5, 13) + AR(PX, PY, f, 13, 18) + Lb(PX, PY, 14.4, 2.7, 'v = v(t)', BLU, 's', 6, 0); });
+  /* 양수인 채로 줄어드는 속도 (위) 와 위치 (아래) */
+  var D6K7 = (function () {
+    var f = function (t) { return t < 1 ? 1 + 2 * t : 4 - t; }, q = function (t) { return t < 1 ? t + t * t : 4 * t - t * t / 2 - 1.5; };
+    return ST(G({ x: [-.8, 4.6], y: [-.9, 3.9], uy: 18, xn: 't', yn: 'v', xt: tk(1, 3), yt: tk(1, 3), c: [SG([0, 1, 1, 3, 3, 1])], d: [[1, 0, 1, 3], [3, 0, 3, 1], [0, 3, 1, 3], [0, 1, 3, 1]], p: [P0(1, 3), P0(3, 1)] },
+      function (PX, PY) { return AR(PX, PY, f, 1, 3) + Lb(PX, PY, 1.95, 2.55, 'v = v(t)', BLU, 's', 4, 0); }),
+      G({ x: [-.8, 4.6], y: [-1.1, 7], uy: 11.5, xn: 't', yn: 'x', xt: tk(1, 3), yt: tk(2, 6), c: [FN(q, { col: 1, d: [0, 3] })], d: [[1, 0, 1, 2], [0, 2, 1, 2], [3, 0, 3, 6], [0, 6, 3, 6]], p: [] },
+        function (PX, PY) { return ci(PX(1), PY(2), 4, RED) + ci(PX(3), PY(6), 4, RED) + Lb(PX, PY, .25, 4.2, 'x = x(t)', RED, 's', 0, 0); }));
+  })();
+
+  // ───── 11. 다시 돌아올 때 ─────
+  /* v = 6 − 2t 와 점 P 의 위치 x = 6t − t². v: 시각 0~6 */
+  var D6L1 = function (v) {
+    var f = pol([6, -2]), x = 6 * v - v * v;
+    return ST(G({ x: [-1, 7.6], y: [-6.8, 7], uy: 8.6, xn: 't', yn: 'v', xt: tk(3), yt: tk(6, -6), c: [PL([6, -2], { d: [0, 6.15] })], d: v === 6 ? [[0, -6, 6, -6]] : [], p: [] },
+      function (PX, PY) { return (v ? AR(PX, PY, f, 0, Math.min(v, 3)) + ED(PX, PY, f, [0]) + (v < 3 ? ED(PX, PY, f, [v]) : '') : '') + (v > 3 ? AR(PX, PY, f, 3, v, K.fRED) + ED(PX, PY, f, [v], RED) : '') + mt(PX(6), PY(0) - 6, '6', { z: 12 }) + ci(PX(v), PY(f(v)), 4.4, v < 3 ? BLU : v > 3 ? RED : AMB) + Lb(PX, PY, 1.25, 4.4, 'v = 6 − 2t', BLU, 's', 6, 0); }),
+      ['c6pt', { lo: -1, hi: 10, x: x, tr: v ? (v > 3 ? [[9, x, RED, 0], [0, 9, BLU, 1]] : [[0, x, BLU, 1], [0, 0, 'none', 0]]) : [[0, 0, 'none'], [0, 0, 'none']] }]);
+  };
+  /* 일반: 앞으로 간 거리 S₁ 과 되돌아온 거리 S₂ */
+  var D6L2 = (function () {
+    var f = function (x) { return .2 * (3 - x) * (x + 2.2); }, b = 4.888;
+    return G({ x: [-.9, 6.6], y: [-3, 2.1], uy: 34, xn: 't', yn: 'v', xt: [], yt: [], c: [FN(f, { d: [0, 5.2] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 3) + AR(PX, PY, f, 3, b, K.fRED) + ED(PX, PY, f, [0]) + ED(PX, PY, f, [b], RED) + Sn(PX, PY, 1.2, .52, 1, BLU) + Sn(PX, PY, 4.3, -.75, 2, RED) + mt(PX(b), PY(0) - 7, 'b', { z: 14 }) + Lb(PX, PY, 1.9, 1.35, 'v = v(t)', BLU, 's', 6, 0); });
+  })();
+  /* v = −2t + 10, 0 ≤ t ≤ b */
+  var D6L3 = function (d) {
+    var f = pol([10, -2]);
+    return G({ x: [-1.8, 12.4], y: [-11.4, 11.8], uy: 7.5, xn: 't', yn: 'v', xt: tk(5), yt: tk(10), c: [PL([10, -2], { d: [0, 10.4] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 5) + AR(PX, PY, f, 5, 10, K.fRED) + ED(PX, PY, f, [0]) + ED(PX, PY, f, [10], RED) + mt(PX(10), PY(0) - 7, d ? '10' : 'b', { z: d ? 13 : 14 }) + (d ? Nv(PX, PY, 1.6, 2.7, '25', BLU) + Nv(PX, PY, 8.5, -3.1, '25', RED) : '') + Lb(PX, PY, 2.3, 7, 'v = −2t + 10', BLU, 's', 6, 0); });
+  };
+  var D6L3A = D6L3(0), D6L3B = D6L3(1);
+  /* v = 3t² − 6t, 0 ≤ t ≤ b */
+  var D6L4 = function (d) {
+    var f = pol([0, -6, 3]);
+    return G({ x: [-.9, 4.9], y: [-3.8, 9.9], uy: 12.5, xn: 't', yn: 'v', xt: tk(2), yt: [], c: [PL([0, -6, 3], { d: [0, 3.06] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 2, K.fRED) + AR(PX, PY, f, 2, 3) + ED(PX, PY, f, [3]) + mt(PX(3) + 5, PY(0) + 15, d ? '3' : 'b', { z: d ? 13 : 14, a: 's' }) + (d ? Nv(PX, PY, 1, -1.4, '4', RED) + Nv(PX, PY, 2.72, 2, '4', BLU) : '') + Lb(PX, PY, 2.8, 6.9, 'v = 3t^2 − 6t', BLU, 'e', -6, 0); });
+  };
+  var D6L4A = D6L4(0), D6L4B = D6L4(1);
+  /* 25 m 높이에서 쏘아 올린 물체의 높이. 세로 눈금은 5 를 한 칸으로 */
+  var D6L5 = G({ x: [-1, 7], y: [-1.3, 10], uy: 15, xn: 't', yn: 'h', xt: tk(2, 5), yt: [[5, '25'], [9, '45']], c: [PL([5, 4, -1], { d: [0, 5] })], d: [[2, 0, 2, 9], [0, 9, 2, 9]], p: [P0(0, 5), P0(2, 9), P0(5, 0)] },
+    function (PX, PY) { return Lb(PX, PY, 3.5, 6.9, 'h = 25 + 20t − 5t^2', BLU, 's', 8, -2); });
+  /* 두 점의 위치 x = t² 과 x = 6t − t² */
+  var D6L6 = G({ x: [-1, 5.6], y: [-1.2, 10.6], uy: 14.6, xn: 't', yn: 'x', xt: tk(3), yt: tk(9), c: [PL([0, 0, 1], { d: [0, 3.22] }), PL([0, 6, -1], { col: 1, d: [0, 4.2] })], d: [[3, 0, 3, 9], [0, 9, 3, 9]], p: [P0(0, 0), P0(3, 9)] },
+    function (PX, PY) { return Lb(PX, PY, 1.5, 1.35, 'x = t^2', BLU, 's', 8, 0) + Lb(PX, PY, 3.4, 6.5, 'x = 6t − t^2', RED, 's', 0, 0); });
+  /* 두 점의 속도 v = 2t 와 v = 6 − 2t */
+  var D6L6V = G({ x: [-1, 5.6], y: [-1.6, 7.2], uy: 19.5, xn: 't', yn: 'v', xt: tk(3), yt: tk(6), c: [PL([0, 2], { d: [0, 3.4] }), PL([6, -2], { col: 1, d: [0, 3.5] })], d: [[3, 0, 3, 6]], p: [] },
+    function (PX, PY) { return Lb(PX, PY, 3.05, 5.6, 'v = 2t', BLU, 's', 6, 0) + Lb(PX, PY, .75, 5, 'v = 6 − 2t', RED, 's', 4, 0); });
+  /* v = 4 − 2t (위) 와 x = 4t − t² (아래) */
+  var D6L7 = ST(G({ x: [-.8, 5.4], y: [-4.8, 5], uy: 9.6, xn: 't', yn: 'v', xt: tk(2), yt: tk(4), c: [PL([4, -2], { d: [0, 4.1] })], p: [P0(2, 0)] },
+    function (PX, PY) { return mt(PX(4) + 3, PY(0) - 6, '4', { z: 11.5 }) + Lb(PX, PY, .75, 3, 'v = 4 − 2t', BLU, 's', 6, 0); }),
+    G({ x: [-.8, 5.4], y: [-1.1, 5], uy: 14.5, xn: 't', yn: 'x', xt: tk(2, 4), yt: tk(4), c: [PL([0, 4, -1], { col: 1, d: [0, 4.12] })], d: [[2, 0, 2, 4], [0, 4, 2, 4]], p: [P0(0, 0), P0(2, 4), P0(4, 0)] },
+      function (PX, PY) { return Lb(PX, PY, 3.15, 3.2, 'x = 4t − t^2', RED, 's', 2, 0); }));
+
+  // ════════ 정적분의 활용 (C6) · 글 ════════
+  var X4 = 'x<sup>4</sup>', T2 = 't<sup>2</sup>', T3 = 't<sup>3</sup>', sq = function (s) { return s + '<sup>2</sup>'; }, cu = function (s) { return s + '<sup>3</sup>'; };
+  var TX = function (t) { return '<span class="tx">' + t + '</span>'; }, un = function (n, u, j) { return NB(n + (u.indexOf('/') > 0 ? TX('&nbsp;' + u) : TX('&nbsp;') + '<span class="up">' + u + '</span>') + (j || '')); };
+  var LT = ' &lt; ', GT = ' &gt; ', S_ = '<i>S</i>', S1 = '<i>S</i><sub>1</sub>', S2 = '<i>S</i><sub>2</sub>', S3 = '<i>S</i><sub>3</sub>';
+  /* IN(식) 부정적분 · DI(아래끝, 위끝, 식) 정적분 · EV(식, 아래끝, 위끝) 대괄호에 넣어 빼기 */
+  var IN = function (b, d) { return '∫' + b + ' ' + (d || 'dx'); }, DI = function (a, b, body, d) { return M.intg(a, b, body, d); }, EV = function (F, a, b) { return '[' + F + ']<sub>' + a + '</sub><sup>' + b + '</sup>'; };
+  var HF = fr('1', '2'), TH = fr('1', '3'), QT = fr('1', '4'), CC = NB('(C 는 적분상수)');
+  var J = function () { return Array.prototype.map.call(arguments, function (s) { return NB(s); }).join(' '); };   // 등호 뒤에서만 줄이 바뀌게 토막 낸 식
+  L.add('C6', [
+    // ───────── 1. 곡선과 x축 사이의 넓이 ─────────
+    { id: 'area', n: '곡선과 x축 사이의 넓이', s: 'x축 아래쪽은 부호를 바꾸어 더한다', ty: ['signed', 'area1'], chk: ['C6.signed', 'C6.area1'],
+      gist: { f: D6A3(0), box: ['f(x) 가 닫힌구간 [a, b] 에서 연속일 때', '곡선 y = f(x) 와 x축 및 두 직선 x = a, x = b 로', '둘러싸인 도형의 넓이는', J(S_ + ' =', DI('a', 'b', '|f(x)|') + ' =', S1 + ' + ' + S2)],
+        t: ['x축 위쪽의 넓이는 정적분의 값과 같고, x축 아래쪽의 넓이는 정적분의 값의 <em>부호를 바꾼 것</em>이다.', '예를 들어 ' + S1 + ' = 5, ' + S2 + ' = 3 이면 정적분의 값과 넓이는', [J(DI('a', 'b', 'f(x)') + ' =', '5 − 3 =', '2'), J(S_ + ' =', '5 + 3 =', '8')]] },
+      gk: { area1: { f: D6A4, box: ['f(x) 가 닫힌구간 [a, b] 에서 연속이고 f(x) ≥ 0 일 때', '곡선 y = f(x) 와 x축 및 두 직선 x = a, x = b 로', '둘러싸인 도형의 넓이는', S_ + ' = ' + DI('a', 'b', 'f(x)')],
+        t: ['그림은 곡선 y = 3' + X2 + ' 과 x축 및 직선 x = 2 로 둘러싸인 부분이다. 0 ≤ x ≤ 2 에서 3' + X2 + ' ≥ 0 이므로', [J(S_ + ' =', DI('0', '2', '3' + X2) + ' =', EV(X3, 0, 2) + ' =', '8')], '곡선이 x축보다 아래에 있으면 −f(x) 를 적분한다.'] } },
+      cards: [
+        { k: 'hook', h: '벽에 칠하는 페인트', f: D6WALL, ctl: { k: 'step', min: 0, max: 2, v: 0, dn: '◀ 앞으로', up: '칠하기 ▶', lab: function (v) { return ['칠하기 전', '위쪽까지', '아래쪽까지'][v]; } },
+          t0: ['벽에 가로선을 긋고 물결 모양을 그린 다음, 가로선과 물결 사이를 페인트로 칠한다. 칠할 부분의 넓이는 가로선 위쪽이 ' + un('6', 'm<sup>2</sup>', ',') + ' 아래쪽이 ' + un('3', 'm<sup>2</sup>', ' 다.')],
+          cap: function (v) { return ['단추를 눌러 위쪽부터 칠해 보자.', '위쪽을 칠했다. 지금까지 칠한 넓이는 ' + un('6', 'm<sup>2</sup>', ' 다.'), '아래쪽까지 칠했다. 칠한 넓이는 6 + 3 = 9 이므로 ' + un('9', 'm<sup>2</sup>', ' 다.')][v]; },
+          t: ['가로선을 x축, 물결을 곡선 y = f(x) 라 하고 처음부터 끝까지 정적분하면, x축 아래쪽은 음수로 더해져 6 − 3 = 3 이 된다.', '그런데 아래쪽이라고 페인트가 덜 들지는 않는다. 페인트의 양은 정적분의 값 3 이 아니라 넓이 <em>6 + 3 = 9</em> 에 맞추어야 한다.', '이 주제에서는 정적분을 이용하여 <em>넓이</em>를 구하는 방법을 배운다.'] },
+        { k: 'see', h: 'x축 아래쪽은 정적분이 음수다', f: D6A2, cap: '붉은 삼각형은 x축 아래쪽에, 푸른 삼각형은 x축 위쪽에 있다.',
+          t0: ['직선 y = x − 1 과 x축 및 두 직선 x = 0, x = 3 으로 둘러싸인 부분은 삼각형 2개다. 정적분의 값과 넓이를 견주어 보자.'],
+          rh: ['구간', '정적분의 값과 넓이'], rows: [['0 ≤ x ≤ 1', J(DI('0', '1', '(x − 1)') + ' =', '−' + HF) + ', 넓이는 ' + HF], ['1 ≤ x ≤ 3', J(DI('1', '3', '(x − 1)') + ' =', '2') + ', 넓이는 2']],
+          t: ['x축 위쪽에서는 정적분의 값이 그대로 넓이다. x축 아래쪽에서는 정적분의 값이 음수이고, <em>부호를 바꾸면</em> 넓이가 된다.', '0 에서 3 까지 한꺼번에 계산하면 두 값이 다르다.', [J(DI('0', '3', '(x − 1)') + ' =', '−' + HF + ' + 2 =', fr('3', '2')), J('넓이 =', HF + ' + 2 =', fr('5', '2'))]] },
+        { k: 'rule', h: '넓이는 |f(x)| 를 정적분한 값', f: D6A3, ctl: { k: 'tabs', o: ['y = f(x)', 'y = |f(x)|'], v: 0 },
+          cap: function (v) { return ['x축 위쪽의 넓이를 ' + S1 + ', 아래쪽의 넓이를 ' + S2 + ' 라 하자.', 'x축 아래쪽을 위로 접어 올리면 y = |f(x)| 의 그래프가 된다. 접어 올려도 넓이 ' + S2 + ' 는 그대로다.'][v]; },
+          box: ['함수 f(x) 가 닫힌구간 [a, b] 에서 연속일 때', '곡선 y = f(x) 와 x축 및 두 직선 x = a, x = b 로', '둘러싸인 도형의 넓이 ' + S_ + ' 는', S_ + ' = ' + DI('a', 'b', '|f(x)|')],
+          ex: ['f(x) = x − 1 이고 구간이 [0, 3] 이면<br>' + J(S_ + ' =', DI('0', '3', '|x − 1|') + ' =', HF + ' + 2 =', fr('5', '2'))],
+          t: ['f(x) ≥ 0 인 구간에서는 |f(x)| = f(x) 이고, f(x) ≤ 0 인 구간에서는 |f(x)| = −f(x) 다. 그래서 두 경우를 한 식으로 쓸 수 있다.', '계산할 때는 <em>f(x) 의 부호가 바뀌는 곳에서 구간을 나누어</em> 절댓값 기호를 없앤다.'] },
+        { k: 'walk', h: '곡선이 x축 위쪽에 있을 때', q: '곡선 y = 3' + X2 + ' 과 x축 및 직선 x = 2 로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [['3' + X2 + ' = 0 에서 x = 0', '곡선은 x축과 원점에서 만난다. 둘러싸인 부분은 x = 0 에서 x = 2 까지다.', D6A4],
+            ['0 ≤ x ≤ 2 에서 3' + X2 + ' ≥ 0', '곡선이 x축보다 아래로 내려가지 않으므로 3' + X2 + ' 을 그대로 정적분한다.'],
+            [S_ + ' = ' + DI('0', '2', '3' + X2), '넓이를 정적분으로 나타낸다.'],
+            [J(S_ + ' =', EV(X3, 0, 2) + ' =', '8 − 0 =', '8'), X3 + ' 은 3' + X2 + ' 의 한 부정적분이다.']], a: '8' },
+        { k: 'walk', h: '곡선이 x축 아래쪽에 있을 때', q: '곡선 y = −3' + X2 + ' 과 x축 및 두 직선 x = 1, x = 2 로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [['1 ≤ x ≤ 2 에서 −3' + X2 + LT + '0', '이 구간에서 곡선은 x축보다 아래에 있다.', D6A5],
+            [J(S_ + ' =', DI('1', '2', '|−3' + X2 + '|') + ' =', DI('1', '2', '3' + X2)), '−3' + X2 + ' 이 음수이므로 |−3' + X2 + '| = 3' + X2 + ' 이다.'],
+            [J(S_ + ' =', EV(X3, 1, 2) + ' =', '8 − 1 =', '7'), '부호를 바꾸지 않고 정적분하면 −7 이 나온다. 넓이는 7 이다.']], a: '7' },
+        { k: 'walk', h: '위쪽과 아래쪽이 함께 있을 때', q: '곡선 y = ' + X2 + ' − 2x 와 x축 및 두 직선 x = 1, x = 3 으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[X2 + ' − 2x = 0 에서 x(x − 2) = 0, 곧 x = 0 또는 x = 2', '1 과 3 사이에서 x축과 만나는 곳은 x = 2 다. 여기서 구간을 나눈다.', D6A6A],
+            ['1 ≤ x ≤ 2 에서 ' + X2 + ' − 2x ≤ 0<br>2 ≤ x ≤ 3 에서 ' + X2 + ' − 2x ≥ 0', '앞의 구간에서는 곡선이 x축 아래쪽에, 뒤의 구간에서는 위쪽에 있다.'],
+            [S_ + ' = ' + NB(DI('1', '2', '(−' + X2 + ' + 2x)') + ' +') + ' ' + NB(DI('2', '3', '(' + X2 + ' − 2x)')), 'x축 아래쪽인 구간에서만 부호를 바꾼다.'],
+            [J(DI('1', '2', '(−' + X2 + ' + 2x)') + ' =', EV('−' + TH + X3 + ' + ' + X2, 1, 2) + ' =', fr('4', '3') + ' − ' + fr('2', '3') + ' =', fr('2', '3')), 'x = 2 를 넣으면 −' + fr('8', '3') + ' + 4 = ' + fr('4', '3') + ', x = 1 을 넣으면 −' + TH + ' + 1 = ' + fr('2', '3') + ' 다.'],
+            [J(DI('2', '3', '(' + X2 + ' − 2x)') + ' =', EV(TH + X3 + ' − ' + X2, 2, 3) + ' =', '0 − ' + NB('(−' + fr('4', '3') + ')') + ' =', fr('4', '3')), 'x = 3 을 넣으면 9 − 9 = 0, x = 2 를 넣으면 ' + fr('8', '3') + ' − 4 = −' + fr('4', '3') + ' 다.'],
+            [J(S_ + ' =', fr('2', '3') + ' + ' + fr('4', '3') + ' =', '2'), '두 부분의 넓이를 더한다.', D6A6B]], a: '2' },
+        { k: 'walk', h: '정적분의 값이 주어졌을 때', q: '연속함수 f(x) 가 0 ≤ x ≤ 2 에서 f(x) ≥ 0, 2 ≤ x ≤ 4 에서 f(x) ≤ 0 이고 ' + NB(DI('0', '2', 'f(x)') + ' = 5,') + ' ' + NB(DI('2', '4', 'f(x)') + ' = −3 이다.') + ' 곡선 y = f(x) 와 x축 및 두 직선 x = 0, x = 4 로 둘러싸인 부분의 넓이를 구하시오.', f: D6A7A,
+          steps: [['x축 위쪽의 넓이는 5', '0 ≤ x ≤ 2 에서 f(x) ≥ 0 이므로 정적분의 값이 그대로 넓이다.'],
+            ['x축 아래쪽의 넓이는 −(−3) = 3', '2 ≤ x ≤ 4 에서 f(x) ≤ 0 이므로 정적분의 값의 부호를 바꾼다.'],
+            [J(S_ + ' =', '5 + 3 =', '8'), '0 에서 4 까지의 정적분의 값은 5 − 3 = 2 다. 넓이와 헷갈리지 말자.', D6A7B]], a: '8' },
+        { k: 'trap', h: '정적분의 값을 넓이로 쓰는 실수', q: '곡선 y = ' + X3 + ' 과 x축 및 두 직선 x = −1, x = 1 로 둘러싸인 부분의 넓이를 구하시오.', f: D6A8, cap: 'x축 아래쪽과 위쪽에 넓이가 ' + QT + ' 인 도형이 하나씩 있다.',
+          bad: NB(DI('−1', '1', X3) + ' = 0 이므로') + ' 넓이는 0 이다.', good: S_ + ' = ' + NB(DI('−1', '0', '(−' + X3 + ')') + ' +') + ' ' + J(DI('0', '1', X3) + ' =', QT + ' + ' + QT + ' =', HF),
+          t: ['색칠한 부분이 있는데 넓이가 0 일 수는 없다. 정적분에서는 양수와 음수가 서로 지워졌을 뿐이다.', '넓이를 구할 때는 먼저 <em>구간 안에서 부호가 바뀌는지</em> 살피고, 바뀌는 곳에서 나누어 계산한다.'] }
+      ] },
+    // ───────── 2. x축과의 교점 ─────────
+    { id: 'cut', n: 'x축과의 교점으로 구간 정하기', s: '곡선이 x축과 만나는 점이 적분 구간의 끝이다', ty: ['parab', 'garea'], chk: ['C6.parab', 'C6.garea'],
+      gist: { f: D6B2, box: ['f(x) 가 연속함수일 때', '곡선 y = f(x) 와 x축으로 둘러싸인 부분의 넓이', NO('①') + NB('f(x) = 0 을') + ' 풀어 x축과 만나는 점을 구한다.', NO('②') + '그 사이에서 f(x) 의 부호를 본다.', NO('③') + NB('f(x) ≥ 0 이면') + ' f(x) 를, ' + NB('f(x) ≤ 0 이면') + ' −f(x) 를 적분한다.'],
+        t: ['예를 들어 곡선 y = ' + X2 + ' − 1 은 x = −1, x = 1 에서 x축과 만나고, 그 사이에서 x축 아래쪽에 있다.', [J(S_ + ' =', DI('−1', '1', '(−' + X2 + ' + 1)') + ' =', fr('4', '3'))]] },
+      gk: { garea: { f: D6B5, box: ['a ≠ 0 이고, 이차함수 y = f(x) 의 그래프가', '두 점 (α, 0), (β, 0) 에서 x축과 만나면', 'f(x) = a(x − α)(x − β)'],
+        t: ['그림에서 x축과 만나는 점을 읽어 식을 먼저 세운다. 최고차항의 계수가 1 이고 x축과 ' + NB('x = 1, 4 에서') + ' 만나면', [J('f(x) =', '(x − 1)(x − 4) =', X2 + ' − 5x + 4')], '색칠한 부분은 x축 아래쪽이므로 −f(x) 를 1 에서 4 까지 적분한다.', [J(S_ + ' =', DI('1', '4', '(−' + X2 + ' + 5x − 4)') + ' =', fr('9', '2'))]] } },
+      cards: [
+        { k: 'see', h: '둘러싸인 부분은 어디까지일까', f: D6B1, ctl: { k: 'tabs', o: ['x = ±1', 'x축만', 'x = ±3'], v: 1 },
+          t0: ['곡선 y = 4 − ' + X2 + ' 과 x축에 세로 직선을 어떻게 더 긋느냐에 따라 둘러싸인 부분이 달라진다.'],
+          cap: function (v) { return ['곡선과 x축 및 두 직선 x = −1, x = 1 로 둘러싸인 부분이다. 넓이는 ' + fr('22', '3') + ' 다.', '곡선과 x축으로 둘러싸인 부분이다. 넓이는 ' + fr('32', '3') + ' 다.', '곡선과 x축 및 두 직선 x = −3, x = 3 으로 둘러싸인 부분이다. 넓이는 ' + J(fr('7', '3') + ' + ' + fr('32', '3') + ' + ' + fr('7', '3') + ' =', fr('46', '3') + ' 이다.')][v]; },
+          t: ['문제에서 곡선과 x축으로 둘러싸인 부분이라고만 하면 세로 직선이 주어지지 않은 것이다. 이때는 <em>곡선이 x축과 만나는 점</em>이 적분 구간의 양 끝이 된다.', ['4 − ' + X2 + ' = 0', X2 + ' = 4', 'x = −2 또는 x = 2'], '그래서 곡선과 x축으로 둘러싸인 부분의 넓이는 −2 에서 2 까지 적분하여 구한다.', [J(DI('−2', '2', '(4 − ' + X2 + ')') + ' =', EV('4x − ' + TH + X3, '−2', '2') + ' =', fr('16', '3') + ' − ' + NB('(−' + fr('16', '3') + ')') + ' =', fr('32', '3'))]] },
+        { k: 'rule', h: '넓이를 구하는 차례', f: D6B2, cap: '곡선 y = ' + X2 + ' − 1 은 −1 ≤ x ≤ 1 에서 x축 아래쪽에 있다.',
+          box: ['f(x) 가 연속함수일 때', '곡선 y = f(x) 와 x축으로 둘러싸인 부분의 넓이', NO('①') + NB('f(x) = 0 을') + ' 풀어 x축과 만나는 점의 x좌표를 구한다.', NO('②') + '그 사이에서 f(x) 의 부호를 본다.', NO('③') + NB('f(x) ≥ 0 이면') + ' f(x) 를, ' + NB('f(x) ≤ 0 이면') + ' −f(x) 를 적분한다.'],
+          ex: ['곡선 y = ' + X2 + ' − 1 과 x축으로 둘러싸인 부분의 넓이는<br>' + J(S_ + ' =', DI('−1', '1', '(−' + X2 + ' + 1)') + ' =', EV('−' + TH + X3 + ' + x', '−1', '1') + ' =', fr('4', '3'))],
+          t: ['그래프를 자세히 그릴 필요는 없다. x축과 만나는 점과 그 사이에서 곡선이 x축의 위쪽인지 아래쪽인지만 알면 된다.', '이차함수라면 최고차항의 계수의 부호로 알 수 있다. 계수가 양수이면 두 교점 사이에서 <em>아래쪽</em>, 음수이면 <em>위쪽</em>에 있다.'] },
+        { k: 'walk', h: '위로 볼록한 포물선', q: '곡선 y = −' + X2 + ' + x + 2 와 x축으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [['−' + X2 + ' + x + 2 = 0 에서 (x + 1)(x − 2) = 0', '양변에 −1 을 곱해 ' + X2 + ' − x − 2 = 0 으로 고친 다음 인수분해한다.'],
+            ['x = −1 또는 x = 2', '적분 구간은 −1 에서 2 까지다.', D6B3],
+            ['−1 ≤ x ≤ 2 에서 −' + X2 + ' + x + 2 ≥ 0', '최고차항의 계수가 음수이므로 두 교점 사이에서 곡선이 x축 위쪽에 있다.'],
+            [J(S_ + ' =', DI('−1', '2', '(−' + X2 + ' + x + 2)') + ' =', EV('−' + TH + X3 + ' + ' + HF + X2 + ' + 2x', '−1', '2')), '그대로 적분한다.'],
+            [J(S_ + ' =', fr('10', '3') + ' − ' + NB('(−' + fr('7', '6') + ')') + ' =', fr('27', '6') + ' =', fr('9', '2')), 'x = 2 를 넣으면 −' + fr('8', '3') + ' + 2 + 4 = ' + fr('10', '3') + ', x = −1 을 넣으면 ' + TH + ' + ' + HF + ' − 2 = −' + fr('7', '6') + ' 이다.']], a: fr('9', '2') },
+        { k: 'walk', h: '아래로 볼록한 포물선', q: '곡선 y = ' + X2 + ' − 2x − 3 과 x축으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[X2 + ' − 2x − 3 = 0 에서 (x + 1)(x − 3) = 0', '곡선이 x축과 만나는 점의 x좌표는 −1, 3 이다.', D6B4],
+            ['−1 ≤ x ≤ 3 에서 ' + X2 + ' − 2x − 3 ≤ 0', '최고차항의 계수가 양수이므로 두 교점 사이에서 곡선이 x축 아래쪽에 있다.'],
+            [J(S_ + ' =', DI('−1', '3', '(−' + X2 + ' + 2x + 3)') + ' =', EV('−' + TH + X3 + ' + ' + X2 + ' + 3x', '−1', '3')), '모든 항의 부호를 바꾸어 적분한다.'],
+            [J(S_ + ' =', '9 − ' + NB('(−' + fr('5', '3') + ')') + ' =', fr('32', '3')), 'x = 3 을 넣으면 −9 + 9 + 9 = 9, x = −1 을 넣으면 ' + TH + ' + 1 − 3 = −' + fr('5', '3') + ' 다.']], a: fr('32', '3') },
+        { k: 'walk', h: '그래프에서 식을 먼저 세우기', q: '최고차항의 계수가 1 인 이차함수 y = f(x) 의 그래프가 그림과 같을 때, 색칠한 부분의 넓이를 구하시오.', f: D6B5,
+          steps: [[J('f(x) =', '(x − 1)(x − 4) =', X2 + ' − 5x + 4'), '그래프가 x축과 x = 1, x = 4 에서 만나고 최고차항의 계수가 1 이다.'],
+            ['1 ≤ x ≤ 4 에서 f(x) ≤ 0', '색칠한 부분은 x축 아래쪽에 있다.'],
+            [J(S_ + ' =', DI('1', '4', '(−' + X2 + ' + 5x − 4)') + ' =', EV('−' + TH + X3 + ' + ' + fr('5', '2') + X2 + ' − 4x', '1', '4')), '부호를 바꾸어 적분한다.'],
+            [J(S_ + ' =', fr('8', '3') + ' − ' + NB('(−' + fr('11', '6') + ')') + ' =', fr('27', '6') + ' =', fr('9', '2')), 'x = 4 를 넣으면 −' + fr('64', '3') + ' + 40 − 16 = ' + fr('8', '3') + ', x = 1 을 넣으면 −' + TH + ' + ' + fr('5', '2') + ' − 4 = −' + fr('11', '6') + ' 이다.']], a: fr('9', '2') },
+        { k: 'rule', h: '포물선과 x축 사이의 넓이 검산', f: D6B6, ctl: { k: 'tabs', o: ['처음 자리', '왼쪽으로 옮김'], v: 0 },
+          cap: function (v) { return ['포물선이 x축과 x = α, x = β 에서 만난다. ' + NB('(a &gt; 0 일 때의 그림)'), 'x축의 방향으로 −α 만큼 옮기면 원점과 점 (β − α, 0) 을 지난다. 넓이는 그대로다.'][v]; },
+          box: ['a ≠ 0, α' + LT + 'β 일 때', '포물선 y = a(x − α)(x − β) 와 x축으로', '둘러싸인 부분의 넓이는', J(S_ + ' =', fr('|a|', '6') + '(β − α)<sup>3</sup>')],
+          ex: ['y = ' + X2 + ' − 2x − 3 은 y = (x + 1)(x − 3) 이므로<br>' + J(S_ + ' =', fr('1', '6') + ' × {3 − (−1)}<sup>3</sup> =', fr('64', '6') + ' =', fr('32', '3'))],
+          t: ['평행이동해도 넓이는 변하지 않으므로 원점을 지나도록 옮겨서 계산한다. β − α = p 라 하면 옮긴 포물선은 y = ax(x − p) 이고, 0 ≤ x ≤ p 에서 x(x − p) ≤ 0 이므로', [J(S_ + ' =', '|a|' + DI('0', 'p', '(px − ' + X2 + ')') + ' =', '|a|' + EV(fr('p', '2') + X2 + ' − ' + TH + X3, 0, 'p')), J(S_ + ' =', '|a|' + NB('(' + fr('p<sup>3</sup>', '2') + ' − ' + fr('p<sup>3</sup>', '3') + ')') + ' =', fr('|a|', '6') + 'p<sup>3</sup>')], '풀이에는 적분하는 과정을 쓰고, 이 식은 <em>검산</em>할 때 쓰자. 포물선과 x축으로 둘러싸인 부분이 아니면 쓸 수 없다.'] },
+        { k: 'trap', h: '부호를 바꾸지 않는 실수', q: '곡선 y = ' + X2 + ' − 4 와 x축으로 둘러싸인 부분의 넓이를 구하시오.', f: D6B7, cap: '−2 ≤ x ≤ 2 에서 곡선이 x축 아래쪽에 있다.',
+          bad: J('넓이는', DI('−2', '2', '(' + X2 + ' − 4)') + ' =', '−' + fr('32', '3') + ' 다.'), good: X2 + ' − 4 ≤ 0 이므로<br>' + J(S_ + ' =', DI('−2', '2', '(−' + X2 + ' + 4)') + ' =', fr('32', '3')),
+          t: ['넓이는 음수가 될 수 없다. 답이 음수로 나왔다면 부호를 바꾸지 않은 것이다.', '나온 답에서 − 를 떼는 방법은 구간 전체에서 곡선이 x축 아래쪽에 있을 때만 맞다. 위쪽과 아래쪽이 섞여 있으면 구간을 나누어야 한다.'] }
+      ] },
+    // ───────── 3. 부호가 여러 번 바뀌는 곡선 ─────────
+    { id: 'many', n: '부호가 여러 번 바뀌는 곡선', s: '부호가 바뀌는 곳마다 구간을 나눈다', ty: ['cubic'], chk: ['C6.cubic'],
+      gist: { f: D6C2, box: ['연속함수 y = f(x) 의 그래프가 x축과', 'x = α, β, γ ' + NB('(α' + LT + 'β' + LT + 'γ)') + ' 에서만 만나고', 'α ≤ x ≤ β 에서 f(x) ≥ 0, β ≤ x ≤ γ 에서 f(x) ≤ 0 이면', '곡선과 x축으로 둘러싸인 부분의 넓이는', S_ + ' = ' + NB(DI('α', 'β', 'f(x)') + ' +') + ' ' + NB(DI('β', 'γ', '{−f(x)}'))],
+        t: ['삼차함수의 그래프는 x축과 서로 다른 세 점에서 만나면 위쪽과 아래쪽에 도형이 하나씩 생긴다. 교점에서 구간을 나누어 따로 적분한다.', '예를 들어 곡선 y = ' + X3 + ' − 4x 와 x축으로 둘러싸인 부분의 넓이는', [J(S_ + ' =', '4 + 4 =', '8')]] },
+      cards: [
+        { k: 'see', h: '교점을 지날 때 부호가 바뀐다', f: D6C1, ctl: { k: 'tabs', o: ['왼쪽', '오른쪽', '모두'], v: 0 },
+          t0: ['곡선 y = ' + X3 + ' − 4x 는 ' + X3 + ' − 4x = x(x + 2)(x − 2) 이므로 x축과 x = −2, 0, 2 에서 만난다.'],
+          cap: function (v) { return ['−2 ≤ x ≤ 0 에서는 곡선이 x축 위쪽에 있다.', '0 ≤ x ≤ 2 에서는 곡선이 x축 아래쪽에 있다.', '곡선과 x축으로 둘러싸인 부분은 도형 2개다.'][v]; },
+          rh: ['구간', '정적분의 값과 넓이'], rows: [['−2 ≤ x ≤ 0', J(DI('−2', '0', '(' + X3 + ' − 4x)') + ' =', '4') + ', 넓이는 4'], ['0 ≤ x ≤ 2', J(DI('0', '2', '(' + X3 + ' − 4x)') + ' =', '−4') + ', 넓이는 4']],
+          t: ['둘러싸인 부분의 넓이는 4 + 4 = 8 이다. −2 에서 2 까지 한꺼번에 정적분하면 4 − 4 = 0 이 되어 버린다.', '그래서 <em>부호가 바뀌는 교점마다</em> 구간을 나누어야 한다.'] },
+        { k: 'rule', h: '교점에서 나누어 더한다', f: D6C2, cap: 'x축 위쪽의 넓이가 ' + S1 + ', 아래쪽의 넓이가 ' + S2 + ' 다.',
+          box: ['연속함수 y = f(x) 의 그래프가 x축과', 'x = α, β, γ ' + NB('(α' + LT + 'β' + LT + 'γ)') + ' 에서만 만나고', 'α ≤ x ≤ β 에서 f(x) ≥ 0, β ≤ x ≤ γ 에서 f(x) ≤ 0 이면', '곡선과 x축으로 둘러싸인 부분의 넓이는', S_ + ' = ' + NB(DI('α', 'β', 'f(x)') + ' +') + ' ' + NB(DI('β', 'γ', '{−f(x)}'))],
+          ex: ['y = ' + X3 + ' − 4x 이면 ' + NB('α = −2, β = 0, γ = 2') + ' 이고<br>' + J(S_ + ' =', '4 + 4 =', '8')],
+          t: ['순서를 바꾸면 실수하기 쉽다. <em>인수분해하여 교점을 모두</em> 찾고, 구간마다 부호를 정한 다음 적분하자.', '구간의 부호는 그 구간 안의 수를 하나 넣어 보면 알 수 있다. f(x) = ' + X3 + ' − 4x 에서 f(1) = −3 이므로 0 ≤ x ≤ 2 에서 f(x) ≤ 0 이다.'] },
+        { k: 'walk', h: '교점이 3개인 곡선', q: '곡선 y = 2' + X3 + ' − 2x 와 x축으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[J('2' + X3 + ' − 2x =', '2x(x + 1)(x − 1) =', '0'), 'x축과 만나는 점의 x좌표는 −1, 0, 1 이다.', D6C3],
+            ['−1 ≤ x ≤ 0 에서 2' + X3 + ' − 2x ≥ 0<br>0 ≤ x ≤ 1 에서 2' + X3 + ' − 2x ≤ 0', '왼쪽 도형은 x축 위쪽에, 오른쪽 도형은 아래쪽에 있다.'],
+            [J(DI('−1', '0', '(2' + X3 + ' − 2x)') + ' =', EV(HF + X4 + ' − ' + X2, '−1', '0') + ' =', '0 − ' + NB('(' + HF + ' − 1)') + ' =', HF), 'x축 위쪽은 그대로 적분한다.'],
+            [J(DI('0', '1', '(−2' + X3 + ' + 2x)') + ' =', EV('−' + HF + X4 + ' + ' + X2, '0', '1') + ' =', '−' + HF + ' + 1 =', HF), 'x축 아래쪽은 부호를 바꾸어 적분한다.'],
+            [J(S_ + ' =', HF + ' + ' + HF + ' =', '1'), '그래프가 원점에 대하여 대칭이므로 두 넓이가 같다.']], a: '1' },
+        { k: 'walk', h: '두 부분의 넓이가 다를 때', q: '곡선 y = ' + X3 + ' − ' + X2 + ' − 2x 와 x축으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[J(X3 + ' − ' + X2 + ' − 2x =', 'x(x + 1)(x − 2) =', '0'), 'x축과 만나는 점의 x좌표는 −1, 0, 2 다.', D6C4],
+            ['−1 ≤ x ≤ 0 에서 y ≥ 0<br>0 ≤ x ≤ 2 에서 y ≤ 0', 'x = 1 을 넣으면 1 − 1 − 2 = −2 이므로 오른쪽 구간에서는 음수다.'],
+            [J(DI('−1', '0', '(' + X3 + ' − ' + X2 + ' − 2x)') + ' =', EV(QT + X4 + ' − ' + TH + X3 + ' − ' + X2, '−1', '0') + ' =', fr('5', '12')), 'x = −1 을 넣으면 ' + QT + ' + ' + TH + ' − 1 = −' + fr('5', '12') + ' 다. 0 에서 이 값을 뺀다.'],
+            [J(DI('0', '2', '(−' + X3 + ' + ' + X2 + ' + 2x)') + ' =', EV('−' + QT + X4 + ' + ' + TH + X3 + ' + ' + X2, '0', '2') + ' =', fr('8', '3')), 'x = 2 를 넣으면 −4 + ' + fr('8', '3') + ' + 4 = ' + fr('8', '3') + ' 이다.'],
+            [J(S_ + ' =', fr('5', '12') + ' + ' + fr('8', '3') + ' =', fr('37', '12')), '두 넓이를 더한다.']], a: fr('37', '12') },
+        { k: 'walk', h: 'x축에 접하는 곡선', q: '곡선 y = ' + X3 + ' − 3' + X2 + ' 과 x축으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[J(X3 + ' − 3' + X2 + ' =', X2 + '(x − 3) =', '0'), 'x = 0 은 중근이다. 곡선은 원점에서 x축에 접하고, x = 3 에서 x축과 만난다.', D6C5],
+            ['0 ≤ x ≤ 3 에서 ' + X2 + '(x − 3) ≤ 0', X2 + ' ≥ 0 이고 x − 3 ≤ 0 이다. 접하는 점 x = 0 의 양쪽에서는 부호가 바뀌지 않는다.'],
+            [S_ + ' = ' + DI('0', '3', '(−' + X3 + ' + 3' + X2 + ')'), '둘러싸인 부분이 하나이므로 구간을 나누지 않는다.'],
+            [J(S_ + ' =', EV('−' + QT + X4 + ' + ' + X3, '0', '3') + ' =', '−' + fr('81', '4') + ' + 27 =', fr('27', '4')), 'x = 0 을 넣은 값은 0 이다.']], a: fr('27', '4') },
+        { k: 'walk', h: '도함수에서 곡선을 찾아 넓이 구하기', q: '함수 f(x) 에 대하여 f′(x) = 3' + X2 + ' + 4x − 4 이고 f(2) = 0 이다. 곡선 y = f(x) 와 x축으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[J('f(x) =', IN('(3' + X2 + ' + 4x − 4)') + ' =', X3 + ' + 2' + X2 + ' − 4x + C'), 'f(x) 는 f′(x) 의 한 부정적분이다. ' + CC],
+            ['f(2) = 8 + C = 0 에서 C = −8', '8 + 8 − 8 + C = 8 + C 다.'],
+            [J('f(x) =', X3 + ' + 2' + X2 + ' − 4x − 8 =', '(x + 2)<sup>2</sup>(x − 2)'), X2 + '(x + 2) − 4(x + 2) 로 묶어 인수분해한다. 곡선은 x = −2 에서 x축에 접하고 x = 2 에서 x축과 만난다.', D6C6],
+            [J(S_ + ' =', DI('−2', '2', '(−' + X3 + ' − 2' + X2 + ' + 4x + 8)') + ' =', '2' + DI('0', '2', '(−2' + X2 + ' + 8)')), '−2 ≤ x ≤ 2 에서 f(x) ≤ 0 이다. 구간이 원점에 대하여 대칭이므로 −' + X3 + ', 4x 의 정적분은 0 이고, −2' + X2 + ' + 8 의 정적분은 0 에서 2 까지의 2배다.'],
+            [J(S_ + ' =', '2' + EV('−' + fr('2', '3') + X3 + ' + 8x', '0', '2') + ' =', '2' + NB('(−' + fr('16', '3') + ' + 16)') + ' =', fr('64', '3')), '−' + fr('16', '3') + ' + 16 = ' + fr('32', '3') + ' 다.']], a: fr('64', '3') },
+        { k: 'trap', h: '교점을 하나 잃어버리는 실수', q: '곡선 y = ' + X3 + ' − x 와 x축으로 둘러싸인 부분의 넓이를 구하시오.', f: D6C7, cap: '곡선은 x축과 x = −1, 0, 1 에서 만난다.',
+          bad: X3 + ' = x 의 양변을 x 로 나누면 ' + X2 + ' = 1 이므로 교점은 x = −1, 1 뿐이다. ' + NB(DI('−1', '1', '(' + X3 + ' − x)') + ' = 0 이다.'),
+          good: 'x(x + 1)(x − 1) = 0 에서 교점은 ' + NB('x = −1, 0, 1 이다.') + '<br>' + J(S_ + ' =', QT + ' + ' + QT + ' =', HF),
+          t: ['x = 0 일 수도 있으므로 양변을 x 로 나누면 안 된다. x = 0 이라는 근이 사라진다.', '방정식은 한쪽으로 모아 <em>인수분해</em>해서 푼다. 그래야 부호가 바뀌는 곳을 빠뜨리지 않는다.'] }
+      ] },
+    // ───────── 4. 두 곡선 사이의 넓이 ─────────
+    { id: 'two', n: '두 곡선 사이의 넓이', s: '위쪽 함수에서 아래쪽 함수를 빼어 적분한다', ty: ['between', 'two'], chk: ['C6.between', 'C6.two'],
+      gist: { f: D6D3, box: ['f(x), g(x) 가 닫힌구간 [a, b] 에서 연속이고 f(x) ≥ g(x) 일 때', '두 곡선 y = f(x), y = g(x) 와 ' + NB('두 직선 x = a, x = b 로'), '둘러싸인 도형의 넓이는', S_ + ' = ' + DI('a', 'b', '{f(x) − g(x)}')],
+        t: ['세로 직선이 주어지지 않으면 <em>두 곡선의 교점</em>이 적분 구간의 끝이다. f(x) = g(x) 를 풀어 구한다.', '예를 들어 곡선 y = ' + X2 + ' 과 직선 y = x + 2 는 x = −1, 2 에서 만나고, 그 사이에서 직선이 위쪽에 있다.', [J(S_ + ' =', DI('−1', '2', '(x + 2 − ' + X2 + ')') + ' =', fr('9', '2'))]] },
+      cards: [
+        { k: 'see', h: '두 곡선 사이의 세로 길이', f: D6D1, ctl: { k: 'tabs', o: ['x = −1', 'x = 0', 'x = 1', 'x = 2'], v: 1 },
+          t0: ['직선 y = x + 2 와 곡선 y = ' + X2 + ' 사이의 세로 길이를 x 의 값마다 재어 보자.'],
+          cap: function (v) { return ['x = −1 에서 두 함숫값이 1 로 같다. 직선과 곡선이 만나는 점이다.', 'x = 0 에서 세로 길이는 2 − 0 = 2 다.', 'x = 1 에서 세로 길이는 3 − 1 = 2 다.', 'x = 2 에서 두 함숫값이 4 로 같다. 직선과 곡선이 만나는 점이다.'][v]; },
+          t: ['두 교점 사이에서는 직선이 위쪽에 있으므로 세로 길이는 (위쪽 함숫값) − (아래쪽 함숫값), 곧', ['(x + 2) − ' + X2], '곡선과 x축 사이의 넓이를 구할 때 세로 길이 f(x) 를 적분했듯이, 두 곡선 사이의 넓이는 <em>이 세로 길이를 적분</em>하여 구한다.', [J(DI('−1', '2', '(x + 2 − ' + X2 + ')') + ' =', fr('10', '3') + ' − ' + NB('(−' + fr('7', '6') + ')') + ' =', fr('9', '2'))]] },
+        { k: 'see', h: '함께 위로 옮겨도 넓이는 같다', f: D6D2, ctl: { k: 'tabs', o: ['처음 자리', '위로 2만큼'], v: 0 },
+          t0: ['직선 y = x 와 곡선 y = ' + X2 + ' − 2 로 둘러싸인 부분은 일부가 x축 아래쪽에 있다. 둘 다 위로 2 만큼 옮겨 보자.'],
+          cap: function (v) { return ['처음 자리: y = x, y = ' + X2 + ' − 2', '위로 2 만큼 옮긴 자리: y = x + 2, y = ' + X2][v]; },
+          t: ['두 곡선을 함께 위로 옮기면 모양이 그대로이므로 넓이도 그대로다. 식에서도 옮긴 만큼이 서로 지워진다.', [J('(x + 2) − ' + X2 + ' =', 'x − (' + X2 + ' − 2)')], '그래서 두 곡선 사이의 넓이를 구할 때는 <em>x축 아래쪽인지 따질 필요가 없다</em>. 어느 곡선이 위쪽인지만 보면 된다.'] },
+        { k: 'rule', h: '두 곡선 사이의 넓이', f: D6D3, cap: '초록색 화살표의 길이가 두 함숫값의 차 f(x) − g(x) 다.',
+          box: ['두 함수 f(x), g(x) 가 닫힌구간 [a, b] 에서 연속일 때', '두 곡선 y = f(x), y = g(x) 와 ' + NB('두 직선 x = a, x = b 로'), '둘러싸인 도형의 넓이 ' + S_ + ' 는', S_ + ' = ' + DI('a', 'b', '|f(x) − g(x)|')],
+          ex: ['f(x) = x + 2, g(x) = ' + X2 + ' 이면 [−1, 2] 에서 f(x) ≥ g(x) 이므로<br>' + J(S_ + ' =', DI('−1', '2', '(x + 2 − ' + X2 + ')') + ' =', fr('9', '2'))],
+          t: ['넓이를 구하는 차례는 이렇다.', [NO('①') + NB('f(x) = g(x) 를') + ' 풀어 교점의 x좌표를 구한다.', NO('②') + '그 사이에서 어느 곡선이 위쪽인지 본다.', NO('③') + '(위쪽 식) − (아래쪽 식)을 적분한다.'], 'x축은 직선 y = 0 이므로, 곡선과 x축 사이의 넓이는 g(x) = 0 인 경우다.'] },
+        { k: 'walk', h: '곡선과 직선 사이', q: '곡선 y = ' + X2 + ' 과 직선 y = 2x + 3 으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[X2 + ' = 2x + 3 에서 (x + 1)(x − 3) = 0', X2 + ' − 2x − 3 = 0 으로 고쳐 푼다. 교점의 x좌표는 −1, 3 이다.', D6D4],
+            ['−1 ≤ x ≤ 3 에서 2x + 3 ≥ ' + X2, 'x = 0 을 넣으면 3 과 0 이므로 직선이 위쪽에 있다.'],
+            [J(S_ + ' =', DI('−1', '3', '(2x + 3 − ' + X2 + ')') + ' =', EV(X2 + ' + 3x − ' + TH + X3, '−1', '3')), '위쪽 식에서 아래쪽 식을 뺀다.'],
+            [J(S_ + ' =', '9 − ' + NB('(−' + fr('5', '3') + ')') + ' =', fr('32', '3')), 'x = 3 을 넣으면 9 + 9 − 9 = 9, x = −1 을 넣으면 1 − 3 + ' + TH + ' = −' + fr('5', '3') + ' 다.']], a: fr('32', '3') },
+        { k: 'walk', h: '포물선과 포물선 사이', q: '두 곡선 y = ' + X2 + ' − 4x + 3, y = −' + X2 + ' + 2x + 3 으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[X2 + ' − 4x + 3 = −' + X2 + ' + 2x + 3', '두 식을 같다고 놓는다.'],
+            ['2' + X2 + ' − 6x = 0 에서 2x(x − 3) = 0', '교점의 x좌표는 0, 3 이다.', D6D5],
+            ['0 ≤ x ≤ 3 에서 −' + X2 + ' + 2x + 3 ≥ ' + X2 + ' − 4x + 3', 'x = 1 을 넣으면 4 와 0 이므로 위로 볼록한 포물선이 위쪽에 있다.'],
+            [J('(−' + X2 + ' + 2x + 3) − (' + X2 + ' − 4x + 3) =', '−2' + X2 + ' + 6x'), '위쪽 식에서 아래쪽 식을 뺀다. 아래쪽 식은 괄호로 묶어서 뺀다.'],
+            [J(S_ + ' =', DI('0', '3', '(−2' + X2 + ' + 6x)') + ' =', EV('−' + fr('2', '3') + X3 + ' + 3' + X2, '0', '3') + ' =', '−18 + 27 =', '9'), 'x축보다 아래로 내려간 부분이 있어도 따로 나누지 않는다.']], a: '9' },
+        { k: 'walk', h: '세로 직선이 주어졌을 때', q: '두 곡선 y = 2' + X2 + ' + 1, y = −' + X2 + ' − 1 과 두 직선 x = 0, x = 2 로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [['0 ≤ x ≤ 2 에서 2' + X2 + ' + 1 &gt; −' + X2 + ' − 1', '한쪽은 늘 양수이고 다른 쪽은 늘 음수이므로 두 곡선은 만나지 않는다. 적분 구간은 0 에서 2 까지다.', D6D6],
+            [J(S_ + ' =', DI('0', '2', '{(2' + X2 + ' + 1) − (−' + X2 + ' − 1)}') + ' =', DI('0', '2', '(3' + X2 + ' + 2)')), '음수가 든 식을 뺄 때 부호에 주의한다.'],
+            [J(S_ + ' =', EV(X3 + ' + 2x', '0', '2') + ' =', '8 + 4 =', '12'), 'x = 0 을 넣은 값은 0 이다.']], a: '12' },
+        { k: 'walk', h: '곡선과 접선으로 둘러싸인 부분', q: '곡선 y = ' + X2 + ' 과 이 곡선 위의 점 (2, 4) 에서의 접선 및 y축으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [['y′ = 2x 에서 접선의 기울기는 4', 'x = 2 에서의 미분계수가 접선의 기울기다.'],
+            ['접선의 방정식은 y = 4x − 4', 'y − 4 = 4(x − 2) 를 정리한다. y축은 직선 x = 0 이므로 적분 구간은 0 에서 2 까지다.', D6D7],
+            [J(S_ + ' =', DI('0', '2', '{' + X2 + ' − (4x − 4)}') + ' =', EV(TH + X3 + ' − 2' + X2 + ' + 4x', '0', '2')), X2 + ' − 4x + 4 = (x − 2)<sup>2</sup> ≥ 0 이므로 곡선이 접선보다 위쪽에 있다.'],
+            [J(S_ + ' =', fr('8', '3') + ' − 8 + 8 =', fr('8', '3')), 'x = 0 을 넣은 값은 0 이다.']], a: fr('8', '3') },
+        { k: 'trap', h: '빼는 차례를 바꾸는 실수', q: '곡선 y = ' + X2 + ' 과 직선 y = x 로 둘러싸인 부분의 넓이를 구하시오.', f: D6D8, cap: '0 ≤ x ≤ 1 에서 직선 y = x 가 위쪽에 있다.',
+          bad: J('넓이는', DI('0', '1', '(' + X2 + ' − x)') + ' =', '−' + fr('1', '6') + ' 이다.'), good: '0 ≤ x ≤ 1 에서 x ≥ ' + X2 + ' 이므로<br>' + J(S_ + ' =', DI('0', '1', '(x − ' + X2 + ')') + ' =', HF + ' − ' + TH + ' =', fr('1', '6')),
+          t: ['이차함수라고 늘 위쪽에 있는 것은 아니다. ' + HF + ' 을 넣어 보면 x 는 ' + HF + ', ' + X2 + ' 은 ' + QT + ' 이므로 직선이 위쪽이다.', '구간 안의 수를 하나 넣어 보고 <em>큰 쪽에서 작은 쪽을</em> 빼자.'] }
+      ] },
+    // ───────── 5. 위아래가 바뀌는 두 곡선 ─────────
+    { id: 'swap', n: '위아래가 바뀌는 두 곡선', s: '교점마다 어느 쪽이 위인지 다시 본다', ty: [], chk: [],
+      gist: { f: D6E2, box: ['연속인 두 함수 f(x), g(x) 의 그래프가', 'x = a, c, b ' + NB('(a' + LT + 'c' + LT + 'b)') + ' 에서만 만나고', 'a ≤ x ≤ c 에서 f(x) ≥ g(x), c ≤ x ≤ b 에서 f(x) ≤ g(x) 이면', '두 곡선으로 둘러싸인 부분의 넓이는', S_ + ' = ' + NB(DI('a', 'c', '{f(x) − g(x)}') + ' +') + ' ' + NB(DI('c', 'b', '{g(x) − f(x)}'))],
+        t: ['교점을 지나면서 위쪽 곡선이 바뀌면 구간을 나누고, 구간마다 위쪽 식에서 아래쪽 식을 뺀다.', '예를 들어 곡선 y = ' + X3 + ' 과 직선 y = x 로 둘러싸인 부분은 x = 0 에서 나누어 구한다.', [J(S_ + ' =', QT + ' + ' + QT + ' =', HF)]] },
+      cards: [
+        { k: 'see', h: '교점을 지나면 위아래가 바뀐다', f: D6E1, ctl: { k: 'tabs', o: ['왼쪽', '오른쪽'], v: 0 },
+          t0: [X3 + ' = x 를 풀면 x(x + 1)(x − 1) = 0 이므로, 곡선 y = ' + X3 + ' 과 직선 y = x 는 ' + NB('x = −1, 0, 1 에서') + ' 만난다.'],
+          cap: function (v) { return ['−1 ≤ x ≤ 0 에서는 곡선 y = ' + X3 + ' 이 위쪽에 있다.', '0 ≤ x ≤ 1 에서는 직선 y = x 가 위쪽에 있다.'][v]; },
+          rh: ['x 의 값', X3 + ' 과 x 의 크기'], rows: [['−' + HF, '−' + fr('1', '8') + ' &gt; −' + HF + ' 이므로 y = ' + X3 + ' 이 위쪽'], [HF, fr('1', '8') + ' &lt; ' + HF + ' 이므로 y = x 가 위쪽']],
+          t: ['두 곡선이 세 점에서 만나면 둘러싸인 부분도 2개다. 도형마다 <em>위쪽 곡선이 다르므로</em> 식을 따로 세운다.', [DI('−1', '0', '(' + X3 + ' − x)') + ' = ' + QT, DI('0', '1', '(x − ' + X3 + ')') + ' = ' + QT], '넓이의 합은 ' + QT + ' + ' + QT + ' = ' + HF + ' 이다.'] },
+        { k: 'rule', h: '구간마다 위에서 아래를 뺀다', f: D6E2, cap: 'a 와 c 사이에서는 y = f(x) 가, c 와 b 사이에서는 y = g(x) 가 위쪽에 있다.',
+          box: ['연속인 두 함수 f(x), g(x) 의 그래프가', 'x = a, c, b ' + NB('(a' + LT + 'c' + LT + 'b)') + ' 에서만 만나고', 'a ≤ x ≤ c 에서 f(x) ≥ g(x), c ≤ x ≤ b 에서 f(x) ≤ g(x) 이면', '두 곡선으로 둘러싸인 부분의 넓이는', S_ + ' = ' + NB(DI('a', 'c', '{f(x) − g(x)}') + ' +') + ' ' + NB(DI('c', 'b', '{g(x) − f(x)}'))],
+          ex: ['f(x) = ' + X3 + ', g(x) = x 이면 ' + NB('a = −1, c = 0, b = 1') + ' 이고<br>' + J(S_ + ' =', QT + ' + ' + QT + ' =', HF)],
+          t: ['두 식을 하나로 쓰면 ' + S_ + ' = ' + DI('a', 'b', '|f(x) − g(x)|') + ' 다. 절댓값 기호를 없애려고 구간을 나누는 것이다.', 'f(x) − g(x) 를 하나의 함수로 보면, 그 그래프와 x축 사이의 넓이를 구하는 것과 같다.'] },
+        { k: 'walk', h: '삼차함수의 그래프와 직선', q: '곡선 y = ' + X3 + ' − 3x 와 직선 y = x 로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[X3 + ' − 3x = x 에서 ' + X3 + ' − 4x = 0', 'x(x + 2)(x − 2) = 0 이므로 교점의 x좌표는 −2, 0, 2 다.', D6E3A],
+            ['−2 ≤ x ≤ 0 에서 ' + X3 + ' − 3x ≥ x<br>0 ≤ x ≤ 2 에서 ' + X3 + ' − 3x ≤ x', 'x = −1 을 넣으면 2 와 −1, x = 1 을 넣으면 −2 와 1 이다.'],
+            [S_ + ' = ' + NB(DI('−2', '0', '(' + X3 + ' − 4x)') + ' +') + ' ' + NB(DI('0', '2', '(−' + X3 + ' + 4x)')), '구간마다 위쪽 식에서 아래쪽 식을 빼고 정리한다.'],
+            [J(S_ + ' =', EV(QT + X4 + ' − 2' + X2, '−2', '0') + ' + ' + EV('−' + QT + X4 + ' + 2' + X2, '0', '2')), '두 정적분을 따로 계산한다.'],
+            [J(S_ + ' =', '4 + 4 =', '8'), '앞의 값은 0 − (4 − 8) = 4, 뒤의 값은 (−4 + 8) − 0 = 4 다.', D6E3B]], a: '8' },
+        { k: 'walk', h: '삼차함수와 이차함수의 그래프', q: '두 곡선 y = ' + X3 + ' − 2' + X2 + ', y = ' + X2 + ' − 2x 로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[J('(' + X3 + ' − 2' + X2 + ') − (' + X2 + ' − 2x) =', X3 + ' − 3' + X2 + ' + 2x =', 'x(x − 1)(x − 2)'), '두 식의 차를 먼저 구해 인수분해한다. 교점의 x좌표는 0, 1, 2 다.', D6E4],
+            ['0 ≤ x ≤ 1 에서 x(x − 1)(x − 2) ≥ 0<br>1 ≤ x ≤ 2 에서 x(x − 1)(x − 2) ≤ 0', '차가 0 이상이면 ' + NB('y = ' + X3 + ' − 2' + X2 + ' 이') + ' 위쪽이고, 0 이하이면 ' + NB('y = ' + X2 + ' − 2x 가') + ' 위쪽이다.'],
+            [J(DI('0', '1', '(' + X3 + ' − 3' + X2 + ' + 2x)') + ' =', EV(QT + X4 + ' − ' + X3 + ' + ' + X2, '0', '1') + ' =', QT), 'x = 1 을 넣으면 ' + QT + ' − 1 + 1 = ' + QT + ' 이다.'],
+            [J(DI('1', '2', '(−' + X3 + ' + 3' + X2 + ' − 2x)') + ' =', EV('−' + QT + X4 + ' + ' + X3 + ' − ' + X2, '1', '2') + ' =', QT), 'x = 2 를 넣으면 −4 + 8 − 4 = 0, x = 1 을 넣으면 −' + QT + ' 이다. 0 에서 −' + QT + ' 을 뺀다.'],
+            [J(S_ + ' =', QT + ' + ' + QT + ' =', HF), '두 넓이를 더한다.']], a: HF },
+        { k: 'walk', h: '삼차함수의 그래프와 접선', q: '곡선 y = ' + X3 + ' 과 이 곡선 위의 점 (1, 1) 에서의 접선으로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [['y′ = 3' + X2 + ' 에서 접선의 기울기는 3, 접선의 방정식은 y = 3x − 2', 'y − 1 = 3(x − 1) 을 정리한다.'],
+            [J(X3 + ' − (3x − 2) =', X3 + ' − 3x + 2 =', '(x − 1)<sup>2</sup>(x + 2)'), 'x = 1 에서 접하므로 (x − 1)<sup>2</sup> 이 인수다. 다른 교점의 x좌표는 −2 다.', D6E5],
+            ['−2 ≤ x ≤ 1 에서 (x − 1)<sup>2</sup>(x + 2) ≥ 0', '곡선이 접선보다 위쪽에 있다. 접하는 점에서는 위아래가 바뀌지 않는다.'],
+            [J(S_ + ' =', DI('−2', '1', '(' + X3 + ' − 3x + 2)') + ' =', EV(QT + X4 + ' − ' + fr('3', '2') + X2 + ' + 2x', '−2', '1')), '구간을 나누지 않고 한 번에 적분한다.'],
+            [J(S_ + ' =', fr('3', '4') + ' − (−6) =', fr('27', '4')), 'x = 1 을 넣으면 ' + QT + ' − ' + fr('3', '2') + ' + 2 = ' + fr('3', '4') + ', x = −2 를 넣으면 4 − 6 − 4 = −6 이다.']], a: fr('27', '4') },
+        { k: 'trap', h: '양 끝의 교점만 쓰는 실수', q: '곡선 y = 2' + X3 + ' 과 직선 y = 2x 로 둘러싸인 부분의 넓이를 구하시오.', f: D6E6, cap: 'x = −1, 0, 1 에서 만나고, x = 0 을 지나면서 위아래가 바뀐다.',
+          bad: '양 끝의 교점이 −1, 1 이므로 넓이는 ' + NB(DI('−1', '1', '(2x − 2' + X3 + ')') + ' = 0 이다.'), good: S_ + ' = ' + NB(DI('−1', '0', '(2' + X3 + ' − 2x)') + ' +') + ' ' + J(DI('0', '1', '(2x − 2' + X3 + ')') + ' =', HF + ' + ' + HF + ' =', '1'),
+          t: ['가운데 교점 x = 0 을 빼놓으면 왼쪽 도형은 음수로, 오른쪽 도형은 양수로 계산되어 서로 지워진다.', '교점이 3개이면 <em>가운데 교점에서 구간을 나눈다</em>.'] }
+      ] },
+    // ───────── 6. 두 넓이가 같을 조건 ─────────
+    { id: 'eqar', n: '두 넓이가 같을 조건', s: '위쪽과 아래쪽의 넓이가 같으면 정적분은 0이다', ty: ['eqarea'], chk: ['C6.eqarea'],
+      gist: { f: D6F2, box: ['f(x) 가 닫힌구간 [a, b] 에서 연속이고', '곡선 y = f(x) 와 x축 및 ' + NB('두 직선 x = a, x = b 로') + ' 둘러싸인', '부분에서 x축 위쪽의 넓이 ' + S1 + ' 과 아래쪽의 넓이 ' + S2 + ' 가 같으면', J(DI('a', 'b', 'f(x)') + ' =', S1 + ' − ' + S2 + ' =', '0')],
+        t: ['넓이를 하나씩 구하지 않고 <em>정적분 하나를 0 으로</em> 놓고 푼다.', '예를 들어 곡선 y = ' + X2 + ' − 4x 와 x축으로 둘러싸인 부분, 그리고 이 곡선과 x축 및 직선 x = k (k &gt; 4) 로 둘러싸인 부분의 넓이가 같으면', [J(DI('0', 'k', '(' + X2 + ' − 4x)') + ' =', TH + 'k<sup>3</sup> − 2k<sup>2</sup> =', '0'), 'k = 6']] },
+      cards: [
+        { k: 'see', h: '두 넓이가 같아지는 순간', f: D6F1, ctl: { k: 'tabs', o: ['k = 2', 'k = 2.5', 'k = 3'], v: 0 },
+          t0: ['곡선 y = 3' + X2 + ' − 6x 와 x축으로 둘러싸인 부분의 넓이는 4 다. 직선 x = k 를 x = 2 에서 오른쪽으로 옮기면 x축 위쪽에도 도형이 생긴다.'],
+          cap: function (v) { return ['k = 2 이면 위쪽 도형이 아직 없다.', 'k = 2.5 이면 위쪽의 넓이는 0.875 다. 아래쪽의 넓이 4 보다 작다.', 'k = 3 이면 위쪽의 넓이도 4 다. 두 넓이가 같다.'][v]; },
+          rh: ['k 의 값', '0 에서 k 까지의 정적분'], rows: [['2', J(DI('0', '2', '(3' + X2 + ' − 6x)') + ' =', '−4')], ['2.5', J('−4 + 0.875 =', '−3.125')], ['3', '−4 + 4 = 0']],
+          t: ['x축 아래쪽은 음수로, 위쪽은 양수로 더해진다. 그래서 두 넓이가 같아지는 순간 <em>정적분의 값이 0</em> 이 된다.'] },
+        { k: 'rule', h: '넓이가 같으면 정적분은 0', f: D6F2, cap: 'x축 위쪽의 넓이가 ' + S1 + ', 아래쪽의 넓이가 ' + S2 + ' 다.',
+          box: ['f(x) 가 닫힌구간 [a, b] 에서 연속일 때', '곡선 y = f(x) 와 x축 및 ' + NB('두 직선 x = a, x = b 로') + ' 둘러싸인', '부분에서 x축 위쪽의 넓이를 ' + S1 + ', 아래쪽의 넓이를 ' + S2 + ' 라 하면', DI('a', 'b', 'f(x)') + ' = ' + S1 + ' − ' + S2, S1 + ' = ' + S2 + ' 이면 ' + NB(DI('a', 'b', 'f(x)') + ' = 0')],
+          ex: ['f(x) = 3' + X2 + ' − 6x 이고 구간이 [0, 3] 이면 ' + NB(S1 + ' = 4, ' + S2 + ' = 4') + ' 이고<br>' + J(DI('0', '3', '(3' + X2 + ' − 6x)') + ' =', EV(X3 + ' − 3' + X2, '0', '3') + ' =', '0')],
+          t: ['넓이를 2개 구해 서로 같다고 놓아도 되지만, 정적분 하나를 0 으로 놓는 편이 간단하다.', '두 곡선 사이의 두 부분의 넓이가 같을 때도 마찬가지다. 두 함수의 차 f(x) − g(x) 를 구간 전체에서 정적분하면 0 이 된다.'] },
+        { k: 'walk', h: '세로 직선의 자리 구하기', q: '곡선 y = ' + X2 + ' − 4x 와 x축으로 둘러싸인 부분의 넓이를 ' + S1 + ', 이 곡선과 x축 및 직선 x = k 로 둘러싸인 부분의 넓이를 ' + S2 + ' 라 하자. ' + S1 + ' = ' + S2 + ' 일 때, 4 보다 큰 상수 k 의 값을 구하시오.',
+          steps: [[X2 + ' − 4x = 0 에서 x = 0 또는 x = 4', '0 ≤ x ≤ 4 에서는 x축 아래쪽, 4 ≤ x ≤ k 에서는 x축 위쪽에 있다.', D6F3],
+            [J(DI('0', 'k', '(' + X2 + ' − 4x)') + ' =', '−' + S1 + ' + ' + S2 + ' =', '0'), '두 넓이가 같으므로 0 에서 k 까지의 정적분의 값이 0 이다.'],
+            [J(EV(TH + X3 + ' − 2' + X2, '0', 'k') + ' =', TH + 'k<sup>3</sup> − 2k<sup>2</sup> =', '0'), 'k 에 대한 방정식을 얻는다.'],
+            ['k<sup>2</sup>(k − 6) = 0 에서 k = 6', '양변에 3 을 곱해 인수분해한다. k &gt; 4 이므로 k = 0 은 답이 아니다.']], a: '6' },
+        { k: 'walk', h: '삼차함수의 그래프가 만드는 두 부분', q: '0' + LT + 'a' + LT + '4 일 때, 곡선 y = x(x − a)(x − 4) 와 x축으로 둘러싸인 두 부분의 넓이가 같다. 상수 a 의 값을 구하시오.',
+          steps: [['f(x) = x(x − a)(x − 4) 라 하면 x축과 ' + NB('x = 0, a, 4 에서') + ' 만난다.', '0 ≤ x ≤ a 에서는 x축 위쪽, a ≤ x ≤ 4 에서는 x축 아래쪽에 있다.', D6F4],
+            [DI('0', '4', 'x(x − a)(x − 4)') + ' = 0', '두 부분의 넓이가 같으므로 0 에서 4 까지의 정적분의 값이 0 이다.'],
+            [J('x(x − a)(x − 4) =', X3 + ' − (a + 4)' + X2 + ' + 4ax'), 'x 에 대한 식으로 전개한다. a 는 상수다.'],
+            [J(EV(QT + X4 + ' − ' + fr('a + 4', '3') + X3 + ' + 2a' + X2, '0', '4') + ' =', '64 − ' + fr('64(a + 4)', '3') + ' + 32a =', '0'), 'x = 4 를 넣는다. x = 0 을 넣은 값은 0 이다.'],
+            ['32a − 64 = 0 에서 a = 2', '양변에 3 을 곱하면 192 − 64a − 256 + 96a = 0 이다. a = 2 는 0' + LT + 'a' + LT + '4 를 만족시킨다.']], a: '2' },
+        { k: 'walk', h: '가로 직선의 자리 구하기', q: '그림과 같이 곡선 y = ' + X2 + ' (x ≥ 0) 과 y축 및 직선 y = k 로 둘러싸인 부분의 넓이를 A, 이 곡선과 두 직선 y = k, x = 3 으로 둘러싸인 부분의 넓이를 B 라 하자. A = B 일 때, 상수 k 의 값을 구하시오. ' + NB('(단, 0' + LT + 'k' + LT + '9)'), f: D6F5,
+          steps: [[DI('0', '3', '(' + X2 + ' − k)') + ' = −A + B', '곡선이 직선 y = k 보다 아래쪽인 부분은 음수로, 위쪽인 부분은 양수로 더해진다.'],
+            [DI('0', '3', '(' + X2 + ' − k)') + ' = 0', 'A = B 이므로 정적분의 값이 0 이다.'],
+            [J(EV(TH + X3 + ' − kx', '0', '3') + ' =', '9 − 3k =', '0'), '곡선과 직선의 교점을 구하지 않아도 된다.'],
+            ['k = 3', '0' + LT + 'k' + LT + '9 를 만족시킨다.']], a: '3' },
+        { k: 'trap', h: '정적분끼리 같다고 놓는 실수', q: '곡선 y = 3' + X2 + ' − 6x 와 x축으로 둘러싸인 부분의 넓이를 ' + S1 + ', 이 곡선과 x축 및 직선 x = k 로 둘러싸인 부분의 넓이를 ' + S2 + ' 라 하자. ' + S1 + ' = ' + S2 + ' 일 때, 2 보다 큰 상수 k 의 값을 구하시오.', f: D6F1(2), cap: '−4 와 4 가 더해져 0 에서 3 까지의 정적분의 값이 0 이 된다.',
+          bad: S1 + ' = ' + S2 + ' 이므로 ' + J(DI('0', '2', '(3' + X2 + ' − 6x)') + ' =', DI('2', 'k', '(3' + X2 + ' − 6x)') + ' 로') + ' 놓는다.', good: J(DI('0', 'k', '(3' + X2 + ' − 6x)') + ' =', 'k<sup>3</sup> − 3k<sup>2</sup> =', '0') + ' 에서 k = 3',
+          t: ['0 에서 2 까지의 정적분은 −4 로 음수이고, 2 에서 k 까지의 정적분은 양수다. 두 값은 같을 수 없다.', '같은 것은 정적분의 값이 아니라 <em>넓이</em>다. 한쪽의 부호가 반대이므로 두 정적분을 더하면 0 이 된다.'] }
+      ] },
+    // ───────── 7. 역함수의 그래프와 넓이 ─────────
+    { id: 'inv', n: '역함수의 그래프와 넓이', s: '직선 y = x 에 대한 대칭을 이용한다', ty: [], chk: [],
+      gist: { f: D6G2, box: ['증가하는 연속함수 f(x) 와 그 역함수 g(x) 의 그래프가', 'x = α, β ' + NB('(α' + LT + 'β)') + ' 에서만 만날 때', '두 곡선으로 둘러싸인 부분의 넓이는', S_ + ' = 2' + DI('α', 'β', '|x − f(x)|')],
+        t: ['두 그래프는 직선 y = x 에 대하여 대칭이다. 직선 y = x 와 곡선 y = f(x) 사이의 넓이를 구해 2배 한다.', '역함수의 식은 구하지 않아도 된다.'] },
+      cards: [
+        { k: 'see', h: '직선 y = x 로 접으면 겹친다', f: D6G1, ctl: { k: 'tabs', o: ['아래쪽', '위쪽', '전체'], v: 0 },
+          t0: ['함수 f(x) = ' + X2 + ' ' + NB('(x ≥ 0) 의') + ' 역함수를 g(x) 라 하자. 두 함수의 그래프는 <em>직선 y = x 에 대하여 대칭</em>이다.'],
+          cap: function (v) { return ['직선 y = x 와 곡선 y = f(x) 로 둘러싸인 부분이다.', '직선 y = x 와 곡선 y = g(x) 로 둘러싸인 부분이다. 아래쪽 부분을 직선 y = x 로 접은 것과 같다.', '두 부분을 합치면 두 곡선으로 둘러싸인 부분이 된다.'][v]; },
+          t: ['아래쪽 부분의 넓이는', [J(DI('0', '1', '(x − ' + X2 + ')') + ' =', HF + ' − ' + TH + ' =', fr('1', '6'))], '위쪽 부분도 넓이가 같으므로 두 곡선으로 둘러싸인 부분의 넓이는 ' + J('2 × ' + fr('1', '6') + ' =', TH) + ' 이다. 역함수 g(x) 의 식을 몰라도 넓이를 구할 수 있다.'] },
+        { k: 'rule', h: '한쪽만 구해 2배 하기', f: D6G2, cap: '푸른 부분과 붉은 부분은 직선 y = x 에 대하여 대칭이므로 넓이가 같다.',
+          box: ['증가하는 연속함수 f(x) 와 그 역함수 g(x) 의 그래프가', 'x = α, β ' + NB('(α' + LT + 'β)') + ' 에서만 만날 때', '두 곡선으로 둘러싸인 부분의 넓이는', S_ + ' = 2' + DI('α', 'β', '|x − f(x)|')],
+          ex: ['f(x) = ' + X2 + ' ' + NB('(x ≥ 0) 이면') + ' ' + NB('α = 0, β = 1') + ' 이고<br>' + J(S_ + ' =', '2' + DI('0', '1', '(x − ' + X2 + ')') + ' =', TH)],
+          t: ['증가하는 함수의 그래프와 그 역함수의 그래프가 만나는 점은 모두 직선 y = x 위에 있다. 그래서 교점의 x좌표는 <em>f(x) = x</em> 를 풀어 구한다.'] },
+        { k: 'walk', h: '함수와 역함수의 그래프로 둘러싸인 부분', q: '함수 f(x) = ' + HF + X2 + ' ' + NB('(x ≥ 0) 의') + ' 역함수를 g(x) 라 할 때, 두 곡선 y = f(x), y = g(x) 로 둘러싸인 부분의 넓이를 구하시오.',
+          steps: [[HF + X2 + ' = x 에서 x(x − 2) = 0', '두 곡선의 교점은 직선 y = x 위에 있다. 교점의 x좌표는 0, 2 다.', D6G3],
+            ['0 ≤ x ≤ 2 에서 x ≥ ' + HF + X2, 'x = 1 을 넣으면 1 과 ' + HF + ' 이므로 직선 y = x 가 위쪽에 있다.'],
+            [J(S_ + ' =', '2' + DI('0', '2', NB('(x − ' + HF + X2 + ')')) + ' =', '2' + EV(HF + X2 + ' − ' + fr('1', '6') + X3, '0', '2')), '직선 y = x 와 곡선 y = f(x) 사이의 넓이를 2배 한다.'],
+            [J(S_ + ' =', '2' + NB('(2 − ' + fr('4', '3') + ')') + ' =', fr('4', '3')), '2 − ' + fr('4', '3') + ' = ' + fr('2', '3') + ' 다.']], a: fr('4', '3') },
+        { k: 'walk', h: '함수와 역함수의 정적분의 합', q: '함수 f(x) = ' + X2 + ' + 1 ' + NB('(x ≥ 0) 의') + ' 역함수를 g(x) 라 할 때, ' + NB(DI('0', '2', 'f(x)') + ' +') + ' ' + NB(DI('1', '5', 'g(x)') + ' 의') + ' 값을 구하시오.',
+          steps: [['f(0) = 1, f(2) = 5 이므로 g(1) = 0, g(5) = 2', '푸른 부분의 넓이가 앞의 정적분, 붉은 부분의 넓이가 뒤의 정적분이다.', D6G4A],
+            ['붉은 부분을 직선 y = x 에 대하여 대칭이동한다.', '곡선 y = f(x) 와 y축 및 직선 y = 5 로 둘러싸인 부분이 된다. 넓이는 그대로다.', D6G4B],
+            [J(S1 + ' + ' + S2 + ' =', '2 × 5 =', '10'), '두 부분을 합치면 가로의 길이가 2, 세로의 길이가 5 인 직사각형이다.']], a: '10' },
+        { k: 'walk', h: '함수의 식이 주어지지 않을 때', q: '증가하는 연속함수 f(x) 와 그 역함수 g(x) 에 대하여 두 곡선 y = f(x), y = g(x) 가 두 점 (1, 1), (5, 5) 에서만 만난다. 1 ≤ x ≤ 5 에서 f(x) ≤ x 이고 ' + NB(DI('1', '5', 'f(x)') + ' = 10') + ' 일 때, 두 곡선으로 둘러싸인 부분의 넓이를 구하시오.', f: D6G5,
+          steps: [[S_ + ' = 2' + DI('1', '5', '{x − f(x)}'), '두 곡선은 직선 y = x 에 대하여 대칭이므로 직선 y = x 와 곡선 y = f(x) 사이의 넓이를 2배 한다.'],
+            [J(DI('1', '5', 'x') + ' =', EV(HF + X2, '1', '5') + ' =', fr('25', '2') + ' − ' + HF + ' =', '12'), '직선 y = x 아래의 넓이다.'],
+            [J(DI('1', '5', '{x − f(x)}') + ' =', '12 − 10 =', '2'), '직선 아래의 넓이에서 곡선 아래의 넓이 10 을 뺀다.', D6G5B],
+            [J(S_ + ' =', '2 × 2 =', '4'), '대칭인 부분까지 더한다.']], a: '4' },
+        { k: 'trap', h: '2배를 빠뜨리는 실수', q: '함수 f(x) = ' + X3 + ' ' + NB('(x ≥ 0) 의') + ' 역함수를 g(x) 라 할 때, 두 곡선 y = f(x), y = g(x) 로 둘러싸인 부분의 넓이를 구하시오.', f: D6G6, cap: '점선은 직선 y = x 다. 양쪽에 넓이가 ' + QT + ' 인 부분이 하나씩 있다.',
+          bad: J('넓이는', DI('0', '1', '(x − ' + X3 + ')') + ' =', QT + ' 이다.'), good: J(S_ + ' =', '2' + DI('0', '1', '(x − ' + X3 + ')') + ' =', '2 × ' + QT + ' =', HF),
+          t: ['x − ' + X3 + ' 을 적분한 값은 <em>직선 y = x 와 곡선 y = f(x) 사이</em>의 넓이다. 문제에서 묻는 것은 두 곡선 사이의 넓이이므로 대칭인 부분까지 더해야 한다.'] }
+      ] },
+    // ───────── 8. 속도와 위치 ─────────
+    { id: 'pos', n: '속도와 위치', s: '속도를 정적분하면 위치의 변화량이다', ty: ['disp', 'posat'], chk: ['C6.disp', 'C6.posat'],
+      gist: { f: D6H2B, box: ['수직선 위를 움직이는 점 P 의', '시각 t 에서의 속도가 v(t) 일 때', '시각 t = a 에서 t = b 까지', '점 P 의 위치의 변화량은', DI('a', 'b', 'v(t)', 'dt')],
+        t: ['값이 양수이면 양의 방향으로, 음수이면 음의 방향으로 그만큼 옮겨 간 것이다.', '예를 들어 v(t) = 2t − 4 이면 시각 t = 0 에서 t = 3 까지 위치의 변화량은', [J(DI('0', '3', '(2t − 4)', 'dt') + ' =', EV(T2 + ' − 4t', '0', '3') + ' =', '−3')]] },
+      gk: { posat: { f: D6H2, box: ['수직선 위를 움직이는 점 P 의', '시각 t 에서의 속도가 v(t) 이고', '시각 t = a 에서의 위치가 x<sub>0</sub> 일 때', '시각 t 에서의 점 P 의 위치 x 는', 'x = x<sub>0</sub> + ' + DI('a', 't', 'v(s)', 'ds')],
+        t: ['처음 위치에 위치의 변화량을 더한다.', '예를 들어 v(t) = 2t 이고 시각 t = 0 에서의 위치가 1 이면 시각 t = 3 에서의 위치는', [J('1 + ' + DI('0', '3', '2t', 'dt') + ' =', '1 + 9 =', '10')]] } },
+      cards: [
+        { k: 'hook', h: '지도 앱과 만보기', f: D6MAP, ctl: { k: 'step', min: 0, max: 5, v: 0, dn: '◀ 1분 전', up: '1분 뒤 ▶', lab: function (v) { return v + '분'; } },
+          t0: ['곧은 길을 1분에 ' + un('60', 'm') + ' 씩 걷는다. 3분 동안 앞으로 걷고, 뒤돌아서 2분 동안 걸었다. 지도 앱은 출발점에서 떨어진 거리를, 만보기는 걸은 거리를 보여 준다.'],
+          cap: function (v) { return !v ? '단추를 눌러 1분씩 걸어 보자.' : v < 4 ? '앞으로만 걷는 동안에는 두 값이 같다.' : v === 4 ? '뒤돌아 걸으면 출발점에서 떨어진 거리는 줄고, 걸은 거리는 계속 늘어난다.' : '출발점에서 떨어진 거리는 ' + un('60', 'm', ',') + ' 걸은 거리는 ' + un('300', 'm', ' 다.'); },
+          t: ['5분 뒤에 지도 앱의 값은 60, 만보기의 값은 300 이다. 같은 움직임인데 두 값이 다르다.', '앞으로 걸을 때의 속도를 60, 되돌아 걸을 때의 속도를 −60 이라 하자. 부호를 그대로 두고 더하면 <em>위치의 변화량</em>이고, 절댓값으로 바꾸어 더하면 <em>움직인 거리</em>다.', [J('60 × 3 + (−60) × 2 =', '60'), J('60 × 3 + 60 × 2 =', '300')], '속도가 계속 변할 때는 곱해서 더하는 대신 <em>정적분</em>을 쓴다. 이 주제에서는 위치의 변화량과 위치를 구한다.'] },
+        { k: 'see', h: '속도의 그래프 아래의 넓이', f: D6H1, ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ 1초 전', up: '1초 뒤 ▶', lab: function (v) { return 't = ' + v; } },
+          t0: ['수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 2t 이고, 시각 t = 0 에서의 위치가 1 이다. 위는 속도의 그래프, 아래는 위치의 그래프다.'],
+          cap: function (v) { return v ? '0 에서 ' + v + ' 까지의 넓이는 ' + v * v + ', 시각 t = ' + v + ' 에서의 위치는 1 + ' + v * v + ' = ' + (1 + v * v) + [' ', ' 다.', ' 다.', ' 이다.'][v] : '시각 t = 0 에서의 위치는 1 이다.'; },
+          t: ['속도의 그래프 아래의 넓이만큼 위치가 변한다. 처음 위치 1 에 그 넓이를 더하면 시각 t 에서의 위치가 된다.', [J('x =', '1 + ' + DI('0', 't', '2s', 'ds') + ' =', '1 + ' + T2)], '위치를 미분하면 속도이므로, 거꾸로 <em>속도를 적분하면 위치</em>가 나온다.'] },
+        { k: 'rule', h: '위치와 위치의 변화량', f: D6H2, cap: '시각 a 에서의 위치 x<sub>0</sub> 에 위치의 변화량을 더하면 시각 t 에서의 위치 x 가 된다.',
+          box: ['수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) 이고', '시각 t = a 에서의 위치가 x<sub>0</sub> 일 때', NO('①') + '시각 t 에서의 위치 x 는', 'x = x<sub>0</sub> + ' + DI('a', 't', 'v(s)', 'ds'), NO('②') + '시각 t = a 에서 t = b 까지 위치의 변화량은', DI('a', 'b', 'v(t)', 'dt')],
+          ex: ['v(t) = 2t, 시각 t = 0 에서의 위치가 1 이면 시각 t = 3 에서의 위치는 ' + J('1 + ' + DI('0', '3', '2t', 'dt') + ' =', '1 + 9 =', '10')],
+          t: ['v(t) 는 연속함수다. 시각 t 에서의 위치를 x(t) 라 하면 x′(t) = v(t) 이므로', [J(DI('a', 't', 'v(s)', 'ds') + ' =', 'x(t) − x(a) =', 'x(t) − x<sub>0</sub>')], '위끝에 t 를 썼으므로 적분하는 변수는 헷갈리지 않게 s 로 바꾸어 쓴다.'] },
+        { k: 'walk', h: '위치의 변화량 구하기', q: '수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 2t − 4 일 때, 시각 t = 0 에서 t = 3 까지 점 P 의 위치의 변화량을 구하시오.',
+          steps: [['위치의 변화량은 ' + DI('0', '3', '(2t − 4)', 'dt'), '부호를 바꾸지 않고 속도를 그대로 정적분한다.', D6H3A],
+            [J(EV(T2 + ' − 4t', '0', '3') + ' =', '9 − 12 =', '−3'), 't = 0 을 넣은 값은 0 이다.'],
+            ['점 P 는 음의 방향으로 3 만큼 옮겨 갔다.', '그래프에서 보면 −4 + 1 = −3 이다. 2초까지 음의 방향으로 4 만큼, 그 뒤 양의 방향으로 1 만큼 움직였다.', D6H3B]], a: '−3' },
+        { k: 'walk', h: '처음 위치가 주어졌을 때', q: '수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 3' + T2 + ' − 4t + 1 이고, 시각 t = 0 에서의 위치가 5 일 때, 시각 t = 2 에서의 점 P 의 위치를 구하시오.',
+          steps: [['위치는 5 + ' + DI('0', '2', '(3' + T2 + ' − 4t + 1)', 'dt'), '처음 위치 5 에 위치의 변화량을 더한다.', D6H4],
+            [J(DI('0', '2', '(3' + T2 + ' − 4t + 1)', 'dt') + ' =', EV(T3 + ' − 2' + T2 + ' + t', '0', '2') + ' =', '8 − 8 + 2 =', '2'), 't = 0 을 넣은 값은 0 이다.'],
+            ['5 + 2 = 7', '위치는 7 이다.']], a: '7' },
+        { k: 'walk', h: '가속도에서 위치까지', q: '수직선 위를 움직이는 점 P 의 시각 t 에서의 가속도가 a(t) = 6t − 2 이다. 시각 t = 0 에서의 속도가 3, 위치가 0 일 때, 시각 t = 2 에서의 점 P 의 위치를 구하시오.', f: ['c6three', { n: 0 }],
+          steps: [[J('v(t) =', '3 + ' + DI('0', 't', '(6s − 2)', 'ds') + ' =', '3' + T2 + ' − 2t + 3'), '속도를 미분하면 가속도이므로, 가속도를 정적분하면 속도의 변화량이다. 처음 속도 3 을 더한다.', ['c6three', { n: 1 }]],
+            [J('x(t) =', '0 + ' + DI('0', 't', '(3s<sup>2</sup> − 2s + 3)', 'ds') + ' =', T3 + ' − ' + T2 + ' + 3t'), '속도를 정적분하면 위치의 변화량이다. 처음 위치 0 을 더한다.', ['c6three', { n: 2 }]],
+            [J('x(2) =', '8 − 4 + 6 =', '10'), '적분을 두 번 하므로 처음 속도와 처음 위치가 모두 필요하다.']], a: '10' },
+        { k: 'walk', h: '쏘아 올린 공의 최고 높이', q: '지면에서 지면과 수직인 방향으로 ' + un('20', 'm/s', ' 의') + ' 속도로 쏘아 올린 공의 t초 후의 속도가 ' + NB('v(t) = 20 − 10t' + TX('&nbsp;(m/s)')) + ' 일 때, 이 공이 가장 높이 올라갔을 때의 지면으로부터의 높이를 구하시오. ' + NB('(단, 0 ≤ t ≤ 4)'),
+          steps: [['v(t) = 20 − 10t = 0 에서 t = 2', '가장 높이 올라간 순간의 속도는 0 이다. 0 ≤ t &lt; 2 에서 v(t) &gt; 0 이므로 공은 2초 동안 올라간다.', D6H6Q],
+            [J(DI('0', '2', '(20 − 10t)', 'dt') + ' =', EV('20t − 5' + T2, '0', '2') + ' =', '40 − 20 =', '20'), '시각 t = 0 에서 t = 2 까지 높이가 변한 양이다.'],
+            ['가장 높이 올라갔을 때의 높이는 ' + un('20', 'm', ' 다.'), '지면의 높이는 0 이므로 0 + 20 = 20 이다. 아래는 공의 높이 h 의 그래프다.', D6H6]], a: un('20', 'm') },
+        { k: 'trap', h: '처음 위치를 빠뜨리는 실수', q: '수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 2t − 2 이고, 시각 t = 0 에서의 위치가 4 일 때, 시각 t = 3 에서의 점 P 의 위치를 구하시오.', f: D6H7, cap: '실선은 처음 위치가 4 일 때, 점선은 처음 위치가 0 일 때의 위치의 그래프다.',
+          bad: J(DI('0', '3', '(2t − 2)', 'dt') + ' =', '3') + ' 이므로 위치는 3 이다.', good: J('4 + ' + DI('0', '3', '(2t − 2)', 'dt') + ' =', '4 + 3 =', '7'),
+          t: ['속도를 정적분한 값은 위치가 아니라 <em>위치의 변화량</em>이다. 원점에서 출발할 때만 두 값이 같다.', '문제에서 처음 위치가 주어졌는지 꼭 확인하자.'] }
+      ] },
+    // ───────── 9. 운동 방향을 바꿀 때 ─────────
+    { id: 'turn', n: '운동 방향을 바꿀 때', s: '속도의 부호가 바뀌는 시각을 찾는다', ty: ['tdir', 'stop'], chk: ['C6.tdir', 'C6.stop'],
+      gist: { f: D6I2, box: ['수직선 위를 움직이는 점 P 의 시각 t 에서의', '속도 v(t) 가 연속함수일 때', 'v(t) &gt; 0 이면 양의 방향으로,', 'v(t) &lt; 0 이면 음의 방향으로 움직인다.', '운동 방향은 v(t) 의 <em>부호가 바뀌는</em> 시각에 바뀐다.'],
+        t: ['v(t) = 0 을 풀어 시각을 찾고, 그 좌우에서 부호가 바뀌는지 확인한다.', '예를 들어 v(t) = (t − 1)(t − 4) 이면 t = 1 의 좌우에서 양에서 음으로, t = 4 의 좌우에서 음에서 양으로 바뀐다. 운동 방향은 ' + NB('시각 1, 4 에서') + ' 바뀐다.'] },
+      gk: { stop: { f: D6I4, box: ['수직선 위를 움직이는 점 P 가', '출발한 뒤 시각 t = c 에서 처음으로', '운동 방향을 바꾸면 그때까지 움직인 거리는', NB('v(t) ≥ 0 이면') + ' ' + NB(DI('0', 'c', 'v(t)', 'dt')), NB('v(t) ≤ 0 이면') + ' ' + NB('−' + DI('0', 'c', 'v(t)', 'dt'))],
+        t: ['운동 방향을 바꾸는 시각 c 를 먼저 구한다. 그때까지는 한 방향으로만 움직이므로 구간을 나누지 않아도 된다.', '예를 들어 v(t) = 4 − 2t 이면 c = 2 이고 움직인 거리는', [J(DI('0', '2', '(4 − 2t)', 'dt') + ' =', EV('4t − ' + T2, '0', '2') + ' =', '4')]] } },
+      cards: [
+        { k: 'see', h: '속도의 부호가 방향을 정한다', f: D6I1, ctl: { k: 'step', min: 0, max: 4, v: 0, dn: '◀ 1초 전', up: '1초 뒤 ▶', lab: function (v) { return 't = ' + v; } },
+          t0: ['원점을 출발하여 수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 4 − 2t 다. 위는 속도의 그래프, 아래는 점 P 의 위치다.'],
+          cap: function (v) { return ['시각 t = 0 에서 속도는 4, 위치는 0 이다.', '속도는 2, 위치는 3 이다. 양의 방향으로 움직인다.', '속도는 0, 위치는 4 다. 이 순간 운동 방향이 바뀐다.', '속도는 −2, 위치는 3 이다. 음의 방향으로 움직인다.', '속도는 −4, 위치는 0 이다. 음의 방향으로 움직인다.'][v]; },
+          t: ['v(t) &gt; 0 인 동안에는 양의 방향으로, v(t) &lt; 0 인 동안에는 음의 방향으로 움직인다.', '속도가 양수에서 음수로 바뀌는 시각 t = 2 에서 <em>운동 방향이 바뀐다</em>.'] },
+        { k: 'rule', h: '운동 방향이 바뀌는 시각', f: D6I2, cap: 't = a, t = b 의 좌우에서 속도의 부호가 바뀐다.',
+          box: ['수직선 위를 움직이는 점 P 의 시각 t 에서의', '속도 v(t) 가 연속함수일 때', 'v(t) &gt; 0 이면 양의 방향으로 움직인다.', 'v(t) &lt; 0 이면 음의 방향으로 움직인다.', 'v(t) = 0 이고 그 좌우에서 v(t) 의 부호가 바뀌면', '그 시각에 운동 방향이 바뀐다.'],
+          ex: ['v(t) = 4 − 2t 는 t = 2 의 좌우에서 양에서 음으로 바뀐다. 점 P 는 시각 t = 2 에서 운동 방향을 바꾼다.'],
+          t: ['v(t) = 0 을 푼 것으로 끝내지 않고, <em>좌우에서 부호가 바뀌는지</em>까지 확인한다.'] },
+        { k: 'walk', h: '운동 방향을 바꾸는 시각 구하기', q: '수직선 위를 움직이는 점 P 의 시각 t ' + NB('(t ≥ 0) 에서의') + ' 속도가 v(t) = ' + T2 + ' − 5t + 4 일 때, 점 P 가 두 번째로 운동 방향을 바꾸는 시각을 구하시오.',
+          steps: [[T2 + ' − 5t + 4 = 0 에서 t = 1 또는 t = 4', '(t − 1)(t − 4) = 0 이다. 속도가 0 인 시각을 먼저 찾는다.'],
+            ['t = 1 의 좌우에서 양에서 음으로, t = 4 의 좌우에서 음에서 양으로 바뀐다.', '그래프가 t축보다 위쪽에 있으면 속도가 양수, 아래쪽에 있으면 음수다.', D6I3],
+            ['두 번째로 운동 방향을 바꾸는 시각은 4 다.', '첫 번째로 바꾸는 시각은 1 이다.']], a: '4' },
+        { k: 'rule', h: '방향을 바꿀 때까지 움직인 거리', f: D6I4, cap: '0 에서 c 까지는 속도의 부호가 바뀌지 않는다.',
+          box: ['수직선 위를 움직이는 점 P 의 속도 v(t) 가 연속함수이고', '점 P 가 출발한 뒤 시각 t = c 에서 처음으로', '운동 방향을 바꾸면 그때까지 움직인 거리는', NB('0 ≤ t ≤ c 에서') + ' ' + NB('v(t) ≥ 0 이면') + ' ' + NB(DI('0', 'c', 'v(t)', 'dt')), NB('0 ≤ t ≤ c 에서') + ' ' + NB('v(t) ≤ 0 이면') + ' ' + NB('−' + DI('0', 'c', 'v(t)', 'dt'))],
+          ex: ['v(t) = 4 − 2t 이면 c = 2 이고 움직인 거리는<br>' + J(DI('0', '2', '(4 − 2t)', 'dt') + ' =', EV('4t − ' + T2, '0', '2') + ' =', '4')],
+          t: ['한 방향으로만 움직이는 동안에는 움직인 거리가 <em>위치의 변화량의 절댓값</em>과 같다.'] },
+        { k: 'walk', h: '방향을 바꿀 때까지 움직인 거리 구하기', q: '수직선 위를 움직이는 점 P 의 시각 t ' + NB('(t ≥ 0) 에서의') + ' 속도가 v(t) = −4t + 12 일 때, 점 P 가 출발한 뒤 운동 방향을 바꿀 때까지 움직인 거리를 구하시오.',
+          steps: [['−4t + 12 = 0 에서 t = 3', '0 ≤ t &lt; 3 에서 v(t) &gt; 0, t &gt; 3 에서 v(t) &lt; 0 이므로 시각 t = 3 에서 운동 방향을 바꾼다.', D6I5],
+            [J(DI('0', '3', '(−4t + 12)', 'dt') + ' =', EV('−2' + T2 + ' + 12t', '0', '3') + ' =', '−18 + 36 =', '18'), '0 ≤ t ≤ 3 에서 v(t) ≥ 0 이므로 정적분의 값이 움직인 거리다.'],
+            [J(HF + ' × 3 × 12 =', '18'), '삼각형의 넓이로 구해도 같다.']], a: '18' },
+        { k: 'walk', h: '자동차가 멈출 때까지 달린 거리', q: '직선 도로를 ' + un('20', 'm/s', ' 의') + ' 속도로 달리던 자동차가 제동을 건 지 t초 후의 속도가 ' + NB('v(t) = 20 − 4t' + TX('&nbsp;(m/s)')) + ' 일 때, 제동을 건 뒤 정지할 때까지 이 자동차가 달린 거리를 구하시오. ' + NB('(단, 0 ≤ t ≤ 5)'),
+          steps: [['20 − 4t = 0 에서 t = 5', '정지하는 순간의 속도는 0 이다.', D6I6],
+            [J(DI('0', '5', '(20 − 4t)', 'dt') + ' =', EV('20t − 2' + T2, '0', '5') + ' =', '100 − 50 =', '50'), '0 ≤ t ≤ 5 에서 v(t) ≥ 0 이므로 정적분의 값이 달린 거리다.'],
+            ['달린 거리는 ' + un('50', 'm', ' 다.'), '속도의 단위가 ' + TX('m/s') + ', 시각의 단위가 초이므로 거리의 단위는 ' + TX('m') + ' 다.']], a: un('50', 'm') },
+        { k: 'trap', h: '속도가 0 이면 늘 방향이 바뀐다?', q: '수직선 위를 움직이는 점 P 의 시각 t ' + NB('(t ≥ 0) 에서의') + ' 속도가 ' + NB('v(t) = (t − 2)<sup>2</sup>') + ' 이다. 점 P 는 시각 t = 2 에서 운동 방향을 바꾸는가?', f: D6I7, cap: '위는 속도의 그래프, 아래는 시각 t = 0 에서의 위치가 0 일 때의 위치의 그래프다.',
+          bad: 'v(2) = 0 이므로 시각 t = 2 에서 운동 방향을 바꾼다.', good: 't = 2 의 좌우에서 모두 v(t) &gt; 0 이므로 운동 방향을 바꾸지 않는다.',
+          t: ['점 P 는 시각 t = 2 에서 속도가 0 이 되었다가 다시 같은 방향으로 움직인다. 속도의 <em>부호가 바뀌지 않으면</em> 운동 방향도 바뀌지 않는다.'] }
+      ] },
+    // ───────── 10. 움직인 거리 ─────────
+    { id: 'dist', n: '움직인 거리', s: '속도의 절댓값을 정적분한다', ty: ['dist1', 'dist'], chk: ['C6.dist1', 'C6.dist'],
+      gist: { f: D6J2(1), box: ['수직선 위를 움직이는 점 P 의', '시각 t 에서의 속도가 v(t) 일 때', '시각 t = a 에서 t = b 까지', '점 P 가 움직인 거리 s 는', NB('s = ' + DI('a', 'b', '|v(t)|', 'dt'))],
+        t: ['v(t) 의 부호가 바뀌는 시각에서 구간을 나누고, v(t) ≤ 0 인 구간에서는 ' + NB('− 를') + ' 붙여 적분한다.', '예를 들어 v(t) = 2t − 2 이면 시각 t = 0 에서 t = 3 까지 움직인 거리는', [J('s =', '−' + DI('0', '1', '(2t − 2)', 'dt') + ' + ' + DI('1', '3', '(2t − 2)', 'dt')), J('s =', '1 + 4 =', '5')]] },
+      cards: [
+        { k: 'see', h: '위치의 변화량과 움직인 거리', f: D6J1, cap: '원점에서 출발한 점 P 는 −1 까지 갔다가 3 까지 간다.',
+          t0: ['원점을 출발하여 수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 2t − 2 다. 시각 t = 0 에서 t = 3 까지의 움직임을 보자.'],
+          rh: ['구하는 것', '계산'], rows: [['위치의 변화량', '−1 + 4 = 3'], ['움직인 거리', '1 + 4 = 5']],
+          t: ['위치의 변화량은 처음 위치와 나중 위치만 비교한 값이다. 움직인 거리는 지나간 길의 길이를 모두 더한 값이다.', 't축 아래쪽의 넓이 1 을 위치의 변화량에서는 빼고, 움직인 거리에서는 <em>더한다</em>.'] },
+        { k: 'rule', h: '속도의 절댓값을 정적분한다', f: function (v) { return D6J2(v); }, ctl: { k: 'tabs', o: ['v(t)', '|v(t)|'], v: 0 },
+          cap: function (v) { return v ? '|v(t)| 를 정적분하면 ' + NB(S1 + ' + ' + S2) + ', 곧 움직인 거리가 된다.' : 'v(t) 를 정적분하면 ' + NB(S1 + ' − ' + S2) + ', 곧 위치의 변화량이 된다.'; },
+          box: ['수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) 일 때', '시각 t = a 에서 t = b 까지 점 P 가 움직인 거리 s 는', NB('s = ' + DI('a', 'b', '|v(t)|', 'dt'))],
+          ex: ['v(t) = 2t − 2 이고 구간이 [0, 3] 이면<br>' + J('s =', DI('0', '3', '|2t − 2|', 'dt') + ' =', '1 + 4 =', '5')],
+          t: ['v(t) 는 연속함수다. 절댓값 기호가 있는 식은 그대로 적분하지 않고, <em>v(t) 의 부호가 바뀌는 시각에서 구간을 나눈다</em>.', 'v(t) ≤ 0 인 구간에서는 |v(t)| = −v(t) 이므로 ' + NB('− 를') + ' 붙여 적분한다.'] },
+        { k: 'walk', h: '속도가 일차식일 때', q: '수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 2t − 6 일 때, 시각 t = 0 에서 t = 5 까지 점 P 가 움직인 거리를 구하시오.',
+          steps: [['2t − 6 = 0 에서 t = 3', '0 ≤ t ≤ 3 에서 v(t) ≤ 0, 3 ≤ t ≤ 5 에서 v(t) ≥ 0 이다.', D6J3A],
+            [J('s =', '−' + DI('0', '3', '(2t − 6)', 'dt') + ' + ' + DI('3', '5', '(2t − 6)', 'dt')), 'v(t) ≤ 0 인 구간에서는 ' + NB('− 를') + ' 붙여 적분한다.'],
+            [J('s =', '9 + 4 =', '13'), '두 삼각형의 넓이 ' + J(HF + ' × 3 × 6 =', '9') + ' 와 ' + J(HF + ' × 2 × 4 =', '4') + ' 를 더한 값이다.', D6J3B]], a: '13' },
+        { k: 'walk', h: '속도가 이차식일 때', q: '수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 3' + T2 + ' − 12t + 9 일 때, 시각 t = 0 에서 t = 3 까지 점 P 가 움직인 거리를 구하시오.',
+          steps: [[J('3' + T2 + ' − 12t + 9 =', '3(t − 1)(t − 3) =', '0') + ' 에서 t = 1 또는 t = 3', '0 ≤ t ≤ 1 에서 v(t) ≥ 0, 1 ≤ t ≤ 3 에서 v(t) ≤ 0 이다.', D6J4A],
+            [J(DI('0', '1', '(3' + T2 + ' − 12t + 9)', 'dt') + ' =', EV(T3 + ' − 6' + T2 + ' + 9t', '0', '1') + ' =', '4'), '시각 1 까지 양의 방향으로 4 만큼 움직인다.'],
+            [J('−' + DI('1', '3', '(3' + T2 + ' − 12t + 9)', 'dt') + ' =', '−' + EV(T3 + ' − 6' + T2 + ' + 9t', '1', '3') + ' =', '−(0 − 4) =', '4'), 'v(t) ≤ 0 이므로 ' + NB('− 를') + ' 붙인다. 음의 방향으로 4 만큼 움직인다.'],
+            [J('s =', '4 + 4 =', '8'), '제자리로 돌아와 위치의 변화량은 0 이지만, 움직인 거리는 8 이다.', D6J4B]], a: '8' },
+        { k: 'walk', h: '쏘아 올린 물체가 움직인 거리', q: '지면에서 지면과 수직인 방향으로 ' + un('30', 'm/s', ' 의') + ' 속도로 쏘아 올린 물체의 t초 후의 속도가 ' + NB('v(t) = 30 − 10t' + TX('&nbsp;(m/s)')) + ' 일 때, 물체를 쏘아 올린 뒤 4초 동안 이 물체가 움직인 거리를 구하시오. ' + NB('(단, 0 ≤ t ≤ 6)'),
+          steps: [['30 − 10t = 0 에서 t = 3', '3초 동안 올라가고, 그 뒤 1초 동안 내려온다.', D6J5A],
+            [J(DI('0', '3', '(30 − 10t)', 'dt') + ' =', EV('30t − 5' + T2, '0', '3') + ' =', '90 − 45 =', '45'), '올라간 거리다.'],
+            [J('−' + DI('3', '4', '(30 − 10t)', 'dt') + ' =', '−' + EV('30t − 5' + T2, '3', '4') + ' =', '−(40 − 45) =', '5'), '내려온 거리다. v(t) ≤ 0 이므로 ' + NB('− 를') + ' 붙인다.'],
+            ['움직인 거리는 ' + NB('45 + 5 = ' + un('50', 'm', ' 다.')), '4초 뒤의 높이는 45 − 5 = 40 이다. 높이와 움직인 거리는 다르다.', D6J5B]], a: un('50', 'm') },
+        { k: 'walk', h: '구간에 따라 속도의 식이 다를 때', q: '수직선 위를 움직이는 점 P 의 시각 t ' + NB('(0 ≤ t ≤ 8) 에서의') + ' 속도가 ' + NB('v(t) = ' + cases([['t', '(0 ≤ t ≤ 4)'], ['12 − 2t', '(4 ≤ t ≤ 8)']])) + ' 일 때, 시각 t = 0 에서 t = 8 까지 점 P 가 움직인 거리를 구하시오.',
+          steps: [['12 − 2t = 0 에서 t = 6', '0 ≤ t ≤ 6 에서 v(t) ≥ 0, 6 ≤ t ≤ 8 에서 v(t) ≤ 0 이다.', D6J6A],
+            [NB('s = ' + DI('0', '4', 't', 'dt') + ' + ' + DI('4', '6', '(12 − 2t)', 'dt')) + ' ' + NB('− ' + DI('6', '8', '(12 − 2t)', 'dt')), '식이 바뀌는 시각 4 와 부호가 바뀌는 시각 6 에서 구간을 나눈다.'],
+            [J('s =', '8 + 4 + 4 =', '16'), '세 삼각형의 넓이를 더한 값이다.', D6J6B]], a: '16' },
+        { k: 'trap', h: '되돌아온 거리를 빼는 실수', q: '수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 4 − 2t 일 때, 시각 t = 0 에서 t = 4 까지 점 P 가 움직인 거리를 구하시오.', f: D6J7, cap: 't축 위쪽과 아래쪽의 넓이가 모두 4 다.',
+          bad: '움직인 거리는 ' + J(DI('0', '4', '(4 − 2t)', 'dt') + ' =', '4 − 4 =', '0') + ' 이다.', good: '움직인 거리는 ' + J(DI('0', '4', '|4 − 2t|', 'dt') + ' =', '4 + 4 =', '8') + ' 이다.',
+          t: ['0 은 위치의 변화량이다. 점 P 는 4 만큼 갔다가 4 만큼 되돌아왔으므로 움직인 거리는 8 이다.', '움직인 거리는 되돌아온 길도 <em>더한다</em>.'] }
+      ] },
+    // ───────── 11. 속도의 그래프 읽기 ─────────
+    { id: 'vgr', n: '속도의 그래프 읽기', s: '그래프와 t축 사이의 넓이로 구한다', ty: ['gvel'], chk: ['C6.gvel'],
+      gist: { f: D6K2, box: ['수직선 위를 움직이는 점 P 의 속도 v(t) 의 그래프와 t축 사이의 넓이가', 't축 위쪽에서 ' + NB(S1 + ', ' + S3 + ',') + ' 아래쪽에서 ' + S2 + ' 이면', '위치의 변화량은 ' + NB(S1 + ' − ' + S2 + ' + ' + S3), '움직인 거리는 ' + NB(S1 + ' + ' + S2 + ' + ' + S3)],
+        t: ['위치의 변화량을 구할 때는 t축 아래쪽의 넓이를 빼고, 움직인 거리를 구할 때는 모두 더한다.', '예를 들어 ' + NB(S1 + ' = 3, ' + S2 + ' = 7, ' + S3 + ' = 2') + ' 이면 위치의 변화량은 ' + J('3 − 7 + 2 =', '−2') + ', 움직인 거리는 ' + J('3 + 7 + 2 =', '12') + ' 다.'] },
+      cards: [
+        { k: 'see', h: '넓이가 쌓여 위치가 된다', f: D6K1, ctl: { k: 'step', min: 0, max: 4, v: 0, dn: '◀ 1초 전', up: '1초 뒤 ▶', lab: function (v) { return 't = ' + v; } },
+          t0: ['수직선 위를 움직이는 점 P 의 시각 t ' + NB('(0 ≤ t ≤ 4) 에서의') + ' 속도 v(t) 의 그래프가 위쪽 그림과 같고, 시각 t = 0 에서의 위치는 0 이다. 아래쪽 그림은 위치의 그래프다.'],
+          cap: function (v) { return ['시각 t = 0 에서의 위치는 0 이다.', '0 에서 1 까지의 넓이가 2 이므로 위치는 2 다.', '0 에서 2 까지의 넓이가 4 이므로 위치는 4 다.', '넓이 1 이 더해져 위치는 4 + 1 = 5 다.', 't축 아래쪽의 넓이 1 을 빼서 위치는 5 − 1 = 4 다.'][v]; },
+          t: ['속도의 그래프에서 t축 위쪽의 넓이는 더하고, 아래쪽의 넓이는 뺀다.', '속도의 부호가 양에서 음으로 바뀌는 시각 t = 3 에서 <em>위치가 가장 크다</em>.'] },
+        { k: 'rule', h: '세 넓이로 구하기', f: D6K2, cap: S1 + ' 과 ' + S3 + ' 은 t축 위쪽, ' + S2 + ' 는 t축 아래쪽의 넓이다.',
+          box: ['수직선 위를 움직이는 점 P 의 속도 v(t) 의 그래프와 t축 사이의 넓이가', 't축 위쪽에서 ' + NB(S1 + ', ' + S3 + ',') + ' 아래쪽에서 ' + S2 + ' 일 때', '시각 t = 0 에서 t = b 까지 위치의 변화량은', NB(DI('0', 'b', 'v(t)', 'dt') + ' = ' + S1 + ' − ' + S2 + ' + ' + S3), '시각 t = 0 에서 t = b 까지 움직인 거리는', NB(DI('0', 'b', '|v(t)|', 'dt') + ' = ' + S1 + ' + ' + S2 + ' + ' + S3)],
+          ex: [NB(S1 + ' = 3, ' + S2 + ' = 7, ' + S3 + ' = 2') + ' 이면 위치의 변화량은 ' + J('3 − 7 + 2 =', '−2') + ', 움직인 거리는 ' + J('3 + 7 + 2 =', '12') + ' 다.'],
+          t: ['그래프가 직선으로 이루어져 있으면 식을 세우지 않고 <em>삼각형과 사다리꼴의 넓이</em>로 구한다.', '속도의 그래프가 t축과 만나고 그 좌우에서 부호가 바뀌는 시각에 운동 방향이 바뀐다.'] },
+        { k: 'walk', h: '그래프에서 위치 구하기', q: '수직선 위를 움직이는 점 P 의 시각 t ' + NB('(0 ≤ t ≤ 6) 에서의') + ' 속도 v(t) 의 그래프가 그림과 같이 꺾은선이다. 시각 t = 0 에서의 위치가 0 일 때, 시각 t = 6 에서의 점 P 의 위치를 구하시오.', f: D6K3Q,
+          steps: [['0 ≤ t ≤ 4 에서 v(t) ≥ 0, 4 ≤ t ≤ 6 에서 v(t) ≤ 0', 't축보다 위쪽에 있는 부분과 아래쪽에 있는 부분으로 나눈다.', D6K3A],
+            [J('t축 위쪽의 넓이는', HF + ' × (2 + 4) × 2 =', '6'), '사다리꼴의 윗변의 길이는 2, 아랫변의 길이는 4, 높이는 2 다.'],
+            [J('t축 아래쪽의 넓이는', HF + ' × 2 × 2 =', '2'), '밑변의 길이가 2, 높이가 2 인 삼각형이다.', D6K3B],
+            [J('0 + 6 − 2 =', '4'), '처음 위치 0 에 위쪽의 넓이를 더하고 아래쪽의 넓이를 뺀다.']], a: '4' },
+        { k: 'walk', h: '그래프에서 움직인 거리 구하기', q: '수직선 위를 움직이는 점 P 의 시각 t ' + NB('(0 ≤ t ≤ 6) 에서의') + ' 속도 v(t) 의 그래프가 그림과 같이 꺾은선일 때, 점 P 가 운동 방향을 바꾼 시각과, 시각 t = 0 에서 t = 6 까지 점 P 가 움직인 거리를 구하시오.', f: D6K3Q,
+          steps: [['운동 방향을 바꾼 시각은 4 다.', '0' + LT + 't' + LT + '4 에서 v(t) &gt; 0, 4' + LT + 't' + LT + '6 에서 v(t) &lt; 0 이므로 t = 4 의 좌우에서 부호가 바뀐다.'],
+            ['t축 위쪽의 넓이는 6, 아래쪽의 넓이는 2 다.', J(HF + ' × (2 + 4) × 2 =', '6') + ', ' + J(HF + ' × 2 × 2 =', '2') + ' 다.', D6K3B],
+            [J('움직인 거리는', '6 + 2 =', '8 이다.'), '움직인 거리는 두 넓이를 모두 더한다.']], a: '시각 4, 움직인 거리 8' },
+        { k: 'walk', h: '원점에서 가장 멀리 있는 시각', q: '원점을 출발하여 수직선 위를 움직이는 점 P 의 시각 t ' + NB('(0 ≤ t ≤ 7) 에서의') + ' 속도 v(t) 의 그래프가 그림과 같다. 그래프와 t축으로 둘러싸인 세 부분의 넓이가 차례로 3, 7, 2 일 때, 점 P 가 원점에서 가장 멀리 떨어져 있는 시각을 구하시오.', f: D6K5,
+          steps: [['시각 2, 5, 7 에서의 위치를 비교한다.', '방향을 바꾸는 시각은 2 와 5 이고, 그 사이에는 한 방향으로만 움직인다. 그래서 가장 멀리 있는 시각은 2, 5 와 마지막 시각 7 가운데 하나다.'],
+            [NB('시각 2 에서 3,') + ' ' + NB('시각 5 에서 3 − 7 = −4,') + ' ' + NB('시각 7 에서 −4 + 2 = −2'), 't축 위쪽의 넓이는 더하고 아래쪽의 넓이는 뺀다.', D6K5S],
+            ['원점에서 가장 멀리 있는 시각은 5 다.', '원점에서 떨어진 거리는 위치의 절댓값이다. ' + NB('3, 4, 2 가운데') + ' 4 가 가장 크다.']], a: '5' },
+        { k: 'walk', h: '속도의 그래프를 그려서 풀기', q: '직선 궤도를 달리는 전동차가 출발하여 5초 동안 속도가 일정하게 늘어나 ' + un('15', 'm/s', ' 가') + ' 된 뒤, 8초 동안 그 속도로 달리다가 다시 5초 동안 속도가 일정하게 줄어들어 멈추었다. 이 전동차가 달린 거리를 구하시오.',
+          steps: [['속도의 그래프와 t축으로 둘러싸인 도형은 사다리꼴이다.', '속도가 일정하게 변하는 동안 그래프는 직선이다. ' + NB('시각 0, 5, 13, 18') + ' 에서의 속도는 차례로 ' + NB('0, 15, 15, 0 이다.'), D6K6],
+            [J(HF + ' × (8 + 18) × 15 =', '195'), '사다리꼴의 윗변의 길이는 8, 아랫변의 길이는 18, 높이는 15 다.'],
+            ['달린 거리는 ' + un('195', 'm', ' 다.'), '속도가 음수인 때가 없으므로 사다리꼴의 넓이가 달린 거리다.']], a: un('195', 'm') },
+        { k: 'trap', h: '그래프가 내려가면 되돌아온다?', q: '수직선 위를 움직이는 점 P 의 시각 t ' + NB('(0 ≤ t ≤ 3) 에서의') + ' 속도 v(t) 의 그래프가 위쪽 그림과 같다. 1' + LT + 't' + LT + '3 에서 점 P 는 어느 방향으로 움직이는가?', f: D6K7, cap: '아래쪽 그림은 시각 t = 0 에서의 위치가 0 일 때의 위치의 그래프다.',
+          bad: '속도의 그래프가 내려가므로 음의 방향으로 움직인다.', good: '1' + LT + 't' + LT + '3 에서 v(t) &gt; 0 이므로 양의 방향으로 움직인다.',
+          t: ['속도의 그래프가 내려가는 것은 점점 <em>느려진다</em>는 뜻이다. 방향은 그래프의 기울기가 아니라 <em>속도의 부호</em>가 정한다.', '색칠한 부분의 넓이가 4 이므로 위치는 2 에서 6 으로 커진다.'] }
+      ] },
+    // ───────── 12. 다시 돌아올 때 ─────────
+    { id: 'back', n: '다시 돌아올 때', s: '위치의 변화량이 0이 되는 시각을 구한다', ty: ['ret'], chk: ['C6.ret'],
+      gist: { f: D6L2, box: ['수직선 위를 움직이는 점 P 의', '시각 t 에서의 속도가 v(t) 일 때', '점 P 가 시각 t = b (b &gt; 0) 에서', '출발한 곳으로 다시 돌아오면', NB(DI('0', 'b', 'v(t)', 'dt') + ' = 0')],
+        t: ['돌아오는 시각 b 를 먼저 구한 뒤, 0 에서 b 까지 |v(t)| 를 정적분하여 움직인 거리를 구한다.', '예를 들어 v(t) = 6 − 2t 이면 6b − b<sup>2</sup> = 0 에서 b = 6 이고, 움직인 거리는', [J(DI('0', '6', '|6 − 2t|', 'dt') + ' =', '9 + 9 =', '18')]] },
+      cards: [
+        { k: 'see', h: '갔다가 제자리로 돌아온다', f: D6L1, ctl: { k: 'step', min: 0, max: 6, v: 0, dn: '◀ 1초 전', up: '1초 뒤 ▶', lab: function (v) { return 't = ' + v; } },
+          t0: ['원점을 출발하여 수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 6 − 2t 다. 위는 속도의 그래프, 아래는 점 P 의 위치다.'],
+          cap: function (v) { return ['시각 t = 0 에서 원점을 출발한다.', '위쪽의 넓이가 5 이므로 위치는 5 다.', '위쪽의 넓이가 8 이므로 위치는 8 이다.', '위쪽의 넓이가 9 이므로 위치는 9 다. 이 순간 운동 방향이 바뀐다.', '아래쪽의 넓이가 1 이므로 위치는 9 − 1 = 8 이다.', '아래쪽의 넓이가 4 이므로 위치는 9 − 4 = 5 다.', '아래쪽의 넓이도 9 가 되어 위치는 9 − 9 = 0 이다.'][v]; },
+          t: ['위쪽의 넓이와 아래쪽의 넓이가 같아지는 시각 t = 6 에 원점으로 돌아온다. 이때 <em>위치의 변화량이 0</em> 이다.', [J(DI('0', '6', '(6 − 2t)', 'dt') + ' =', '9 − 9 =', '0')]] },
+        { k: 'rule', h: '돌아온 시각과 움직인 거리', f: D6L2, cap: S1 + ' = ' + S2 + ' 가 되는 시각 b 에 출발한 곳으로 돌아온다.',
+          box: ['수직선 위를 움직이는 점 P 의 시각 t 에서의', '속도 v(t) 가 연속함수일 때', '점 P 가 시각 t = b (b &gt; 0) 에서', '출발한 곳으로 다시 돌아오면', NB(DI('0', 'b', 'v(t)', 'dt') + ' = 0'), '운동 방향을 한 번만 바꾸고 돌아오면', '간 거리 ' + S1 + ' 과 되돌아온 거리 ' + S2 + ' 가 같으므로', '움직인 거리는 ' + NB(S1 + ' + ' + S2 + ' = 2' + S1)],
+          ex: ['v(t) = 6 − 2t 이면 ' + J(DI('0', 'b', '(6 − 2t)', 'dt') + ' =', '6b − b<sup>2</sup> =', '0') + ' 에서 b = 6 이고, 움직인 거리는 ' + J('9 + 9 =', '18') + ' 이다.'],
+          t: ['출발한 곳이 원점이 아니어도 마찬가지다. 돌아온다는 것은 <em>위치의 변화량이 0</em> 이라는 뜻이다.'] },
+        { k: 'walk', h: '돌아올 때까지 움직인 거리', q: '원점을 출발하여 수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = −2t + 10 이다. 점 P 가 출발한 뒤 다시 원점으로 돌아올 때까지 움직인 거리를 구하시오.',
+          steps: [[J(DI('0', 'b', '(−2t + 10)', 'dt') + ' =', '−b<sup>2</sup> + 10b =', '0'), '다시 원점으로 돌아오는 시각을 b (b &gt; 0) 라 하면 위치의 변화량이 0 이다.', D6L3A],
+            ['b(b − 10) = 0 에서 b = 10', 'b &gt; 0 이므로 b = 0 은 답이 아니다.'],
+            ['−2t + 10 = 0 에서 t = 5', '시각 5 에서 운동 방향을 바꾼다. 0 에서 5 까지 간 거리와 5 에서 10 까지 되돌아온 거리가 같다.'],
+            [J('2' + DI('0', '5', '(−2t + 10)', 'dt') + ' =', '2' + EV('−' + T2 + ' + 10t', '0', '5') + ' =', '2 × 25 =', '50'), '간 거리 25 를 2배 한다.', D6L3B]], a: '50' },
+        { k: 'walk', h: '속도가 이차식일 때 돌아오기', q: '원점을 출발하여 수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 3' + T2 + ' − 6t 이다. 점 P 가 출발한 뒤 다시 원점으로 돌아올 때까지 움직인 거리를 구하시오.',
+          steps: [[J(DI('0', 'b', '(3' + T2 + ' − 6t)', 'dt') + ' =', 'b<sup>3</sup> − 3b<sup>2</sup> =', '0'), '다시 원점으로 돌아오는 시각을 b (b &gt; 0) 라 하면 위치의 변화량이 0 이다.', D6L4A],
+            ['b<sup>2</sup>(b − 3) = 0 에서 b = 3', 'b &gt; 0 이므로 b = 0 은 답이 아니다.'],
+            ['3t(t − 2) = 0 에서 t = 0 또는 t = 2', '0 ≤ t ≤ 2 에서 v(t) ≤ 0, 2 ≤ t ≤ 3 에서 v(t) ≥ 0 이다. 음의 방향으로 갔다가 돌아온다.'],
+            [J('−2' + DI('0', '2', '(3' + T2 + ' − 6t)', 'dt') + ' =', '−2' + EV(T3 + ' − 3' + T2, '0', '2') + ' =', '−2 × (−4) =', '8'), '간 거리 4 를 2배 한다. v(t) ≤ 0 이므로 ' + NB('− 를') + ' 붙인다.', D6L4B]], a: '8' },
+        { k: 'walk', h: '지면에 떨어질 때까지 움직인 거리', q: '지면으로부터의 높이가 ' + un('25', 'm', ' 인') + ' 곳에서 지면과 수직인 방향으로 ' + un('20', 'm/s', ' 의') + ' 속도로 쏘아 올린 물체의 t초 후의 속도가 ' + NB('v(t) = 20 − 10t' + TX('&nbsp;(m/s)')) + ' 이다. 이 물체가 지면에 떨어질 때까지 움직인 거리를 구하시오.',
+          steps: [[J('25 + ' + DI('0', 'b', '(20 − 10t)', 'dt') + ' =', '25 + 20b − 5b<sup>2</sup> =', '0'), '지면에 떨어지는 시각을 b (b &gt; 0) 라 하면 그때의 높이는 0 이다. 처음 높이 25 에 높이의 변화량을 더한다.'],
+            ['(b + 1)(b − 5) = 0 에서 b = 5', '양변을 −5 로 나누어 인수분해한다. b &gt; 0 이다.'],
+            ['20 − 10t = 0 에서 t = 2', '2초 동안 올라간 뒤 내려온다.', D6L5],
+            [J(DI('0', '2', '(20 − 10t)', 'dt') + ' =', EV('20t − 5' + T2, '0', '2') + ' =', '20'), '올라간 거리다. 가장 높이 올라갔을 때의 높이는 25 + 20 = 45 다.'],
+            ['움직인 거리는 ' + NB('20 + 45 = ' + un('65', 'm', ' 다.')), '가장 높은 곳에서 지면까지 떨어진 거리는 45 다.']], a: un('65', 'm') },
+        { k: 'walk', h: '두 점이 다시 만나는 시각', q: '원점을 동시에 출발하여 수직선 위를 움직이는 두 점 P, Q 의 시각 t 에서의 속도가 각각 ' + NB('v<sub>1</sub>(t) = 2t,') + ' ' + NB('v<sub>2</sub>(t) = 6 − 2t') + ' 이다. 두 점 P, Q 가 출발한 뒤 다시 만나는 시각을 구하시오.',
+          steps: [[J(DI('0', 'b', '2t', 'dt') + ' =', DI('0', 'b', '(6 − 2t)', 'dt')), '다시 만나는 시각을 b (b &gt; 0) 라 하자. 출발한 곳이 같으므로 위치의 변화량이 같다.', D6L6V],
+            ['b<sup>2</sup> = 6b − b<sup>2</sup> 에서 2b(b − 3) = 0', '우변을 이항하여 인수분해한다.'],
+            ['b = 3', 'b &gt; 0 이므로 다시 만나는 시각은 3 이다. 그때 두 점의 위치는 모두 9 다.', D6L6]], a: '3' },
+        { k: 'trap', h: '멈춘 시각과 돌아온 시각', q: '원점을 출발하여 수직선 위를 움직이는 점 P 의 시각 t 에서의 속도가 v(t) = 4 − 2t 이다. 점 P 가 출발한 뒤 다시 원점으로 돌아오는 시각을 구하시오.', f: D6L7, cap: '위는 속도의 그래프, 아래는 위치의 그래프다.',
+          bad: 'v(t) = 0 에서 t = 2 이므로 시각 2 에 돌아온다.', good: J(DI('0', 'b', '(4 − 2t)', 'dt') + ' =', '4b − b<sup>2</sup> =', '0') + ' 에서 b = 4 이므로 시각 4 에 돌아온다.',
+          t: ['속도가 0 인 시각 2 는 운동 방향을 바꾸는 시각이다. 그때 점 P 는 원점에서 4 만큼 떨어져 있다.', '원점으로 돌아오는 것은 속도가 아니라 <em>위치가 0</em> 이 될 때다.'] }
+      ] }
+  ]);
+  })();
   })();
 })();
