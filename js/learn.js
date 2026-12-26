@@ -4,7 +4,7 @@
 //          gk: { 유형 열쇠: 그 유형의 문제를 풀다 여는 창에만 쓰는 요약 } }  요약 = { t0: [그림 앞의 글], f: 그림, box: [식], t: [글] }
 //   카드 { k: 종류(hook 상황 · see 그림 · word 말 바꾸기 · rule 정리 · walk 따라 풀기 · trap 자주 틀리는 곳), h: 제목,
 //          t0: [그림 앞의 글], f: [그림 이름, 값] 또는 값(v)을 받아 그것을 돌려주는 함수, ctl: 조작(step 단추 · tabs 고르기 · slide 밀기), cap: 그림 아래 한 줄(문자열 또는 함수),
-//          rows: [[쉬운 말, 교과서 말]], box: [식], ex: [상자 아래에 붙이는 숫자 예], bad·good: 틀린 풀이와 바른 풀이, t: [글] 또는 조작 값(v)을 받아 글 묶음을 돌려주는 함수(탭마다 설명이 다를 때), q·steps·a: 문제와 한 줄씩 여는 풀이 [[줄, 까닭, 그 줄에 붙이는 그림]] 와 답, ask: [물음, 답] }
+//          rows: [[쉬운 말, 교과서 말]], rh: [왼쪽 머리글, 오른쪽 머리글](쉬운 말과 교과서 말이 아닐 때), box: [식], ex: [상자 아래에 붙이는 숫자 예], bad·good: 틀린 풀이와 바른 풀이, t: [글] 또는 조작 값(v)을 받아 글 묶음을 돌려주는 함수(탭마다 설명이 다를 때), q·steps·a: 문제와 한 줄씩 여는 풀이 [[줄, 까닭, 그 줄에 붙이는 그림]] 와 답, ask: [물음, 답] }
 // 글은 개념 노트와 같은 표기(<i>·<sup>·<sub>·빗금 분수)로 쓰고 tex.js 가 조판한다. 그림 속 글자는 SVG 라서 여기의 mt()·fr() 로 쓴다.
 (function () {
   'use strict';
@@ -24,7 +24,8 @@
   function tx(x, y, s, o) { o = o || {}; return '<text x="' + r1(x) + '" y="' + r1(y) + '" font-size="' + (o.z || 13) + '" text-anchor="' + ANC[o.a || 'm'] + '" fill="' + (o.c || INK) + '" ' + HF + ' font-weight="' + (o.n ? 500 : 700) + '">' + esc(s) + '</text>'; }
   /* 수식 글자: ^ 는 위첨자, _ 는 아래첨자(여러 글자는 {} 로 묶는다). 소문자는 기울이고 대문자·숫자·sin 같은 이름은 세운다. o.it 이면 대문자도 기울인다. */
   function mt(x, y, s, o) {
-    o = o || {}; s = String(s); var z = o.z || 15, out = '', i = 0, n = s.length, shift = 0;
+    o = o || {}; s = String(s); var z = o.z || 15, out = '', i = 0, n = s.length, shift = 0, q = /^([−×]?\d*)√(\d+)$/.exec(s);
+    if (q) { var w1 = q[1] ? tw(q[1], z) : 0, w2 = w1 + radw('', q[2], z), xs = o.a === 's' ? x : o.a === 'e' ? x - w2 : x - w2 / 2; return (q[1] ? mt(xs, y, q[1], { z: z, c: o.c, b: o.b, a: 's' }) : '') + rad(xs + w1, y, '', q[2], { z: z, c: o.c, b: o.b, a: 's' }); }   // 2√3 처럼 근호 하나로 끝나는 값은 근호의 지붕까지 그린다
     function span(t, kind, it) { var dz = kind ? r1(z * .68) : z, dy = kind === 'p' ? -z * .38 : kind === 'b' ? z * .22 : 0, d = dy - shift; shift = dy; out += '<tspan' + (d ? ' dy="' + r1(d) + '"' : '') + ' font-size="' + dz + '"' + (it ? ' font-style="italic"' : '') + '>' + esc(t) + '</tspan>'; }
     function run(t, kind) { t.replace(/(sin|cos|tan|log|lim)|([a-z]+)|([A-Z]+)|([^A-Za-z]+)/g, function (m, fn, lo, up) { span(m, kind, !fn && (!!lo || (!!up && !!o.it)) && !o.up); return ''; }); }
     while (i < n) {
@@ -37,11 +38,12 @@
   /* 글자 폭 어림(가운데 맞춤 분수의 가로줄 길이에 쓴다) */
   function tw(s, z) { var w = 0, k, ch; s = String(s).replace(/[\^_{}]/g, ''); for (k = 0; k < s.length; k++) { ch = s.charAt(k); w += ch > '\u3000' ? 1 : /[()′,. ]/.test(ch) ? .34 : /[fltij1]/.test(ch) ? .4 : /[−=+×÷A-Zmw]/.test(ch) ? .68 : .52; } return w * (z || 14); }
   /* 세로 분수: (x, y) 는 가로줄의 가운데 */
-  function fr(x, y, a, b, o) { o = o || {}; var z = o.z || 13, w = Math.max(tw(a, z), tw(b, z)) + 6; return mt(x, y - 4, a, { z: z, c: o.c, b: o.b }) + ln(x - w / 2, y, x + w / 2, y, o.c || INK, 1.1) + mt(x, y + z, b, { z: z, c: o.c, b: o.b }); }
+  function lbw(s, z) { var q = /^([−×]?\d*)√(\d+)$/.exec(String(s)); return q ? tw(q[1], z) + radw('', q[2], z) : tw(s, z); }
+  function fr(x, y, a, b, o) { o = o || {}; var z = o.z || 13, w = Math.max(lbw(a, z), lbw(b, z)) + 6; return mt(x, y - 4, a, { z: z, c: o.c, b: o.b }) + ln(x - w / 2, y, x + w / 2, y, o.c || INK, 1.1) + mt(x, y + z, b, { z: z, c: o.c, b: o.b }); }
   /* 'y =' 뒤에 세로 분수를 붙여 쓴다: (x, y) 는 등호 오른쪽 끝의 밑줄 자리 */
   function ef(x, y, lhs, a, b, o) { o = o || {}; var z = o.z || 14, w = Math.max(tw(a, z), tw(b, z)) + 6; return mt(x, y, lhs, { a: 'e', z: z, c: o.c }) + fr(x + 5 + w / 2, y - 5, a, b, { z: z, c: o.c }); }
   /* 값 한 칸: '1/2' 처럼 빗금이 있으면 세로 분수로 */
-  function val(x, y, s, o) { o = o || {}; s = String(s); var m = /^(−?)([^\/]+)\/([^\/]+)$/.exec(s), z = o.z || 14; if (!m) return mt(x, y, s, o); var w = Math.max(tw(m[2], z - 1), tw(m[3], z - 1)) + 6; return (m[1] ? mt(x - w / 2 - 5, y, '−', { z: z, c: o.c }) : '') + fr(x + (m[1] ? 3 : 0), y - 4, m[2], m[3], { z: z - 1, c: o.c, b: o.b }); }
+  function val(x, y, s, o) { o = o || {}; s = String(s); var m = /^(−?)([^\/]+)\/([^\/]+)$/.exec(s), z = o.z || 14; if (!m) return mt(x, y, s, o); var w = Math.max(lbw(m[2], z - 1), lbw(m[3], z - 1)) + 6; return (m[1] ? mt(x - w / 2 - 5, y, '−', { z: z, c: o.c }) : '') + fr(x + (m[1] ? 3 : 0), y - 4, m[2], m[3], { z: z - 1, c: o.c, b: o.b }); }
   /* 거듭제곱근 ⁿ√body: (x, y) 는 글자 밑줄의 기준점, o.a 는 맞춤(s 왼쪽 · m 가운데 · e 오른쪽), o.neg 이면 앞에 − 를 붙인다. n 이 빈 글이면 제곱근 */
   function radw(n, body, z, neg) { z = z || 15; return (neg ? tw('−', z) + 1 : 0) + (n ? Math.max(0, tw(n, z * .62) - z * .06) : 0) + z * .5 + 2 + tw(body, z) + 2; }
   function rad(x, y, n, body, o) {
@@ -162,7 +164,7 @@
     if (c.f) h += '<div class="lc-fig">' + figOf(c, v) + '</div>';
     h += ctlHtml(c, v);
     if (c.cap) h += '<div class="lc-cap">' + capOf(c, v) + '</div>';
-    if (c.rows) h += '<div class="lc-rows"><div class="lr-hd"><span>쉬운 말</span><span>교과서 말</span></div>' + c.rows.map(function (r) { return '<div><span>' + HX(r[0]) + '</span><span>' + HX(r[1]) + '</span></div>'; }).join('') + '</div>';
+    if (c.rows) h += '<div class="lc-rows"><div class="lr-hd"><span>' + (c.rh || ['쉬운 말'])[0] + '</span><span>' + (c.rh || ['', '교과서 말'])[1] + '</span></div>' + c.rows.map(function (r) { return '<div><span>' + HX(r[0]) + '</span><span>' + HX(r[1]) + '</span></div>'; }).join('') + '</div>';
     if (c.box) h += boxHtml(c.box);
     if (c.ex) h += '<div class="lc-ex">' + c.ex.map(function (x, i) { return '<div>' + (i ? '' : '<span class="lx-k">예</span>') + HX(x) + '</div>'; }).join('') + '</div>';
     if (c.bad) h += '<div class="lc-bad"><span class="lb-k">이렇게 생각하기 쉽다</span><div>' + HX(c.bad) + '</div></div><div class="lc-good"><span class="lb-k">바르게 보면</span><div>' + HX(c.good) + '</div></div>';
@@ -219,5 +221,5 @@
     up: function (s) { return String(s).replace(/[A-Z]+/g, function (m) { return '<span class="up">' + m + '</span>'; }); }
   };
   window.LEARN = { U: U, F: F, M: M, add: add, card: card, wire: wire, topicOf: topicOf, gist: gist, kinds: KN,
-    K: { ln: ln, rc: rc, ci: ci, pa: pa, tx: tx, mt: mt, fr: fr, ef: ef, val: val, rad: rad, radw: radw, ar: ar, cv: cv, head: head, svg: svg, man: man, tw: tw, r1: r1, hx: HX, INK: INK, BLU: BLU, RED: RED, GRN: GRN, AMB: AMB, GRY: GRY, fBLU: fBLU, fRED: fRED, fGRN: fGRN, fAMB: fAMB, fGRY: fGRY } };
+    K: { ln: ln, rc: rc, ci: ci, pa: pa, tx: tx, mt: mt, fr: fr, ef: ef, val: val, rad: rad, radw: radw, ar: ar, cv: cv, head: head, svg: svg, man: man, tw: tw, lbw: lbw, r1: r1, hx: HX, INK: INK, BLU: BLU, RED: RED, GRN: GRN, AMB: AMB, GRY: GRY, fBLU: fBLU, fRED: fRED, fGRN: fGRN, fAMB: fAMB, fGRY: fGRY } };
 })();

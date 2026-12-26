@@ -53,49 +53,51 @@ window.CONCEPTS = {
     key: [
       '<b>호도법</b> π 라디안 = 180°. π/6 = 30°, π/4 = 45°, π/3 = 60°, π/2 = 90°',
       '<b>삼각함수의 값</b> 단위원에서 cos 은 x좌표, sin 은 y좌표. sin 30° = 1/2, sin 45° = √2/2, sin 60° = √3/2. cos 은 순서가 거꾸로다.',
-      '<b>부호</b> 1사분면 모두 +, 2사분면 sin 만 +, 3사분면 tan 만 +, 4사분면 cos 만 +',
-      '<b>관계식</b> sin<sup>2</sup>θ + cos<sup>2</sup>θ = 1, tan θ = sin θ / cos θ',
-      '<b>그래프</b> y = a sin bx + c 의 최댓값 |a| + c, 최솟값 −|a| + c, 주기 2π/|b|'
+      '<b>부호</b> 제1사분면 모두 +, 제2사분면 sin 만 +, 제3사분면 tan 만 +, 제4사분면 cos 만 +',
+      '<b>관계식</b> sin<sup>2</sup>θ + cos<sup>2</sup>θ = 1, tan θ = sin θ / cos θ (cos θ ≠ 0)',
+      '<b>그래프</b> y = a sin bx + c (a ≠ 0, b ≠ 0) 의 최댓값 |a| + c, 최솟값 −|a| + c, 주기 2π/|b|'
     ],
     types: {
       gamp: { n: '삼각함수의 그래프에서 최댓값과 최솟값 읽기', how: ['그래프의 가장 높은 곳과 가장 낮은 곳의 y좌표를 읽는다.', 'y = a sin x + c 에서 최댓값은 a + c, 최솟값은 −a + c 이다. (a > 0)', '두 식을 연립해 구한다.'] },
-      gsin: { n: '삼각함수의 그래프에서 식 정하기', how: ['최댓값과 최솟값에서 a 와 c 를 구한다.', '같은 모양이 되풀이되는 간격이 주기이다.', '주기가 2π 를 b 로 나눈 값임을 써서 b 를 구한다.'] },
-      gsum: { n: '그래프의 대칭으로 방정식의 해의 합 구하기', how: ['그래프와 직선 y = k 의 교점의 개수가 해의 개수이다.', '이웃한 두 해는 그래프의 대칭축에 대하여 대칭이다.', '대칭인 두 해의 합은 대칭축의 x좌표의 2배이다.'] },
-      val: { n: '특수각의 삼각함수 값', how: ['각이 몇 사분면인지 확인한다.', '기준각(30°, 45°, 60°)의 값을 떠올린다.', '사분면에 맞는 부호를 붙여 더한다.'] },
+      gsin: { n: '삼각함수의 그래프에서 식 정하기', how: ['최댓값 a + c 와 최솟값 −a + c 에서 a 와 c 를 구한다. (a > 0)', '같은 모양이 되풀이되는 간격이 주기이다.', '주기가 2π 를 b 로 나눈 값임을 써서 b 를 구한다. (b > 0)'] },
+      gsum: { n: '그래프의 대칭으로 방정식의 해의 합 구하기', how: ['그래프와 직선 y = k 의 교점의 개수가 해의 개수이다.', '이웃한 두 해는 그래프의 대칭축에 대하여 대칭이다.', '대칭인 두 해의 합은 대칭축이 지나는 x좌표의 2배이다.'] },
+      val: { n: '특수각의 삼각함수 값', how: ['각이 제몇 사분면의 각인지 확인한다.', '기준각(30°, 45°, 60°)의 값을 떠올린다.', '사분면에 맞는 부호를 붙여 더한다.'] },
       mm: { n: '삼각함수의 최대·최소', how: ['−1 ≤ sin, cos ≤ 1 임을 쓴다.', '최댓값 = |계수| + 상수, 최솟값 = −|계수| + 상수', '문제가 묻는 값(합, 곱)을 계산한다.'] },
       sc: { n: 'sin θ + cos θ 가 주어질 때', how: ['양변을 제곱한다.', 'sin<sup>2</sup>θ + cos<sup>2</sup>θ = 1 을 넣으면 1 + 2 sin θ cos θ 가 된다.', 'sin θ cos θ 에 대해 푼다.'] },
       eqsum: { n: '삼각방정식의 해의 합', how: ['단위원(또는 그래프)에서 그 값을 갖는 각을 0 ≤ x &lt; 2π 범위에서 모두 찾는다.', 'sin 은 x 와 π − x, cos 은 x 와 2π − x 가 짝이다.', '해를 더해 π 의 몇 배인지 읽는다.'] },
-      spv: { n: '특수각의 삼각함수 값 하나', how: ['각이 몇 사분면에 있는지 확인한다.', '그 사분면에서 sin, cos, tan 의 부호를 정한다. 1사분면은 모두 양수, 2사분면은 sin 만, 3사분면은 tan 만, 4사분면은 cos 만 양수다.', 'x축과 이루는 예각(π/6, π/4, π/3)의 값에 부호를 붙인다.'] },
-      sector: { n: '부채꼴의 호의 길이와 넓이', how: ['중심각 θ 를 라디안으로 쓸 때 호의 길이는 l = rθ 이다.', '넓이는 S = <span class="fr"><span>1</span><span>2</span></span>r<sup>2</sup>θ = <span class="fr"><span>1</span><span>2</span></span>rl 이다.', '아는 두 값을 넣어 나머지를 구한다.'] },
+      spv: { n: '특수각의 삼각함수 값 하나', how: ['각이 제몇 사분면의 각인지 확인한다.', '그 사분면에서 sin, cos, tan 의 부호를 정한다. 제1사분면은 모두 양수, 제2사분면은 sin 만, 제3사분면은 tan 만, 제4사분면은 cos 만 양수다.', 'x축과 이루는 예각(π/6, π/4, π/3)의 값에 부호를 붙인다.'] },
+      sector: { n: '부채꼴의 호의 길이와 넓이', how: ['반지름의 길이가 r, 중심각의 크기가 θ (라디안)인 부채꼴의 호의 길이는 l = rθ 이다.', '넓이는 S = <span class="fr"><span>1</span><span>2</span></span>r<sup>2</sup>θ = <span class="fr"><span>1</span><span>2</span></span>rl 이다.', '아는 두 값을 넣어 나머지를 구한다.'] },
       quad: { n: '사분면과 삼각함수의 값', how: ['sin<sup>2</sup> θ + cos<sup>2</sup> θ = 1 로 나머지 값의 크기를 구한다.', 'θ 가 놓인 사분면으로 부호를 정한다.', 'tan θ = <span class="fr"><span>sin θ</span><span>cos θ</span></span> 로 구한다.'] },
-      per: { n: '삼각함수의 주기와 최댓값', how: ['y = a sin bx + c 의 주기는 <span class="fr"><span>2π</span><span>|b|</span></span> 이다.', '최댓값은 |a| + c, 최솟값은 −|a| + c 이다.', '두 값을 더한다.'] },
-      tanfr: { n: 'tan θ 로 식의 값 구하기', how: ['분모와 분자를 cos θ 로 나눈다.', '<span class="fr"><span>sin θ</span><span>cos θ</span></span> = tan θ 이므로 tan θ 만 남는다.', '주어진 tan θ 의 값을 넣어 계산한다.'] },
+      per: { n: '삼각함수의 주기와 최댓값', how: ['y = a sin bx + c (a ≠ 0, b ≠ 0) 의 주기는 <span class="fr"><span>2π</span><span>|b|</span></span> 이다.', '최댓값은 |a| + c, 최솟값은 −|a| + c 이다.', '두 값을 더한다.'] },
+      tanfr: { n: 'tan θ 로 식의 값 구하기', how: ['tan θ 의 값이 있으므로 cos θ ≠ 0 이다. 분모와 분자를 cos θ 로 나눈다.', '<span class="fr"><span>sin θ</span><span>cos θ</span></span> = tan θ 이므로 tan θ 만 남는다.', '주어진 tan θ 의 값을 넣어 계산한다.'] },
       sq: { n: '치환해서 구하는 최댓값과 최솟값', how: ['sin<sup>2</sup> x + cos<sup>2</sup> x = 1 로 한 종류의 삼각함수만 남긴다.', '그 삼각함수를 t 로 놓는다. 이때 −1 ≤ t ≤ 1 이다.', '이차함수의 꼭짓점과 양 끝 값을 비교한다.'] },
       cnt: { n: '삼각방정식의 해의 개수', how: ['삼각함수를 t 로 놓고 이차방정식을 인수분해한다.', '−1 ≤ t ≤ 1 을 벗어나는 값은 버린다.', '남은 값마다 0 ≤ x &lt; 2π 에서 해가 몇 개인지 센다.'] }
     }
   },
   A4: {
     key: [
-      '<b>사인법칙</b> a / sin A = b / sin B = c / sin C = 2R (R 은 외접원의 반지름)',
-      '<b>코사인법칙</b> a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc cos A',
-      '<b>코사인법칙의 변형</b> cos A = (b<sup>2</sup> + c<sup>2</sup> − a<sup>2</sup>) / 2bc',
-      '<b>삼각형의 넓이</b> S = ½ bc sin A',
-      '<b>언제 무엇을</b> 한 변과 그 대각 → 사인법칙. 두 변과 끼인각, 또는 세 변 → 코사인법칙.'
+      '<b>사인법칙</b> 삼각형 ABC 의 외접원의 반지름의 길이를 R 이라 하면 <span class="fr"><span>a</span><span>sin A</span></span> = <span class="fr"><span>b</span><span>sin B</span></span> = <span class="fr"><span>c</span><span>sin C</span></span> = 2R',
+      '<b>사인법칙의 변형</b> a = 2R sin A, sin A = <span class="fr"><span>a</span><span>2R</span></span>, a : b : c = sin A : sin B : sin C',
+      '<b>코사인법칙</b> 삼각형 ABC 에서 a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc cos A',
+      '<b>코사인법칙의 변형</b> cos A = <span class="fr"><span>b<sup>2</sup> + c<sup>2</sup> − a<sup>2</sup></span><span>2bc</span></span>',
+      '<b>삼각형의 넓이</b> S = <span class="fr"><span>1</span><span>2</span></span>bc sin A (A 는 두 변 b, c 의 끼인각)',
+      '<b>평행사변형의 넓이</b> 이웃하는 두 변의 길이가 a, b 이고 끼인각의 크기가 θ 이면 ab sin θ',
+      '<b>무엇을 쓸까</b> 한 변과 마주 보는 각을 알면 사인법칙. 두 변과 끼인각, 또는 세 변을 알면 코사인법칙.'
     ],
     types: {
-      sinr: { n: 'sin 값의 비로 변의 길이 구하기', how: ['사인법칙에서 a = 2R sin A, b = 2R sin B 이다.', '그래서 a : b = sin A : sin B. 변의 길이의 비는 마주 보는 각의 sin 값의 비와 같다.', '비례식에 아는 변의 길이를 넣어 푼다.'] },
-      R: { n: '사인법칙과 외접원', how: ['a / sin A = 2R 에 값을 넣는다.', 'sin 150° = sin 30° = 1/2 처럼 특수각 값을 쓴다.', '2R 을 구한 뒤 2로 나눈다.'] },
-      cos: { n: '코사인법칙으로 변의 길이', how: ['두 변과 끼인각이 주어졌는지 확인한다.', 'a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc cos A 에 대입한다.', '제곱근을 구한다. 길이는 양수.'] },
-      cosA: { n: '세 변으로 각의 코사인', how: ['구하려는 각의 대변이 어느 것인지 확인한다.', 'cos A = (b<sup>2</sup> + c<sup>2</sup> − a<sup>2</sup>) / 2bc 에 대입한다.', '약분한다.'] },
-      area: { n: '삼각형의 넓이', how: ['두 변과 그 끼인각을 찾는다.', 'S = ½ bc sin A 에 대입한다.'] },
-      sinb: { n: '사인법칙으로 변의 길이', how: ['한 변과 그 대각, 그리고 구하려는 변의 대각이 주어졌는지 확인한다.', 'a / sin A = b / sin B 에 대입한다.', 'b = a × sin B ÷ sin A 를 계산한다. 근호가 남으면 그대로 답한다.'] },
-      cosr: { n: '코사인법칙, 근호가 남는 경우', how: ['a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc cos A 에 대입한다.', 'cos 60° = 1/2, cos 120° = −1/2 을 쓴다.', 'a<sup>2</sup> 의 값이 제곱수가 아니면 a = √(a<sup>2</sup>) 으로 쓰고, 근호 안의 제곱인 인수는 밖으로 꺼낸다. 예: √12 = 2√3'] },
-      aR: { n: '사인법칙과 외접원', how: ['<span class="fr"><span>a</span><span>sin A</span></span> = <span class="fr"><span>b</span><span>sin B</span></span> = <span class="fr"><span>c</span><span>sin C</span></span> = 2R 이다.', '주어진 식에서 이 꼴을 찾는다.', 'R 또는 식의 값을 구한다.'] },
-      ratio: { n: 'sin 값의 비와 코사인법칙', how: ['사인법칙에서 a : b : c = sin A : sin B : sin C 이다.', '세 변을 비례상수 k 로 나타낸다.', '코사인법칙에 넣으면 k 가 약분된다.'] },
-      sinsum: { n: '사인법칙으로 sin 값의 합 구하기', how: ['sin A = <span class="fr"><span>a</span><span>2R</span></span> 처럼 세 값을 변의 길이로 바꾼다.', '더하면 <span class="fr"><span>a + b + c</span><span>2R</span></span> 이다.', '둘레의 길이와 R 을 넣는다.'] },
-      para: { n: '평행사변형의 넓이', how: ['대각선으로 넓이가 같은 두 삼각형으로 나눈다.', '삼각형의 넓이는 <span class="fr"><span>1</span><span>2</span></span> × (두 변의 곱) × sin(끼인각) 이다.', '2배 하면 (두 변의 곱) × sin(끼인각) 이다.'] },
-      tri3: { n: '세 변의 길이로 넓이 구하기', how: ['코사인법칙으로 한 각의 cos 값을 구한다.', 'sin<sup>2</sup> C = 1 − cos<sup>2</sup> C 에서 sin C 를 구한다. (sin C &gt; 0)', '넓이 <span class="fr"><span>1</span><span>2</span></span>ab sin C 를 계산한다.'] },
-      Sa: { n: '넓이에서 변의 길이 구하기', how: ['넓이 <span class="fr"><span>1</span><span>2</span></span>bc sin A 에서 sin A 를 구한다.', '예각인지 둔각인지로 A 를 정한다.', '코사인법칙으로 a 를 구한다.'] }
+      sinr: { n: '사인값의 비로 변의 길이 구하기', how: ['외접원의 반지름의 길이를 R 이라 하면 a = 2R sin A, b = 2R sin B 이다.', '그래서 a : b = sin A : sin B 이다. 변의 길이의 비는 마주 보는 각의 사인값의 비와 같다.', '비례식에 아는 변의 길이를 넣어 푼다.'] },
+      R: { n: '사인법칙과 외접원', how: ['외접원의 반지름의 길이를 R 이라 하면 사인법칙에서 <span class="fr"><span>a</span><span>sin A</span></span> = 2R 이다.', '길이를 아는 변과 그 변과 마주 보는 각의 사인값을 넣는다. 예: sin 150° = sin 30° = <span class="fr"><span>1</span><span>2</span></span>', '2R 의 값을 2로 나누어 R 을 구한다.'] },
+      cos: { n: '코사인법칙으로 변의 길이 구하기', how: ['두 변의 길이와 그 끼인각의 크기가 주어졌는지 확인한다.', 'a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc cos A 에 넣는다. A 는 두 변 b, c 의 끼인각이다.', '변의 길이는 양수이므로 양의 제곱근을 구한다.'] },
+      cosA: { n: '세 변의 길이로 각의 코사인값 구하기', how: ['구하는 각과 마주 보는 변이 어느 것인지 확인한다.', 'cos A = <span class="fr"><span>b<sup>2</sup> + c<sup>2</sup> − a<sup>2</sup></span><span>2bc</span></span> 에 넣는다. A 와 마주 보는 변 a 의 제곱을 뺀다.', '분모와 분자를 약분한다.'] },
+      area: { n: '삼각형의 넓이', how: ['두 변과 그 끼인각을 찾는다.', '삼각형 ABC 의 넓이는 S = <span class="fr"><span>1</span><span>2</span></span>bc sin A 이다. A 는 두 변 b, c 의 끼인각이다.', '끼인각이 둔각이면 sin (180° − A) = sin A 로 사인값을 구한다.'] },
+      sinb: { n: '사인법칙으로 변의 길이 구하기', how: ['한 변의 길이와 마주 보는 각의 크기, 그리고 구하는 변과 마주 보는 각의 크기를 아는지 확인한다.', '<span class="fr"><span>a</span><span>sin A</span></span> = <span class="fr"><span>b</span><span>sin B</span></span> 에 넣는다.', 'b = <span class="fr"><span>a</span><span>sin A</span></span> × sin B 를 계산한다. 근호가 남으면 그대로 답한다.'] },
+      cosr: { n: '코사인법칙, 근호가 남는 경우', how: ['a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2bc cos A 에 넣는다. A 는 두 변 b, c 의 끼인각이다.', 'cos 60° = <span class="fr"><span>1</span><span>2</span></span>, cos 120° = −<span class="fr"><span>1</span><span>2</span></span> 을 쓴다.', 'a<sup>2</sup> 의 값이 제곱수가 아니면 양의 제곱근을 근호로 나타낸다. 근호 안의 제곱인 인수는 밖으로 꺼낸다. 예: √12 = 2√3'] },
+      aR: { n: '외접원의 지름의 길이와 식의 값', how: ['외접원의 반지름의 길이를 R 이라 하면 a = 2R sin A, b = 2R sin B, c = 2R sin C 이다.', 'a = 12 sin A 처럼 주어지면 sin A 앞의 수가 2R 이다.', 'a, b 가 든 식의 값을 물으면 a, b 를 위의 식으로 바꾸고 약분한다.'] },
+      ratio: { n: '사인값의 비와 코사인법칙', how: ['사인법칙에서 a : b : c = sin A : sin B : sin C 이다.', '세 변의 길이를 비에 맞게 k (k &gt; 0) 를 써서 나타낸다.', '코사인법칙에 넣으면 k<sup>2</sup> 이 약분된다.'] },
+      sinsum: { n: '사인법칙으로 사인값의 합 구하기', how: ['외접원의 반지름의 길이를 R 이라 하면 sin A = <span class="fr"><span>a</span><span>2R</span></span>, sin B = <span class="fr"><span>b</span><span>2R</span></span>, sin C = <span class="fr"><span>c</span><span>2R</span></span> 이다.', '세 값을 더하면 <span class="fr"><span>a + b + c</span><span>2R</span></span> 이다.', '둘레의 길이와 R 의 값을 넣는다.'] },
+      para: { n: '평행사변형의 넓이', how: ['대각선을 그으면 넓이가 같은 두 삼각형으로 나누어진다.', '이웃하는 두 변의 길이가 a, b 이고 끼인각의 크기가 θ 이면 삼각형 1개의 넓이는 <span class="fr"><span>1</span><span>2</span></span>ab sin θ 이다.', '평행사변형의 넓이는 그 2배인 ab sin θ 이다.'] },
+      tri3: { n: '세 변의 길이로 넓이 구하기', how: ['코사인법칙으로 한 각의 코사인값을 구한다.', 'sin<sup>2</sup> C = 1 − cos<sup>2</sup> C 에서 sin C 를 구한다. 0° &lt; C &lt; 180° 이므로 sin C &gt; 0 이다.', '넓이 S = <span class="fr"><span>1</span><span>2</span></span>ab sin C 를 계산한다.'] },
+      Sa: { n: '넓이에서 변의 길이 구하기', how: ['넓이의 식 S = <span class="fr"><span>1</span><span>2</span></span>bc sin A 에서 sin A 의 값을 구한다.', '예각인지 둔각인지에 따라 A 의 크기를 정한다.', '두 변의 길이와 끼인각의 크기를 알므로 코사인법칙으로 a 를 구한다.'] }
     }
   },
   A5: {
