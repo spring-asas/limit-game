@@ -374,24 +374,25 @@ window.CONCEPTS = {
   },
   P2: {
     key: [
-      '<b>이항정리</b> (a + b)<sup>n</sup> 의 일반항은 <sub>n</sub>C<sub>r</sub> a<sup>n−r</sup> b<sup>r</sup>',
-      '<b>계수 찾기</b> 일반항에서 문자의 지수를 r 로 나타낸 뒤, 원하는 차수가 되는 r 을 구한다.',
-      '<b>이항계수의 합</b> <sub>n</sub>C<sub>0</sub> + <sub>n</sub>C<sub>1</sub> + … + <sub>n</sub>C<sub>n</sub> = 2<sup>n</sup>',
-      '<b>짝수 번째·홀수 번째</b> <sub>n</sub>C<sub>0</sub> + <sub>n</sub>C<sub>2</sub> + … = <sub>n</sub>C<sub>1</sub> + <sub>n</sub>C<sub>3</sub> + … = 2<sup>n−1</sup>',
-      '<b>파스칼의 삼각형</b> <sub>n</sub>C<sub>r</sub> = <sub>n−1</sub>C<sub>r−1</sub> + <sub>n−1</sub>C<sub>r</sub>'
+      '<b>이항정리</b> 자연수 n 에 대하여 <span class="nbu">(a + b)<sup>n</sup> = <span class="sig">Σ<small class="ub">n</small><small class="lb">r = 0</small></span><sub>n</sub>C<sub>r</sub>a<sup>n−r</sup>b<sup>r</sup></span> 이다. <span class="nbu"><sub>n</sub>C<sub>r</sub>a<sup>n−r</sup>b<sup>r</sup> 을</span> 일반항, <span class="nbu"><sub>n</sub>C<sub>0</sub>, <sub>n</sub>C<sub>1</sub>, …, <sub>n</sub>C<sub>n</sub> 을</span> 이항계수라고 한다.',
+      '<b>계수 찾기</b> 일반항에서 문자의 지수를 r 의 식으로 나타내고, 구하는 차수가 되는 r 을 정해 계수를 계산한다. r 은 0 이상 n 이하의 정수이다.',
+      '<b>파스칼의 삼각형</b> 각 줄의 양 끝의 수는 1 이고 좌우 대칭이다. 이웃한 두 수의 합은 아랫줄의 수이다. <span class="nbu"><sub>n−1</sub>C<sub>r−1</sub> + <sub>n−1</sub>C<sub>r</sub> = <sub>n</sub>C<sub>r</sub></span> <span class="nbu">(단, 1 ≤ r &lt; n)</span>',
+      '<b>이항계수의 합</b> 자연수 n 에 대하여 <span class="nbu"><sub>n</sub>C<sub>0</sub> + <sub>n</sub>C<sub>1</sub> + … + <sub>n</sub>C<sub>n</sub> = 2<sup>n</sup></span>',
+      '<b>하나 걸러 더한 합</b> 자연수 n 에 대하여 <span class="nbu"><sub>n</sub>C<sub>0</sub> + <sub>n</sub>C<sub>2</sub> + <sub>n</sub>C<sub>4</sub> + … =</span> <span class="nbu"><sub>n</sub>C<sub>1</sub> + <sub>n</sub>C<sub>3</sub> + <sub>n</sub>C<sub>5</sub> + … = 2<sup>n−1</sup></span>',
+      '<b>비스듬히 더한 합</b> r ≤ n 인 두 자연수 <span class="nbu">r, n 에</span> 대하여 <span class="nbu"><sub>r</sub>C<sub>r</sub> + <sub>r+1</sub>C<sub>r</sub> + … + <sub>n</sub>C<sub>r</sub> = <sub>n+1</sub>C<sub>r+1</sub></span>'
     ],
     types: {
-      csum: { n: '이항계수를 모두 더한 값', how: ['(1 + x)<sup>n</sup> 의 전개식에 x = 1 을 넣는다.', '<sub>n</sub>C<sub>0</sub> 부터 <sub>n</sub>C<sub>n</sub> 까지 모두 더한 값은 2<sup>n</sup> 이다.', '합이 주어지면 2 의 거듭제곱 꼴로 고쳐 n 을 구한다.'] },
-      pas: { n: '파스칼의 삼각형의 성질', how: ['파스칼의 삼각형에서 이웃한 두 수를 더하면 바로 아랫줄의 수가 된다.', '<sub>n</sub>C<sub>r</sub> + <sub>n</sub>C<sub>r+1</sub> = <sub>n+1</sub>C<sub>r+1</sub>', '앞 첨자는 1 커지고, 뒤 첨자는 큰 쪽을 따른다.'] },
-      coef: { n: '전개식의 계수', how: ['일반항 <sub>n</sub>C<sub>r</sub> x<sup>r</sup> a<sup>n−r</sup> 을 쓴다.', 'x 의 지수가 원하는 차수가 되는 r 을 정한다.', '<sub>n</sub>C<sub>r</sub> 과 a 의 거듭제곱을 곱한다.'] },
-      const: { n: '상수항', how: ['일반항에서 x 의 지수를 구한다. (x)<sup>n−r</sup>(1/x)<sup>r</sup> 이면 n − 2r.', '지수 = 0 으로 r 을 구한다.', '<sub>n</sub>C<sub>r</sub> × (계수)<sup>r</sup> 을 계산한다. 부호 주의.'] },
-      sum: { n: '이항계수의 합 (하나 걸러 더하기, 2<sup>k</sup> 을 곱해 더하기)', how: ['(1 + x)<sup>n</sup> 의 전개식에 알맞은 x 값을 넣는다. x = 1 을 넣으면 전부 더한 값 2<sup>n</sup>.', '하나 걸러 더하면(짝수 번째만, 홀수 번째만) 그 절반인 2<sup>n−1</sup>.', '2<sup>k</sup> 이 곱해져 있으면 x = 2 를 넣어 3<sup>n</sup>.'] },
-      xy: { n: '(x + cy)<sup>n</sup> 의 전개식에서 계수', how: ['일반항 <sub>n</sub>C<sub>r</sub> x<sup>n−r</sup> (cy)<sup>r</sup> 을 쓴다.', '문자의 지수를 보고 r 을 정한다.', 'y 앞의 수도 r 제곱이 되어 계수에 곱해진다.'] },
-      ax: { n: '(ax + b)<sup>n</sup> 의 전개식에서 계수', how: ['일반항을 쓴다. (ax) 는 통째로 거듭제곱한다.', 'x 의 지수가 구하는 차수가 되는 r 을 정한다.', '조합의 수, a 의 거듭제곱, b 의 거듭제곱을 모두 곱한다.'] },
-      nfind: { n: '계수 조건으로 n 구하기', how: ['구하는 항의 계수를 n 의 식으로 쓴다.', '<sub>n</sub>C<sub>2</sub> = n(n − 1) / 2 로 바꾼다.', '이웃한 두 자연수의 곱으로 나타내어 n 을 찾는다.'] },
-      sum1: { n: '이항계수의 합 (일부 항 제외)', how: ['(1 + x)<sup>n</sup> 의 전개식에 x = 1 을 넣으면 이항계수를 모두 더한 값 2<sup>n</sup> 이 나온다.', '주어진 합에서 빠진 항을 찾는다.', '2<sup>n</sup> 에서 빠진 항을 뺀다.'] },
-      prod: { n: '두 식의 곱의 전개식에서 계수', how: ['거듭제곱 꼴인 식의 전개식에서 필요한 두 항의 계수를 구한다.', '앞의 식의 각 항과 곱해서 구하는 차수가 되는 짝을 찾는다.', '짝마다 계수를 곱해서 더한다.'] },
-      hockey: { n: '파스칼의 삼각형으로 합 구하기', how: ['맨 앞의 항을 값이 같은 다른 조합으로 바꿔 쓴다.', '<sub>n−1</sub>C<sub>r−1</sub> + <sub>n−1</sub>C<sub>r</sub> = <sub>n</sub>C<sub>r</sub> 로 앞에서부터 두 항씩 합친다.', '끝까지 합치면 조합 하나가 남는다.'] }
+      csum: { n: '이항계수를 모두 더한 값', how: ['(1 + x)<sup>n</sup> 의 전개식에 x = 1 을 넣으면 <span class="nbu"><sub>n</sub>C<sub>0</sub> + <sub>n</sub>C<sub>1</sub> + … + <sub>n</sub>C<sub>n</sub> = 2<sup>n</sup></span> 이다.', '뒤의 첨자가 0 부터 n 까지 빠짐없이 있는지 확인한다.', '합이 주어지면 2 의 거듭제곱으로 나타내어 n 을 구한다.'] },
+      pas: { n: '파스칼의 삼각형의 성질', how: ['앞의 첨자가 같고 뒤의 첨자가 1 차이 나는 두 조합은 파스칼의 삼각형에서 이웃한 두 수이다.', '이웃한 두 수의 합은 바로 아랫줄의 수이다. <span class="nbu"><sub>n</sub>C<sub>r</sub> + <sub>n</sub>C<sub>r+1</sub> = <sub>n+1</sub>C<sub>r+1</sub></span>', '앞의 첨자는 1 커지고, 뒤의 첨자는 둘 가운데 큰 쪽이다.'], note: '모양이 다르면 <span class="nbu"><sub>n</sub>C<sub>r</sub> = <sub>n</sub>C<sub>n−r</sub></span> 로 고쳐 이웃한 두 수로 만든다.' },
+      coef: { n: '전개식의 계수', how: ['일반항 <span class="nbu"><sub>n</sub>C<sub>r</sub>a<sup>n−r</sup>b<sup>r</sup> 을</span> 쓴다. a, b 자리에는 부호까지 넣는다.', 'x 의 지수가 구하는 차수와 같아지는 r 을 정한다.', '조합의 수와 수의 거듭제곱을 곱한다.'], note: '음수를 홀수 번 곱하면 계수가 음수가 된다.' },
+      const: { n: '상수항', how: ['<span class="nbu"><span class="fr"><span>1</span><span>x</span></span> = x<sup>−1</sup></span> 로 보고 일반항에서 x 의 지수를 구한다. <span class="nbu">(x + <span class="fr"><span>a</span><span>x</span></span>)<sup>n</sup> 이면</span> x 의 지수는 n − 2r 이다. <span class="nbu">(단, x ≠ 0, a ≠ 0)</span>', 'x 의 지수를 0 으로 놓고 r 을 구한다. 0 이상 n 이하의 정수가 아니면 상수항은 없다.', '조합의 수와 앞에 있는 수의 거듭제곱을 부호까지 곱한다.'] },
+      sum: { n: '이항계수의 합 (하나 걸러 더하기, 2<sup>k</sup> 을 곱해 더하기)', how: ['뒤의 첨자가 0, 2, 4, … 또는 1, 3, 5, … 로 하나 걸러 빠짐없이 있으면 전체의 절반인 2<sup>n−1</sup> 이다.', '<span class="nbu"><sub>n</sub>C<sub>k</sub> × 2<sup>k</sup> 을</span> k = 0 부터 n 까지 더하면 이항정리에서 a = 1, b = 2 인 꼴이므로 <span class="nbu">(1 + 2)<sup>n</sup> = 3<sup>n</sup></span> 이다.', 'n 의 값을 넣어 거듭제곱을 계산한다.'], note: 'n 은 자연수이다. (1 + x)<sup>n</sup> 의 전개식에 x = −1 을 넣으면 하나 걸러 더한 두 합이 같다는 것을 알 수 있다.' },
+      xy: { n: '(x + cy)<sup>n</sup> 의 전개식에서 계수', how: ['일반항 <span class="nbu"><sub>n</sub>C<sub>r</sub>x<sup>n−r</sup>(cy)<sup>r</sup> 을</span> 쓴다.', 'y 의 지수를 보고 r 을 정한다. 이때 x 의 지수도 맞는지 확인한다.', 'y 앞의 수도 r제곱이 되므로 계수는 <span class="nbu"><sub>n</sub>C<sub>r</sub> × c<sup>r</sup> 이다.</span>'] },
+      ax: { n: '(ax + b)<sup>n</sup> 의 전개식에서 계수', how: ['일반항 <span class="nbu"><sub>n</sub>C<sub>r</sub>(ax)<sup>n−r</sup>b<sup>r</sup> 을</span> 쓴다. ax 를 통째로 거듭제곱한다.', 'x 의 지수 n − r 이 구하는 차수가 되는 r 을 정한다.', '조합의 수, a 의 거듭제곱, b 의 거듭제곱을 모두 곱한다.'] },
+      nfind: { n: '계수 조건으로 n 구하기', how: ['구하는 항의 계수를 n 의 식으로 쓴다. <span class="nbu">(1 + x)<sup>n</sup> 에서</span> x<sup>r</sup> 의 계수는 <span class="nbu"><sub>n</sub>C<sub>r</sub> 이다.</span>', '<span class="nbu"><sub>n</sub>C<sub>2</sub> = <span class="fr"><span>n(n − 1)</span><span>2</span></span></span> 로 바꾼다. <span class="nbu">(단, n ≥ 2)</span>', 'n(n − 1) 의 값을 이웃한 두 자연수의 곱으로 나타낸다. 큰 쪽이 n 이다.'], note: 'x 앞에 수가 있으면 그 수의 거듭제곱도 곱한다.' },
+      sum1: { n: '이항계수의 합 (일부 항 제외)', how: ['빠진 항이 없다면 합은 2<sup>n</sup> 이다.', '첨자가 0 부터 시작하는지, n 까지 있는지 보고 빠진 항을 찾는다. <span class="nbu"><sub>n</sub>C<sub>0</sub> = <sub>n</sub>C<sub>n</sub> = 1</span> 이다.', '2<sup>n</sup> 에서 빠진 항을 뺀다.'] },
+      prod: { n: '두 식의 곱의 전개식에서 계수', how: ['앞의 식의 항마다, 곱해서 구하는 차수가 되는 뒤의 식의 항을 찾는다.', '거듭제곱 꼴인 식에서 필요한 항의 계수만 일반항으로 구한다.', '짝마다 계수를 곱해서 모두 더한다.'] },
+      hockey: { n: '파스칼의 삼각형으로 합 구하기', how: ['뒤의 첨자가 모두 같고 <span class="nbu"><sub>r</sub>C<sub>r</sub> = 1 부터</span> 이어진 합인지 확인한다.', '첫 항 <span class="nbu"><sub>r</sub>C<sub>r</sub> 을</span> 값이 같은 <span class="nbu"><sub>r+1</sub>C<sub>r+1</sub> 로</span> 바꾸고, 이웃한 두 수의 합은 아랫줄의 수라는 것을 써서 앞에서부터 차례로 더한다.', '끝까지 더하면 <span class="nbu"><sub>n+1</sub>C<sub>r+1</sub> 이</span> 남는다.'], note: '중간부터 시작하면 앞에서 빠진 항을 빼 준다.' }
     }
   },
   P3: {
