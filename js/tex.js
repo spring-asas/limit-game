@@ -127,7 +127,16 @@
         put('\\begin{dcases}' + kidsOf(e, 'span').map(function (r) { var x = kidsOf(r, 'span'); return (x[0] ? sub(x[0].kids) : '') + ' & ' + (x[1] ? sub(x[1].kids) : ''); }).join(' \\\\[0.3em] ') + '\\end{dcases}'); tall(); return;
       }
       if (c === 'up') { put('\\mathrm{' + sub(k, { ital: true }) + '}'); return; }
-      if (c === 'tx') { put('\\text{' + k.filter(function (x) { return typeof x === 'string'; }).join('').replace(/[\\{}$%#&_^~]/g, '') + '}', false); return; }
+      if (c === 'tx') {   // 글자 그대로 쓰는 조각. 그 안의 위첨자·아래첨자(m²)는 버리지 않고 첨자로 살린다
+        var tw = '', flush = function () { if (tw) put('\\text{' + tw.replace(/[\\{}$%#&_^~]/g, '') + '}', false); tw = ''; };
+        if (k.every(function (x) { return typeof x === 'string'; })) { put('\\text{' + k.join('').replace(/[\\{}$%#&_^~]/g, '') + '}', false); return; }
+        k.forEach(function (x) {
+          if (typeof x === 'string') { tw += x; return; }
+          flush();
+          if (x.tag === 'sup' || x.tag === 'sub') out.push((x.tag === 'sup' ? '^' : '_') + '{' + scr(x.kids) + '}'); else el(x);
+        });
+        flush(); return;
+      }
       if (e.tag === 'br') { gap = true; return; }
       put(sub(k, o));
     }

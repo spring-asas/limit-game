@@ -4,11 +4,12 @@
 window.CONCEPTS = {
   A1: {
     key: [
-      '<b>지수법칙</b> a<sup>m</sup>a<sup>n</sup> = a<sup>m+n</sup>, (a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>, a<sup>−n</sup> = 1/a<sup>n</sup>, a<sup>0</sup> = 1 (단, a ≠ 0)',
-      '<b>유리수 지수</b> a<sup>m/n</sup> = <sup>n</sup>√(a<sup>m</sup>) (단, a &gt; 0). 예: 8<sup>2/3</sup> = (2<sup>3</sup>)<sup>2/3</sup> = 2<sup>2</sup>',
+      '<b>지수법칙</b> a &gt; 0, b &gt; 0 이고 x, y 가 실수일 때 a<sup>x</sup>a<sup>y</sup> = a<sup>x+y</sup>, a<sup>x</sup> ÷ a<sup>y</sup> = a<sup>x−y</sup>, (a<sup>x</sup>)<sup>y</sup> = a<sup>xy</sup>, (ab)<sup>x</sup> = a<sup>x</sup>b<sup>x</sup>',
+      '<b>0 과 음의 정수인 지수</b> a ≠ 0 이고 n 이 양의 정수일 때 a<sup>0</sup> = 1, a<sup>−n</sup> = <span class="fr"><span>1</span><span>a<sup>n</sup></span></span>',
+      '<b>유리수 지수</b> a &gt; 0 이고 m, n (n ≥ 2) 이 정수일 때 a<sup>m/n</sup> = <sup>n</sup>√(a<sup>m</sup>). 예: 8<sup>2/3</sup> = (2<sup>3</sup>)<sup>2/3</sup> = 2<sup>2</sup> = 4',
       '<b>로그의 정의</b> a<sup>x</sup> = N ⇔ x = log<sub>a</sub> <i>N</i> (단, a &gt; 0, a ≠ 1, <i>N</i> &gt; 0)',
-      '<b>로그의 성질</b> log<sub>a</sub> <i>M</i><i>N</i> = log<sub>a</sub> M + log<sub>a</sub> N, log<sub>a</sub> <span class="fr"><span>M</span><span>N</span></span> = log<sub>a</sub> M − log<sub>a</sub> N, log<sub>a</sub> M<sup>k</sup> = k log<sub>a</sub> M',
-      '<b>밑의 변환</b> log<sub>a</sub> b = log<sub>c</sub> b / log<sub>c</sub> a'
+      '<b>로그의 성질</b> a &gt; 0, a ≠ 1, M &gt; 0, N &gt; 0 이고 k 가 실수일 때 log<sub>a</sub> <i>M</i><i>N</i> = log<sub>a</sub> M + log<sub>a</sub> N, log<sub>a</sub> <span class="fr"><span>M</span><span>N</span></span> = log<sub>a</sub> M − log<sub>a</sub> N, log<sub>a</sub> M<sup>k</sup> = k log<sub>a</sub> M',
+      '<b>밑의 변환</b> a, c 는 1 이 아닌 양수이고 b &gt; 0 일 때 log<sub>a</sub> b = <span class="fr"><span>log<sub>c</sub> b</span><span>log<sub>c</sub> a</span></span>'
     ],
     types: {
       pow: { n: '유리수 지수 계산', how: ['밑을 소인수의 거듭제곱으로 바꾼다. 예: 25 = 5<sup>2</sup>', '(a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup> 으로 지수끼리 곱한다.', '남은 거듭제곱을 계산한다.'] },
@@ -20,7 +21,7 @@ window.CONCEPTS = {
       logdef: { n: '로그의 값 구하기', how: ['구하는 값을 t 라 하면 (밑)<sup>t</sup> = (진수) 이다.', '밑과 진수를 같은 소수의 거듭제곱으로 나타낸다.', '양변의 지수를 비교해 t 를 구한다.'] },
       chain: { n: '밑의 변환으로 로그의 곱 계산하기', how: ['모든 로그를 같은 밑의 로그의 분수 꼴로 바꾼다.', '분모와 분자에서 같은 것을 약분한다.', '남은 로그 하나의 값을 구한다.'] },
       comm: { n: '상용로그의 값 구하기', how: ['진수를 2 와 10 의 거듭제곱의 곱이나 몫으로 나타낸다.', '로그의 성질로 log 2 와 log 10 = 1 의 식으로 바꾼다.', '주어진 log 2 의 값을 넣어 계산한다.'] },
-      digits: { n: '자릿수 구하기', how: ['거듭제곱에 상용로그를 취해 n × (주어진 로그 값)을 계산한다.', '그 값의 정수 부분을 m 이라 하면 10<sup>m</sup> ≤ (수) &lt; 10<sup>m+1</sup> 이다.', '따라서 (m + 1)자리 수이다.'] },
+      digits: { n: '자릿수 구하기', how: ['거듭제곱에 상용로그를 취해 n × (주어진 로그 값)을 계산한다.', '그 값의 정수 부분을 m 이라 하면 10<sup>m</sup> ≤ (수) &lt; 10<sup>m+1</sup> 이다.', '따라서 (m + 1)자리의 수다.'] },
       sym2: { n: 'a<sup>2x</sup> 의 값으로 식의 값 구하기', how: ['분모와 분자에 a<sup>x</sup> 을 곱한다.', '모든 항이 a<sup>2x</sup> 의 거듭제곱으로 바뀐다.', '주어진 a<sup>2x</sup> 의 값을 넣어 계산한다.'] }
     }
   },
@@ -42,7 +43,7 @@ window.CONCEPTS = {
       max: { n: '지수함수의 최대·최소', how: ['밑이 1보다 큰지 작은지 본다.', '증가함수면 구간의 오른쪽 끝에서 최대, 감소함수면 왼쪽 끝에서 최대.', '그 x 값을 넣어 함숫값을 계산한다.'] },
       ineq: { n: '지수부등식', how: ['양변을 같은 밑(1보다 큰 밑)으로 통일한다. (1/3)<sup>x</sup> = 3<sup>−x</sup>', '밑이 1보다 크므로 지수의 대소가 그대로 유지된다.', '부등식을 풀고, 정수 조건에 맞는 값을 고른다.'] },
       logcnt: { n: '로그부등식과 정수의 개수', how: ['a &gt; 1 일 때, m &lt; log<sub>a</sub> N ≤ k 는 a<sup>m</sup> &lt; N ≤ a<sup>k</sup> 과 같다.', 'x 의 범위로 정리한다.', '범위 안의 정수를 센다. 정수의 개수는 <span class="nbu">(끝 수) − (처음 수) + 1</span> 이다.'] },
-      logeq: { n: '로그방정식', how: ['로그의 정의로 (진수) = (밑)<sup>(로그의 값)</sup> 으로 바꾼다.', 'x 를 구한다.', '구한 x 에서 진수가 양수인지 확인한다.'] },
+      logeq: { n: '로그방정식', how: ['로그의 정의를 써서 (진수) = (밑)<sup>(로그의 값)</sup> 으로 바꾼다.', 'x 를 구한다.', '구한 x 에서 진수가 양수인지 확인한다.'] },
       asym: { n: '로그함수의 그래프와 점근선', how: ['y = log<sub>a</sub> (x − m) + n 의 점근선은 직선 x = m 이다.', '지나는 점의 좌표를 식에 넣는다.', '로그의 값을 계산해 n 을 구한다.'] },
       logmax: { n: '로그함수의 최댓값과 최솟값', how: ['밑이 1보다 크면 증가, 1보다 작으면 감소하는 함수이다.', '증가이면 오른쪽 끝에서 최대, 감소이면 왼쪽 끝에서 최대이다.', '그 x 값을 넣어 로그의 값을 계산한다.'] },
       subst: { n: '치환해서 푸는 지수방정식', how: ['a<sup>x</sup> = t (t &gt; 0) 로 놓아 t 에 대한 이차방정식으로 바꾼다.', '인수분해해 t 의 값을 구한다.', 'a<sup>x</sup> = t 에서 x 를 구한다.'] },
