@@ -94,10 +94,10 @@
   var OPEN = { '(': ')', '[': ']', '{': '}' }, CLOSE = { ')': '(', ']': '[', '}': '{' };
   var FN = ['sin', 'cos', 'tan', 'log', 'lim', 'max', 'min'];
   var OPS = { '−': '-', '-': '-', '+': '+', '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', '≤': '\\le ', '≥': '\\ge ', '≠': '\\ne ', '<': '<', '>': '>', '→': '\\to ', '⇔': '\\Leftrightarrow ', '⇒': '\\Rightarrow ', '∪': '\\cup ', '∩': '\\cap ', '…': '\\cdots ', '±': '\\pm ', '≈': '\\approx ', ',': ',', '/': '/', ':': ':', ';': ';' };
-  var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', 'Δ': '\\Delta ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '?', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
+  var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', 'Δ': '\\Delta ', '∅': '\\varnothing ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '?', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
   function conv(items, o) {
     o = o || {}; items = slash(items);
-    var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null, big = false, fnb = false, tb = -1, lb = false;
+    var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null, big = false, fnb = false, tb = -1, lb = false, nb = 0, bo = -1;
     function tall() { st.forEach(function (g) { g.tall = true; }); }
     function put(s, isBase) { out.push(s); base = isBase !== false; gap = false; ls = ''; big = false; fnb = false; }
     function sub(nodes, opt) { opt = opt || {}; if (o.scr) opt.scr = true; return conv(flat(nodes), opt).tex; }
@@ -183,7 +183,9 @@
         base = true; gap = false; ls = ''; i++; continue;
       }
       if (c === '=') { if (!st.length && o.root) eqs.push(out.length); put('=', false); i++; continue; }
-      if (c === '|') { put(gap && /\s/.test(str(i + 1)) ? '\\mid ' : '|', false); i++; continue; }
+      if (c === '|') { var mid = gap && /\s/.test(str(i + 1)), shut = !mid && base && nb > 0; put(mid ? '\\mid ' : '|', false); if (shut) nb--; else if (!mid) { nb++; bo = out.length; } i++; continue; }   // 닫는 절댓값 기호가 아니면 바로 뒤 자리를 적어 둔다
+      if ((c === '−' || c === '-') && bo === out.length && bo > 0) { put('{-}', false); i++; continue; }   // 절댓값 기호 바로 안의 음수 부호(|−h|): 뺄셈처럼 띄우지 않는다
+      if (c === ',' && st.length && st[st.length - 1].ch === '{') { put(',\\,', false); i++; continue; }   // 집합 { } 바로 안의 쉼표: 원소가 붙어 보이지 않게 조금 더 띄운다
       if (OPS[c] !== undefined) { if ('+−-×÷±'.indexOf(c) >= 0) { if (gap && out.length) tb = out.length; else if (!out.length && /\s/.test(str(i + 1))) lb = true; } put(OPS[c], false); i++; continue; }
       if (ATOM[c] !== undefined) { out.push(ATOM[c]); base = true; gap = false; i++; continue; }
       if (c === '^' || c === '\\' || c === '`' || c === '\u0304' || c === '\u0302') { i++; continue; }
@@ -204,7 +206,7 @@
     if (!trust) { if (cacheN++ > 600) { cache = {}; cacheN = 0; } cache[key] = h; }
     return h;
   }
-  var MATHY = /[A-Za-z0-9∞π√θαβσ∫ΣΠΔ]/;
+  var MATHY = /[A-Za-z0-9∞π√θαβσ∫ΣΠΔ∅]/;
   function mathy(items) { return items.some(function (x) { return typeof x !== 'string' || MATHY.test(x); }); }
   function raw(items) { return items.map(function (x) { return typeof x === 'string' ? esc(x) : ser([x]); }).join(''); }
   // 짧은 수식과 거기에 바로 붙은 한글(3번, 2가지, 제3항)은 줄 끝에서 갈라지지 않게 한 묶음(.nbu.mxg)으로 싼다.
