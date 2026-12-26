@@ -2336,4 +2336,578 @@
       ] }
   ]);
   })();
+
+  // ════════ 등차수열과 등비수열 (A5) ════════
+  (function () {
+  var fB = K.fBLU, fR = K.fRED, fG = K.fGRN, fA = K.fAMB, fY = K.fGRY, HAN = /[가-힣]/, FRC = /^−?[^\/=]+\/[^\/=]+$/;
+  /* 글 하나: 우리말은 명조, a/b 는 세로 분수, 배열은 섞어 쓰기 */
+  var T5 = function (x, y, t, o) { o = o || {}; var z = o.z || 14; if (Array.isArray(t)) return MIX(x, y, t, { z: z - 1, c: o.c || INK }); t = String(t); return HAN.test(t) ? tx(x, y, t, { z: z - 1.5, c: o.c, a: o.a, n: o.n }) : FRC.test(t) ? val(x, y, t, { z: z, c: o.c, b: o.b }) : mt(x, y, t, { z: z, c: o.c, b: o.b, a: o.a }); };
+  var W5 = function (t, z) { t = String(t); if (HAN.test(t)) return K.tw(t, z - 1.5); if (FRC.test(t)) { var m = t.replace('−', '').split('/'); return Math.max(K.lbw(m[0], z), K.lbw(m[1], z)) + 6 + (t.charAt(0) === '−' ? 10 : 0); } var w = 0; t.replace(/([\^_])(\{[^}]*\}|.)|([^\^_]+)/g, function (a, k, sub, run) { w += run ? K.tw(run, z) : K.tw(sub.replace(/[{}]/g, ''), z * .7); return ''; }); return w; };
+  /* 화살표 위의 글: '×1/2' 처럼 분수를 곱하면 분수를 세로로 */
+  var AL = function (x, y, t, c, z) { z = z || 13; var m = /^([×+−÷]\(?−?)([^\/()]+)\/([^\/()]+)(\)?)$/.exec(t), w, w0; if (!m) return T5(x, y, t, { z: z, c: c, b: 1 }); w = Math.max(K.tw(m[2], z - 2), K.tw(m[3], z - 2)) + 6; w0 = K.tw(m[1], z); x += (w0 - (m[4] ? 5 : 0)) / 2; return mt(x - w / 2 - 1, y - 7, m[1], { z: z, c: c, b: 1, a: 'e' }) + frs(x, y - 12, m[2], m[3], { z: z - 2, c: c, b: 1 }) + (m[4] ? mt(x + w / 2 + 1, y - 7, ')', { z: z, c: c, b: 1, a: 's' }) : ''); };
+  /* 길이를 재는 선: 가로(h) · 세로(v) */
+  var DH = function (x1, x2, y, t, c) { c = c || RED; return ln(x1, y, x2, y, c, 1.5) + ln(x1, y - 4, x1, y + 4, c, 1.5) + ln(x2, y - 4, x2, y + 4, c, 1.5) + T5((x1 + x2) / 2, y + 17, t, { z: 14, c: c, b: 1 }); };
+  var DV = function (y1, y2, x, t, c, a) { c = c || RED; return ln(x, y1, x, y2, c, 1.5) + ln(x - 4, y1, x + 4, y1, c, 1.5) + ln(x - 4, y2, x + 4, y2, c, 1.5) + T5(x + (a === 'e' ? -8 : 8), (y1 + y2) / 2 + 5, t, { z: 14, c: c, b: 1, a: a || 's' }); };
+  /* 칸에 든 수열. v 값, lab 아래 이름(1 이면 a_1, a_2, … · 배열이면 그대로), l0 첫 번호, arc 이웃한 칸 사이의 화살표(글 하나 또는 배열), big [[앞 칸, 뒤 칸, 글, 색, 1 이면 아래쪽]], hl 강조할 칸들, dot 줄임표를 넣을 칸(그 칸 뒤), tail 1 이면 끝에 줄임표, show 값을 보이는 칸 수, z 글자 크기, cw 칸의 가장 작은 너비, f 칠, ac 화살표 색 */
+  F.sq5 = function (o) {
+    var n = o.v.length, z = o.z || 15, dots = o.dot === undefined ? [] : [].concat(o.dot), DG = 22, show = o.show === undefined ? n : o.show, hl = o.hl === undefined ? [] : [].concat(o.hl), W = 300, s = '', i, x, cx = [], xs = [];
+    var ws = o.v.map(function (t) { return Math.max(o.cw || 36, W5(t, z) + 12); }), g = o.g === undefined ? 4 : o.g, sum = ws.reduce(function (a, b) { return a + b; }, 0) + g * (n - 1) + DG * dots.length + (o.tail ? 20 : 0);
+    var ub = (o.big || []).filter(function (b) { return !b[4]; }), lb = (o.big || []).filter(function (b) { return b[4]; }), hb = o.v.some(function (t) { return FRC.test(t); }) ? 38 : 28, fa = o.arc && [].concat(o.arc).some(function (t) { return /\//.test(t); });
+    var yT = 5 + (ub.length ? 29 : 0) + (o.arc ? (fa ? 44 : 28) : 0), yB = yT + hb, yL = yB + (o.lab ? 19 : 2);
+    x = (W - sum) / 2;
+    for (i = 0; i < n; i++) { xs.push(x); cx.push(x + ws[i] / 2); x += ws[i] + g + (dots.indexOf(i) >= 0 ? DG : 0); }
+    for (i = 0; i < n; i++) {
+      var on = hl.indexOf(i) >= 0, vis = i < show;
+      s += rc(xs[i], yT, ws[i], hb, on ? fA : (o.f || fB), on ? AMB : 'none', 1.6, 4) + T5(cx[i], yT + hb / 2 + 5, vis ? o.v[i] : '?', { z: z, b: on, c: vis ? INK : GRY });
+      if (o.lab) s += T5(cx[i], yB + 15, o.lab === 1 ? 'a_' + (String(i + (o.l0 || 1)).length > 1 ? '{' + (i + (o.l0 || 1)) + '}' : i + (o.l0 || 1)) : o.lab[i], { z: 13.5, c: on ? AMB : BLU, b: on });
+      if (dots.indexOf(i) >= 0) s += mt(xs[i] + ws[i] + g / 2 + DG / 2, yT + hb / 2 + 4, '…', { z: 15 });
+      if (o.arc && i < n - 1 && dots.indexOf(i) < 0) { var a = Array.isArray(o.arc) ? o.arc[i] : o.arc, ok = i < show - 1; if (a) s += cv(cx[i] + 4, yT - 3, cx[i + 1] - 4, yT - 3, 17, ok ? (o.ac || RED) : GRY, '') + AL((cx[i] + cx[i + 1]) / 2, yT - 15, a, ok ? (o.ac || RED) : GRY, o.az || 13); }
+    }
+    if (o.tail) s += mt(xs[n - 1] + ws[n - 1] + 12, yT + hb / 2 + 4, '…', { z: 15 });
+    ub.forEach(function (b) { var y = yT - 3 - (o.arc ? 26 : 0), c = b[3] || AMB; s += cv(cx[b[0]], y, cx[b[1]], y, 22, c, '') + AL((cx[b[0]] + cx[b[1]]) / 2, y - 15, b[2], c, 13.5); });
+    lb.forEach(function (b, k) { var y = yL + 2, c = b[3] || AMB; s += cv(cx[b[0]] + (b[5] || 0), y, cx[b[1]] - (b[6] || 0), y, -24, c, '') + AL((cx[b[0]] + cx[b[1]]) / 2, y + 27, b[2], c, 13.5); });
+    return svg(yL + (lb.length ? 34 : 3), s);
+  };
+  /* 수직선: lo–hi 를 폭에 맞추고, pt [[값, 위 글, 아래 글, 색]], arc [[앞 값, 뒤 값, 글, 색]] */
+  F.nl5 = function (o) {
+    var X = function (x) { return 24 + (x - o.lo) / (o.hi - o.lo) * 252; }, y = o.arc ? 46 : 28, s = ar(8, y, 292, y, INK, 1.4);
+    (o.arc || []).forEach(function (a) { s += cv(X(a[0]) + 3, y - 6, X(a[1]) - 3, y - 6, 26, a[3] || RED, '') + AL((X(a[0]) + X(a[1])) / 2, y - 23, a[2], a[3] || RED, 13.5); });
+    o.pt.forEach(function (p) { var c = p[3] || BLU; s += ln(X(p[0]), y - 4, X(p[0]), y + 4, INK, 1.3) + ci(X(p[0]), y, 4, c) + T5(X(p[0]), y + 20, p[1], { z: 15, c: c, b: 1 }) + (p[2] ? T5(X(p[0]), y + 37, p[2], { z: 13, c: c }) : ''); });
+    return svg(y + (o.pt.some(function (p) { return p[2]; }) ? 43 : 26), s);
+  };
+  /* 계단: v 기둥의 높이, u 한 칸의 크기, w 기둥의 너비, fl 뒤집은 계단을 위에 얹는다, sq 칸을 나눈다, lb 기둥 아래 글, rt 오른쪽 높이 글, bt 아래쪽 너비 글, iv 기둥 안의 글, fv 뒤집은 기둥 안의 글 */
+  F.st5 = function (o) {
+    var n = o.v.length, m = Math.max.apply(null, o.v), tot = o.v[0] + o.v[n - 1], u = o.u || 14, w = o.w || 28, L = (300 - n * w) / 2 - (o.rt ? 14 : 0) + (o.lt ? 14 : 0), T = 8, H = (o.fl || o.sp ? tot : m) * u, yb = T + H, s = '', i, j, h, x;
+    for (i = 0; i < n; i++) {
+      x = L + i * w; h = o.v[i] * u; s += rc(x, yb - h, w, h, fB, BLU, 1.5); if (o.sq) for (j = 1; j < o.v[i]; j++) s += ln(x, yb - j * u, x + w, yb - j * u, BLU, .7);
+      if (o.iv) s += T5(x + w / 2, yb - h / 2 + 5, o.iv[i], { z: 13.5, c: BLU, b: 1 });
+      if (o.fl) { var k = o.v[n - 1 - i] * u; s += rc(x, yb - h - k, w, k, fR, RED, 1.5); if (o.sq) for (j = 1; j < o.v[n - 1 - i]; j++) s += ln(x, yb - h - j * u, x + w, yb - h - j * u, RED, .7); if (o.fv) s += T5(x + w / 2, yb - h - k / 2 + 5, o.fv[i], { z: 13.5, c: RED, b: 1 }); }
+      if (o.lb) s += T5(x + w / 2, yb + 15, o.lb[i], { z: 13.5, c: BLU });
+    }
+    if (o.rt) s += DV(o.fl ? T : yb - m * u, yb, L + n * w + 12, o.rt, INK);
+    if (o.lt) s += DV(yb - o.v[0] * u, yb, L - 10, o.lt, BLU, 'e');
+    if (o.bt) s += DH(L, L + n * w, yb + (o.lb ? 26 : 11), o.bt, INK);
+    return svg(yb + (o.lb ? 20 : 4) + (o.bt ? (o.lb ? 26 : 28) : 0), s);
+  };
+  /* 줄 맞춘 덧셈: rows [{ n 이름, v [칸], o 오른쪽으로 미는 칸 수, f 칠, x [지울 칸], hl [강조할 칸], sg 칸 사이의 기호(기본 +, 배열 가능) }], bar 이 줄 앞에 가로줄, nw 이름 너비 */
+  F.rw5 = function (o) {
+    var nw = o.nw || 46, nc = 0, W = 300, z = o.z || 14, y = 5, s = '', gap = o.gp || 12, cw;
+    o.rows.forEach(function (r) { nc = Math.max(nc, r.v.length + (r.o || 0)); });
+    cw = Math.min(o.cw || 44, (W - nw - 6 - gap * (nc - 1)) / nc);
+    o.rows.forEach(function (r, i) {
+      if (o.bar === i) { s += ln(4, y + 1, W - 4, y + 1, INK, 1.4); y += 8; }
+      s += mt(nw - 3, y + 18, r.n + ' =', { a: 'e', z: 14.5, b: 1 });
+      r.v.forEach(function (t, k) {
+        var x = nw + 3 + (k + (r.o || 0)) * (cw + gap), d = t === '…' || t === '', on = (r.hl || []).indexOf(k) >= 0, sg = Array.isArray(r.sg) ? r.sg[k] : r.sg || '+';
+        if (!d) s += rc(x, y, cw, 26, on ? fA : r.f || fB, on ? AMB : 'none', 1.4, 4);
+        s += T5(x + cw / 2, y + 18, t, { z: z, b: on });
+        if ((r.x || []).indexOf(k) >= 0) s += ln(x + 4, y + 21, x + cw - 4, y + 5, RED, 1.7);
+        if (k && sg) s += mt(x - gap / 2, y + 18, sg, { z: 13, c: GRY, b: 1 });
+      });
+      y += 31;
+    });
+    return svg(y + 1, s);
+  };
+  /* 항을 막대로: 0 의 위는 양수, 아래는 음수. v 값, u 한 칸의 크기, S 1 이면 아래에 합의 줄, k 여기까지 더한다(합을 보이는 칸 수), hl 합에서 강조할 칸들 */
+  F.sb5 = function (o) {
+    var n = o.v.length, L = 34, cw = (300 - L - 4) / n, mx = Math.max(0, Math.max.apply(null, o.v)), mn = Math.min(0, Math.min.apply(null, o.v)), u = o.u || 8, y0 = 20 + mx * u, yb = y0 - mn * u + (mn < 0 ? 18 : 6), s = '', S = 0, i, hl = [].concat(o.hl === undefined ? [] : o.hl), k = o.k === undefined ? n : o.k;
+    for (i = 0; i < n; i++) {
+      var x = L + i * cw, h = o.v[i] * u, c = o.v[i] >= 0 ? BLU : RED, on = i < k; S += o.v[i];
+      if (h) s += rc(x + 4, h > 0 ? y0 - h : y0, cw - 8, Math.abs(h), on ? (h > 0 ? fB : fR) : 'none', on ? c : GRY, 1.4);
+      s += mt(x + cw / 2, h >= 0 ? y0 - h - 5 : y0 - h + 14, o.v[i] < 0 ? '−' + (-o.v[i]) : String(o.v[i]), { z: 13.5, c: on ? c : GRY, b: 1 });
+      if (o.S) s += rc(x + 2, yb + 22, cw - 4, 26, hl.indexOf(i) >= 0 && on ? fA : fY, hl.indexOf(i) >= 0 && on ? AMB : 'none', 1.5, 4) + mt(x + cw / 2, yb + 40, !on ? '?' : S < 0 ? '−' + (-S) : String(S), { z: 14, b: hl.indexOf(i) >= 0 && on, c: on ? INK : GRY }) + mt(x + cw / 2, yb + 14, String(i + 1), { z: 13, c: GRY });
+    }
+    s += ln(L, y0, 296, y0, INK, 1.4) + mt(L - 8, y0 + 5, 'a_n', { z: 14, a: 'e', c: BLU, b: 1 });
+    if (o.S) s += mt(L - 8, yb + 14, 'n', { z: 14, a: 'e', c: GRY }) + mt(L - 8, yb + 40, 'S_n', { z: 14, a: 'e', b: 1 });
+    return svg(yb + (o.S ? 52 : 2), s);
+  };
+  /* 두 합의 차: v 항, k 번째까지의 합과 (k − 1)번째까지의 합을 막대로 */
+  F.bl5 = function (o) {
+    var k = o.k, T = 0, i, u, L = 50, s = '', x, y = 8, nm = o.nm || function (i) { return 'a_' + i; }; for (i = 0; i < o.v.length; i++) T += o.v[i]; u = 240 / T;
+    for (var r = 0; r < 2; r++) { x = L; for (i = 0; i < k - r; i++) { var w = o.v[i] * u, on = !r && i === k - 1; s += rc(x, y, w, 30, on ? fA : fB, on ? AMB : BLU, 1.4) + mt(x + w / 2, y + 20, nm(i + 1), { z: 13.5, c: on ? AMB : BLU, b: 1 }); x += w; } s += mt(L - 6, y + 20, o.n ? o.n[r] : 'S_' + (k - r), { z: 15, a: 'e', b: 1 }); if (r) s += ln(x, 38, x, y + 34, AMB, 1.4, '3 3'); y += 44; }
+    return svg(y + 2, s);
+  };
+  /* 수열의 그래프. a 함수, N 항의 개수, o { y: [아래, 위], uy, yt 눈금, xt, c 곡선(점선), hl 강조할 번호들, nm 세로축 이름, st 1 이면 가로축에서 점까지 세로줄, co 점 색 }, ov 더 그릴 것 */
+  var SQG = function (a, N, o, ov) {
+    var P = [], xs = [], i; for (i = 1; i <= N; i++) { P.push([i, a(i), 1]); xs.push(i); }
+    return A2G({ x: [-.5, N + .8], y: o.y, uy: o.uy, xn: ' ', yn: ' ', xt: tk.apply(null, o.xt || xs), yt: tk.apply(null, o.yt || []), c: o.c || [], p: P.slice(0, 16), d: o.d || [] },
+      function (PX, PY) { var s = '', hl = [].concat(o.hl === undefined ? [] : o.hl); P.forEach(function (p) { var on = hl.indexOf(p[0]) >= 0, c = on ? AMB : o.co || BLU; if (o.st) s += ln(PX(p[0]), PY(0), PX(p[0]), PY(p[1]), c, 1.2, '3 3'); s += ci(PX(p[0]), PY(p[1]), on ? 5 : 4, c, PAPER, 1); }); if (o.lv) P.forEach(function (p) { s += mt(PX(p[0]) - (o.lx || 0), PY(p[1]) - 10, String(p[1]).replace('-', '−'), { z: 13, c: hl.indexOf(p[0]) >= 0 ? AMB : BLU, b: 1 }); }); return s + mt(PX(0) - 6, 13, o.nm || 'a_n', { z: 13.5, a: 'e', b: 1 }) + mt(272, PY(0) + 15, 'n', { z: 13.5, b: 1 }) + (ov ? ov(PX, PY) : ''); });
+  };
+  var LIN = function (p, q, o) { return PLC([q, p], cp({ thin: 1, dash: 1 }, o || {})); };   // 직선 y = px + q (점선)
+
+  // ── 수열과 일반항 ──
+  /* 공연장 좌석: 한 줄 뒤로 갈 때마다 2석씩 */
+  F.seat5 = function () { var s = '', r, i, y = 14, n; for (r = 0; r < 4; r++) { n = 8 + 2 * r; for (i = 0; i < n; i++) s += rc(100 - n * 6 + i * 12 + 1.5, y, 9, 9, fB, BLU, 1.2, 2); s += tx(204, y + 9, ['첫째 줄 8석', '2번째 줄 10석', '3번째 줄 12석', '4번째 줄 14석'][r], { a: 's', z: 12.5 }); y += 22; } s += ci(100, y + 1, 1.5, INK) + ci(100, y + 7, 1.5, INK) + ci(100, y + 13, 1.5, INK) + tx(204, y + 28, '20번째 줄 ?석', { a: 's', z: 12.5, c: RED }) + rc(24, y + 19, 152, 11, fR, RED, 1.2, 3); return svg(y + 36, s); };
+  var S0EV = ['sq5', { v: ['2', '4', '6', '8', '10'], lab: 1, tail: 1, cw: 42 }], S0GEN = ['ptab', { top: ['1', '2', '3', '4', '…', 'n'], bot: ['2', '4', '6', '8', '…', '2n'], tl: 'n', bl: 'a_n', hl: 5, cw: 40, lw: 40 }];
+  var S0PUT = function (v) { return ['sq5', { v: ['2', '5', '8', '11', '14', '17'], lab: 1, show: v, hl: v - 1, cw: 42 }]; };
+  var S0FN = function (v) { return [SQG(function (n) { return 2 * n; }, 5, { y: [-.6, 10.8], uy: 14, yt: [2, 4, 6, 8, 10], c: [LIN(2, 0)] }), SQG(function (n) { return n * n; }, 4, { y: [-1, 17], uy: 9, yt: [1, 4, 9, 16], c: [PLC([0, 0, 1], { thin: 1, dash: 1 })] }), SQG(function (n) { return 1 / n; }, 6, { y: [-.15, 1.2], uy: 90, yt: [1, [.5, '1/2']], c: [FNC(function (x) { return 1 / x; }, { thin: 1, dash: 1, d: [.86, 6.7] })] })][v]; };
+  var S0RUL = function (v) { return ['ptab', { top: ['1', '2', '3', '4', 'n'], bot: [['1', '4', '9', '16', 'n^2'], ['1/2', '2/3', '3/4', '4/5', 'n/n+1'], ['−1', '1', '−1', '1', '(−1)^n']][v], tl: 'n', bl: 'a_n', hl: 4, cw: 48, lw: 40, ch: v === 1 ? 38 : 30 }]; };
+  var S0TWO = function (v) { return SQG(v ? function (n) { return (n * n - n + 2) / 2; } : function (n) { return Math.pow(2, n - 1); }, 5, { y: [-1, 18.5], uy: 8.6, yt: [], lv: 1, hl: [4, 5] }); };
+  var S0Q = SQG(function (n) { return n * n - 2 * n; }, 6, { y: [-2, 26], uy: 6, yt: [8, 15, 24], hl: 6, c: [PLC([0, -2, 1], { thin: 1, dash: 1 })], d: [[0, 24, 6, 24]] });
+  var S0NXT = ['sq5', { v: ['1', '3', '5', '7', '9'], lab: 1, tail: 1, cw: 42, hl: 3, big: [[2, 3, '바로 다음 항', AMB]] }];
+
+  // ── 등차수열의 일반항 ──
+  var S1DEF = function (v) { return ['sq5', [{ v: ['2', '5', '8', '11', '14'], arc: '+3' }, { v: ['10', '6', '2', '−2', '−6'], arc: '−4' }, { v: ['5', '5', '5', '5', '5'], arc: '+0' }].map(function (q) { q.lab = 1; q.tail = 1; q.cw = 44; return q; })[v]]; };
+  var S1CHK = function (v) { return ['sq5', v ? { v: ['1', '2', '3', '5', '8'], arc: ['+1', '+1', '+2', '+3'], lab: 1, tail: 1, cw: 44, f: fR } : { v: ['1', '3', '5', '7', '9'], arc: '+2', lab: 1, tail: 1, cw: 44 }]; };
+  var S1STEP = function (v) { return ['sq5', { v: ['3', '7', '11', '15', '19', '23'], arc: '+4', lab: 1, show: v, hl: v - 1, cw: 42, big: v > 1 ? [[0, v - 1, '4 를 ' + (v - 1) + '번', AMB, 1]] : [[0, 0, '', PAPER, 1]] }]; };
+  var S1GEN = ['sq5', { v: ['a', 'a+d', 'a+2d', 'a+(n−1)d'], arc: ['+d', '+d', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_n'], z: 14.5, cw: 36, hl: 3 }];
+  var S1W1 = ['sq5', { v: ['−1', '2', '5', '?'], arc: ['+3', '+3', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_{10}'], cw: 42, hl: 3, big: [[0, 3, '3 을 9번', AMB, 1]] }];
+  var S1W2 = ['sq5', { v: ['11', '8', '5', '2', '−40'], arc: ['−3', '−3', '−3', ''], dot: 3, lab: ['a_1', 'a_2', 'a_3', 'a_4', 'a_n'], cw: 40, hl: 4 }];
+  var S1GR = function (v) { return SQG([function (n) { return 2 * n - 1; }, function (n) { return 9 - 2 * n; }, function () { return 4; }][v], 5, { y: [[-1.6, 9.8], [-2, 8.6], [-.8, 6.4]][v], uy: 15, yt: [[1, 3, 5, 7, 9], [7, 5, 3, 1, -1], [4]][v], c: [LIN([2, -2, 0][v], [-1, 9, 4][v])] }); };
+  var S1DIF = ['sq5', { v: ['', '7', '', '', '', '19'], arc: '+d', lab: 1, cw: 42, hl: [1, 5], big: [[1, 5, '4d', AMB, 1]] }], S1W3 = ['sq5', { v: ['5', '', '', '17'], arc: '+d', lab: 1, l0: 4, cw: 46, hl: [0, 3], big: [[0, 3, '3d', AMB, 1]] }];
+  var S1TR = ['sq5', { v: ['2', '7', '12'], arc: '+5', lab: 1, tail: 1, cw: 46, hl: 2, big: [[0, 2, '제3항까지 2번', AMB, 1]] }];
+
+  // ── 조건으로 등차수열 정하기 ──
+  var S2TWO = SQG(function (n) { return 3 * n - 1; }, 7, { y: [-2, 21.5], uy: 7.3, yt: [2, 5, 17], c: [LIN(3, -1)], hl: [2, 6], d: [[0, 5, 2, 5], [0, 17, 6, 17]] });
+  var S2W1 = ['sq5', { v: ['', '5', '', '', '', '17'], arc: '+d', lab: 1, cw: 42, hl: [1, 5], big: [[1, 5, '4d', AMB, 1]] }], S2W2 = ['sq5', { v: ['10', '', '', '', '2', '', '', '?'], arc: '+d', lab: 1, l0: 3, cw: 32, z: 14, az: 12, hl: [0, 4, 7], big: [[0, 4, '4d', AMB, 1], [4, 7, '3d', RED, 1, 4]] }];
+  var S2W3 = ['sq5', { v: ['a', 'a+d', 'a+4d', 'a+6d'], dot: [1, 2], lab: ['a_1', 'a_2', 'a_5', 'a_7'], z: 14.5, hl: [1, 2, 3] }];
+  var S2W4 = ['sq5', { v: ['3', 'x_1', 'x_2', 'x_3', 'x_4', '23'], arc: '+d', lab: 1, cw: 42, hl: [0, 5], big: [[0, 5, '5d', AMB, 1]] }], S2W4B = ['sq5', { v: ['3', '7', '11', '15', '19', '23'], arc: '+4', cw: 42, hl: [1, 2, 3, 4] }];
+  var S2ZER = SQG(function (n) { return 3 * n - 23; }, 10, { y: [-21, 8], uy: 6, yt: [-20, -11, 7], hl: 8, c: [LIN(3, -23, { d: [.6, 10.6] })] }, function (PX, PY) { return val(PX(8) + 4, PY(1) - 12, '1', { z: 13, c: AMB, b: 1 }); });
+  var S2TRP = SQG(function (n) { return 3 * n - 15; }, 8, { y: [-13.5, 10.5], uy: 7, yt: [-12, -6, 3, 9], hl: [5, 6], c: [LIN(3, -15, { d: [.6, 8.6] })] }, function (PX, PY) { return tx(PX(5), PY(0) - 10, '0', { z: 14, c: AMB }) + tx(PX(6) + 11, PY(3) + 5, '3', { z: 14, c: AMB }); });
+
+  // ── 등차중항 ──
+  var S3SYM = function (v) { return ['nl5', { lo: 0, hi: 14, arc: [[7 - v, 7, '+' + v], [7, 7 + v, '+' + v]], pt: [[7 - v, String(7 - v), 'a'], [7, '7', 'b', AMB], [7 + v, String(7 + v), 'c']] }]; };
+  var S3DEF = ['nl5', { lo: 0, hi: 10, arc: [[1.5, 5, '+d'], [5, 8.5, '+d']], pt: [[1.5, 'a'], [5, 'b', '', AMB], [8.5, 'c']] }], S3W1 = ['nl5', { lo: 3, hi: 19, arc: [[6, 11, '+5'], [11, 16, '+5']], pt: [[6, '6'], [11, '11', '', AMB], [16, '16']] }], S3W1A = ['sq5', { v: ['k', '2k−1', '5k−14'], arc: '+d', z: 15, g: 16, hl: 1 }];
+  var S3W2 = ['sq5', { v: ['3', 'a', '11', 'b'], arc: '+d', cw: 48, hl: [1, 3] }], S3W2B = ['sq5', { v: ['3', '7', '11', '15'], arc: '+4', cw: 48, hl: [1, 3] }];
+  var S3PAIR = function (v) { return ['sq5', { v: ['3', '5', '7', '9', '11', '13', '15'], lab: 1, cw: 37, z: 14.5, hl: v === 3 ? [3] : [v, 6 - v], big: v === 3 ? [[3, 3, '', PAPER]] : [[v, 6 - v, '합 18', AMB]] }]; };
+  var S3PGN = ['sq5', { v: ['a_p', 'a_m', 'a_n', 'a_q'], dot: [0, 1, 2], cw: 42, big: [[0, 3, 'p+q', RED], [1, 2, 'm+n', AMB, 1]] }];
+  var S3W3 = ['sq5', { v: ['', '', '', '', '', '', '', '', ''], lab: 1, cw: 28, hl: [1, 4, 7], big: [[1, 7, [['k', '합 '], ['m', '2a_5']], AMB]] }];
+  var S3W4 = ['sq5', { v: ['a−d', 'a', 'a+d'], arc: '+d', cw: 56, hl: 1, g: 14 }], S3W4B = ['sq5', { v: ['1', '4', '7'], arc: '+3', cw: 56, hl: 1, g: 14 }];
+  var S3TR = ['nl5', { lo: 0, hi: 16, arc: [[2, 8, '+6'], [8, 14, '+6']], pt: [[2, '2'], [8, '8', '', AMB], [14, '14', '', RED]] }];
+
+  // ── 등차수열의 합 ──
+  var S4ST = function (v) { return ['st5', { v: [1, 2, 3, 4, 5], u: 17, w: 26, sq: 1, fl: v, sp: 1, rt: v ? '6' : '', bt: v ? '5' : '', iv: 0 }]; };
+  var S4GA = ['rw5', { bar: 2, nw: 42, rows: [{ n: 'S', v: ['1', '2', '3', '…', '99', '100'] }, { n: 'S', v: ['100', '99', '98', '…', '2', '1'], f: fR }, { n: '2S', v: ['101', '101', '101', '…', '101', '101'], f: fG }] }];
+  var S4GN = ['rw5', { bar: 2, nw: 50, rows: [{ n: 'S_n', v: ['a', 'a+d', '…', 'l−d', 'l'] }, { n: 'S_n', v: ['l', 'l−d', '…', 'a+d', 'a'], f: fR }, { n: '2S_n', v: ['a+l', 'a+l', '…', 'a+l', 'a+l'], f: fG }] }];
+  var S4FOR = ['st5', { v: [2, 3, 4, 5, 6], u: 13, w: 30, fl: 1, iv: ['a', '', '', '', 'l'], fv: ['l', '', '', '', 'a'], rt: 'a+l', bt: 'n개' }];
+  var S4W1 = ['sq5', { v: ['5', '8', '11', '38'], arc: ['', '', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_{12}'], cw: 44, hl: [0, 3], big: [[0, 3, '항 12개', AMB, 1]] }], S4W2 = ['sq5', { v: ['3', '5', '7', '?'], arc: ['+2', '+2', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_{10}'], cw: 44, hl: 0, big: [[0, 3, '항 10개', AMB, 1]] }];
+  var S4W3 = ['sq5', { v: ['4', '7', '10', '61'], arc: ['+3', '+3', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_n'], cw: 44, hl: 3 }], S4W4 = ['sq5', { v: ['a', 'a+3d', 'a+7d', 'a+11d'], dot: [0, 1, 2], lab: ['a_1', 'a_4', 'a_8', 'a_{12}'], z: 13.5, cw: 30, g: 2, hl: [1, 2] }];
+  var S4W5 = ['sq5', { v: ['10', '17', '24', '94'], arc: ['+7', '+7', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_n'], cw: 44, hl: [0, 3] }];
+  var S4GP = ['stack', [['sq5', { v: ['a_1', '…', 'a_4', 'a_5', '…', 'a_8', 'a_9', '…', 'a_{12}'], cw: 28, z: 13.5, g: 3, big: [[0, 2, '합 26', AMB, 1], [3, 5, '합 74', AMB, 1], [6, 8, '합 122', AMB, 1]] }], ['sq5', { v: ['26', '74', '122'], arc: '+48', cw: 54, g: 30 }]]];
+  var S4TR = ['sq5', { v: ['2', '5', '8', '29'], arc: ['+3', '+3', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_{10}'], cw: 44, hl: 3, big: [[0, 3, '3 을 9번', AMB, 1]] }];
+
+  // ── 합이 가장 클 때 ──
+  var S5BAR = function (v) { return ['sb5', { v: [7, 5, 3, 1, -1, -3], u: 8, S: 1, k: v, hl: v >= 4 ? 3 : [] }]; }, S5BARF = ['sb5', { v: [7, 5, 3, 1, -1, -3], u: 8, S: 1, hl: 3 }];
+  var S5PAR = function (v) { return v ? SQG(function (n) { return (19 * n - 3 * n * n) / 2; }, 6, { y: [-1, 16.5], uy: 9.5, nm: 'S_n', yt: [8, 13, 15, 14, 10, 3], hl: 3, c: [PLC([0, 9.5, -1.5], { thin: 1, dash: 1, d: [0, 6.33] })] }) : SQG(function (n) { return 8 * n - n * n; }, 8, { y: [-1.5, 17.5], uy: 8.6, nm: 'S_n', yt: [7, 12, 15, 16], hl: 4, c: [PLC([0, 8, -1], { thin: 1, dash: 1, d: [0, 8] })], d: [[4, 0, 4, 16]] }); };
+  var S5W1 = ['sb5', { v: [19, 16, 13, 10, 7, 4, 1, -2, -5], u: 3.4, S: 1, hl: 6 }], S5ZR = ['sb5', { v: [15, 10, 5, 0, -5, -10], u: 4, S: 1, hl: [2, 3] }], S5MIN = ['sb5', { v: [-17, -14, -11, -8, -5, -2, 1, 4], u: 3.6, S: 1, hl: 5 }], S5TR = ['sb5', { v: [9, 7, 5, 3, 1, -1, -3], u: 6, S: 1, hl: 4 }];
+
+  // ── 합과 일반항 ──
+  var S6SUB = function (v) { return ['bl5', { v: [3, 5, 7, 9, 11], k: v }]; }, S6GEN = ['bl5', { v: [3.4, 4.2, 5.4, 7, 9], k: 5, n: ['S_n', 'S_{n−1}'], nm: function (i) { return ['a_1', 'a_2', '…', 'a_{n−1}', 'a_n'][i - 1]; } }];
+  var S6W1 = ['bl5', { v: [4.8, 7.4, 11, 15, 19], k: 5 }], S6W2 = SQG(function (n) { return 2 * n + 2; }, 5, { y: [-1.2, 13], uy: 11.5, yt: [4, 6, 8, 10, 12], hl: 1, c: [LIN(2, 2)] });
+  var S6CON = function (v) { return SQG(function (n) { return n === 1 && v ? 5 : 2 * n + 2; }, 5, { y: [-1.2, 13], uy: 11.5, yt: v ? [5, 6, 8, 10, 12] : [4, 6, 8, 10, 12], hl: 1, c: [LIN(2, 2)] }, function (PX, PY) { return v ? ci(PX(1), PY(4), 4, PAPER, BLU, 1.6) : ''; }); };
+  var S6QD = ['stack', [['tbl', { cn: 'n', cols: ['1', '2', '3', '4', '5'], lw: 36, cw: 46, rows: [{ n: 'S_n', v: ['7', '20', '39', '64', '95'] }, { n: 'a_n', v: ['7', '13', '19', '25', '31'], c: AMB }] }]]], S6TR = ['tbl', { cn: 'n', cols: ['1', '2', '3', '4'], lw: 36, cw: 52, rows: [{ n: 'S_n', v: ['2', '5', '10', '17'] }, { n: 'a_n', v: ['2', '3', '5', '7'], hc: 0 }] }];
+
+  // ── 등비수열의 일반항 ──
+  /* 한 사람이 다음 날 새 2명에게 전한다 */
+  F.tree5 = function () { var s = '', L = [[150], [90, 210], [60, 120, 180, 240], [45, 75, 105, 135, 165, 195, 225, 255]], d, i, y; for (d = 0; d < 4; d++) { y = 16 + d * 36; for (i = 0; i < L[d].length; i++) { if (d < 3) s += ln(L[d][i] - 26 + 0, y, L[d + 1][2 * i] - 26, y + 36, GRY, 1.3) + ln(L[d][i] - 26, y, L[d + 1][2 * i + 1] - 26, y + 36, GRY, 1.3); } } for (d = 0; d < 4; d++) { y = 16 + d * 36; for (i = 0; i < L[d].length; i++) s += ci(L[d][i] - 26, y, d > 2 ? 6 : 7, d ? BLU : RED, PAPER, 1.5); s += tx(296, y + 5, ['첫째 날 1명', '2일째 2명', '3일째 4명', '4일째 8명'][d], { a: 'e', z: 12.5, c: d ? INK : RED }); } return svg(134, s, 300); };
+  var S7DEF = function (v) { return ['sq5', [{ v: ['2', '6', '18', '54'], arc: '×3', cw: 48 }, { v: ['16', '8', '4', '2', '1'], arc: '×1/2', cw: 42 }, { v: ['3', '−6', '12', '−24'], arc: '×(−2)', cw: 50 }].map(function (q) { q.lab = 1; q.tail = 1; return q; })[v]]; };
+  var S7STEP = function (v) { return ['sq5', { v: ['3', '6', '12', '24', '48', '96'], arc: '×2', lab: 1, show: v, hl: v - 1, cw: 42, big: v > 1 ? [[0, v - 1, '2 를 ' + (v - 1) + '번', AMB, 1]] : [[0, 0, '', PAPER, 1]] }]; };
+  var S7GEN = ['sq5', { v: ['a', 'ar', 'ar^2', 'ar^{n−1}'], arc: ['×r', '×r', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_n'], z: 15.5, cw: 46, hl: 3 }], S7W1 = ['sq5', { v: ['5', '−10', '20', '?'], arc: '×(−2)', lab: 1, cw: 52, hl: 3 }], S7W2 = ['sq5', { v: ['3', '6', '12', '384'], arc: ['×2', '×2', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_n'], cw: 46, hl: 3 }];
+  var S7W3 = ['sq5', { v: ['', '6', '', '', '162'], arc: '×r', lab: 1, cw: 46, hl: [1, 4], big: [[1, 4, '×r^3', AMB, 1]] }], S7PM = function (v) { return ['sq5', { v: v ? ['−3', '6', '−12', '24'] : ['3', '6', '12', '24'], arc: v ? '×(−2)' : '×2', lab: 1, cw: 52, hl: [1, 3], big: [[1, 3, '×4', AMB, 1]] }]; };
+  var S7GR = function (v) { return [SQG(function (n) { return Math.pow(2, n - 1); }, 5, { y: [-1, 17], uy: 9, yt: [1, 2, 4, 8, 16], c: [FNC(function (x) { return Math.pow(2, x - 1); }, { thin: 1, dash: 1 })] }), SQG(function (n) { return 8 * Math.pow(.5, n - 1); }, 5, { y: [-.6, 8.8], uy: 17, yt: [8, 4, 2, 1], c: [FNC(function (x) { return 8 * Math.pow(.5, x - 1); }, { thin: 1, dash: 1 })] }), SQG(function () { return 3; }, 5, { y: [-.6, 4.4], uy: 26, yt: [3], c: [LIN(0, 3)] }), SQG(function (n) { return Math.pow(-2, n - 1); }, 5, { y: [-9.5, 17.5], uy: 6.4, yt: [-8, -2, 4, 16], xt: [1, 3, 5], st: 1 }, function (PX, PY) { return mt(PX(2), PY(0) - 5, '2', { z: 11 }) + mt(PX(4), PY(0) - 5, '4', { z: 11 }); })][v]; };
+  var S7BIG = ['tbl', { cn: 'n', cols: ['1', '2', '3', '4', '5', '6', '7'], lw: 32, cw: 37, z: 13, rows: [{ n: 'a_n', v: ['2', '6', '18', '54', '162', '486', '1458'], hc: 6 }] }], S7TR = ['sq5', { v: ['2', '6', '18', '54'], arc: '×3', lab: 1, cw: 50, hl: 3, big: [[0, 3, '3 을 3번', AMB, 1]] }];
+
+  // ── 등비중항 ──
+  /* 넓이가 같은 직사각형과 정사각형 */
+  F.gm5 = function () { var u = 8.6, s = rc(30, 38, 9 * u, 4 * u, fB, BLU, 1.8) + rc(196, 24, 6 * u, 6 * u, fA, AMB, 1.8), y = 38 + 2 * u; s += mt(30 + 4.5 * u, y + 5, '36', { z: 15, c: BLU, b: 1 }) + mt(30 + 4.5 * u, 32, '9', { z: 15, b: 1 }) + mt(22, y + 5, '4', { z: 15, b: 1 }) + mt(196 + 3 * u, 24 + 3 * u + 5, '36', { z: 15, c: AMB, b: 1 }) + mt(196 + 3 * u, 18, '6', { z: 15, b: 1 }) + mt(188, 24 + 3 * u + 5, '6', { z: 15, b: 1 }) + mt(148, y + 5, '=', { z: 20 }) + tx(30 + 4.5 * u, 92, '4 × 9', { z: 14, c: BLU }) + tx(196 + 3 * u, 92, '6 × 6', { z: 14, c: AMB }); return svg(98, s); };
+  var S8DEF = ['sq5', { v: ['a', 'b', 'c'], arc: '×r', cw: 54, g: 14, hl: 1 }], S8PM = function (v) { return ['sq5', { v: v ? ['2', '−6', '18'] : ['2', '6', '18'], arc: v ? '×(−3)' : '×3', cw: 58, g: 12, hl: 1 }]; };
+  var S8W1 = ['sq5', { v: ['2', 'a', '18', 'b'], arc: '×r', cw: 50, hl: [1, 3] }], S8W1B = ['sq5', { v: ['2', '6', '18', '54'], arc: '×3', cw: 50, hl: [1, 3] }], S8W2 = ['sq5', { v: ['k', 'k+4', 'k+12'], arc: '×r', cw: 54, g: 12, hl: 1 }], S8W2B = ['sq5', { v: ['4', '8', '16'], arc: '×2', cw: 54, g: 12, hl: 1 }];
+  var S8W3 = ['sq5', { v: ['4', '4+2d', '4+6d'], lab: ['a_1', 'a_3', 'a_7'], arc: '×r', z: 15, cw: 54, g: 12, hl: 1 }], S8W3B = ['sq5', { v: ['4', '6', '8', '10', '12', '14', '16'], lab: 1, arc: '+2', az: 12, cw: 37, z: 14.5, hl: [0, 2, 6] }];
+  var S8PAIR = function (v) { return ['sq5', { v: ['1', '2', '4', '8', '16'], lab: 1, cw: 44, hl: v === 2 ? [2] : [v, 4 - v], big: v === 2 ? [[2, 2, '', PAPER]] : [[v, 4 - v, '곱 16', AMB]] }]; }, S8W4 = ['sq5', { v: ['a/r', 'a', 'ar'], arc: '×r', cw: 54, g: 12, hl: 1 }], S8W4B = ['sq5', { v: ['2', '4', '8'], arc: '×2', cw: 54, g: 12, hl: 1 }];
+  var S8TR = ['stack', [['sq5', { v: ['4', '6', '9'], arc: '×3/2', cw: 54, g: 12, hl: 1 }], ['sq5', { v: ['4', '−6', '9'], arc: '×(−3/2)', cw: 54, g: 12, hl: 1 }]]];
+
+  // ── 등비수열의 합 ──
+  var S9SH = function (v) { return ['rw5', { bar: v > 1 ? 2 : -1, nw: 50, gp: 11, rows: [{ n: 'S', v: ['1', '2', '4', '8', '16'], x: v > 1 ? [1, 2, 3, 4] : [], hl: v > 1 ? [0] : [] }].concat(v > 0 ? [{ n: '2S', v: ['2', '4', '8', '16', '32'], o: 1, f: fR, x: v > 1 ? [0, 1, 2, 3] : [], hl: v > 1 ? [4] : [] }] : []).concat(v > 1 ? [{ n: '2S−S', v: ['32', '1'], sg: '−', f: fG }] : []) }]; };
+  var S9PF = ['rw5', { bar: 2, nw: 56, gp: 9, z: 13.5, rows: [{ n: 'S_n', v: ['a', 'ar', 'ar^2', '…', 'ar^{n−1}'], x: [1, 2, 4], hl: [0] }, { n: 'rS_n', v: ['ar', 'ar^2', '…', 'ar^{n−1}', 'ar^n'], o: 1, f: fR, x: [0, 1, 3], hl: [4] }, { n: 'S_n−rS_n', v: ['a', 'ar^n'], sg: '−', f: fG }] }];
+  var S9FOR = S7GEN, S9FM = function (v) { return ['sq5', [{ v: ['2', '6', '18', '54'], arc: '×3', cw: 48 }, { v: ['16', '8', '4', '2', '1'], arc: '×1/2', cw: 42 }, { v: ['3', '−6', '12', '−24'], arc: '×(−2)', cw: 50 }, { v: ['5', '5', '5', '5'], arc: '×1', cw: 48 }].map(function (q) { q.lab = 1; return q; })[v]]; };
+  var S9W1 = ['sq5', { v: ['3', '6', '12', '24', '48', '96'], arc: '×2', lab: 1, cw: 42 }], S9W2 = ['sq5', { v: ['2', '6', '18', '486'], arc: ['×3', '×3', ''], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_n'], cw: 46, hl: 3 }];
+  var S9BL = ['sq5', { v: ['2', '6', '18', '54', '162', '486'], lab: 1, cw: 40, z: 14.5, hl: [3, 4, 5], big: [[0, 3, '×3^3', AMB], [1, 4, '×3^3', RED, 1], [2, 5, '×3^3', BLU]] }], S9W3 = ['sq5', { v: ['a_1', 'a_2', 'a_3', 'a_4', 'a_5', 'a_6'], cw: 42, hl: [3, 4, 5], big: [[0, 2, '합 26', BLU, 1], [3, 5, '합 702', AMB, 1]] }];
+  var S9W4 = ['tbl', { cn: 'n', cols: ['1', '2', '3', '4'], lw: 36, cw: 52, rows: [{ n: 'S_n', v: ['2', '8', '26', '80'] }, { n: 'a_n', v: ['2', '6', '18', '54'], c: AMB }] }];
+  var S9CI = ['sq5', { v: ['A', 'A(1+r)', 'A(1+r)^2', 'A(1+r)^n'], arc: ['×(1+r)', '×(1+r)', ''], dot: 2, lab: ['원금', '1년 뒤', '2년 뒤', 'n년 뒤'], z: 14, cw: 40, hl: 3 }];
+  /* 매년 초에 넣은 돈이 10년 말까지 불어나는 모습(단위 만 원) */
+  F.dep5 = function () { var s = '', L = 74, R = 190, y = 24, i, u = (R - L) / 10, rows = [['첫해 초', 0, '100×1.02^{10}'], ['2년째 초', 1, '100×1.02^9'], ['3년째 초', 2, '100×1.02^8'], null, ['10년째 초', 9, '100×1.02']]; s += tx(R, 14, '10년 말', { z: 12, c: AMB }) + ln(R, 18, R, 148, AMB, 1.6); rows.forEach(function (r) { if (!r) { s += mt(126, y + 8, '⋮', { z: 15 }) + mt(240, y + 8, '⋮', { z: 15 }); y += 20; return; } s += tx(L - 8 , y + 14, r[0], { a: 'e', z: 12.5 }) + rc(L + r[1] * u, y + 2, R - L - r[1] * u, 16, fB, BLU, 1.3, 2) + mt(R + 8, y + 15, r[2], { a: 's', z: 13.5, c: BLU, b: 1 }); y += 26; }); return svg(152, s); };
+  var S9TR = ['rw5', { nw: 40, rows: [{ n: 'S', v: ['1', '2', '4', '8', '16'] }] }], S9SUM = ['sq5', { v: ['a', 'ar', 'ar^2', 'ar^{n−1}'], dot: 2, lab: ['a_1', 'a_2', 'a_3', 'a_n'], z: 15.5, cw: 46, big: [[0, 3, '항 n개', AMB, 1]] }];
+
+  var an = function (k) { return 'a<sub>' + k + '</sub>'; }, Sn = function (k) { return 'S<sub>' + k + '</sub>'; }, AN = an('n'), SN = Sn('n'), AQ = NB('{' + AN + '}'), NN = NB('(n = 1, 2, 3, …)'), PO = function (b, e) { return b + '<sup>' + e + '</sup>'; };
+  var ANX = NB(AN + ' = a + (n − 1)d'), GNX = NB(AN + ' = ' + PO('ar', 'n−1')), HF2 = function (t) { return fr(t, '2'); }, SF1 = NB(SN + ' = ' + HF2('n(a + l)')), SF2 = NB(SN + ' = ' + HF2('n{2a + (n − 1)d}')), GF1 = fr('a(' + PO('r', 'n') + ' − 1)', 'r − 1'), GF2 = fr('a(1 − ' + PO('r', 'n') + ')', '1 − r'), SUMN = '첫째항부터 제n항까지의 합';
+  var ADQ = '공차가 d 인 등차수열 ' + AQ + ' 에서';
+  L.add('A5', [
+    { id: 'seq', n: '수열과 일반항', s: '차례로 늘어놓은 수', ty: [], chk: [],
+      gist: { f: S0GEN, box: ['수열 ' + AQ + ': 자연수 <span class="nbu">1, 2, 3, …</span> 에 항을 차례로 대응시킨 것', '일반항 ' + AN + ': 제n항을 n 에 대한 식으로 나타낸 것'], t: ['일반항의 n 자리에 번호를 넣으면 그 번호의 항이 나온다. n 자리에는 <em>자연수만</em> 넣는다.'] },
+      cards: [
+        { k: 'hook', h: '20번째 줄의 좌석은 몇 석일까',
+          t0: ['첫째 줄에 8석이 있고, 뒤로 한 줄 갈 때마다 좌석이 2석씩 늘어나는 공연장이 있다. 20번째 줄의 좌석은 몇 석일까?'],
+          f: ['seat5'], cap: '첫째 줄부터 차례로 8석, 10석, 12석, 14석이다.',
+          t: ['20번째 줄까지 가면서 2석씩 19번 늘어난다. 그러므로 ' + NB('8 + 2 × 19 = 46(석)이다.') + ' 모두 그려서 세지 않아도 된다.', '차례로 늘어놓은 수에서 <em>규칙을 찾아 식으로</em> 나타내면, 멀리 있는 수도 바로 구할 수 있다.'] },
+        { k: 'word', h: '수열과 항',
+          f: S0EV, cap: '짝수를 작은 것부터 차례로 늘어놓은 수열이다.',
+          rows: [['차례로 늘어놓은 수의 열', '수열'], ['수열을 이루는 각각의 수', '항'], ['맨 앞에 있는 항 ' + an(1), '첫째항, 제1항'], ['앞에서 n 번째에 있는 항 ' + AN, '제n항']],
+          t: ['항에는 앞에서부터 차례로 번호를 붙여 ' + NB(an(1) + ', ' + an(2) + ', ' + an(3) + ', …, ' + AN + ', …') + ' 과 같이 나타낸다. 이 수열에서는 ' + NB(an(1) + ' = 2, ' + an(2) + ' = 4, ' + an(3) + ' = 6') + ' 이다.', 'a 의 오른쪽 아래에 작게 쓴 수는 <em>몇 번째 항인지</em>를 나타내는 번호다. 그 항의 값이 아니다.'] },
+        { k: 'rule', h: '일반항',
+          f: S0GEN, cap: '윗줄은 항의 번호, 아랫줄은 그 번호의 항이다.',
+          box: ['제n항 ' + AN + ' 을 n 에 대한 식으로 나타낸 것을 그 수열의 <em>일반항</em>이라고 한다.', '일반항이 ' + AN + ' 인 수열을 간단히 ' + AQ + ' 과 같이 나타낸다.'],
+          ex: ['수열 2, 4, 6, 8, … 의 일반항은 ' + NB(AN + ' = 2n') + ' 이다. 제50항은 ' + NB(an(50) + ' = 2 × 50 = 100') + ' 이다.'],
+          t: ['일반항의 n 자리에 1, 2, 3, … 을 차례로 넣으면 첫째항부터 모든 항을 얻는다. 일반항을 알면 수열 전체를 아는 것과 같다.'] },
+        { k: 'see', h: '일반항에 번호를 넣기',
+          t0: ['일반항이 ' + NB(AN + ' = 3n − 1') + ' 인 수열이다. n 자리에 항의 번호를 차례로 넣어 보자.'],
+          f: S0PUT, ctl: { k: 'step', min: 1, max: 6, v: 1, dn: '◀ 앞의 항', up: '다음 항 ▶' },
+          cap: function (v) { return NB(an(v) + ' = 3 × ' + v + ' − 1 = ' + (3 * v - 1)); },
+          t: ['n 자리에는 항의 번호인 <em>자연수</em>만 넣는다. 제0항이나 제1.5항은 없다.'] },
+        { k: 'see', h: '수열은 자연수에서 정의된 함수',
+          t0: ['자연수 <span class="nbu">1, 2, 3, …</span> 에 항 ' + NB(an(1) + ', ' + an(2) + ', ' + an(3) + ', …') + ' 을 차례로 대응시키면, 수열 ' + AQ + ' 은 자연수 전체의 집합을 정의역으로 하는 함수로 볼 수 있다. 점 ' + NB('(n, ' + AN + ')') + ' 을 좌표평면에 찍어 보자.'],
+          f: S0FN, ctl: { k: 'tabs', o: [AN + ' = 2n', AN + ' = ' + PO('n', '2'), AN + ' = ' + fr('1', 'n')], v: 0 },
+          cap: function (v) { return ['n 이 1 커질 때마다 항이 2 씩 커진다. 점이 직선 y = 2x 위에 있다.', '항이 1, 4, 9, 16 으로 점점 더 빠르게 커진다. 점이 이차함수 ' + NB('y = ' + PO('x', '2')) + ' 의 그래프 위에 있다.', '항이 ' + NB('1, ' + H12 + ', ' + fr('1', '3') + ', ' + fr('1', '4') + ', …') + ' 로 점점 작아진다. 모든 항은 양수다.'][v]; },
+          t: ['정의역이 자연수이므로 수열의 그래프는 <em>떨어져 있는 점</em>이다. 점선은 점이 놓인 모양을 알아보기 쉽게 그은 것이고, 수열의 그래프가 아니다.'] },
+        { k: 'see', h: '규칙을 찾아 일반항 쓰기',
+          t0: ['번호와 항을 위아래로 맞추어 적으면 규칙이 보인다.'],
+          f: S0RUL, ctl: { k: 'tabs', o: ['제곱', '분수', '부호'], v: 0 },
+          cap: function (v) { return ['각 항은 번호의 제곱이다. 일반항은 ' + NB(AN + ' = ' + PO('n', '2')) + ' 이다.', '분자는 번호와 같고, 분모는 번호보다 1 크다. 일반항은 ' + NB(AN + ' = ' + fr('n', 'n + 1')) + ' 이다.', '−1 을 곱하는 횟수가 1번씩 늘어난다. 번호가 홀수이면 −1, 짝수이면 1 이다. 일반항은 ' + NB(AN + ' = ' + PO('(−1)', 'n')) + ' 이다.'][v]; },
+          t: ['일반항을 적은 다음에는 n = 1, 2, 3 을 넣어 <em>주어진 항과 같은지</em> 확인한다.'] },
+        { k: 'see', h: '1, 2, 4 다음은 8 일까',
+          t0: ['1, 2, 4 로 시작하는 수열의 제4항은 무엇일까?'],
+          f: S0TWO, ctl: { k: 'tabs', o: ['2배씩 커질 때', '더하는 수가 커질 때'], v: 0 },
+          cap: function (v) { return ['앞의 항에 2 를 곱한다. 제4항은 8, 제5항은 16 이다. 일반항은 ' + NB(AN + ' = ' + PO('2', 'n−1')) + ' 이다.', '더하는 수가 1, 2, 3, 4 로 1 씩 커진다. 제4항은 4 + 3 = 7, 제5항은 7 + 4 = 11 이다.'][v]; },
+          t: ['처음 세 항이 같아도 그다음 항은 다를 수 있다. 앞의 몇 항만 보고 수열을 하나로 정할 수는 없다.', '그래서 문제에서는 일반항이나 「등차수열」, 「등비수열」 같은 말로 <em>규칙을 함께</em> 알려 준다.'] },
+        { k: 'walk', h: '어떤 수가 제몇 항인지 찾기', q: '일반항이 ' + NB(AN + ' = ' + PO('n', '2') + ' − 2n') + ' 인 수열 ' + AQ + ' 에서 24 는 제몇 항인지 구하시오.',
+          steps: [['24 를 제n항이라 하면 ' + NB(PO('n', '2') + ' − 2n = 24'), '일반항의 값이 24 가 되는 번호 n 을 찾는다.', S0Q], [NB(PO('n', '2') + ' − 2n − 24 = 0,') + ' ' + NB('(n + 4)(n − 6) = 0'), ''], ['n = −4 또는 n = 6', ''], ['n 은 자연수이므로 n = 6', '−4 는 항의 번호가 될 수 없다.']], a: '제6항' },
+        { k: 'trap', h: '번호에 1 을 더할 때와 항에 1 을 더할 때', q: '일반항이 ' + NB(AN + ' = 2n − 1') + ' 인 수열 ' + AQ + ' 에서 ' + an('n+1') + ' 을 n 에 대한 식으로 나타내면?',
+          f: S0NXT, cap: an(3) + ' 의 바로 다음 항은 ' + NB(an(4) + ' = 7') + ' 이다. ' + NB(an(3) + ' + 1 = 6') + ' 과 다르다.',
+          bad: AN + ' 에 1 을 더해 2n 이라고 한다. n = 3 을 넣으면 6 이 되어 ' + an(4) + ' 와 다르다.', good: 'n 자리에 n + 1 을 넣는다. ' + NB(an('n+1') + ' = 2(n + 1) − 1 = 2n + 1') + ' 이다. n = 3 을 넣으면 7 이다.',
+          t: [an('n+1') + ' 은 <em>제n항의 바로 다음 항</em>이고, ' + NB(AN + ' + 1') + ' 은 제n항의 값에 1 을 더한 수다.'] }
+      ] },
+    { id: 'ar', n: '등차수열의 일반항', s: '일정한 수를 더해 가는 수열', ty: ['ar1', 'dfind'], chk: ['A5.ar1', 'A5.dfind'],
+      gist: { f: S1GEN, box: ['첫째항이 a, <span class="nbu">공차가 d 인</span> 등차수열의 일반항 ' + AN + ' 은', ANX + '<br>' + NN], t: ['공차를 더하는 횟수는 항의 번호보다 1 작다.', '두 상수 p, q 에 대하여 일반항이 ' + NB(AN + ' = pn + q') + ' 이면 공차가 p 인 등차수열이다.'] },
+      gk: { ar1: { f: S1W1, box: ['첫째항이 a, <span class="nbu">공차가 d 인</span> 등차수열에서', ANX], t: ['첫째항에 공차를 (n − 1)번 더하면 제n항이다. 첫째항이 −1, 공차가 3 이면 제10항은 ' + NB('−1 + 9 × 3 = 26') + ' 이다.'] },
+        dfind: { f: S1DIF, box: [ADQ, NB(an('m') + ' − ' + AN + ' = (m − n)d')], t: ['두 항의 차를 <em>번호의 차</em>로 나누면 공차다. ' + NB(an(2) + ' = 7, ' + an(6) + ' = 19') + ' 이면 4d = 12 이므로 d = 3 이다.'] } },
+      cards: [
+        { k: 'word', h: '등차수열과 공차',
+          f: S1DEF, ctl: { k: 'tabs', o: ['공차 3', '공차 −4', '공차 0'], v: 0 },
+          cap: function (v) { return ['앞의 항에 3 을 더하면 다음 항이 된다. 공차는 3 이다.', '앞의 항에 −4 를 더하면 다음 항이 된다. 항이 4 씩 작아지고, 공차는 −4 다.', '앞의 항에 0 을 더하므로 모든 항이 5 로 같다. 공차가 0 인 등차수열이다.'][v]; },
+          box: ['첫째항에 차례로 <em>일정한 수를 더하여</em> 만든 수열을 <em>등차수열</em>이라 하고, 더하는 일정한 수를 <em>공차</em>라고 한다.', ADQ, NB(an('n+1') + ' = ' + AN + ' + d') + '<br>' + NN],
+          t: ['다음 항에서 앞의 항을 뺀 값 ' + NB(an('n+1') + ' − ' + AN) + ' 이 공차 d 다. 공차는 음수나 0 이 될 수도 있다.'] },
+        { k: 'see', h: '등차수열인지 확인하기',
+          t0: ['이웃한 두 항의 차를 하나씩 구해 보자.'],
+          f: S1CHK, ctl: { k: 'tabs', o: ['차가 같다', '차가 달라진다'], v: 0 },
+          cap: function (v) { return ['이웃한 두 항의 차가 모두 2 다. 첫째항이 1, <span class="nbu">공차가 2 인</span> 등차수열이다.', '처음 두 번은 1 씩 커지지만 그다음에는 2, 3 이 커진다. 등차수열이 아니다.'][v]; },
+          t: [NB(an('n+1') + ' − ' + AN) + ' 의 값이 <em>모든 자연수 n 에 대하여</em> 같아야 등차수열이다. 앞의 몇 개만 같은 것으로는 부족하다.', '일반항이 ' + NB(AN + ' = 4n − 3') + ' 이면 ' + NB(an('n+1') + ' − ' + AN + ' =') + ' ' + NB('{4(n + 1) − 3} − (4n − 3) = 4') + ' 다. n 이 무엇이든 4 이므로 공차가 4 인 등차수열이다.'] },
+        { k: 'see', h: '제n항까지 몇 번 더할까',
+          t0: ['첫째항이 3, <span class="nbu">공차가 4 인</span> 등차수열이다.'],
+          f: S1STEP, ctl: { k: 'step', min: 1, max: 6, v: 1, dn: '◀ 앞의 항', up: '다음 항 ▶' },
+          cap: function (v) { return v === 1 ? NB(an(1) + ' = 3') + ' 이다. 아직 4 를 더하지 않았다.' : '4 를 ' + (v - 1) + '번 더했다. ' + NB(an(v) + ' = 3 + ' + (v - 1) + ' × 4 = ' + (4 * v - 1)); },
+          t: ['제n항까지 가는 동안 이웃한 항 사이를 (n − 1)번 지난다. 공차를 더하는 횟수는 <em>항의 번호보다 1 작다</em>.'] },
+        { k: 'rule', h: '등차수열의 일반항',
+          f: S1GEN,
+          box: ['첫째항이 a, <span class="nbu">공차가 d 인</span> 등차수열의 일반항 ' + AN + ' 은', ANX + '<br>' + NN],
+          ex: ['첫째항이 3, 공차가 4 이면 ' + NB(AN + ' = 3 + (n − 1) × 4 = 4n − 1') + ' 이다. 제10항은 ' + NB(an(10) + ' = 4 × 10 − 1 = 39') + ' 다.'],
+          t: ['첫째항 a 와 공차 d, 이 두 수만 알면 모든 항을 구할 수 있다.'] },
+        { k: 'walk', h: '첫째항과 공차로 항 구하기', q: '첫째항이 −1, <span class="nbu">공차가 3 인</span> 등차수열의 제10항을 구하시오.',
+          steps: [['첫째항에 공차 3 을 9번 더하면 제10항이다.', '더하는 횟수는 항의 번호 10 보다 1 작다.', S1W1], [NB(an(10) + ' = −1 + (10 − 1) × 3'), ANX + ' 에 a = −1, d = 3, n = 10 을 넣는다.'], [NB(an(10) + ' = −1 + 27 = 26'), '']], a: '26' },
+        { k: 'walk', h: '일반항을 구하고 번호 찾기', q: '등차수열 11, 8, 5, 2, … 의 일반항 ' + AN + ' 을 구하고, −40 은 제몇 항인지 구하시오.',
+          steps: [['첫째항은 11 이고, 공차는 8 − 11 = −3 이다.', '공차는 다음 항에서 앞의 항을 뺀 값이다.', S1W2], [NB(AN + ' = 11 + (n − 1) × (−3)') + ' 이므로 ' + NB(AN + ' = 14 − 3n'), ANX + ' 에 a = 11, d = −3 을 넣는다.'], ['−40 을 제n항이라 하면 ' + NB('14 − 3n = −40'), ''], ['3n = 54 이므로 n = 18', '']], a: NB(AN + ' = 14 − 3n') + ', 제18항' },
+        { k: 'see', h: '등차수열의 그래프는 직선 위의 점',
+          f: S1GR, ctl: { k: 'tabs', o: ['공차 2', '공차 −2', '공차 0'], v: 0 },
+          cap: function (v) { return [NB(AN + ' = 2n − 1') + ' 이다. n 이 1 커질 때마다 점이 2 씩 올라간다. 점은 직선 y = 2x − 1 위에 있다.', NB(AN + ' = 9 − 2n') + ' 이다. n 이 1 커질 때마다 점이 2 씩 내려간다. 점은 직선 y = 9 − 2x 위에 있다.', NB(AN + ' = 4') + ' 다. 모든 점의 높이가 같다. 점은 직선 y = 4 위에 있다.'][v]; },
+          t: ['공차가 d 인 등차수열의 점 ' + NB('(n, ' + AN + ')') + ' 은 모두 <em>기울기가 d 인 직선</em> 위에 있다.', '거꾸로 두 상수 p, q 에 대하여 일반항이 ' + NB(AN + ' = pn + q') + ' 이면 이웃한 두 항의 차는 ' + NB('{p(n + 1) + q} − (pn + q) = p') + ' 로 일정하다. 첫째항이 p + q, ' + NB('공차가 p 인') + ' 등차수열이다.'] },
+        { k: 'rule', h: '두 항의 차',
+          f: S1DIF, cap: '제2항에서 제6항까지 공차를 4번 더한다.',
+          box: [ADQ + ' 두 자연수 m, n 에 대하여', NB(an('m') + ' − ' + AN + ' = (m − n)d')],
+          ex: [NB(an(2) + ' = 7, ' + an(6) + ' = 19') + ' 이면 ' + NB('19 − 7 = 4d') + ' 이므로 d = 3 이다.'],
+          t: ['첫째항을 a 라 하면 ' + NB(an('m') + ' = a + (m − 1)d,') + ' ' + NB(AN + ' = a + (n − 1)d') + ' 다. 변끼리 빼면 a 가 없어지고 (m − n)d 만 남는다.', '첫째항을 구하지 않아도 <em>번호의 차</em>만으로 두 항을 이을 수 있다.'] },
+        { k: 'walk', h: '두 항으로 공차 구하기', q: '등차수열 ' + AQ + ' 에서 ' + NB(an(4) + ' = 5, ' + an(7) + ' = 17') + ' 일 때, 공차를 구하시오.',
+          steps: [['공차를 d 라 하면 ' + NB(an(7) + ' − ' + an(4) + ' = 3d'), '번호의 차가 7 − 4 = 3 이므로 공차를 3번 더한다.', S1W3], ['17 − 5 = 3d 이므로 3d = 12', ''], ['d = 4', '']], a: '4' },
+        { k: 'trap', h: '공차를 1번 더 더하는 실수', q: '첫째항이 2, <span class="nbu">공차가 5 인</span> 등차수열의 제10항은?',
+          f: S1TR, cap: '제3항은 5 를 3번이 아니라 2번 더한 12 다.',
+          bad: '제10항이므로 5 를 10번 더해 ' + NB('2 + 10 × 5 = 52') + ' 라고 한다.', good: '첫째항에서 제10항까지는 5 를 9번 더한다. ' + NB(an(10) + ' = 2 + 9 × 5 = 47') + ' 이다.',
+          t: ['헷갈리면 제3항처럼 <em>작은 번호로 먼저</em> 확인한다. 제1항은 공차를 0번 더한 항이다.'] }
+      ] },
+    { id: 'arfit', n: '조건으로 등차수열 정하기', s: '첫째항과 공차 찾기', ty: ['ar2', 'sys', 'when'], chk: ['A5.ar2', 'A5.when'],
+      gist: { f: S2TWO, box: ['첫째항을 a, 공차를 d 라 하면', ANX, '모르는 것이 a 와 d, 2개이므로 조건도 2개가 필요하다.'], t: ['서로 다른 두 항을 알면 공차가 나오고, 공차를 알면 나머지 항을 모두 구할 수 있다.'] },
+      gk: { ar2: { f: S2W2, box: [ADQ, NB(an('m') + ' − ' + AN + ' = (m − n)d')], t: ['두 항의 차를 번호의 차로 나누어 공차를 구한다. 그다음 구하는 항과 <em>가까운 항</em>에서 번호의 차만큼 공차를 더한다.'] },
+        sys: { f: S2W3, box: ['등차수열의 첫째항을 a, 공차를 d 라 하면', ANX], t: ['주어진 조건 2개를 a 와 d 에 대한 식으로 바꾸어 연립방정식을 푼다.'] },
+        when: { f: S2ZER, box: ['첫째항이 음수, <span class="nbu">공차가 양수인</span> 등차수열 ' + AQ + ' 에서', '처음으로 양수가 되는 항은 ' + NB(AN + ' &gt; 0') + ' 을 만족시키는 가장 작은 자연수 n 에 대한 제n항'], t: ['첫째항이 양수, 공차가 음수이면 ' + NB(AN + ' &lt; 0') + ' 을 풀어 처음으로 음수가 되는 항을 찾는다. 0 은 양수도 음수도 아니다.'] } },
+      cards: [
+        { k: 'see', h: '두 항을 알면 수열이 정해진다',
+          t0: [NB(an(2) + ' = 5, ' + an(6) + ' = 17') + ' 인 등차수열이다. 두 항을 점 (2, 5), (6, 17) 로 찍고 직선으로 이었다.'],
+          f: S2TWO, cap: '나머지 항을 나타내는 점도 모두 이 직선 위에 있다.',
+          t: ['두 점을 지나는 직선은 하나뿐이다. 그러므로 등차수열은 서로 다른 <em>두 항만 알면 하나로 정해진다</em>.', '식으로 보면 모르는 것이 첫째항 a 와 공차 d, 2개다. 조건이 2개 있으면 연립방정식을 세워 a 와 d 를 구할 수 있다.'] },
+        { k: 'walk', h: '두 항으로 일반항 구하기', q: '제2항이 5, 제6항이 17 인 등차수열 ' + AQ + ' 의 일반항을 구하시오.',
+          steps: [['첫째항을 a, 공차를 d 라 하면 ' + NB('a + d = 5 … ①,') + ' ' + NB('a + 5d = 17 … ②'), NB(an(2) + ' = a + d') + ', ' + NB(an(6) + ' = a + 5d') + ' 다.', S2W1], ['② − ① 을 하면 4d = 12, d = 3', ''], ['① 에서 a = 5 − 3 = 2', ''], [NB(AN + ' = 2 + (n − 1) × 3 = 3n − 1'), '확인: ' + NB(an(2) + ' = 5, ' + an(6) + ' = 17')]], a: NB(AN + ' = 3n − 1') },
+        { k: 'walk', h: '가까운 항에서 세어 가기', q: '등차수열 ' + AQ + ' 에서 ' + NB(an(3) + ' = 10, ' + an(7) + ' = 2') + ' 일 때, ' + an(10) + ' 의 값을 구하시오.',
+          steps: [['공차를 d 라 하면 ' + NB(an(7) + ' − ' + an(3) + ' = 4d'), '번호의 차는 7 − 3 = 4 다.', S2W2], ['2 − 10 = 4d 이므로 d = −2', ''], [NB(an(10) + ' = ' + an(7) + ' + 3d'), '제7항에서 제10항까지 공차를 3번 더한다. 첫째항을 구하지 않아도 된다.'], [NB(an(10) + ' = 2 + 3 × (−2) = −4'), '']], a: '−4' },
+        { k: 'walk', h: '조건 2개를 연립하기', q: '등차수열 ' + AQ + ' 에서 ' + NB(an(2) + ' + ' + an(5) + ' = 17, ' + an(7) + ' = 19') + ' 일 때, ' + an(10) + ' 의 값을 구하시오.',
+          steps: [['첫째항을 a, 공차를 d 라 하자.', '모든 항을 a 와 d 로 나타낸다.', S2W3], [NB('(a + d) + (a + 4d) = 17') + ' 이므로 ' + NB('2a + 5d = 17 … ①'), NB(an(2) + ' = a + d') + ', ' + NB(an(5) + ' = a + 4d')], [NB('a + 6d = 19 … ②'), NB(an(7) + ' = a + 6d')], ['② × 2 − ① 을 하면 7d = 21, d = 3', '2a 를 없앤다.'], ['② 에서 a = 19 − 18 = 1', ''], [NB(an(10) + ' = 1 + 9 × 3 = 28'), '']], a: '28' },
+        { k: 'walk', h: '두 수 사이에 수를 넣기', q: '두 수 3 과 23 사이에 4개의 수 ' + NB('x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>, x<sub>4</sub>') + ' 를 넣었다. ' + NB('3, x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>, x<sub>4</sub>, 23') + ' 이 이 순서대로 등차수열을 이룰 때, 공차를 구하시오.',
+          steps: [['첫째항은 3 이고, 23 은 제6항이다.', '사이에 4개를 넣었으므로 항은 모두 6개다.', S2W4], ['공차를 d 라 하면 3 + 5d = 23', '제6항까지 공차를 5번 더한다.'], ['5d = 20 이므로 d = 4', '차례로 3, 7, 11, 15, 19, 23 이다.', S2W4B]], a: '4' },
+        { k: 'walk', h: '처음으로 양수가 되는 항', q: '첫째항이 −20, <span class="nbu">공차가 3 인</span> 등차수열 ' + AQ + ' 에서 처음으로 양수가 되는 항은 제몇 항인지 구하시오.',
+          steps: [[NB(AN + ' = −20 + (n − 1) × 3 = 3n − 23'), '공차가 양수이므로 항은 점점 커진다. 어느 항부터 0 보다 커지는지 찾는다.', S2ZER], [NB('3n − 23 &gt; 0') + ' 에서 ' + NB('n &gt; ' + fr('23', '3')), NB(AN + ' &gt; 0') + ' 인 n 의 범위를 구한다.'], [NB('7 &lt; ' + fr('23', '3') + ' &lt; 8') + ' 이므로 가장 작은 자연수 n 은 8', NB(an(7) + ' = −2, ' + an(8) + ' = 1') + ' 이다.']], a: '제8항' },
+        { k: 'trap', h: '0 이 되는 항을 양수로 세는 실수', q: '첫째항이 −12, <span class="nbu">공차가 3 인</span> 등차수열 ' + AQ + ' 에서 처음으로 양수가 되는 항은 제몇 항인가?',
+          f: S2TRP, cap: NB(AN + ' = 3n − 15') + ' 이고 ' + NB(an(5) + ' = 0, ' + an(6) + ' = 3') + ' 이다.',
+          bad: NB('3n − 15 ≥ 0') + ' 에서 n ≥ 5 이므로 제5항이라고 한다. 그러나 ' + NB(an(5) + ' = 0') + ' 은 양수가 아니다.', good: '양수는 0 보다 큰 수다. ' + NB('3n − 15 &gt; 0') + ' 에서 n &gt; 5 이므로 제6항이다.',
+          t: ['부등식의 해가 자연수에서 딱 나누어떨어지면 <em>그 항이 0 인지</em> 직접 넣어 본다.'] }
+      ] },
+    { id: 'mid', n: '등차중항', s: '등차수열에서 가운데 있는 수', ty: ['mid'], chk: ['A5.mid'],
+      gist: { f: S3DEF, box: ['세 수 a, b, c 가 이 순서대로 등차수열을 이룰 때', NB('2b = a + c,') + ' ' + NB('b = ' + HF2('a + c'))], t: ['가운데 수 b 는 양 끝 두 수의 평균이다. 수직선에서는 두 점 a, c 의 한가운데에 있다.'] },
+      gk: { mid: { f: S3W2, box: ['세 수 a, b, c 가 이 순서대로 등차수열을 이룰 때', NB('2b = a + c')], t: ['네 수가 등차수열을 이루면 이어진 세 수도 등차수열을 이룬다. 양옆의 두 수를 아는 자리부터 구하고, 그다음 공차로 나머지를 구한다.'] } },
+      cards: [
+        { k: 'see', h: '가운데 수는 그대로다',
+          t0: ['등차수열을 이루는 세 수에서 가운데 수를 7 로 두고 공차만 바꾸어 보자.'],
+          f: S3SYM, ctl: { k: 'step', min: 1, max: 6, v: 4, dn: '공차 줄이기', up: '공차 늘리기' },
+          cap: function (v) { return '공차가 ' + v + ' 일 때 세 수는 ' + NB((7 - v) + ', 7, ' + (7 + v)) + ' 이다. 양 끝의 합은 ' + NB((7 - v) + ' + ' + (7 + v) + ' = 14') + ' 다.'; },
+          t: ['왼쪽 수가 작아진 만큼 오른쪽 수가 커지므로 양 끝 두 수의 합은 언제나 <em>가운데 수의 2배</em>다.'] },
+        { k: 'rule', h: '등차중항',
+          f: S3DEF,
+          box: ['세 수 a, b, c 가 이 순서대로 등차수열을 이룰 때, b 를 a 와 c 의 <em>등차중항</em>이라고 한다.', NB('2b = a + c,') + ' ' + NB('b = ' + HF2('a + c'))],
+          ex: ['세 수 4, b, 18 이 이 순서대로 등차수열을 이루면 ' + NB('b = ' + HF2('4 + 18') + ' = 11') + ' 이다. 공차는 7 이다.'],
+          t: ['이웃한 두 항의 차가 같으므로 ' + NB('b − a = c − b') + ' 다. 정리하면 2b = a + c 다.', '거꾸로 2b = a + c 이면 b − a = c − b 이므로 세 수 a, b, c 는 이 순서대로 등차수열을 이룬다.'] },
+        { k: 'walk', h: '미지수가 든 세 수', q: '세 수 ' + NB('k, 2k − 1, 5k − 14') + ' 가 이 순서대로 등차수열을 이룰 때, k 의 값을 구하시오.',
+          steps: [['가운데 수 2k − 1 이 k 와 5k − 14 의 등차중항이다.', '', S3W1A], [NB('2(2k − 1) = k + (5k − 14)'), '(가운데 수) × 2 = (양 끝 두 수의 합)'], ['4k − 2 = 6k − 14 이므로 2k = 12', ''], ['k = 6', '세 수는 6, 11, 16 이고 공차는 5 다.', S3W1]], a: '6' },
+        { k: 'walk', h: '네 수가 등차수열을 이룰 때', q: '네 수 3, a, 11, b 가 이 순서대로 등차수열을 이룰 때, a + b 의 값을 구하시오.',
+          steps: [['세 수 3, a, 11 이 이 순서대로 등차수열을 이룬다.', '양옆의 두 수를 아는 a 부터 구한다.', S3W2], [NB('a = ' + HF2('3 + 11') + ' = 7'), 'a 는 3 과 11 의 등차중항이다.'], ['공차는 7 − 3 = 4 이므로 ' + NB('b = 11 + 4 = 15'), '', S3W2B], ['a + b = 7 + 15 = 22', '']], a: '22' },
+        { k: 'see', h: '번호의 합이 같은 두 항',
+          t0: ['일반항이 ' + NB(AN + ' = 2n + 1') + ' 인 등차수열에서 양 끝부터 두 항씩 짝지어 더해 보자.'],
+          f: S3PAIR, ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ 바깥쪽', up: '안쪽 ▶' },
+          cap: function (v) { return v === 3 ? '가운데 항은 ' + NB(an(4) + ' = 9') + ' 이고, ' + NB('2' + an(4) + ' = 18') + ' 이다.' : NB(an(v + 1) + ' + ' + an(7 - v) + ' = ' + (2 * v + 3) + ' + ' + (15 - 2 * v) + ' = 18') + ' 이다. 번호의 합은 ' + NB((v + 1) + ' + ' + (7 - v) + ' = 8') + ' 이다.'; },
+          t: ['첫째항이 a, 공차가 d 이면 ' + NB(an('m') + ' + ' + AN + ' = 2a + (m + n − 2)d') + ' 다. 두 항의 합은 번호의 합 m + n 만으로 정해진다.', '그러므로 네 자연수 m, n, p, q 에 대하여 ' + NB('m + n = p + q') + ' 이면 ' + NB(an('m') + ' + ' + AN + ' = ' + an('p') + ' + ' + an('q')) + ' 다.'] },
+        { k: 'walk', h: '가운데 항으로 모으기', q: '등차수열 ' + AQ + ' 에서 ' + NB(an(2) + ' + ' + an(5) + ' + ' + an(8) + ' = 24') + ' 일 때, ' + NB(an(1) + ' + ' + an(9)) + ' 의 값을 구하시오.',
+          steps: [[NB(an(2) + ' + ' + an(8) + ' = 2' + an(5)), '번호의 합이 2 + 8 = 5 + 5 로 같다. ' + an(5) + ' 는 ' + an(2) + ' 와 ' + an(8) + ' 의 등차중항이다.', S3W3], [NB('3' + an(5) + ' = 24') + ' 이므로 ' + NB(an(5) + ' = 8'), ''], [NB(an(1) + ' + ' + an(9) + ' = 2' + an(5) + ' = 16'), '번호의 합이 1 + 9 = 5 + 5 로 같다.']], a: '16' },
+        { k: 'walk', h: '세 수를 a − d, a, a + d 로 놓기', q: '등차수열을 이루는 세 실수의 합이 12, 곱이 28 일 때, 이 세 수를 구하시오.',
+          steps: [['세 수를 a − d, a, a + d 로 놓는다.', '공차를 d 라 하고 가운데 수를 a 로 놓으면, 더할 때 d 가 없어진다.', S3W4], [NB('(a − d) + a + (a + d) = 12') + ' 이므로 3a = 12, a = 4', ''], [NB('(4 − d) × 4 × (4 + d) = 28') + ' 이므로 ' + NB('16 − ' + PO('d', '2') + ' = 7'), '양변을 4 로 나누고 ' + NB('(4 − d)(4 + d) = 16 − ' + PO('d', '2')) + ' 을 쓴다.'], [NB(PO('d', '2') + ' = 9') + ' 이므로 d = 3 또는 d = −3', 'd = 3 이면 ' + NB('1, 4, 7') + ' 이고 d = −3 이면 ' + NB('7, 4, 1') + ' 이다.', S3W4B]], a: '1, 4, 7' },
+        { k: 'trap', h: '어느 수가 가운데인지 놓치는 실수', q: '세 수 2, 8, x 가 이 순서대로 등차수열을 이룰 때, x 의 값은?',
+          f: S3TR,
+          bad: 'x 를 2 와 8 의 등차중항으로 보아 ' + NB('x = ' + HF2('2 + 8') + ' = 5') + ' 라고 한다.', good: '「이 순서대로」이므로 가운데 수는 8 이다. ' + NB('2 × 8 = 2 + x') + ' 에서 x = 14 다.',
+          t: ['식을 세우기 전에 <em>가운데 자리에 있는 수</em>부터 찾는다. 그 수의 2배가 양 끝 두 수의 합이다.'] }
+      ] },
+    { id: 'arsum', n: '등차수열의 합', s: '거꾸로 더해서 한 번에 구하기', ty: ['sum'], chk: ['A5.sum'],
+      gist: { f: S4FOR, box: ['등차수열의 ' + SUMN + '을 ' + SN + ' 이라 하면', '<span class="tx">①</span> 첫째항이 a, ' + NB('제n항이 l 일 때') + '<br>' + SF1, '<span class="tx">②</span> 첫째항이 a, ' + NB('공차가 d 일 때') + '<br>' + SF2], t: ['(첫째항 + 끝항)이 n개 있는 직사각형의 절반이다.'] },
+      gk: { sum: { f: S4W2, box: ['첫째항이 a, <span class="nbu">공차가 d 인</span> 등차수열의 ' + SUMN + ' ' + SN + ' 은', SF2], t: ['첫째항, 공차, 항의 개수 n 을 차례로 넣는다. 첫째항이 3, 공차가 2 이면 ' + NB(Sn(10) + ' = ' + HF2('10(2 × 3 + 9 × 2)') + ' = 120') + ' 이다.'] } },
+      cards: [
+        { k: 'hook', h: '계단 2개를 맞붙이면',
+          t0: ['1 + 2 + 3 + 4 + 5 를 네모의 개수로 나타냈다.'],
+          f: S4ST, ctl: { k: 'tabs', o: ['계단 1개', '뒤집어 붙이기'], v: 0 },
+          cap: function (v) { return ['기둥의 높이가 1, 2, 3, 4, 5 인 계단이다. 네모를 하나씩 세면 15개다.', '똑같은 계단을 뒤집어 위에 얹었다. 가로 5, 세로 6 인 직사각형이 된다. 네모는 5 × 6 = 30(개)이다.'][v]; },
+          t: ['계단 2개가 30개이므로 계단 1개는 30 ÷ 2 = 15(개)다. 기둥마다 높이가 <em>1 + 5 = 6 으로 같아진 것</em>이 핵심이다.', '계단이 100층이어도 같은 방법으로 바로 구할 수 있다.'] },
+        { k: 'see', h: '1 부터 100 까지 더하기',
+          t0: ['구하는 합을 S 라 하고, 그 아래에 더하는 순서를 거꾸로 하여 한 번 더 적는다.'],
+          f: S4GA, cap: '위아래로 놓인 두 수의 합이 모두 101 이다. 101 이 100개 있다.',
+          t: [NB('2S = 101 × 100') + ' 이므로 ' + NB('S = ' + HF2('101 × 100') + ' = 5050') + ' 이다.', '윗줄은 1 씩 커지고 아랫줄은 1 씩 작아진다. 그래서 위아래의 합이 <em>어느 자리에서나 같다</em>.'] },
+        { k: 'see', h: '등차수열이면 언제나 된다',
+          t0: ['첫째항이 a, 공차가 d, 제n항이 l 인 등차수열의 ' + SUMN + '을 ' + SN + ' 이라 하자.'],
+          f: S4GN, cap: '윗줄은 d 씩 커지고 아랫줄은 d 씩 작아진다. 위아래로 놓인 두 수의 합은 모두 a + l 이다.',
+          t: ['a + l 이 n개 있으므로 ' + NB('2' + SN + ' = n(a + l)') + ' 이고 ' + SF1 + ' 이다.', '제n항은 ' + NB('l = a + (n − 1)d') + ' 다. 이것을 넣으면 ' + SF2 + ' 도 얻는다.'] },
+        { k: 'rule', h: '등차수열의 합',
+          f: S4FOR,
+          box: ['등차수열의 ' + SUMN + '을 ' + SN + ' 이라 하면', '<span class="tx">①</span> 첫째항이 a, ' + NB('제n항이 l 일 때') + '<br>' + SF1, '<span class="tx">②</span> 첫째항이 a, ' + NB('공차가 d 일 때') + '<br>' + SF2],
+          ex: ['1, 3, 5, 7, 9 는 a = 1, l = 9, n = 5 다. ' + NB(Sn(5) + ' = ' + HF2('5 × (1 + 9)') + ' = 25') + ' 이고, 직접 더한 값과 같다.'],
+          t: ['끝항을 알면 ① 을, 공차를 알면 ② 를 쓴다. 두 식 모두 <em>항의 개수 n</em> 이 필요하다.'] },
+        { k: 'walk', h: '끝항을 알 때', q: '첫째항이 5, 제12항이 38 인 등차수열의 첫째항부터 제12항까지의 합을 구하시오.',
+          steps: [['a = 5, l = 38, n = 12 다.', '첫째항과 끝항을 알고 있다.', S4W1], [NB(Sn(12) + ' = ' + HF2('12 × (5 + 38)')), SF1 + ' 에 넣는다.'], [NB(Sn(12) + ' = 6 × 43 = 258'), '']], a: '258' },
+        { k: 'walk', h: '공차를 알 때', q: '첫째항이 3, <span class="nbu">공차가 2 인</span> 등차수열의 첫째항부터 제10항까지의 합을 구하시오.',
+          steps: [['a = 3, d = 2, n = 10 이다.', '첫째항과 공차를 알고 있다.', S4W2], [NB(Sn(10) + ' = ' + HF2('10 × (2 × 3 + 9 × 2)')), SF2 + ' 에 넣는다. 공차에 곱하는 수는 10 − 1 = 9 다.'], [NB(Sn(10) + ' = 5 × 24 = 120'), '']], a: '120' },
+        { k: 'walk', h: '항의 개수부터 세기', q: '등차수열의 합 ' + NB('4 + 7 + 10 + … + 61') + ' 을 구하시오.',
+          steps: [['첫째항은 4, 공차는 3 이다. 61 을 제n항이라 하자.', '합의 공식을 쓰려면 항의 개수 n 이 필요하다.', S4W3], ['4 + (n − 1) × 3 = 61 이므로 n = 20', '3(n − 1) = 57, n − 1 = 19'], [NB(Sn(20) + ' = ' + HF2('20 × (4 + 61)') + ' = 650'), 'a = 4, l = 61 이다.']], a: '650' },
+        { k: 'walk', h: '합이 2개 주어졌을 때', q: '등차수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 하자. ' + NB(Sn(4) + ' = 26, ' + Sn(8) + ' = 100') + ' 일 때, ' + Sn(12) + ' 의 값을 구하시오.',
+          steps: [['첫째항을 a, 공차를 d 라 하면 ' + NB(HF2('4(2a + 3d)') + ' = 26,') + ' ' + NB('2a + 3d = 13 … ①'), SF2 + ' 에 n = 4 를 넣는다.', S4W4], [NB(HF2('8(2a + 7d)') + ' = 100,') + ' ' + NB('2a + 7d = 25 … ②'), 'n = 8 을 넣는다.'], ['② − ① 을 하면 4d = 12, d = 3', ''], ['① 에서 2a = 13 − 9 = 4, a = 2', ''], [NB(Sn(12) + ' = ' + HF2('12 × (2 × 2 + 11 × 3)')) + ' ' + NB('= 6 × 37 = 222'), '']], a: '222' },
+        { k: 'see', h: '같은 개수씩 묶은 합',
+          t0: ['첫째항이 2, <span class="nbu">공차가 3 인</span> 등차수열을 4항씩 묶어 더하면 차례로 26, 74, 122 다.'],
+          f: S4GP, cap: NB('74 − 26 = 48, 122 − 74 = 48') + ' 로 묶음의 합도 48 씩 커진다.',
+          t: ['뒤 묶음의 각 항은 앞 묶음의 같은 자리에 있는 항보다 ' + NB('4d = 12') + ' 크다. 항이 4개이므로 합은 ' + NB('12 × 4 = 48') + ' 커진다.', '그러므로 등차수열에서 ' + NB(Sn(4) + ', ' + Sn(8) + ' − ' + Sn(4) + ', ' + Sn(12) + ' − ' + Sn(8)) + ' 도 <em>이 순서대로 등차수열</em>을 이룬다. 항의 개수가 같게 묶으면 언제나 그렇다.'] },
+        { k: 'walk', h: '나머지가 같은 수의 합', q: '두 자리의 자연수 중에서 7 로 나누었을 때의 나머지가 3 인 수의 합을 구하시오.',
+          steps: [['작은 것부터 적으면 10, 17, 24, …, 94 다.', '10 = 7 × 1 + 3, 94 = 7 × 13 + 3 이다. 그다음 수 101 은 세 자리의 수다.', S4W5], ['첫째항이 10, <span class="nbu">공차가 7 인</span> 등차수열이다. ' + NB('10 + (n − 1) × 7 = 94') + ' 에서 n = 13', '7(n − 1) = 84, n − 1 = 12'], [NB(Sn(13) + ' = ' + HF2('13 × (10 + 94)') + ' = 676'), '']], a: '676' },
+        { k: 'trap', h: '항의 개수를 1 적게 세는 실수', q: '등차수열의 합 ' + NB('2 + 5 + 8 + … + 29') + ' 의 값은?',
+          f: S4TR, cap: '2 에서 29 까지 3 을 9번 더했다. 항은 10개다.',
+          bad: '(29 − 2) ÷ 3 = 9 이므로 항이 9개라고 본다.', good: '9 는 3 을 더한 횟수다. 첫째항까지 세면 항은 9 + 1 = 10(개)이므로 ' + NB(HF2('10 × (2 + 29)') + ' = 155') + ' 다.',
+          t: ['항의 개수는 <em>(끝항 − 첫째항) ÷ 공차 + 1</em> 이다. ' + NB('2, 5, 8') + ' 처럼 짧은 것으로 확인하면 ' + NB('(8 − 2) ÷ 3 + 1 = 3(개)로') + ' 맞다.'] }
+      ] },
+    { id: 'smax', n: '합이 가장 클 때', s: '양수인 항까지 더하기', ty: ['Smax'], chk: ['A5.Smax'],
+      gist: { f: S5BARF, box: ['첫째항이 양수, <span class="nbu">공차가 음수인</span> 등차수열의 ' + SUMN + '을 ' + SN + ' 이라 할 때', SN + ' 은 <em>양수인 항까지 모두 더했을 때</em> 최대다.'], t: ['첫째항이 음수, 공차가 양수이면 음수인 항까지 모두 더했을 때 ' + SN + ' 이 최소다.'] },
+      gk: { Smax: { f: S5BARF, box: ['첫째항이 양수, <span class="nbu">공차가 음수인</span> 등차수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 할 때', NB(AN + ' &gt; 0') + ' 인 마지막 항까지의 합이 ' + SN + ' 의 최댓값'], t: ['일반항을 구해 ' + NB(AN + ' &gt; 0') + ' 을 풀고, 그 항까지의 합을 계산한다. 0 이 되는 항이 있으면 그 항을 더해도 합은 같다.'] } },
+      cards: [
+        { k: 'see', h: '한 항씩 더해 가면',
+          t0: ['첫째항이 7, <span class="nbu">공차가 −2 인</span> 등차수열의 ' + SUMN + '을 ' + SN + ' 이라 하자. 한 항씩 더해 보자.'],
+          f: S5BAR, ctl: { k: 'step', min: 1, max: 6, v: 1, dn: '◀ 빼기', up: '다음 항 더하기 ▶' },
+          cap: function (v) { var a = 9 - 2 * v, S = v * (8 - v); return v === 1 ? NB(Sn(1) + ' = 7') + ' 이다.' : a > 0 ? '양수 ' + a + ' ' + (a === 5 ? '를' : '을') + ' 더했다. 합이 커져 ' + NB(Sn(v) + ' = ' + S) + (S === 12 ? ' 다.' : S === 15 ? ' 다.' : ' 이다.') : '음수 −' + (-a) + (a === -1 ? ' 을' : ' 을') + ' 더했다. 합이 작아져 ' + NB(Sn(v) + ' = ' + S) + ' 다.'; },
+          t: ['양수를 더하면 합이 커지고 음수를 더하면 작아진다. 그러므로 <em>양수인 항까지 모두 더했을 때</em> 합이 가장 크다. 이 수열에서는 ' + NB(Sn(4) + ' = 16') + ' 이 최댓값이다.'] },
+        { k: 'rule', h: '합의 최댓값과 최솟값',
+          f: S5BARF, cap: NB(an(4) + ' = 1 &gt; 0, ' + an(5) + ' = −1 &lt; 0') + ' 이므로 ' + Sn(4) + ' 가 최대다.',
+          box: ['등차수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 할 때', '① 첫째항이 양수, 공차가 음수: 양수인 항까지 모두 더하면 최대', '② 첫째항이 음수, 공차가 양수: 음수인 항까지 모두 더하면 최소'],
+          ex: ['첫째항이 7, 공차가 −2 이면 ' + NB(AN + ' = 9 − 2n') + ' 이다. ' + NB('9 − 2n &gt; 0') + ' 에서 n &lt; 4.5 이므로 제4항까지 양수다.'],
+          t: ['최댓값은 일반항 ' + AN + ' 을 구하고, ' + NB(AN + ' &gt; 0') + ' 을 풀어 마지막 양수인 항을 찾은 다음, 그 항까지 더해서 구한다.'] },
+        { k: 'see', h: '합의 그래프는 포물선 위의 점',
+          f: S5PAR, ctl: { k: 'tabs', o: ['첫째항 7, 공차 −2', '첫째항 8, 공차 −3'], v: 0 },
+          cap: function (v) { return [NB(SN + ' = −' + PO('n', '2') + ' + 8n = −' + PO('(n − 4)', '2') + ' + 16') + ' 이다. 꼭짓점의 n좌표가 자연수 4 이므로 ' + NB(Sn(4) + ' = 16') + ' 이 최대다.', NB(SN + ' = −' + fr('3', '2') + PO('n', '2') + ' + ' + fr('19', '2') + 'n') + ' 이다. 꼭짓점의 n좌표 ' + fr('19', '6') + ' 는 자연수가 아니다. 가장 가까운 자연수 3 에서 ' + NB(Sn(3) + ' = 15') + ' 가 최대다.'][v]; },
+          t: [SF2 + ' 을 정리하면 ' + NB(SN + ' = ' + fr('d', '2') + PO('n', '2') + ' + (a − ' + fr('d', '2') + ')n') + ' 이다. 공차 d 가 0 이 아니면 n 에 대한 <em>이차식이고 상수항은 0</em> 이다.', 'd &lt; 0 이면 점 ' + NB('(n, ' + SN + ')') + ' 은 원점을 지나고 위로 볼록한 포물선 위에 있다. 그래서 최댓값이 있다.'] },
+        { k: 'walk', h: '합의 최댓값 구하기', q: '첫째항이 19, <span class="nbu">공차가 −3 인</span> 등차수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 할 때, ' + SN + ' 의 최댓값을 구하시오.',
+          steps: [[NB(AN + ' = 19 + (n − 1) × (−3) = 22 − 3n'), '첫째항이 양수이고 공차가 음수다.', S5W1], [NB('22 − 3n &gt; 0') + ' 에서 ' + NB('n &lt; ' + fr('22', '3')) + ' 이므로 제7항까지 양수', NB('7 &lt; ' + fr('22', '3') + ' &lt; 8') + ' 이고 ' + NB(an(7) + ' = 1, ' + an(8) + ' = −2') + ' 다.'], ['최댓값은 ' + NB(Sn(7) + ' = ' + HF2('7 × (19 + 1)') + ' = 70'), 'a = 19, l = ' + an(7) + ' = 1 이다.']], a: '70' },
+        { k: 'walk', h: '0 이 되는 항이 있을 때', q: '첫째항이 15, <span class="nbu">공차가 −5 인</span> 등차수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 할 때, ' + SN + ' 의 최댓값과 그때의 n 의 값을 모두 구하시오.',
+          steps: [[NB(AN + ' = 20 − 5n') + ' 이고 ' + NB(an(4) + ' = 0'), '제3항까지 양수, 제4항은 0, 제5항부터 음수다.', S5ZR], [NB(Sn(3) + ' = 15 + 10 + 5 = 30'), '양수인 항까지 모두 더한다.'], [NB(Sn(4) + ' = ' + Sn(3) + ' + 0 = 30'), '0 을 더해도 합은 그대로다. 최대가 되는 n 이 2개다.']], a: '최댓값 30, n = 3 또는 n = 4' },
+        { k: 'walk', h: '합의 최솟값 구하기', q: '첫째항이 −17, <span class="nbu">공차가 3 인</span> 등차수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 할 때, ' + SN + ' 의 최솟값을 구하시오.',
+          steps: [[NB(AN + ' = −17 + (n − 1) × 3 = 3n − 20'), '첫째항이 음수이고 공차가 양수다. 음수를 더하는 동안 합은 작아진다.', S5MIN], [NB('3n − 20 &lt; 0') + ' 에서 ' + NB('n &lt; ' + fr('20', '3')) + ' 이므로 제6항까지 음수', NB('6 &lt; ' + fr('20', '3') + ' &lt; 7') + ' 이고 ' + NB(an(6) + ' = −2, ' + an(7) + ' = 1') + ' 이다.'], ['최솟값은 ' + NB(Sn(6) + ' = ' + HF2('6 × (−17 − 2)') + ' = −57'), 'a = −17, l = ' + an(6) + ' = −2 다.']], a: '−57' },
+        { k: 'trap', h: 'n 의 값을 답으로 적는 실수', q: '첫째항이 9, <span class="nbu">공차가 −2 인</span> 등차수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 할 때, ' + SN + ' 의 최댓값은?',
+          f: S5TR, cap: NB(AN + ' = 11 − 2n') + ' 이므로 제5항까지 양수다.',
+          bad: NB('11 − 2n &gt; 0') + ' 에서 n = 5 를 찾고 답을 5 라고 적는다. 5 는 합이 최대가 되는 <em>번호</em>다.', good: '물은 것은 합이다. ' + NB(Sn(5) + ' = ' + HF2('5 × (9 + 1)') + ' = 25') + ' 다.',
+          t: ['문제가 <em>n 의 값</em>을 묻는지, <em>' + SN + ' 의 최댓값</em>을 묻는지 끝에서 한 번 더 확인한다.'] }
+      ] },
+    { id: 'sn', n: '합과 일반항 사이의 관계', s: '앞의 합을 빼면 한 항이 남는다', ty: ['Sn2an'], chk: ['A5.Sn2an'],
+      gist: { f: S6GEN, box: ['수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 하면', NB(an(1) + ' = ' + Sn(1) + ',') + ' ' + NB(AN + ' = ' + SN + ' − ' + Sn('n−1')) + ' ' + NB('(n ≥ 2)')], t: ['등차수열이 아니어도 모든 수열에서 성립한다. <em>첫째항은 따로</em> 구한다.'] },
+      gk: { Sn2an: { f: S6GEN, box: ['수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 하면', NB(AN + ' = ' + SN + ' − ' + Sn('n−1')) + ' ' + NB('(n ≥ 2),') + ' ' + NB(an(1) + ' = ' + Sn(1))], t: ['제5항만 구할 때는 일반항을 구하지 않고 ' + NB(an(5) + ' = ' + Sn(5) + ' − ' + Sn(4)) + ' 를 바로 계산해도 된다.'] } },
+      cards: [
+        { k: 'see', h: '한 항만 남기기',
+          t0: ['수열 3, 5, 7, 9, 11, … 의 ' + SUMN + '을 ' + SN + ' 이라 하자. 이어진 두 합을 견주어 보자.'],
+          f: S6SUB, ctl: { k: 'step', min: 2, max: 5, v: 3, dn: '◀ 짧게', up: '길게 ▶' },
+          cap: function (v) { return NB(Sn(v) + ' = ' + v * (v + 2) + ', ' + Sn(v - 1) + ' = ' + (v - 1) * (v + 1)) + ' 이고 ' + NB(Sn(v) + ' − ' + Sn(v - 1) + ' = ' + (2 * v + 1) + ' = ' + an(v)) + (v === 2 || v === 4 || v === 5 ? ' 다.' : ' 이다.'); },
+          t: ['제n항까지의 합에서 <em>바로 앞까지의 합</em>을 빼면 마지막에 더한 제n항만 남는다.'] },
+        { k: 'rule', h: '합에서 일반항 구하기',
+          f: S6GEN,
+          box: ['수열 ' + AQ + ' 의 ' + SUMN + '을 ' + SN + ' 이라 하면', NB(an(1) + ' = ' + Sn(1)), NB(AN + ' = ' + SN + ' − ' + Sn('n−1')) + ' ' + NB('(n ≥ 2)')],
+          ex: [NB(SN + ' = ' + PO('n', '2')) + ' 이면 ' + NB(an(1) + ' = ' + Sn(1) + ' = 1') + ' 이고, ' + NB(an(4) + ' = ' + Sn(4) + ' − ' + Sn(3) + ' = 16 − 9 = 7') + ' 이다.'],
+          t: ['n = 1 이면 ' + Sn('n−1') + ' 이 ' + Sn(0) + ' 이 되어 뜻이 없다. 그래서 ' + NB('n ≥ 2') + ' 라는 조건이 붙고, 첫째항은 ' + Sn(1) + ' 에서 따로 구한다.', '이 관계는 등차수열뿐 아니라 <em>모든 수열</em>에서 성립한다.'] },
+        { k: 'walk', h: '한 항만 구하기', q: '수열 ' + AQ + ' 의 ' + SUMN + ' ' + SN + ' 이 ' + NB(SN + ' = 2' + PO('n', '2') + ' + n') + ' 일 때, ' + an(5) + ' 의 값을 구하시오.',
+          steps: [[NB(an(5) + ' = ' + Sn(5) + ' − ' + Sn(4)), '제5항까지의 합에서 제4항까지의 합을 뺀다.', S6W1], [NB(Sn(5) + ' = 2 × 25 + 5 = 55'), 'n = 5 를 넣는다.'], [NB(Sn(4) + ' = 2 × 16 + 4 = 36'), 'n = 4 를 넣는다.'], [NB(an(5) + ' = 55 − 36 = 19'), '']], a: '19' },
+        { k: 'walk', h: '일반항 구하기', q: '수열 ' + AQ + ' 의 ' + SUMN + ' ' + SN + ' 이 ' + NB(SN + ' = ' + PO('n', '2') + ' + 3n') + ' 일 때, 일반항 ' + AN + ' 을 구하시오.',
+          steps: [['n ≥ 2 일 때 ' + NB(AN + ' = ' + SN + ' − ' + Sn('n−1')), ''], [NB(AN + ' = (' + PO('n', '2') + ' + 3n) − {' + PO('(n − 1)', '2') + ' + 3(n − 1)}'), Sn('n−1') + ' 은 ' + SN + ' 의 n 자리에 n − 1 을 넣은 것이다.'], [NB(AN + ' = (' + PO('n', '2') + ' + 3n) − (' + PO('n', '2') + ' + n − 2),') + ' ' + NB(AN + ' = 2n + 2 … ①'), NB(PO('(n − 1)', '2') + ' + 3(n − 1) = ' + PO('n', '2') + ' + n − 2') + ' 다.'], ['n = 1 일 때 ' + NB(an(1) + ' = ' + Sn(1) + ' = 4'), '첫째항은 따로 구한다.'], ['① 에 n = 1 을 넣어도 4 로 같으므로 ' + NB(AN + ' = 2n + 2'), '첫째항도 같은 식으로 나타낼 수 있다.', S6W2]], a: NB(AN + ' = 2n + 2') },
+        { k: 'see', h: '상수항이 있으면 첫째항만 달라진다',
+          f: S6CON, ctl: { k: 'tabs', o: [SN + ' = ' + PO('n', '2') + ' + 3n', SN + ' = ' + PO('n', '2') + ' + 3n + 1'], v: 0 },
+          cap: function (v) { return ['첫째항부터 4, 6, 8, 10, 12 다. 모든 자연수 n 에 대하여 ' + NB(AN + ' = 2n + 2') + ' 다.', NB(an(1) + ' = ' + Sn(1) + ' = 5') + ' 이고 둘째항부터 6, 8, 10, 12 다. ' + NB(AN + ' = 2n + 2') + ' 는 n ≥ 2 일 때만 맞다.'][v]; },
+          t: [NB(SN + ' − ' + Sn('n−1')) + ' 을 계산하면 상수항 1 은 지워진다. 그래서 둘째항부터는 두 수열이 같다. 그러나 첫째항은 ' + Sn(1) + ' 그대로이므로 상수항만큼 달라진다.', NB(SN + ' = ' + PO('n', '2') + ' + 3n + 1') + ' 인 수열은 첫째항부터가 아니라 <em>둘째항부터</em> 등차수열을 이룬다.'] },
+        { k: 'rule', h: '합이 이차식일 때',
+          f: S6QD, cap: NB(SN + ' = 3' + PO('n', '2') + ' + 4n') + ' 일 때의 합과 항이다.',
+          box: ['두 상수 A, B 에 대하여 수열 ' + AQ + ' 의 ' + SUMN + ' ' + SN + ' 이 ' + NB(SN + ' = A' + PO('n', '2') + ' + Bn') + ' 이면', AQ + ' 은 첫째항이 A + B, <span class="nbu">공차가 2A 인</span> 등차수열이다.'],
+          ex: [NB(SN + ' = 3' + PO('n', '2') + ' + 4n') + ' 이면 첫째항은 7, 공차는 6 이다. ' + NB(an(5) + ' = 7 + 4 × 6 = 31') + ' 이다.'],
+          t: [['n ≥ 2 일 때', NB(AN + ' = ' + SN + ' − ' + Sn('n−1') + ' = 2An − A + B')], '이 식에 n = 1 을 넣은 값 A + B 는 ' + Sn(1) + ' 과 같다. 그래서 첫째항부터 이 식이 맞고, n 앞의 계수 2A 가 공차다.', '<em>상수항이 0 일 때만</em> 첫째항부터 등차수열이다.'] },
+        { k: 'trap', h: '첫째항을 확인하지 않는 실수', q: '수열 ' + AQ + ' 의 ' + SUMN + ' ' + SN + ' 이 ' + NB(SN + ' = ' + PO('n', '2') + ' + 1') + ' 일 때, ' + an(1) + ' 의 값은?',
+          f: S6TR, cap: 'n ≥ 2 일 때는 ' + NB(AN + ' = 2n − 1') + ' 이다.',
+          bad: NB(AN + ' = ' + SN + ' − ' + Sn('n−1') + ' = 2n − 1') + ' 에 n = 1 을 넣어 1 이라고 한다. 이 식은 n ≥ 2 일 때의 식이다.', good: '첫째항은 ' + NB(an(1) + ' = ' + Sn(1) + ' = 1 + 1 = 2') + ' 다.',
+          t: ['일반항을 구한 다음에는 <em>n = 1 을 넣은 값이 ' + Sn(1) + ' 과 같은지</em> 꼭 확인한다. 다르면 첫째항을 따로 적는다.'] }
+      ] },
+    { id: 'ge', n: '등비수열의 일반항', s: '일정한 수를 곱해 가는 수열', ty: ['ge1', 'ge2'], chk: ['A5.ge1', 'A5.ge2'],
+      gist: { f: S7GEN, box: ['첫째항이 a, <span class="nbu">공비가 r (r ≠ 0) 인</span> 등비수열의 일반항 ' + AN + ' 은', GNX + '<br>' + NN], t: ['공비를 곱하는 횟수는 항의 번호보다 1 작다.'] },
+      gk: { ge1: { f: S7W1, box: ['첫째항이 a, <span class="nbu">공비가 r (r ≠ 0) 인</span> 등비수열에서', GNX], t: ['첫째항에 공비를 (n − 1)번 곱하면 제n항이다. 공비가 음수이면 지수가 짝수일 때와 홀수일 때 부호가 달라진다.'] },
+        ge2: { f: S7W3, box: ['공비가 r (r ≠ 0) 인 등비수열 ' + AQ + ' 에서 m &gt; n 일 때', NB(an('m') + ' = ' + AN + ' × ' + PO('r', 'm−n'))], t: ['두 항의 비에서 r 의 거듭제곱을 구한다. ' + NB(PO('r', '3') + ' = 27') + ' 을 만족시키는 실수 r 는 3 뿐이지만, ' + NB(PO('r', '2') + ' = 4') + ' 를 만족시키는 r 는 2 와 −2 로 2개다.'] } },
+      cards: [
+        { k: 'hook', h: '10일째에는 몇 명이 새로 들을까',
+          t0: ['첫째 날 1명이 소식을 들었다. 소식을 들은 사람은 바로 다음 날 새로운 2명에게 소식을 전한다. 10일째에 새로 듣는 사람은 몇 명일까?'],
+          f: ['tree5'], cap: '날마다 새로 들은 사람 수는 1, 2, 4, 8 이다.',
+          t: ['하루가 지날 때마다 2 를 곱한다. 10일째까지 2 를 9번 곱하므로 ' + NB(PO('2', '9') + ' = 512(명)') + '이다.', '일정한 수를 <em>더해 가는</em> 수열이 등차수열이라면, 일정한 수를 <em>곱해 가는</em> 수열이 등비수열이다.'] },
+        { k: 'word', h: '등비수열과 공비',
+          f: S7DEF, ctl: { k: 'tabs', o: ['공비 3', '공비 ' + H12, '공비 −2'], v: 0 },
+          cap: function (v) { return ['앞의 항에 3 을 곱하면 다음 항이 된다. 공비는 3 이다.', '앞의 항에 ' + H12 + ' 을 곱하면 다음 항이 된다. 항이 절반씩 작아지고, 공비는 ' + H12 + ' 이다.', '앞의 항에 −2 를 곱하면 다음 항이 된다. 항의 부호가 번갈아 바뀌고, 공비는 −2 다.'][v]; },
+          box: ['첫째항에 차례로 <em>일정한 수를 곱하여</em> 만든 수열을 <em>등비수열</em>이라 하고, 곱하는 일정한 수를 <em>공비</em>라고 한다.', '공비가 r (r ≠ 0) 인 등비수열 ' + AQ + ' 에서', NB(an('n+1') + ' = r' + AN) + '<br>' + NN],
+          t: ['첫째항과 공비가 모두 0 이 아니면 어느 항도 0 이 아니다. 그래서 공비는 이웃한 두 항의 비 ' + NB(fr(an('n+1'), AN) + ' = r') + ' 로 구할 수 있다.'] },
+        { k: 'see', h: '제n항까지 몇 번 곱할까',
+          t0: ['첫째항이 3, <span class="nbu">공비가 2 인</span> 등비수열이다.'],
+          f: S7STEP, ctl: { k: 'step', min: 1, max: 6, v: 1, dn: '◀ 앞의 항', up: '다음 항 ▶' },
+          cap: function (v) { return v === 1 ? NB(an(1) + ' = 3') + ' 이다. 아직 2 를 곱하지 않았다.' : '2 를 ' + (v - 1) + '번 곱했다. ' + NB(an(v) + ' = 3 × ' + (v === 2 ? '2' : PO('2', v - 1)) + ' = ' + 3 * Math.pow(2, v - 1)); },
+          t: ['제n항까지 가는 동안 공비를 (n − 1)번 곱한다. 곱하는 횟수는 <em>항의 번호보다 1 작다</em>.'] },
+        { k: 'rule', h: '등비수열의 일반항',
+          f: S7GEN,
+          box: ['첫째항이 a, <span class="nbu">공비가 r (r ≠ 0) 인</span> 등비수열의 일반항 ' + AN + ' 은', GNX + '<br>' + NN],
+          ex: ['첫째항이 3, 공비가 2 이면 ' + NB(AN + ' = 3 × ' + PO('2', 'n−1')) + ' 이다. 제6항은 ' + NB(an(6) + ' = 3 × ' + PO('2', '5') + ' = 96') + ' 이다.'],
+          t: ['지수는 r 에만 붙는다. ' + NB(PO('ar', 'n−1')) + ' 은 ' + NB('a × ' + PO('r', 'n−1')) + ' 이고, ' + NB(PO('(ar)', 'n−1')) + ' 과 다르다.'] },
+        { k: 'walk', h: '첫째항과 공비로 항 구하기', q: '첫째항이 5, <span class="nbu">공비가 −2 인</span> 등비수열의 제4항을 구하시오.',
+          steps: [['첫째항에 공비 −2 를 3번 곱하면 제4항이다.', '', S7W1], [NB(an(4) + ' = 5 × ' + PO('(−2)', '3')), GNX + ' 에 a = 5, r = −2, n = 4 를 넣는다.'], [NB(an(4) + ' = 5 × (−8) = −40'), '음수를 3번 곱하면 음수다.']], a: '−40' },
+        { k: 'walk', h: '제몇 항인지 찾기', q: '등비수열 3, 6, 12, … 에서 384 는 제몇 항인지 구하시오.',
+          steps: [['첫째항은 3 이고, 공비는 6 ÷ 3 = 2 다.', '공비는 다음 항을 앞의 항으로 나눈 값이다.', S7W2], ['384 를 제n항이라 하면 ' + NB('3 × ' + PO('2', 'n−1') + ' = 384'), ''], [NB(PO('2', 'n−1') + ' = 128 = ' + PO('2', '7')), '양변을 3 으로 나누고 2 의 거듭제곱으로 나타낸다.'], ['n − 1 = 7 이므로 n = 8', '']], a: '제8항' },
+        { k: 'walk', h: '두 항으로 공비 구하기', q: '공비가 실수인 등비수열 ' + AQ + ' 에서 ' + NB(an(2) + ' = 6, ' + an(5) + ' = 162') + ' 일 때, ' + an(3) + ' 의 값을 구하시오.',
+          steps: [['공비를 r 라 하면 ' + NB(an(5) + ' = ' + an(2) + ' × ' + PO('r', '3')), '번호의 차가 5 − 2 = 3 이므로 공비를 3번 곱한다.', S7W3], [NB('162 = 6' + PO('r', '3')) + ' 이므로 ' + NB(PO('r', '3') + ' = 27'), ''], ['r 는 실수이므로 r = 3', '세제곱하여 27 이 되는 실수는 3 하나뿐이다.'], [NB(an(3) + ' = ' + an(2) + ' × r = 6 × 3 = 18'), '']], a: '18' },
+        { k: 'see', h: '짝수 번 곱했으면 공비가 2개',
+          t0: ['등비수열 ' + AQ + ' 에서 ' + NB(an(2) + ' = 6, ' + an(4) + ' = 24') + ' 이다. 공비를 r 라 하면 ' + NB('6' + PO('r', '2') + ' = 24') + ' 이므로 ' + NB(PO('r', '2') + ' = 4') + ' 다.'],
+          f: S7PM, ctl: { k: 'tabs', o: ['r = 2', 'r = −2'], v: 0 },
+          cap: function (v) { return ['3, 6, 12, 24 다. ' + an(2) + ' 와 ' + an(4) + ' 가 조건에 맞다.', '−3, 6, −12, 24 다. ' + an(2) + ' 와 ' + an(4) + ' 가 조건에 맞지만 ' + an(1) + ' 과 ' + an(3) + ' 은 음수다.'][v]; },
+          t: ['제곱하여 4 가 되는 실수는 2 와 −2 로 2개다. 두 항의 번호의 차가 짝수이면 <em>공비가 음수인 경우</em>도 생각한다.', '「모든 항이 양수」, 「공비가 양수」라는 조건이 있으면 r = 2 만 고른다.'] },
+        { k: 'see', h: '공비에 따라 달라지는 그래프',
+          f: S7GR, ctl: { k: 'tabs', o: ['r &gt; 1', '0 &lt; r &lt; 1', 'r = 1', 'r &lt; 0'], v: 0 },
+          cap: function (v) { return ['첫째항 1, 공비 2. 항이 점점 더 빠르게 커진다. 점은 곡선 ' + NB('y = ' + PO('2', 'x−1')) + ' 위에 있다.', '첫째항 8, 공비 ' + H12 + '. 항이 작아지면서 0 에 가까워진다. 0 이 되지는 않는다.', '첫째항 3, 공비 1. 모든 항이 3 으로 같다.', '첫째항 1, 공비 −2. 양수와 음수가 번갈아 나오고, 항의 절댓값은 2배씩 커진다.'][v]; },
+          t: ['공비가 양수이면 모든 항의 부호가 첫째항과 같다. 이때 점 ' + NB('(n, ' + AN + ')') + ' 은 지수함수의 그래프처럼 생긴 곡선 위에 있다. 공비가 1 이면 가로로 놓인 직선 위에 있다.', '공비가 음수이면 부호가 <em>번갈아</em> 바뀐다. 번호가 홀수인 항끼리, 짝수인 항끼리는 부호가 같다.'] },
+        { k: 'walk', h: '처음으로 500 보다 커지는 항', q: '첫째항이 2, <span class="nbu">공비가 3 인</span> 등비수열 ' + AQ + ' 에서 처음으로 500 보다 커지는 항은 제몇 항인지 구하시오.',
+          steps: [[NB(AN + ' = 2 × ' + PO('3', 'n−1')) + ' 이므로 ' + NB('2 × ' + PO('3', 'n−1') + ' &gt; 500'), '항은 점점 커진다. 어느 항부터 500 보다 커지는지 찾는다.', S7BIG], [NB(PO('3', 'n−1') + ' &gt; 250'), '양변을 2 로 나눈다.'], [NB(PO('3', '5') + ' = 243, ' + PO('3', '6') + ' = 729') + ' 이므로 ' + NB('n − 1 ≥ 6'), '243 은 250 보다 작고 729 는 250 보다 크다.'], ['가장 작은 자연수 n 은 7', NB(an(6) + ' = 486, ' + an(7) + ' = 1458') + ' 이다.']], a: '제7항' },
+        { k: 'trap', h: '공비를 1번 더 곱하는 실수', q: '첫째항이 2, <span class="nbu">공비가 3 인</span> 등비수열의 제4항은?',
+          f: S7TR,
+          bad: '제4항이므로 3 을 4번 곱해 ' + NB('2 × ' + PO('3', '4') + ' = 162') + ' 라고 한다. 162 는 제5항이다.', good: '첫째항에서 제4항까지는 3 을 3번 곱한다. ' + NB(an(4) + ' = 2 × ' + PO('3', '3') + ' = 54') + ' 다.',
+          t: ['지수는 <em>n 이 아니라 n − 1</em> 이다. 제1항은 공비를 0번 곱한 항이다.'] }
+      ] },
+    { id: 'gmid', n: '등비중항', s: '등비수열에서 가운데 있는 수', ty: ['gmid'], chk: ['A5.gmid'],
+      gist: { f: S8DEF, box: ['0 이 아닌 세 수 a, b, c 가 이 순서대로 등비수열을 이룰 때', NB(PO('b', '2') + ' = ac')], t: ['가운데 수를 제곱하면 양 끝 두 수의 곱과 같다. 양수라는 조건이 없으면 b 의 값은 양수와 음수, 2개다.'] },
+      gk: { gmid: { f: S8W1, box: ['0 이 아닌 세 수 a, b, c 가 이 순서대로 등비수열을 이룰 때', NB(PO('b', '2') + ' = ac')], t: ['「네 양수」처럼 양수라는 조건이 있으면 제곱근 가운데 <em>양수만</em> 고른다. 그다음 공비를 구해 나머지 수를 구한다.'] } },
+      cards: [
+        { k: 'see', h: '넓이가 같은 정사각형',
+          t0: ['세 양수 4, b, 9 가 이 순서대로 등비수열을 이루면 이웃한 두 수의 비가 같다. ' + NB(fr('b', '4') + ' = ' + fr('9', 'b')) + ' 이므로 ' + NB(PO('b', '2') + ' = 4 × 9 = 36') + ' 이고 b = 6 이다.'],
+          f: ['gm5'], cap: '두 도형의 넓이는 모두 36 이다.',
+          t: ['b 는 두 변의 길이가 4, 9 인 직사각형과 <em>넓이가 같은 정사각형의 한 변의 길이</em>다.', NB('4 × ' + fr('3', '2') + ' = 6, 6 × ' + fr('3', '2') + ' = 9') + ' 이므로 공비는 ' + fr('3', '2') + ' 이다.'] },
+        { k: 'rule', h: '등비중항',
+          f: S8DEF,
+          box: ['0 이 아닌 세 수 a, b, c 가 이 순서대로 등비수열을 이룰 때, b 를 a 와 c 의 <em>등비중항</em>이라고 한다.', NB(PO('b', '2') + ' = ac')],
+          ex: ['0 이 아닌 세 실수 2, b, 18 이 이 순서대로 등비수열을 이루면 ' + NB(PO('b', '2') + ' = 36') + ' 이므로 b = 6 또는 b = −6 이다.'],
+          t: ['이웃한 두 항의 비가 같으므로 ' + NB(fr('b', 'a') + ' = ' + fr('c', 'b')) + ' 다. 양변에 ab 를 곱하면 ' + NB(PO('b', '2') + ' = ac') + ' 다.', '거꾸로 0 이 아닌 세 수에 대하여 ' + NB(PO('b', '2') + ' = ac') + ' 이면 세 수 a, b, c 는 이 순서대로 등비수열을 이룬다.'] },
+        { k: 'see', h: '가운데 수는 양수와 음수, 2개',
+          t0: ['세 실수 2, b, 18 이 이 순서대로 등비수열을 이룰 때 ' + NB(PO('b', '2') + ' = 36') + ' 이다.'],
+          f: S8PM, ctl: { k: 'tabs', o: ['b = 6', 'b = −6'], v: 0 },
+          cap: function (v) { return ['공비가 3 인 등비수열이다.', '공비가 −3 인 등비수열이다. 양 끝 두 수가 양수여도 가운데 수는 음수일 수 있다.'][v]; },
+          t: ['「세 양수」, 「모든 항이 양수」라는 조건이 있을 때만 <em>양수 하나</em>를 고른다. 양 끝 두 수의 부호가 다르면 곱이 음수이므로 가운데에 올 실수는 없다.'] },
+        { k: 'walk', h: '네 양수가 등비수열을 이룰 때', q: '네 양수 2, a, 18, b 가 이 순서대로 등비수열을 이룰 때, a + b 의 값을 구하시오.',
+          steps: [['세 수 2, a, 18 이 이 순서대로 등비수열을 이룬다.', '양옆의 두 수를 아는 a 부터 구한다.', S8W1], [NB(PO('a', '2') + ' = 2 × 18 = 36') + ' 이고 a &gt; 0 이므로 a = 6', 'a 는 2 와 18 의 등비중항이다.'], ['공비는 6 ÷ 2 = 3 이므로 ' + NB('b = 18 × 3 = 54'), '', S8W1B], ['a + b = 6 + 54 = 60', '']], a: '60' },
+        { k: 'walk', h: '미지수가 든 세 수', q: '0 이 아닌 세 수 ' + NB('k, k + 4, k + 12') + ' 가 이 순서대로 등비수열을 이룰 때, k 의 값을 구하시오.',
+          steps: [['가운데 수 k + 4 가 k 와 k + 12 의 등비중항이다.', '', S8W2], [NB(PO('(k + 4)', '2') + ' = k(k + 12)'), '(가운데 수)<sup>2</sup> = (양 끝 두 수의 곱)'], [NB(PO('k', '2') + ' + 8k + 16 = ' + PO('k', '2') + ' + 12k') + ' 이므로 4k = 16', ''], ['k = 4', '세 수는 4, 8, 16 이고 공비는 2 다.', S8W2B]], a: '4' },
+        { k: 'walk', h: '등차수열의 세 항이 등비수열을 이룰 때', q: '공차가 0 이 아닌 등차수열 ' + AQ + ' 에서 ' + NB(an(1) + ' = 4') + ' 이고 세 항 ' + NB(an(1) + ', ' + an(3) + ', ' + an(7)) + ' 이 이 순서대로 등비수열을 이룰 때, ' + an(10) + ' 의 값을 구하시오.',
+          steps: [['공차를 d 라 하면 ' + NB(an(3) + ' = 4 + 2d, ' + an(7) + ' = 4 + 6d'), '등차수열의 항을 먼저 d 로 나타낸다.', S8W3], [NB(PO('(4 + 2d)', '2') + ' = 4(4 + 6d)'), an(3) + ' 이 ' + an(1) + ' 과 ' + an(7) + ' 의 등비중항이다.'], [NB('4' + PO('d', '2') + ' + 16d + 16 = 16 + 24d') + ' 이므로 ' + NB('4d(d − 2) = 0'), NB('4' + PO('d', '2') + ' − 8d = 0') + ' 을 인수분해한다.'], ['d ≠ 0 이므로 d = 2', '세 항은 4, 8, 16 이다.', S8W3B], [NB(an(10) + ' = 4 + 9 × 2 = 22'), '']], a: '22' },
+        { k: 'see', h: '번호의 합이 같은 두 항의 곱',
+          t0: ['등비수열 1, 2, 4, 8, 16 에서 양 끝부터 두 항씩 짝지어 곱해 보자.'],
+          f: S8PAIR, ctl: { k: 'step', min: 0, max: 2, v: 0, dn: '◀ 바깥쪽', up: '안쪽 ▶' },
+          cap: function (v) { return v === 2 ? '가운데 항은 ' + NB(an(3) + ' = 4') + ' 이고, ' + NB(an(3) + '<sup>2</sup> = 16') + ' 이다.' : NB(an(v + 1) + ' × ' + an(5 - v) + ' = ' + Math.pow(2, v) + ' × ' + Math.pow(2, 4 - v) + ' = 16') + ' 이다. 번호의 합은 ' + NB((v + 1) + ' + ' + (5 - v) + ' = 6') + ' 이다.'; },
+          t: ['첫째항이 a, 공비가 r 이면 ' + NB(an('m') + ' × ' + AN + ' = ' + PO('a', '2') + PO('r', 'm+n−2')) + ' 다. 두 항의 곱은 번호의 합 m + n 만으로 정해진다.', '그러므로 네 자연수 m, n, p, q 에 대하여 ' + NB('m + n = p + q') + ' 이면 ' + NB(an('m') + AN + ' = ' + an('p') + an('q')) + ' 다. 등차수열에서는 <em>합</em>이, 등비수열에서는 <em>곱</em>이 같다.'] },
+        { k: 'walk', h: '세 수의 곱이 주어졌을 때', q: '등비수열을 이루는 세 실수의 곱이 64, 합이 14 일 때, 이 세 수를 구하시오.',
+          steps: [['공비를 r 라 하고 세 수를 ' + NB(fr('a', 'r') + ', a, ar') + ' 로 놓는다.', '곱이 64 이므로 r ≠ 0 이다. 가운데 수를 a 로 놓으면, 곱할 때 r 가 없어진다.', S8W4], [NB(fr('a', 'r') + ' × a × ar = ' + PO('a', '3') + ' = 64') + ' 이고 a 는 실수이므로 a = 4', ''], [NB(fr('4', 'r') + ' + 4 + 4r = 14') + ' 이므로 ' + NB(fr('4', 'r') + ' + 4r = 10'), ''], [NB('2' + PO('r', '2') + ' − 5r + 2 = 0,') + ' ' + NB('(2r − 1)(r − 2) = 0'), '양변에 r 를 곱하고 2 로 나누어 정리한다.'], ['r = ' + H12 + ' 또는 r = 2', 'r = 2 이면 2, 4, 8 이고 r = ' + H12 + ' 이면 8, 4, 2 다.', S8W4B]], a: '2, 4, 8' },
+        { k: 'trap', h: '음수인 경우를 빠뜨리는 실수', q: '세 실수 4, x, 9 가 이 순서대로 등비수열을 이룰 때, x 의 값을 모두 구하시오.',
+          f: S8TR, cap: '두 줄 모두 조건에 맞는 등비수열이다.',
+          bad: NB(PO('x', '2') + ' = 36') + ' 에서 x = 6 만 적는다.', good: 'x = 6 또는 x = −6 이다. x = −6 이면 공비가 ' + NB('−' + fr('3', '2')) + ' 인 등비수열이다.',
+          t: ['등비중항을 구할 때는 <em>양수라는 조건이 있는지</em> 문제에서 먼저 확인한다.'] }
+      ] },
+    { id: 'gsum', n: '등비수열의 합', s: '공비를 곱해 한 칸 밀고 빼기', ty: ['gesum', 'gsum'], chk: ['A5.gesum', 'A5.gsum'],
+      gist: { f: S9SUM, box: ['첫째항이 a, <span class="nbu">공비가 r (r ≠ 0) 인</span> 등비수열의 ' + SUMN + '을 ' + SN + ' 이라 하면', '<span class="tx">①</span> ' + NB('r ≠ 1 일 때') + ' ' + NB(SN + ' = ' + GF1 + ' = ' + GF2), '<span class="tx">②</span> ' + NB('r = 1 일 때') + ' ' + NB(SN + ' = na')], t: ['지수 n 은 <em>더하는 항의 개수</em>다. 공비가 1 이면 분모가 0 이 되므로 따로 계산한다.'] },
+      gk: { gesum: { f: S9W1, box: ['첫째항이 a, <span class="nbu">공비가 r (r ≠ 0, r ≠ 1) 인</span> 등비수열의 ' + SUMN + ' ' + SN + ' 은', NB(SN + ' = ' + GF1)], t: ['첫째항, 공비, 항의 개수 n 을 차례로 넣는다. 첫째항이 3, 공비가 2 이면 ' + NB(Sn(6) + ' = ' + fr('3(' + PO('2', '6') + ' − 1)', '2 − 1') + ' = 189') + ' 다.'] },
+        gsum: { f: S9W3, box: ['공비가 r 인 등비수열 ' + AQ + ' 에서', NB(an(4) + ' + ' + an(5) + ' + ' + an(6) + ' = ' + PO('r', '3') + '(' + an(1) + ' + ' + an(2) + ' + ' + an(3) + ')')], t: ['제6항까지의 합에서 제3항까지의 합을 빼면 뒤의 세 항의 합이다. 이것이 앞의 세 항의 합의 ' + NB(PO('r', '3') + '배') + '라는 것에서 r 를 구한다.'] } },
+      cards: [
+        { k: 'see', h: '공비를 곱해 한 칸 밀기',
+          t0: ['S = 1 + 2 + 4 + 8 + 16 을 구해 보자. 첫째항이 1, <span class="nbu">공비가 2 인</span> 등비수열의 합이다.'],
+          f: S9SH, ctl: { k: 'step', min: 0, max: 2, v: 0, dn: '◀ 앞으로', up: '다음 ▶' },
+          cap: function (v) { return ['더할 수 5개를 한 줄에 적었다.', '모든 항에 공비 2 를 곱한 2S 를 아래에 적었다. 같은 수끼리 위아래로 맞추면 한 칸 밀린다.', '2S 에서 S 를 빼면 같은 수는 모두 지워지고 32 와 1 만 남는다. S = 32 − 1 = 31 이다.'][v]; },
+          t: ['항이 아무리 많아도 공비를 곱해서 빼면 <em>양 끝만 남는다</em>. 등차수열은 거꾸로 더하고, 등비수열은 밀어서 뺀다.'] },
+        { k: 'see', h: '등비수열이면 언제나 된다',
+          t0: ['첫째항이 a, <span class="nbu">공비가 r 인</span> 등비수열의 ' + SUMN + '을 ' + SN + ' 이라 하자. 양변에 r 를 곱하여 한 칸 밀어 적는다.'],
+          f: S9PF, cap: '빼면 가운데의 같은 항은 모두 지워진다. 윗줄의 첫 항 a 와 아랫줄의 끝 항 ' + PO('ar', 'n') + ' 만 남는다.',
+          t: [NB(SN + ' − r' + SN + ' = a − ' + PO('ar', 'n')) + ' 이므로 ' + NB('(1 − r)' + SN + ' = a(1 − ' + PO('r', 'n') + ')') + ' 이다.', '<em>r ≠ 1 이면</em> 양변을 1 − r 로 나누어 ' + NB(SN + ' = ' + GF2) + ' 을 얻는다. r = 1 이면 1 − r = 0 이므로 나눌 수 없다. 이때는 모든 항이 a 이므로 ' + NB(SN + ' = na') + ' 다.'] },
+        { k: 'rule', h: '등비수열의 합',
+          f: S9SUM,
+          box: ['첫째항이 a, <span class="nbu">공비가 r (r ≠ 0) 인</span> 등비수열의 ' + SUMN + '을 ' + SN + ' 이라 하면', '<span class="tx">①</span> ' + NB('r ≠ 1 일 때') + ' ' + NB(SN + ' = ' + GF1 + ' = ' + GF2), '<span class="tx">②</span> ' + NB('r = 1 일 때') + ' ' + NB(SN + ' = na')],
+          ex: ['1, 3, 9, 27 은 a = 1, r = 3, n = 4 다. ' + NB(Sn(4) + ' = ' + fr(PO('3', '4') + ' − 1', '3 − 1') + ' = ' + HF2('80') + ' = 40') + ' 이고, 직접 더한 값과 같다.'],
+          t: ['두 분수는 분모와 분자의 부호를 함께 바꾼 것이므로 값이 같다.'] },
+        { k: 'see', h: '어느 꼴로 계산할까',
+          f: S9FM, ctl: { k: 'tabs', o: ['r &gt; 1', '0 &lt; r &lt; 1', 'r &lt; 0', 'r = 1'], v: 0 },
+          cap: function (v) { return ['2 + 6 + 18 + 54 = ' + NB(fr('2(' + PO('3', '4') + ' − 1)', '3 − 1') + ' = 81 − 1 = 80'), '16 + 8 + 4 + 2 + 1 = ' + NB(fr('16{1 − ' + PO('(' + H12 + ')', '5') + '}', '1 − ' + H12) + ' = 32(1 − ' + fr('1', '32') + ') = 31'), '3 + (−6) + 12 + (−24) = ' + NB(fr('3{1 − ' + PO('(−2)', '4') + '}', '1 − (−2)') + ' = 1 − 16 = −15'), '공비가 1 이면 분모가 0 이 되어 공식을 쓸 수 없다. 모든 항이 5 이므로 ' + NB('4 × 5 = 20') + ' 이다.'][v]; },
+          t: ['r &gt; 1 이면 ' + GF1 + ', r &lt; 1 이면 ' + GF2 + ' 을 쓴다. 분모가 양수가 되어 <em>부호 실수가 줄어든다</em>.'] },
+        { k: 'walk', h: '항의 개수를 알 때', q: '첫째항이 3, <span class="nbu">공비가 2 인</span> 등비수열의 첫째항부터 제6항까지의 합을 구하시오.',
+          steps: [['a = 3, r = 2, n = 6 이다.', '공비가 1 이 아니므로 ' + NB(SN + ' = ' + GF1) + ' 을 쓴다.', S9W1], [NB(Sn(6) + ' = ' + fr('3(' + PO('2', '6') + ' − 1)', '2 − 1')), '지수는 더하는 항의 개수 6 이다.'], [NB(Sn(6) + ' = 3 × 63 = 189'), NB(PO('2', '6') + ' = 64')]], a: '189' },
+        { k: 'walk', h: '항의 개수부터 세기', q: '등비수열의 합 ' + NB('2 + 6 + 18 + … + 486') + ' 을 구하시오.',
+          steps: [['첫째항은 2, 공비는 3 이다. 486 을 제n항이라 하자.', '합의 공식을 쓰려면 항의 개수 n 이 필요하다.', S9W2], [NB('2 × ' + PO('3', 'n−1') + ' = 486') + ' 이므로 ' + NB(PO('3', 'n−1') + ' = 243 = ' + PO('3', '5')), ''], ['n − 1 = 5 이므로 n = 6', ''], [NB(Sn(6) + ' = ' + fr('2(' + PO('3', '6') + ' − 1)', '3 − 1') + ' = 729 − 1 = 728'), NB(PO('3', '6') + ' = 729')]], a: '728' },
+        { k: 'see', h: '같은 개수씩 묶은 합의 비',
+          t0: ['첫째항이 2, <span class="nbu">공비가 3 인</span> 등비수열을 세 항씩 묶었다.'],
+          f: S9BL, cap: '앞 묶음의 합은 26, 뒤 묶음의 합은 702 다. ' + NB('702 ÷ 26 = 27 = ' + PO('3', '3')) + ' 이다.',
+          t: ['뒤 묶음의 각 항은 앞 묶음의 같은 자리에 있는 항에 ' + PO('r', '3') + ' 을 곱한 것이다. 그래서 합도 ' + NB(PO('r', '3') + '배') + '가 된다.', '공비가 r 인 등비수열에서 ' + NB(an(4) + ' + ' + an(5) + ' + ' + an(6) + ' = ' + PO('r', '3') + '(' + an(1) + ' + ' + an(2) + ' + ' + an(3) + ')') + ' 이다.'] },
+        { k: 'walk', h: '합이 2개 주어졌을 때', q: '공비가 실수인 등비수열 ' + AQ + ' 의 첫째항부터 제3항까지의 합이 26, 첫째항부터 제6항까지의 합이 728 일 때, ' + an(4) + ' 의 값을 구하시오.',
+          steps: [[NB(an(4) + ' + ' + an(5) + ' + ' + an(6) + ' = 728 − 26 = 702'), '제6항까지의 합에서 제3항까지의 합을 뺀다.', S9W3], ['공비를 r 라 하면 ' + NB('702 = ' + PO('r', '3') + ' × 26') + ' 이므로 ' + NB(PO('r', '3') + ' = 27'), '뒤의 세 항의 합은 앞의 세 항의 합의 ' + NB(PO('r', '3') + '배') + '다.'], ['r 는 실수이므로 r = 3', ''], ['첫째항을 a 라 하면 ' + NB('a(1 + 3 + 9) = 26') + ' 이므로 a = 2', '첫째항부터 제3항까지의 합이 26 이다.'], [NB(an(4) + ' = 2 × ' + PO('3', '3') + ' = 54'), '']], a: '54' },
+        { k: 'walk', h: '합의 식에서 등비수열 알아보기', q: '수열 ' + AQ + ' 의 ' + SUMN + ' ' + SN + ' 이 ' + NB(SN + ' = ' + PO('3', 'n') + ' − 1') + ' 일 때, 일반항 ' + AN + ' 을 구하시오.',
+          steps: [['n ≥ 2 일 때 ' + NB(AN + ' = ' + SN + ' − ' + Sn('n−1') + ' = (' + PO('3', 'n') + ' − 1) − (' + PO('3', 'n−1') + ' − 1)'), '합과 일반항 사이의 관계를 쓴다.', S9W4], [NB(AN + ' = ' + PO('3', 'n') + ' − ' + PO('3', 'n−1') + ' = 2 × ' + PO('3', 'n−1') + ' … ①'), NB(PO('3', 'n') + ' = 3 × ' + PO('3', 'n−1')) + ' 이다.'], ['n = 1 일 때 ' + NB(an(1) + ' = ' + Sn(1) + ' = 3 − 1 = 2'), ''], ['① 에 n = 1 을 넣어도 2 로 같으므로 ' + NB(AN + ' = 2 × ' + PO('3', 'n−1')), '첫째항이 2, <span class="nbu">공비가 3 인</span> 등비수열이다.']], a: NB(AN + ' = 2 × ' + PO('3', 'n−1')) },
+        { k: 'word', h: '원리합계와 복리',
+          f: S9CI, cap: '1년마다 (1 + r) 를 곱한다. 원금에서 시작해 공비가 1 + r 인 등비수열이 된다.',
+          rows: [['원금에 이자를 더한 금액', '원리합계'], ['원리합계를 다음 기간의 원금으로 보고 이자를 계산하는 방법', '복리']],
+          box: ['원금 A 를 연이율 r, 1년마다 복리로 n년 동안 예금할 때의 원리합계는', NB('A' + PO('(1 + r)', 'n'))],
+          ex: ['100만 원을 연이율 2%, 1년마다 복리로 예금하면 1년 뒤에는 ' + NB('100 × 1.02 = 102(만 원)') + ', 2년 뒤에는 ' + NB('102 × 1.02 = 104.04(만 원)') + '이다.'] },
+        { k: 'walk', h: '해마다 같은 금액을 넣을 때', q: '매년 초에 100만 원씩 연이율 2%, 1년마다 복리로 10년 동안 적립할 때, 10년 말의 적립금의 원리합계를 구하시오. ' + NB('(단, ' + PO('1.02', '10') + ' = 1.22') + ' ' + NB('로 계산한다.)'),
+          steps: [['첫해 초에 넣은 100만 원은 10년 동안, 10년째 초에 넣은 100만 원은 1년 동안 불어난다.', '넣은 때가 늦을수록 불어나는 기간이 1년씩 짧다.', ['dep5']], ['구하는 원리합계는 ' + NB('100 × 1.02 + 100 × ' + PO('1.02', '2')) + ' ' + NB('+ … + 100 × ' + PO('1.02', '10') + ' (만 원)'), '늦게 넣은 것부터 적었다. 첫째항이 100 × 1.02, 공비가 1.02 이고 항이 10개인 등비수열의 합이다.'], [NB(fr('100 × 1.02 × (' + PO('1.02', '10') + ' − 1)', '1.02 − 1') + ' = ' + fr('102 × 0.22', '0.02')), '공비가 1 보다 크다.'], ['102 × 11 = 1122', '0.22 ÷ 0.02 = 11']], a: '1122만 원' },
+        { k: 'trap', h: '지수에 n − 1 을 쓰는 실수', q: '첫째항이 1, <span class="nbu">공비가 2 인</span> 등비수열의 첫째항부터 제5항까지의 합은?',
+          f: S9TR, cap: '더하는 항은 5개다.',
+          bad: '일반항과 헷갈려 ' + NB(fr(PO('2', '4') + ' − 1', '2 − 1') + ' = 15') + ' 라고 한다. 15 는 제4항까지의 합이다.', good: '합의 공식에서 지수는 항의 개수다. ' + NB(fr(PO('2', '5') + ' − 1', '2 − 1') + ' = 31') + ' 이다.',
+          t: ['일반항의 지수는 n − 1, 합의 지수는 n 이다. 헷갈리면 <em>n = 1</em> 을 넣어 본다. ' + NB(Sn(1) + ' = ' + fr('a(r − 1)', 'r − 1') + ' = a') + ' 로 첫째항과 같다.'] }
+      ] }
+  ]);
+  })();
 })();
