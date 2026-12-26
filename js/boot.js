@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var de = document.documentElement, FS = document.fonts;
-  var FIRST = /^(Galmuri1[14]|LimitPen)$/, REST = /^(LimitHand|LimitSerif|KaTeX_(Main|Math|AMS|Size[1-4]))$/;
+  var FIRST = /^(Galmuri1[14]|LimitPen)$/, REST = /^(LimitHand|LimitSerif|LimitMath|KaTeX_(Main|Math|AMS|Size[1-4]))$/;
   function show() { de.className = (de.className ? de.className + ' ' : '') + 'fonts-ok'; }
   function quiet() { }
   if (!FS || !FS.forEach || !window.Promise) { show(); window.FONTS = { ready: { then: function (f) { f(); } } }; return; }

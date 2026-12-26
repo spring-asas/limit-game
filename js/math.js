@@ -955,6 +955,17 @@
       hint: '평균변화율은 ' + fr(F_(v('b')) + ' ' + M + ' ' + F_(v('a')), v('b') + ' ' + M + ' ' + v('a')) + ' 야.',
       sol: [F_(sg(q)) + ' = ' + sg(fq2) + ', ' + F_(sg(p)) + ' = ' + sg(fp), '평균변화율은 ' + fr(F_(sg(q)) + ' ' + M + ' ' + F_(sg(p)), sg(q) + ' ' + M + ' ' + pn(p)) + ' = ' + (q - p === 1 ? '' : fr(sg(fq2 - fp), q - p) + ' = ') + sg(val)] };
   });
+  add('C3', 'dfn', 1, function () {
+    // 미분계수의 정의로 구한다. f(x) = mx² + bx + c0 (m 은 1 또는 2). 풀이는 f(a + h) − f(a) 를 h 의 식으로 정리해 h 로 나눈 뒤 극한을 구한다.
+    var m, b, c0, a, c, fa; do { m = pick([1, 1, 1, 2]); b = ri(-4, 4); c0 = pick([0, 0, 0, 1, -1, 2, -2, 3]); a = pick([-1, 1, 1, 2, 2, 3]); c = [c0, b, m]; fa = pv(c, a); } while (fa === 0);   // f(a) = 0 이면 풀이에 '− 0' 이 남는다
+    var k = 2 * m * a + b, h = v('h');
+    var ah = par(sg(a) + ' + ' + h), body = (m === 1 ? '' : m) + ah + sup(2) + (b ? (b > 0 ? ' + ' : ' ' + M + ' ') + (Math.abs(b) === 1 ? '' : Math.abs(b)) + ah : '') + (c0 ? pm(c0) : '');
+    var diff = poly([0, k, m], h), quo = k ? par(poly([k, m], h)) : poly([0, m], h);
+    return { q: '함수 ' + F_(X) + ' = ' + poly(c) + ' 의 ' + X + ' = ' + sg(a) + ' 에서의 미분계수는?', a: String(k), p: { c: c, a: a },
+      hint: '미분계수의 정의 ' + Fd(v('a')) + ' = ' + lim(h + '→0', fr(F_(v('a') + ' + ' + h) + ' ' + M + ' ' + F_(v('a')), h)) + ' 에 넣어 봐.',
+      sol: [F_(sg(a) + ' + ' + h) + ' ' + M + ' ' + F_(sg(a)) + ' = ' + (b || c0 ? '{' + body + '}' : body) + ' ' + M + ' ' + pn(fa) + ' = ' + diff,
+        '따라서 ' + Fd(sg(a)) + ' = ' + lim(h + '→0', fr(diff, h)) + ' = ' + lim(h + '→0', quo) + ' = ' + sg(k)] };
+  });
   add('C3', 'avgeq', 3, function () {
     var a = nz(-2, 3), b = ri(-4, 4), c = [0, b, a], p = ri(-2, 2), q = p + ri(1, 3), A = a * (p + q) + b, val = Q(p + q, 2), cc = v('c');
     return { q: '함수 ' + F_(X) + ' = ' + poly(c) + ' 에서 ' + X + ' 의 값이 ' + sg(p) + ' 에서 ' + sg(q) + ' 까지 변할 때의 평균변화율과 ' + X + ' = ' + cc + ' 에서의 미분계수가 같을 때, 상수 ' + cc + ' 의 값은?', a: qs(val), p: { c: c, p: p, q: q },
@@ -1838,7 +1849,7 @@
     var x0 = fnum(g.x[0]), x1 = fnum(g.x[1], 1), y0 = fnum(g.y[0]), y1 = fnum(g.y[1], 1); if (!(x1 > x0) || !(y1 > y0) || x1 - x0 > 40 || y1 - y0 > 40) return '';
     var W = 280, mL = 18, mR = 22, mT = 20, mB = 20, sx = (W - mL - mR) / (x1 - x0), sy = g.uy ? Math.min(90, Math.max(6, fnum(g.uy, sx))) : sx; /* 작은 화면에서 숫자판 위에 들어가도록 키를 누른다 */ if ((y1 - y0) * sy > 176) sy = Math.max(24, 176 / (y1 - y0)); var H = Math.round(mT + mB + (y1 - y0) * sy);
     var r1 = function (n) { return Math.round(n * 10) / 10; }, PX = function (x) { return r1(mL + (x - x0) * sx); }, PY = function (y) { return r1(mT + (y1 - y) * sy); };
-    var ink = '#221d3d', o = [], i, j, id = 'fg' + (++FIGN), F = "font-family=\"'Times New Roman','Noto Serif KR',serif\"";
+    var ink = '#221d3d', o = [], i, j, id = 'fg' + (++FIGN), F = "font-family=\"LimitMath,'Times New Roman','Noto Serif KR',serif\"";
     var ln2 = function (a, b, c, d, col, w, dash) { return '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '" stroke="' + col + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; };
     /* 글: '/' 가 있으면 세로 분수로 그린다. it: 기울임 */
     var FRX = /^(−?)([^\/]+)\/([^\/]+)$/;

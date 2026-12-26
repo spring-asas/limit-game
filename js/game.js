@@ -1466,7 +1466,7 @@
     $('#prb').onclick = function () { learnTopic(uid, ti, T.cards.length); };
     function pass() {
       var first = lnSet(uid, T, 2), got = 0, nt = ts[ti + 1]; if (first) { addChalk(LNC); got = lnUnitBonus(uid); } save(); SND.sfx('ok');
-      modal('<h2>확인 문제 통과</h2><p style="line-height:1.7;margin:8px 0 4px">「' + esc(T.n) + '」' + eul(T.n) + ' 익혔다.</p>' + (first ? '<div class="kv"><span>분필</span><b>+' + LNC + '</b></div>' : '') + (got ? '<div class="kv"><span>「' + esc(MG.unit(uid).n) + '」의 그림을 모두 익혔다</span><b>+' + got + '</b></div>' : '') +
+      modal('<h2>확인 문제 통과</h2><p style="line-height:1.7;margin:8px 0 4px;word-break:keep-all">「' + esc(T.n) + '」' + eul(T.n) + ' 익혔다.</p>' + (first ? '<div class="kv"><span>분필</span><b>+' + LNC + '</b></div>' : '') + (got ? '<div class="kv"><span style="word-break:keep-all;padding-right:10px">「' + esc(MG.unit(uid).n) + '」의 그림을 모두 익혔다</span><b>+' + got + '</b></div>' : '') +
         '<div class="row" style="margin-top:14px"><button class="btn" id="lcu" data-esc="1">단원으로</button>' + (nt ? '<button class="btn y" id="lcn">다음 주제 ▶</button>' : '') + '</div>',
         function (m) { $('#lcu', m).onclick = function () { m.remove(); conceptUnit(uid); }; if (nt) $('#lcn', m).onclick = function () { m.remove(); learnTopic(uid, ti + 1, 0); }; });
     }

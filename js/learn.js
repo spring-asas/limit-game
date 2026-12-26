@@ -11,7 +11,7 @@
   var MG = window.MathGen || null;
   var INK = '#221d3d', BLU = '#2f2a8a', RED = '#9a3348', GRN = '#1f7a63', AMB = '#a8650a', GRY = '#8d87a8';
   var fBLU = 'rgba(74,64,160,.2)', fRED = 'rgba(154,51,72,.18)', fGRN = 'rgba(31,122,99,.2)', fAMB = 'rgba(224,160,30,.34)', fGRY = 'rgba(34,29,61,.08)';
-  var HF = 'font-family="LimitSerif,serif"', SF = 'font-family="\'Times New Roman\',LimitSerif,serif"', ANC = { s: 'start', m: 'middle', e: 'end' };
+  var HF = 'font-family="LimitSerif,serif"', SF = 'font-family="LimitMath,\'Times New Roman\',LimitSerif,serif"', ANC = { s: 'start', m: 'middle', e: 'end' };
   function r1(n) { return Math.round(n * 10) / 10; }
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
@@ -96,7 +96,8 @@
     var n = o.cols.length, W = 300, gw = o.grp ? (o.gw || 34) : 0, tail = (o.to !== undefined || o.rows.some(function (R) { return R.to !== undefined; })) ? (o.tw || 46) : 0, L = gw + (o.lw === undefined ? 50 : o.lw);
     var cw = Math.min(o.cw || 60, (W - L - tail - 6) / n), x0 = L + ((W - L - tail - 6) - cw * n) / 2, ch = o.ch || 26, gap = 4, z = o.z || 14, y = 8, s = '', ys = [];
     var han = function (t) { return /[가-힣]/.test(String(t)); };
-    var nm = function (t, yy, c) { t = String(t); return han(t) ? tx(L - 6, yy, t, { a: 'e', z: 12.5, c: c }) : /\//.test(t) ? val(L - 8 - Math.max(tw(t.split('/')[0], 13), tw(t.split('/')[1], 13)) / 2, yy, t, { z: 14, c: c }) : mt(L - 6, yy, t, { a: 'e', z: 15, c: c }); };
+    var nm = function (t, yy, c) { if (Array.isArray(t)) return mt(L - 6, yy, t[1], { a: 'e', z: 15, c: c }) + tx(L - 6 - tw(t[1], 15) - 5, yy, t[0], { a: 'e', z: 12.5, c: c });   // [우리말, 식]: 앞은 우리말 글씨, 뒤는 식 글씨
+      t = String(t); return han(t) ? tx(L - 6, yy, t, { a: 'e', z: 12.5, c: c }) : /\//.test(t) ? val(L - 8 - Math.max(tw(t.split('/')[0], 13), tw(t.split('/')[1], 13)) / 2, yy, t, { z: 14, c: c }) : mt(L - 6, yy, t, { a: 'e', z: 15, c: c }); };
     var line = function (name, vals, to, yy, fill, on, c, hc) {
       var k, r = name !== undefined && name !== '' ? nm(name, yy + ch / 2 + 5, c) : '', xe = x0 + cw * n;
       for (k = 0; k < n; k++) { var on1 = on || hc === k; r += rc(x0 + cw * k + 2, yy, cw - 4, ch, on1 ? fAMB : fill, on1 ? AMB : 'none', 1.4, 4) + (han(vals[k]) ? tx(x0 + cw * k + cw / 2, yy + ch / 2 + 4.5, vals[k], { z: 12.5, n: !on1 }) : val(x0 + cw * k + cw / 2, yy + ch / 2 + 5, vals[k], { z: z, b: on1 })); }
@@ -116,10 +117,11 @@
      o = { hx: 'x', hy: 'f(x)', L: { t: 묶음 이름, x: [넣는 수], y: [값], to: [x 가 향하는 수, 값이 향하는 수] }, R: 같은 꼴, to: 두 묶음이 같을 때 } */
   F.near = function (o, v) {
     var m = o.L.x.length, show = v === undefined ? m : Math.min(m, v + 1), done = v === undefined || v >= m, cw = 66, ch = 22, s = '', k;
+    var hd = function (x, y, t) { return /[가-힣]/.test(t) ? tx(x, y + 15.5, t, { z: 12 }) : mt(x, y + 16, t, { z: 14 }); };   // 표 머리: 한글이면 우리말 글씨로
     [o.L, o.R].forEach(function (B, bi) {
       var bx = bi ? 156 : 12, y = 22, to = B.to || o.to;
       s += tx(bx + cw, 14, B.t, { z: 12.5, c: bi ? RED : BLU });
-      s += rc(bx + 1, y, cw - 2, ch, fRED, 'none', 0, 4) + rc(bx + cw + 1, y, cw - 2, ch, fRED, 'none', 0, 4) + mt(bx + cw / 2, y + 16, o.hx || 'x', { z: 14 }) + mt(bx + cw * 1.5, y + 16, o.hy || 'f(x)', { z: 14 });
+      s += rc(bx + 1, y, cw - 2, ch, fRED, 'none', 0, 4) + rc(bx + cw + 1, y, cw - 2, ch, fRED, 'none', 0, 4) + hd(bx + cw / 2, y, o.hx || 'x') + hd(bx + cw * 1.5, y, o.hy || 'f(x)');
       for (k = 0; k < m; k++) { y += ch + 3; s += rc(bx + 1, y, cw - 2, ch, fGRY, 'none', 0, 4) + rc(bx + cw + 1, y, cw - 2, ch, fBLU, 'none', 0, 4) + (k < show ? mt(bx + cw / 2, y + 16, B.x[k], { z: 14 }) + mt(bx + cw * 1.5, y + 16, B.y[k], { z: 14 }) : ''); }
       y += ch + 2; s += ar(bx + cw / 2, y, bx + cw / 2, y + 12, GRY, 1.3) + ar(bx + cw * 1.5, y, bx + cw * 1.5, y + 12, done ? RED : GRY, 1.3); y += 15;
       s += rc(bx + 1, y, cw - 2, ch, 'none', GRY, 1, 4) + rc(bx + cw + 1, y, cw - 2, ch, done ? fAMB : 'none', done ? AMB : GRY, done ? 1.6 : 1, 4) + mt(bx + cw / 2, y + 16, to[0], { z: 14 }) + mt(bx + cw * 1.5, y + 16.5, done ? to[1] : '?', { z: 15, b: done, c: done ? RED : GRY });

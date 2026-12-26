@@ -19,7 +19,11 @@ LIMIT · 덮어 둔 문제 — 글꼴 (font/)
   serif7.woff2      Copyright 2012 Google Inc. All Rights Reserved.
                     (c) 2017-2024 Adobe (http://www.adobe.com/).
 
-묶음을 만드는 방법은 tools/fonts/build.py 에 있습니다 (fonttools 의 pyftsubset).
+  math.css          "Limit Math" (보통 · 기울임 · 굵게 · 굵은 기울임) — Liberation Serif 2.1.5 에서 글자만 추린 묶음 넷이 이 한 파일 안에 들어 있음
+                    Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine.
+                    Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation.
+
+묶음을 만드는 방법은 tools/fonts/build.py 와 tools/fonts/build_math.py 에 있습니다 (fonttools 의 pyftsubset).
 
 These fonts are licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at: https://openfontlicense.org
