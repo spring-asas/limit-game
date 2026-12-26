@@ -350,25 +350,26 @@ window.CONCEPTS = {
   },
   P1: {
     key: [
-      '<b>순열</b> <sub>n</sub>P<sub>r</sub> = n(n − 1)…(n − r + 1). 순서를 생각해서 뽑는다.',
-      '<b>조합</b> <sub>n</sub>C<sub>r</sub> = <sub>n</sub>P<sub>r</sub> / r!. 순서를 생각하지 않는다. <sub>n</sub>C<sub>r</sub> = <sub>n</sub>C<sub>n−r</sub>',
-      '<b>중복순열</b> <sub>n</sub>Π<sub>r</sub> = n<sup>r</sup>. 같은 것을 여러 번 골라도 될 때.',
-      '<b>같은 것이 있는 순열</b> n! / (p! q! …). 같은 것끼리 자리만 바꾼 것은 하나로 센다.',
-      '<b>중복조합</b> <sub>n</sub>H<sub>r</sub> = <sub>n+r−1</sub>C<sub>r</sub>. x + y + z = r 의 음이 아닌 정수 해의 개수는 <sub>3</sub>H<sub>r</sub>'
+      '<b>순열</b> 서로 다른 n개에서 r개를 택하여 일렬로 나열하는 순열의 수는 <span class="nbu"><sub>n</sub>P<sub>r</sub> = n(n − 1)…(n − r + 1)</span> <span class="nbu">(단, 0 &lt; r ≤ n)</span> 이고, <span class="nbu"><sub>n</sub>P<sub>n</sub> = n!</span> 이다.',
+      '<b>조합</b> 서로 다른 n개에서 순서를 생각하지 않고 r개를 택하는 조합의 수는 <span class="nbu"><sub>n</sub>C<sub>r</sub> = <span class="fr"><span><sub>n</sub>P<sub>r</sub></span><span>r!</span></span> = <span class="fr"><span>n!</span><span>r!(n − r)!</span></span></span> <span class="nbu">(단, 0 ≤ r ≤ n)</span> 이고, <span class="nbu"><sub>n</sub>C<sub>r</sub> = <sub>n</sub>C<sub>n−r</sub></span> 이다.',
+      '<b>중복순열</b> 서로 다른 n개에서 중복을 허용하여 r개를 택해 일렬로 나열하는 순열의 수는 <span class="nbu"><sub>n</sub>Π<sub>r</sub> = n<sup>r</sup></span>',
+      '<b>같은 것이 있는 순열</b> n개 가운데 같은 것이 각각 <span class="nbu">p개, q개, …, r개</span> 있을 때, n개를 모두 일렬로 나열하는 순열의 수는 <span class="nbu"><span class="fr"><span>n!</span><span>p! q! … r!</span></span></span> <span class="nbu">(단, p + q + … + r = n)</span>',
+      '<b>중복조합</b> 서로 다른 n개에서 중복을 허용하여 r개를 택하는 조합의 수는 <span class="nbu"><sub>n</sub>H<sub>r</sub> = <sub>n+r−1</sub>C<sub>r</sub></span>',
+      '<b>방정식의 해의 개수</b> 자연수 r 에 대하여 방정식 <span class="nbu">x + y + z = r 의</span> 음이 아닌 정수 해의 개수는 <span class="nbu"><sub>3</sub>H<sub>r</sub></span> 이고, 자연수 해의 개수는 <span class="nbu"><sub>3</sub>H<sub>r−3</sub></span> <span class="nbu">(단, r ≥ 3)</span> 이다.'
     ],
     types: {
-      rev: { n: '기호의 뜻으로 n, r 구하기', how: ['<sub>n</sub>Π<sub>r</sub> = n<sup>r</sup> 이므로 주어진 수를 거듭제곱 꼴로 고친다.', '<sub>n</sub>H<sub>r</sub> = <sub>n+r−1</sub>C<sub>r</sub> 이므로 아래 첨자끼리 비교한다.'] },
-      mail: { n: '중복순열로 세는 상황', how: ['고르는 일을 몇 번 하는지 센다. 이것이 r.', '한 번 고를 때의 가짓수 n 을 센다. 앞에서 고른 것을 다시 골라도 된다.', 'n 을 r 번 곱한다. n<sup>r</sup>'] },
-      basic: { n: '순열·조합 기호 계산', how: ['기호가 P(순열), C(조합), Π(중복순열), H(중복조합) 중 무엇인지 본다.', '정의대로 계산한다. C 는 r 이 크면 <sub>n</sub>C<sub>n−r</sub> 로 바꾼다.'] },
-      word: { n: '같은 것이 있는 순열', how: ['전체 문자 수 n 을 센다.', '같은 문자가 몇 개씩 있는지 센다.', 'n! 을 같은 것의 개수의 계승으로 나눈다.'] },
-      rep: { n: '중복순열', how: ['자리(또는 정의역의 원소)가 몇 개인지 센다. 이것이 r.', '자리마다 고를 수 있는 가짓수 n 을 센다.', 'n 을 r 번 곱한다. n<sup>r</sup>'] },
-      eqn: { n: '방정식의 정수 해의 개수', how: ['음이 아닌 정수 해면 바로 <sub>3</sub>H<sub>n</sub>.', '자연수 해처럼 최소 조건이 있으면 그만큼 먼저 나눠 주고 남은 수로 센다.', '<sub>3</sub>H<sub>r</sub> = <sub>r+2</sub>C<sub>2</sub> 로 계산한다.'] },
-      path: { n: '최단 경로의 수', how: ['오른쪽 한 칸과 위쪽 한 칸을 각각 문자 하나로 본다.', '오른쪽 m 번, 위쪽 n 번을 일렬로 나열하는 것과 같다.', '같은 것이 있는 순열 (m + n)! / (m! × n!) 로 센다.'] },
-      zero: { n: '0 이 들어 있는 숫자로 자연수 만들기', how: ['맨 앞자리에는 0 이 올 수 없다.', '맨 앞자리의 경우의 수와 나머지 자리의 경우의 수를 따로 센다.', '나머지 자리는 중복을 허락하므로 자리마다 같은 수만큼 올 수 있다. 모두 곱한다.'] },
-      fruit: { n: '중복조합으로 고르기·나누어 주기', how: ['순서 없이, 같은 것을 여러 번 골라도 되면 중복조합이다.', '서로 다른 n 개에서 r 개를 택하는 수는 <sub>n</sub>H<sub>r</sub> = <sub>n+r−1</sub>C<sub>r</sub>.', '모두 적어도 하나씩이면 먼저 하나씩 나누어 주고 남은 것으로 센다.'] },
-      order: { n: '순서가 정해진 나열', how: ['순서가 정해진 것들을 모두 같은 문자로 본다.', '같은 것이 있는 순열로 나열한다.', '같은 문자의 자리에 앞에서부터 정해진 순서대로 넣으면 한 가지로 정해진다.'] },
-      mono: { n: '크기 조건이 있는 함수의 개수', how: ['함숫값으로 쓸 수를 공역에서 고르기만 하면 크기 순서대로 대응이 정해진다.', '등호가 없으면 서로 다른 수를 고르는 조합.', '등호가 있으면 같은 수를 또 골라도 되므로 중복조합.'] },
-      adj: { n: '같은 것이 있는 순열에서 이웃하기', how: ['이웃해야 하는 문자들을 한 묶음으로 본다.', '묶음을 한 문자로 보고 같은 것이 있는 순열로 센다.', '묶음 안의 문자가 서로 같으면 자리를 바꾸는 경우는 따로 세지 않는다.'] }
+      rev: { n: '기호의 뜻으로 n, r 구하기', how: ['중복순열은 <span class="nbu"><sub>n</sub>Π<sub>r</sub> = n<sup>r</sup></span> 으로, 중복조합은 <span class="nbu"><sub>n</sub>H<sub>r</sub> = <sub>n+r−1</sub>C<sub>r</sub></span> 로 고쳐 쓴다.', '중복순열이면 주어진 수를 n 의 거듭제곱 또는 어떤 자연수의 r제곱으로 나타내고, 중복조합이면 조합끼리 아래 첨자를 비교한다.', '구한 값이 문제의 조건(자연수 등)에 맞는지 확인한다.'] },
+      mail: { n: '중복순열로 세는 상황', how: ['고르는 일을 몇 번 하는지 센다. 이것이 r 이다. 편지를 넣을 때는 편지가, 문제에 답할 때는 문제가 고르는 쪽이다.', '한 번 고를 때의 가짓수를 센다. 이것이 n 이다. 앞에서 고른 것을 다시 골라도 되는지 확인한다.', '<span class="nbu"><sub>n</sub>Π<sub>r</sub> = n<sup>r</sup></span> 으로 구한다.'], note: '고르는 쪽이 빠짐없이 하나씩 고르고, 골라지는 쪽은 여러 번 뽑혀도 되고 안 뽑혀도 된다.' },
+      basic: { n: '순열·조합 기호 계산', how: ['<span class="nbu"><sub>n</sub>P<sub>r</sub></span>, <span class="nbu"><sub>n</sub>C<sub>r</sub></span>, <span class="nbu"><sub>n</sub>Π<sub>r</sub></span>, <span class="nbu"><sub>n</sub>H<sub>r</sub> 은</span> 차례로 순열, 조합, 중복순열, 중복조합의 수이다.', '<span class="nbu"><sub>n</sub>P<sub>r</sub> = n(n − 1)…(n − r + 1)</span> 은 n 부터 1 씩 줄여 가며 r개를 곱한다.', '<span class="nbu"><sub>n</sub>C<sub>r</sub> = <span class="fr"><span><sub>n</sub>P<sub>r</sub></span><span>r!</span></span></span> 로 계산한다. r 이 크면 <span class="nbu"><sub>n</sub>C<sub>r</sub> = <sub>n</sub>C<sub>n−r</sub></span> 로 바꾼다.', '<span class="nbu"><sub>n</sub>Π<sub>r</sub> = n<sup>r</sup>, </span><span class="nbu"><sub>n</sub>H<sub>r</sub> = <sub>n+r−1</sub>C<sub>r</sub></span> 이다.'] },
+      word: { n: '같은 것이 있는 순열', how: ['나열할 문자가 모두 몇 개인지 센다. 이것이 n 이다.', '같은 문자가 각각 몇 개씩 있는지 센다.', '같은 것이 각각 <span class="nbu">p개, q개, …, r개이면</span> <span class="nbu"><span class="fr"><span>n!</span><span>p! q! … r!</span></span></span> 이다. 하나뿐인 문자는 1! = 1 이므로 쓰지 않아도 된다.'] },
+      rep: { n: '중복순열', how: ['채워야 하는 자리(함수의 개수이면 정의역의 원소)가 몇 개인지 센다. 이것이 r 이다.', '자리마다 올 수 있는 것(함수의 개수이면 공역의 원소)이 몇 가지인지 센다. 이것이 n 이다.', '같은 것이 다시 와도 되므로 <span class="nbu"><sub>n</sub>Π<sub>r</sub> = n<sup>r</sup></span> 이다.'], note: '자연수를 만들 때 숫자 0 이 있으면 맨 앞자리를 따로 센다.' },
+      eqn: { n: '방정식의 정수 해의 개수', how: ['문자가 가질 수 있는 가장 작은 값을 확인한다. 음이 아닌 정수이면 0, 자연수이면 1 이다.', '음이 아닌 정수 해이면 <span class="nbu">x + y + z = r 의</span> 해의 개수는 <span class="nbu"><sub>3</sub>H<sub>r</sub> = <sub>r+2</sub>C<sub>r</sub> = <sub>r+2</sub>C<sub>2</sub></span> 이다.', '자연수 해이면 <span class="nbu">x = a + 1, y = b + 1, z = c + 1</span> 로 놓아 <span class="nbu">a + b + c = r − 3</span> 의 음이 아닌 정수 해의 개수 <span class="nbu"><sub>3</sub>H<sub>r−3</sub></span> 을 구한다. <span class="nbu">(단, r ≥ 3)</span>'] },
+      path: { n: '최단 거리로 가는 경우의 수', how: ['오른쪽으로 한 칸 가는 것을 a, 위쪽으로 한 칸 가는 것을 b 로 나타낸다.', '오른쪽으로 m칸, 위쪽으로 n칸 가는 최단 경로는 a 를 m개, b 를 n개 일렬로 나열하는 것과 같다.', '같은 것이 있는 순열의 수 <span class="nbu"><span class="fr"><span>(m + n)!</span><span>m! n!</span></span></span> 을 구한다.'], note: '어떤 지점을 지나야 하면 그 지점까지의 수와 그 지점부터의 수를 곱한다.' },
+      zero: { n: '0 이 들어 있는 숫자로 자연수 만들기', how: ['맨 앞자리에는 0 이 올 수 없다. 0 을 뺀 가짓수를 센다.', '나머지 자리에는 0 도 올 수 있다. 중복을 허락하면 나머지 자리의 경우의 수는 중복순열의 수이다.', '두 경우의 수를 곱한다.'] },
+      fruit: { n: '중복조합으로 고르기·나누어 주기', how: ['같은 종류의 물건을 나누어 주거나, 순서를 생각하지 않고 같은 것을 다시 골라도 되면 중복조합이다.', '서로 다른 것(과일의 종류, 받는 학생)의 수가 n, 고르는 개수<span class="nbu">(나누어 줄 물건의 수)가</span> r 이다. <span class="nbu"><sub>n</sub>H<sub>r</sub> = <sub>n+r−1</sub>C<sub>r</sub></span>', '모두 적어도 하나씩 받아야 하면 먼저 하나씩 나누어 주고, 남은 것으로 센다.'] },
+      order: { n: '순서가 정해진 나열', how: ['순서가 정해진 것들을 모두 같은 문자 <span class="up">X</span> 로 바꾼다.', '같은 것이 있는 순열의 수를 구한다.', '<span class="up">X</span> 의 자리에 앞에서부터 정해진 순서대로 넣는 방법은 1가지뿐이므로, 구한 수가 그대로 답이다.'] },
+      mono: { n: '크기 조건이 있는 함수의 개수', how: ['공역에서 함숫값으로 쓸 수를 고른다. 고른 수를 크기 순서대로 놓는 방법은 1가지뿐이다.', '<span class="nbu">f(1) &lt; f(2) &lt; f(3)</span> 처럼 등호가 없으면 서로 다른 수를 골라야 하므로 조합이다.', '<span class="nbu">f(1) ≤ f(2) ≤ f(3)</span> 처럼 등호가 있으면 같은 수를 다시 골라도 되므로 중복조합이다.'] },
+      adj: { n: '같은 것이 있는 순열에서 이웃하기', how: ['이웃해야 하는 문자들을 묶어 한 문자로 본다.', '묶음을 한 문자로 센 전체 개수로 같은 것이 있는 순열의 수를 구한다.', '묶음 안의 문자가 서로 같으면 자리를 바꾸어도 같은 나열이므로 더 곱하지 않는다.'], note: '묶음 안의 문자가 서로 다르면 묶음 안에서 자리를 바꾸는 경우의 수를 곱한다.' }
     }
   },
   P2: {
