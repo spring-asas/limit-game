@@ -123,22 +123,22 @@ window.CONCEPTS = {
   A6: {
     key: [
       '<b>Σ 의 뜻</b> Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> = a<sub>1</sub> + a<sub>2</sub> + … + a<sub>n</sub>',
-      '<b>Σ 의 성질</b> Σ(a<sub>k</sub> + b<sub>k</sub>) = Σa<sub>k</sub> + Σb<sub>k</sub>, Σ ca<sub>k</sub> = cΣa<sub>k</sub>, Σ c = cn',
-      '<b>자연수의 거듭제곱의 합</b> Σk = n(n + 1)/2, Σk<sup>2</sup> = n(n + 1)(2n + 1)/6, Σk<sup>3</sup> = {n(n + 1)/2}<sup>2</sup>',
+      '<b>Σ 의 성질</b><br>Σ<sub>k=1</sub><sup>n</sup>(a<sub>k</sub> + b<sub>k</sub>) = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> + Σ<sub>k=1</sub><sup>n</sup> b<sub>k</sub><br>Σ<sub>k=1</sub><sup>n</sup>(a<sub>k</sub> − b<sub>k</sub>) = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> − Σ<sub>k=1</sub><sup>n</sup> b<sub>k</sub><br>Σ<sub>k=1</sub><sup>n</sup> ca<sub>k</sub> = cΣ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> (c 는 상수)<br>Σ<sub>k=1</sub><sup>n</sup> c = cn (c 는 상수)',
+      '<b>자연수의 거듭제곱의 합</b><br>Σ<sub>k=1</sub><sup>n</sup> k = n(n + 1)/2<br>Σ<sub>k=1</sub><sup>n</sup> k<sup>2</sup> = n(n + 1)(2n + 1)/6<br>Σ<sub>k=1</sub><sup>n</sup> k<sup>3</sup> = {n(n + 1)/2}<sup>2</sup>',
       '<b>부분분수</b> 1/{k(k + 1)} = 1/k − 1/(k + 1). 더하면 가운데 항이 모두 지워진다.'
     ],
     types: {
-      sumk: { n: '자연수의 합과 상수의 합', how: ['Σ 안이 k 이면 1 부터 n 까지 더한 값이다. Σk = n(n + 1)/2', 'Σ 안이 상수 c 이면 c 를 n 번 더한 값 cn 이다.'] },
-      two: { n: '두 수열의 합으로 계산하기', how: ['Σ 를 항별로 쪼갠다. Σ(a<sub>k</sub> + b<sub>k</sub>) = Σa<sub>k</sub> + Σb<sub>k</sub>', '곱해진 상수는 Σ 앞으로 꺼낸다.', '주어진 두 합을 넣어 계산한다.'] },
-      lin: { n: '일차식의 합', how: ['Σ(ak + b) = aΣk + bn 으로 쪼갠다.', 'Σk = n(n + 1)/2 을 넣어 계산한다.'] },
-      prop: { n: 'Σ 의 성질', how: ['Σ 를 항별로 쪼갠다.', '상수의 합은 상수 × 항의 개수.', '주어진 Σa<sub>k</sub> 값을 넣는다.'] },
-      sq: { n: '제곱의 합', how: ['Σk<sup>2</sup> = n(n + 1)(2n + 1)/6 에 n 을 넣는다.', '6으로 먼저 약분하면 계산이 쉽다.'] },
+      sumk: { n: '자연수의 합과 상수의 합', how: ['Σ<sub>k=1</sub><sup>n</sup> k = n(n + 1)/2 이다. 1 부터 n 까지 더한 값이다.', 'Σ<sub>k=1</sub><sup>n</sup> c = cn 이다. 상수 c 를 n 번 더한 값이다.'] },
+      two: { n: '두 수열의 합으로 계산하기', how: ['합을 항별로 쪼갠다. Σ<sub>k=1</sub><sup>n</sup>(a<sub>k</sub> + b<sub>k</sub>) = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> + Σ<sub>k=1</sub><sup>n</sup> b<sub>k</sub>', '곱해진 상수는 합의 기호 앞으로 꺼낸다.', '주어진 두 합을 넣어 계산한다.'] },
+      lin: { n: '일차식의 합', how: ['Σ<sub>k=1</sub><sup>n</sup>(ak + b) = aΣ<sub>k=1</sub><sup>n</sup> k + bn 으로 쪼갠다.', 'Σ<sub>k=1</sub><sup>n</sup> k = n(n + 1)/2 을 넣어 계산한다.'] },
+      prop: { n: 'Σ 의 성질', how: ['합을 항별로 쪼갠다.', '상수의 합은 상수 × 항의 개수.', '주어진 합의 값을 넣는다.'] },
+      sq: { n: '제곱의 합', how: ['Σ<sub>k=1</sub><sup>n</sup> k<sup>2</sup> = n(n + 1)(2n + 1)/6 에 n 의 값을 넣는다.', '6으로 먼저 약분하면 계산이 쉽다.'] },
       tele: { n: '부분분수로 지워지는 합', how: ['1/{k(k + 1)} = 1/k − 1/(k + 1) 로 쪼갠다.', '처음 몇 항을 써 보면 가운데가 지워진다.', '남는 것은 맨 앞 1 과 맨 뒤 −1/(n + 1).'] },
       from: { n: '1 이 아닌 수부터 시작하는 합', how: ['k = 1 부터 끝까지의 합을 구한다.', 'k = 1 부터 (시작하는 수 − 1) 까지의 합을 구한다.', '앞의 값에서 뒤의 값을 뺀다.'] },
       cube: { n: '세제곱의 합', how: ['1<sup>3</sup> + 2<sup>3</sup> + … + n<sup>3</sup> = {<span class="fr"><span>n(n + 1)</span><span>2</span></span>}<sup>2</sup> 이다.', '다른 항이 있으면 따로 더한다.', '값을 계산한다.'] },
       tlog: { n: '로그의 합', how: ['진수를 하나의 분수로 정리한다.', '로그의 합을 진수의 곱의 로그로 합친다.', '곱에서 분모와 분자가 줄줄이 약분된다.'] },
       rat: { n: '분모의 유리화와 합', how: ['분모를 유리화한다.', 'k = 1, 2, 3, … 을 넣어 차례로 쓴다.', '중간 항이 지워지고 처음과 끝만 남는다.'] },
-      even: { n: '합으로 주어진 수열의 짝수 번째 항의 합', how: ['a<sub>n</sub> = S<sub>n</sub> − S<sub>n−1</sub> 로 일반항을 구한다.', 'n 자리에 2k 를 넣어 a<sub>2k</sub> 를 k 의 식으로 쓴다.', 'Σ 를 계산한다.'] }
+      even: { n: '합으로 주어진 수열의 짝수 번째 항의 합', how: ['a<sub>n</sub> = S<sub>n</sub> − S<sub>n−1</sub> 로 일반항을 구한다.', 'n 자리에 2k 를 넣어 a<sub>2k</sub> 를 k 의 식으로 쓴다.', '그 합을 계산한다.'] }
     }
   },
   A7: {
@@ -223,7 +223,7 @@ window.CONCEPTS = {
       gprod: { n: '그래프에서 읽은 값으로 곱의 미분 계산하기', how: ['접점의 y좌표에서 함숫값을 읽는다.', '접선의 기울기에서 미분계수를 읽는다.', '곱의 미분법에 넣어 계산한다.'] },
       dv: { n: '도함수와 미분계수', how: ['항마다 (x<sup>n</sup>)′ = nx<sup>n−1</sup> 으로 미분한다.', '구한 f′(x) 에 x 값을 대입한다.'] },
       hlim: { n: '미분계수의 정의 꼴', how: ['분자에 f(a) 를 빼고 더해 두 덩어리로 쪼갠다.', '각 덩어리가 (h 의 계수) × f′(a) 가 된다. 합치면 (p + q)f′(a).', 'f′(a) 를 구해 곱한다.'] },
-      prod: { n: '곱의 미분', how: ['(gh)′ = g′h + gh′ 에 맞춰 쓴다.', '전개하지 말고 x 값을 바로 대입한다.'] },
+      prod: { n: '곱의 미분', how: ['(gh)′ = g′h + gh′ 에 맞춰 쓴다.', '전개하지 말고 x 값을 바로 대입한다.'], note: '이 유형은 곱의 미분법을 익히려고 식을 일부러 곱의 꼴로 두었다. 전개한 다음 미분해도 값은 같다.' },
       diffab: { n: '미분가능하도록 상수 정하기', how: ['연속 조건: 경계에서 두 식의 값이 같다.', '미분계수 조건: 두 식을 각각 미분한 값이 경계에서 같다.', '두 식을 연립해 a, b 를 구한다.'] },
       avg: { n: '평균변화율', how: ['두 점에서의 함숫값을 구한다.', '(함숫값의 차) ÷ (x 값의 차) 를 계산한다.', '두 점을 잇는 직선의 기울기와 같다.'] },
       avgeq: { n: '평균변화율 = 미분계수', how: ['평균변화율을 먼저 구한다.', 'f′(x) 를 구해 f′(c) 를 c 의 식으로 쓴다.', '둘이 같다고 놓고 c 를 구한다.'] },
@@ -399,8 +399,8 @@ window.CONCEPTS = {
   },
   P5: {
     key: [
-      '<b>기댓값</b> E(X) = Σ x<sub>i</sub> p<sub>i</sub>. 확률의 합은 항상 1.',
-      '<b>분산과 표준편차</b> V(X) = E(X<sup>2</sup>) − {E(X)}<sup>2</sup>, σ(X) = √V(X)',
+      '<b>기댓값</b> E(X) = x<sub>1</sub>p<sub>1</sub> + x<sub>2</sub>p<sub>2</sub> + … + x<sub>n</sub>p<sub>n</sub>. 확률의 합은 항상 1.',
+      '<b>분산과 표준편차</b> V(X) = E(X<sup>2</sup>) − {E(X)}<sup>2</sup>, σ(X) = √(V(X))',
       '<b>일차변환</b> E(aX + b) = aE(X) + b, V(aX + b) = a<sup>2</sup>V(X), σ(aX + b) = |a|σ(X)',
       '<b>이항분포</b> B(n, p): E(X) = np, V(X) = np(1 − p)',
       '<b>정규분포</b> N(m, σ<sup>2</sup>): 평균 m 에 대해 대칭인 종 모양. 표준화 Z = (X − m)/σ'

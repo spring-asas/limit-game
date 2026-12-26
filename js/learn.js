@@ -4,7 +4,7 @@
 //          gk: { 유형 열쇠: 그 유형의 문제를 풀다 여는 창에만 쓰는 요약 } }  요약 = { t0: [그림 앞의 글], f: 그림, box: [식], t: [글] }
 //   카드 { k: 종류(hook 상황 · see 그림 · word 말 바꾸기 · rule 정리 · walk 따라 풀기 · trap 자주 틀리는 곳), h: 제목,
 //          t0: [그림 앞의 글], f: [그림 이름, 값] 또는 값(v)을 받아 그것을 돌려주는 함수, ctl: 조작(step 단추 · tabs 고르기 · slide 밀기), cap: 그림 아래 한 줄(문자열 또는 함수),
-//          rows: [[쉬운 말, 교과서 말]], box: [식], ex: [상자 아래에 붙이는 숫자 예], bad·good: 틀린 풀이와 바른 풀이, t: [글], q·steps·a: 문제와 한 줄씩 여는 풀이 [[줄, 까닭, 그 줄에 붙이는 그림]] 와 답, ask: [물음, 답] }
+//          rows: [[쉬운 말, 교과서 말]], box: [식], ex: [상자 아래에 붙이는 숫자 예], bad·good: 틀린 풀이와 바른 풀이, t: [글] 또는 조작 값(v)을 받아 글 묶음을 돌려주는 함수(탭마다 설명이 다를 때), q·steps·a: 문제와 한 줄씩 여는 풀이 [[줄, 까닭, 그 줄에 붙이는 그림]] 와 답, ask: [물음, 답] }
 // 글은 개념 노트와 같은 표기(<i>·<sup>·<sub>·빗금 분수)로 쓰고 tex.js 가 조판한다. 그림 속 글자는 SVG 라서 여기의 mt()·fr() 로 쓴다.
 (function () {
   'use strict';
@@ -159,7 +159,7 @@
     if (c.box) h += boxHtml(c.box);
     if (c.ex) h += '<div class="lc-ex">' + c.ex.map(function (x, i) { return '<div>' + (i ? '' : '<span class="lx-k">예</span>') + HX(x) + '</div>'; }).join('') + '</div>';
     if (c.bad) h += '<div class="lc-bad"><span class="lb-k">이렇게 생각하기 쉽다</span><div>' + HX(c.bad) + '</div></div><div class="lc-good"><span class="lb-k">바르게 보면</span><div>' + HX(c.good) + '</div></div>';
-    if (c.t) h += paras(c.t);
+    if (c.t) h += typeof c.t === 'function' ? '<div class="lc-tv" style="display:contents">' + paras(c.t(v)) + '</div>' : paras(c.t);   // 함수이면 조작 값마다 다시 그릴 수 있게 한 겹 싼다(배치는 그대로)
     if (c.steps) h += '<ol class="lc-steps">' + c.steps.map(function (s) { return '<li hidden><div class="ls">' + HX(s[0]) + '</div>' + (s[1] ? '<div class="lw">' + HX(s[1]) + '</div>' : '') + (s[2] ? '<div class="ls-fig">' + figOf({ f: s[2] }, 0) + '</div>' : '') + '</li>'; }).join('') + '</ol>' + (c.a ? '<div class="lc-a" hidden><b>답</b> ' + HX(c.a) + '</div>' : '');
     if (c.ask) h += '<div class="lc-ask"><div class="lq">' + HX(c.ask[0]) + '</div><button class="btn" data-ask="1">답 보기</button><div class="la" hidden>' + HX(c.ask[1]) + '</div></div>';
     return h + '</div>';
@@ -169,6 +169,7 @@
     o = o || {}; var t = c.ctl, v = v0(c), q = function (s) { return el.querySelector(s); };
     function redraw() {
       var f = q('.lc-fig'), cp = q('.lc-cap'), lv = q('.lc-v'); if (f && c.f) f.innerHTML = figOf(c, v); if (cp) cp.innerHTML = capOf(c, v); if (lv) lv.innerHTML = labOf(c, v);
+      var tv = q('.lc-tv'); if (tv && typeof c.t === 'function') tv.innerHTML = paras(c.t(v));
       if (t && t.k === 'step') { var bs = el.querySelectorAll('.lc-ctl [data-d]'); bs[0].disabled = v <= (t.min || 0); bs[1].disabled = v >= t.max; }
       if (t && t.k === 'tabs') Array.prototype.forEach.call(el.querySelectorAll('.lc-ctl [data-v]'), function (b) { b.classList.toggle('on', +b.dataset.v === v); });
       if (o.fit) o.fit(el);
@@ -193,7 +194,7 @@
   /* 요약: 문제를 풀다가 여는 창에 넣는 그림 한 장과 한두 줄. key(문제 유형 열쇠)에 맞춘 요약이 있으면 그것을 쓴다 */
   function gist(uid, ti, key) {
     var T = (U[uid] || [])[ti], g, c; if (!T) return '';
-    g = (key && T.gk && T.gk[key]) || T.gist; if (!g) { c = T.cards.filter(function (x) { return x.k === 'rule'; })[0]; if (!c) return ''; g = { f: c.f, box: c.box, t: c.t }; }
+    g = (key && T.gk && T.gk[key]) || T.gist; if (!g) { c = T.cards.filter(function (x) { return x.k === 'rule'; })[0]; if (!c) return ''; g = { f: c.f, box: c.box, t: typeof c.t === 'function' ? c.t(v0(c)) : c.t }; }
     return '<div class="lc lc-gist">' + (g.t0 ? paras(g.t0) : '') + (g.f ? '<div class="lc-fig">' + figOf(g, v0(g)) + '</div>' : '') + (g.box ? boxHtml(g.box) : '') + (g.t ? paras(g.t) : '') + '</div>';
   }
   /* 글에 쓰는 식의 표기(문제 생성기와 같은 꼴). 세로 분수 · 극한 · 근호 · n제곱근 · 구간마다 다른 식 · 합 · 정적분 · 거듭제곱 · 로그 · 순열과 조합의 기호 · 곧게 쓰는 대문자(사람·문자 이름) */

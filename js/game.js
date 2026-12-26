@@ -1305,9 +1305,11 @@
   /* 문제 글 + (있으면) 그래프 */
   function QH(q) { var f = q && q.g && MG.fig ? MG.fig(q.g) : ''; return MX.html(q.q) + (f ? '<div class="qfig">' + f + '</div>' : ''); }
   function typeOf(q) { var u = CN[q.u], k = (q.gid || '').split('.')[1]; return u && u.types[k] ? u.types[k] : null; }
+  /* 유형에 덧붙이는 한 줄(concepts.js 의 note): 푸는 차례가 아닌 말이라 번호 없이 단계 아래에 따로 보인다 */
+  function noteHtml(t) { return t && t.note ? '<p class="cn-note" style="margin:2px 0 10px 20px;font-size:13px;line-height:1.75;color:var(--dim)">' + MX.html(t.note) + '</p>' : ''; }
   function conceptHtml(uid, onlyType) {
     var u = CN[uid]; if (!u) return '';
-    return (onlyType ? '<div class="cn-h">이 유형 푸는 방법 · ' + MX.html(onlyType.n) + '</div><ol class="cn-how">' + onlyType.how.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ol>' : '') +
+    return (onlyType ? '<div class="cn-h">이 유형 푸는 방법 · ' + MX.html(onlyType.n) + '</div><ol class="cn-how">' + onlyType.how.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ol>' + noteHtml(onlyType) : '') +
       '<div class="cn-h">핵심 개념</div><ul class="cn-key">' + u.key.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ul>';
   }
   function conceptModal(q) {
@@ -1353,7 +1355,7 @@
       return '<button class="lt' + (ok ? ' ok' : b & 1 ? ' rd' : '') + (i === nx ? ' nx' : '') + '" data-ti="' + i + '"><i>' + (i + 1) + '</i><span class="nm">' + esc(T.n) + '<small>' + esc(T.s) + '</small></span><span class="st">' + (ok ? '익힘' : b & 1 ? '확인 문제 남음' : '카드 ' + T.cards.length + '장') + '</span></button>'; }).join('') + '</div>';
     body += '<div class="subh">유형별 문제 풀이</div><div class="ltys">' + MG.G[uid].map(function (g) {
       var k = g.id.split('.')[1], t = u.types[k] || { n: '이 유형', how: [] }, ti = LN ? LN.topicOf(uid, k) : -1;
-      return '<div class="lty' + (open === k ? ' on' : '') + '" data-k="' + k + '"><button class="lty-h"><span class="lvl t' + g.t + '">' + TNAME[g.t] + '</span><span class="nm">' + MX.html(t.n) + '</span><span class="ar"></span></button><div class="lty-b"' + (open === k ? '' : ' hidden') + '><ol class="cn-how">' + t.how.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ol>' +
+      return '<div class="lty' + (open === k ? ' on' : '') + '" data-k="' + k + '"><button class="lty-h"><span class="lvl t' + g.t + '">' + TNAME[g.t] + '</span><span class="nm">' + MX.html(t.n) + '</span><span class="ar"></span></button><div class="lty-b"' + (open === k ? '' : ' hidden') + '><ol class="cn-how">' + t.how.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ol>' + noteHtml(t) +
         (ti >= 0 ? '<button class="lnk lty-go" data-go="' + ti + '">바탕 개념 · ' + esc(ts[ti].n) + ' ▶</button>' : '') +
         '<div class="row"><button class="btn" data-ex="' + g.id + '">예제 따라 풀기</button><button class="btn y" data-try="' + g.id + '">직접 풀기</button></div><div class="cn-ex" id="ex-' + k + '"></div></div></div>'; }).join('') + '</div>' +
       '<div class="subh">핵심 공식</div><div class="cn-card"><ul class="cn-key" style="margin-top:10px">' + u.key.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ul></div>' +
@@ -1573,7 +1575,7 @@
         '<div class="closet"><div class="mirror"><img id="mimg" src="' + stand(id, wk) + '" alt="" decoding="sync"><div class="nm">' + esc(nameOf(id)) + '<br><span class="small" id="mnm">' + esc(wk ? OUT[id][wk] : '교복') + '</span></div></div><div class="racks">' +
         [0, 1, 2, 3, 4, 5, 6].map(function (k) { var own = owns(id, k); return '<button class="rack' + (k === wk ? ' on' : '') + (own ? '' : ' lock') + '" data-k="' + k + '">' + (own ? '<img src="' + stand(id, k) + '" alt="" decoding="sync">' : '<span class="q">?</span>') + '<span class="nm">' + esc(own ? (k ? OUT[id][k] : '교복') : howTo(id, k)) + '</span></button>'; }).join('') +
         '</div></div><p class="small" style="padding:4px 14px 18px">모은 옷 ' + got + ' / ' + total + '</p>';
-      var el = page('옷장', body);
+      var el = page('옷장', body); rowShow($('.chips', el), $('.chips .on', el), 14);
       el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { closet(b.dataset.p, true); }; });
       el.querySelectorAll('[data-k]').forEach(function (b) {
         b.onclick = function () {
@@ -2137,7 +2139,7 @@
       '<h3 class="rh">범위</h3>' + scopeHtml(sc, null) +
       (ms.length ? '<h3 class="rh">같이 갈 사람</h3><div class="rpl">' + ms.map(function (id) { var f = fdOf(id); return '<button class="rp1' + (id === pid ? ' on' : '') + '" data-p="' + id + '"><span><i style="' + fcss(id, 'n') + '"></i></span><b>' + esc(nameOf(id)) + '</b><em>' + esc(f.as.name) + ' · ' + ASN[f.as.type] + '</em></button>'; }).join('') + '</div>' : '') +
       '<div style="padding:12px 16px 20px"><button class="btn y" id="rgo" style="width:100%">시작</button>' + (due.length >= 3 ? '<button class="btn" id="rdue" style="width:100%;margin-top:8px">덮어 둔 문제만 · ' + due.length + '개</button>' : '') + '</div>';
-    var el = page('러시', body);
+    var el = page('러시', body); rowShow($('.rpl', el), $('.rpl .on', el), 16);
     scopeBind(el, function (v) { RUS.scope = v; rushPage(); });
     el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); S.rp = b.dataset.p; save(); rushPage(); }; });
     $('#rgo', el).onclick = function () { SND.sfx('tap'); rushRun(RUS.scope, false); };
@@ -3363,7 +3365,7 @@
     el.querySelectorAll('[data-kg]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.g = b.dataset.kg; kicePage(); }; });
     $('#kgo').onclick = function () { SND.sfx('tap'); kiceRun(); };
     var kpb = $('#kpile'); if (kpb) kpb.onclick = function () { SND.sfx('tap'); KSEL.pile = true; kiceRun(); };
-    var on = el.querySelector('.kwho .on'); if (on) { var kw = on.parentNode; kw.scrollLeft = on.offsetLeft - kw.offsetLeft - (kw.clientWidth - on.offsetWidth) / 2; }
+    var on = el.querySelector('.kwho .on'); if (on) rowShow(on.parentNode, on, 14);
   }
   function kpile() { var a = KI.filter(function (x) { return khint(x) && kstate(x) !== 'wait'; }); return a.length ? a[Math.floor(Math.random() * a.length)] : null; }
   function kiceRun() {
@@ -3430,10 +3432,18 @@
   function zdots(u) { var top = ztop(u), lv = zlevel(u), h = ''; for (var k = 1; k <= 5; k++) h += '<i class="zd' + (!zhas(u, k) ? ' no' : k <= lv ? ' on' : '') + '"></i>'; return '<span class="zds">' + h + '</span>'; }
 
   // ════════ 페이지들 ════════
+  /* 옆으로 미는 줄. 같은 화면을 다시 그려도(단추를 고를 때마다 통째로 다시 그린다) 밀어 둔 자리가 처음으로 돌아가지 않게, 줄마다 가로 자리를 기억했다가 되살린다.
+     줄은 종류(class)와 첫 단추의 data 이름으로 알아본다(기출 화면처럼 줄 수가 달라지는 화면에서도 엉뚱한 줄에 붙지 않게). */
+  var HROW = '.chips,.kwho,.rpl,.scope';
+  function rowKey(r) { var b = r.querySelector('button'); return r.className + ':' + (b ? Object.keys(b.dataset).join(',') : ''); }
+  /* 고른 단추가 줄 끝에 잘려 있으면 다 보이는 데까지만 민다. 잘리지 않았으면 그대로 둔다 */
+  function rowShow(row, on, pad) { if (!row || !on) return; var ra = on.getBoundingClientRect(), rb = row.getBoundingClientRect(); pad = pad || 10; if (!rb.width) return; if (ra.right > rb.right - pad) row.scrollLeft += ra.right - rb.right + pad; else if (ra.left < rb.left + pad) row.scrollLeft -= rb.left + pad - ra.left; }
   function page(title, body, back) {
-    var el = $('#page'), old = $('#pg'), keep = el.classList.contains('on') && el.getAttribute('data-t') === title && old ? old.scrollTop : 0;
+    var el = $('#page'), old = $('#pg'), same = el.classList.contains('on') && el.getAttribute('data-t') === title && !!old, keep = same ? old.scrollTop : 0, xs = {};
+    if (same) Array.prototype.forEach.call(old.querySelectorAll(HROW), function (r) { if (r.scrollLeft) xs[rowKey(r)] = r.scrollLeft; });
     show('page'); el.setAttribute('data-t', title);
     el.innerHTML = '<div class="top"><button class="back" id="pb">◀ ' + (back ? '뒤로' : '학교') + '</button><span>' + esc(title) + '</span></div><div class="scroll" id="pg">' + body + '</div>';
+    Array.prototype.forEach.call($('#pg').querySelectorAll(HROW), function (r) { var x = xs[rowKey(r)]; if (x) r.scrollLeft = x; });
     if (keep) { $('#pg').scrollTop = keep; var pg = $('#pg'); requestAnimationFrame(function () { if (pg.isConnected && pg.scrollTop !== keep) pg.scrollTop = keep; }); }
     $('#pb').onclick = back || hub; return el;
   }
