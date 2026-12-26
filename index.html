@@ -302,7 +302,7 @@ sup,sub{font-size:.68em;line-height:0}
 .katex{font-size:1.08em}.katex .hangul_fallback{font-family:LimitSerif,serif;font-size:.86em}
 .sl{margin:0}.sl+.sl{margin-top:7px}.mxb{display:inline-block;white-space:nowrap;margin:2px 0}
 .qcard .mx,.sol .mx,.hintbox .mx{margin:0 1px}.mx.nb{white-space:nowrap}.hintbox .katex,.cn-key .katex,.cn-how .katex{font-size:1.16em}.lty-b .mx,.hintbox .mx{pointer-events:none}.cn-key .op-limits>.vlist-t{margin:3px 0}
-.hintbox{line-height:1.9}.cn-key li,.cn-how li{line-height:1.9}
+.hintbox{line-height:1.9}.cn-key li,.cn-how li{line-height:1.9;word-break:keep-all;text-wrap:pretty}.cn-h{word-break:keep-all;text-wrap:pretty}
 /* 조판기를 못 불러왔을 때 쓰는 옛 표기 */
 .cases{display:inline-flex;flex-direction:column;vertical-align:middle;border-left:2px solid currentColor;border-radius:6px 0 0 6px;padding-left:8px;margin:0 4px;line-height:1.5}.cases .row{display:flex;gap:14px}.up{font-style:normal}
 .hintbox{margin:4px 12px;padding:8px 10px;background:#2a2550;border-left:3px solid var(--chalk);font-size:13px}
@@ -750,6 +750,7 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .lb-k{display:block;font:12px Galmuri11;margin-bottom:3px}.lc-bad .lb-k{color:var(--red)}.lc-good .lb-k{color:var(--good)}
 .lc-bad{background:#3a1a26;border:2px solid #9a3348;color:#ffd9e0}.lc-good{background:#132a24;border:2px solid #2f6f5e;color:#dff7ea}
 .lc-ask{margin-top:14px;padding:10px 12px;border:2px dashed var(--line);border-radius:8px}.lc-ask .lq{font:500 16px/1.7 LimitSerif,serif;color:var(--ink);word-break:keep-all}.lc-ask .btn{min-height:40px;font-size:14px;margin-top:8px}.lc-ask .la{font:700 17px/1.7 LimitSerif,serif;color:var(--chalk);margin-top:6px;word-break:keep-all}
+.lc-t p,.lc-cap,.lc-ex,.lc-q,.lc-steps .ls,.lc-steps .lw,.lc-bad,.lc-good,.lc-ask .lq,.lc-ask .la,.lc-rows>div>span{text-wrap:pretty}
 .lc .katex{font-size:1.1em}.lc .katex-strut{margin:3px 0}.lc-box .katex,.lc-q .katex{font-size:1.22em}
 .lrn-nav{display:flex;gap:8px;padding:8px 14px 12px;background:var(--bg);border-top:2px solid var(--line);flex:none}.lrn-nav .btn{flex:1}.lrn-nav .btn:first-child{flex:0 0 96px}
 .lc-try{font:12px/1.6 Galmuri11;color:var(--dim);margin:0 0 2px}

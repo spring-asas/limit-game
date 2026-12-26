@@ -342,7 +342,7 @@
   function room(p) { var cs = getComputedStyle(p); return p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); }
   function fit(root) {
     if (!K || !root || !root.querySelectorAll) return;
-    var list = root.querySelectorAll('.mx:not(.mxd)'), i, el, p, w, av, rs, k;
+    var list = root.querySelectorAll('.mx:not(.mxd)'), i, el, p, w, av, rs, k, n, m, r;
     for (i = 0; i < list.length; i++) {
       el = list[i]; p = boxOf(el); if (!p || !el.offsetParent && !el.getClientRects().length) continue;
       el.classList.add('mxd'); av = room(p); if (av < 40) continue;
@@ -361,6 +361,15 @@
     }
     list = root.querySelectorAll('.mxg.nbu');   // 수식과 한글을 묶은 것이 칸보다 넓으면 묶음을 푼다
     for (i = 0; i < list.length; i++) { el = list[i]; p = boxOf(el); if (!p || !el.getClientRects().length) continue; av = room(p); if (av >= 40 && el.getBoundingClientRect().width > av + 1) el.classList.remove('nbu'); }
+    list = root.querySelectorAll('.mx');   // 개념 카드: 긴 식 뒤에 한 칸 띄어 쓴 조사도 식에서 떨어지지 않게 한다. 그래서 칸을 넘으면 되돌린다
+    for (i = 0; i < list.length; i++) {
+      el = list[i]; if (!el.closest('.lc') || !el.getClientRects().length) continue;
+      while (el.parentNode.lastChild === el && /^(SPAN|EM|B)$/.test(el.parentNode.tagName) && !el.parentNode.classList.contains('ls')) el = el.parentNode;
+      n = el.nextSibling; m = n && n.nodeType === 3 ? /^ ([\uAC00-\uD7A3]+)/.exec(n.data) : null; if (!m || !joins(m[1])) continue;
+      p = boxOf(el); if (!p) continue; n.data = '\u00A0' + n.data.slice(1);
+      r = document.createRange(); r.setStart(n, 0); r.setEnd(n, m[0].length); rs = getComputedStyle(p);
+      if (r.getBoundingClientRect().right > p.getBoundingClientRect().right - parseFloat(rs.paddingRight) - parseFloat(rs.borderRightWidth) + 1) n.data = ' ' + n.data.slice(1);
+    }
   }
 
   // ── 답 입력 칸 ──

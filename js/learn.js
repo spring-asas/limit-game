@@ -134,7 +134,12 @@
   // ── 카드 ──
   var U = {}, KN = { hook: '상황', see: '그림', word: '말 바꾸기', rule: '정리', walk: '따라 풀기', trap: '자주 틀리는 곳' };
   // 닫는 따옴표·낫표에 바로 붙은 말(“…없다”는, 「제자리」뿐이다)이 줄 첫머리로 떨어지지 않게, 그 사이에 줄을 못 바꾸는 이음표(U+2060)를 넣는다
-  function HX(s) { s = String(s).replace(/([”’」』])(?=[가-힣])/g, '$1\u2060'); return window.MX ? window.MX.html(s) : s; }
+  // 줄 끝 다듬기: 닫는 따옴표와 뒤 조사, 짧은 따옴표 말, 「쓸 수 있다」, 「안 된다」가 줄 사이에서 갈라지지 않게 한다
+  function HX(s) {
+    s = String(s).replace(/([”’」』])(?=[가-힣])/g, '$1\u2060').replace(/“([^“”<>]{1,12})”/g, '<span class="nbu mxg">“$1”</span>')
+      .replace(/([가-힣]) 수 (?=있|없)/g, function (m, c) { return (c.charCodeAt(0) - 0xAC00) % 28 === 8 ? c + '\u00A0수\u00A0' : m; }).replace(/(^|[ >])(안|못) (?=[가-힣])/g, '$1$2\u00A0');
+    return window.MX ? window.MX.html(s) : s;
+  }
   function v0(c) { var t = c.ctl; return !t ? 0 : t.v !== undefined ? t.v : t.min || 0; }
   function figOf(c, v) { var f = typeof c.f === 'function' ? c.f(v) : c.f; if (!f) return ''; try { return F[f[0]] ? F[f[0]](f[1] || {}, v) : ''; } catch (e) { return ''; } }
   function capOf(c, v) { var s = typeof c.cap === 'function' ? c.cap(v) : c.cap; return s ? HX(s) : ''; }
