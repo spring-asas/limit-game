@@ -133,7 +133,7 @@
     }
     while (i < n) {
       var c = items[i], j, w;
-      if (typeof c !== 'string') { el(c); i++; continue; }
+      if (typeof c !== 'string') { el(c); i++; if (cls(c) === 'up') mac(); continue; }
       if (/\s/.test(c)) { gap = true; i++; continue; }
       if (isHan(c)) {   // 수식 안에 든 한글(조건 설명 등)
         w = gap && out.length ? ' ' : '';
@@ -150,7 +150,7 @@
         w = ''; j = i; while (j < n && typeof items[j] === 'string' && /[A-Za-z]/.test(items[j])) w += items[j++];
         var f = null; FN.forEach(function (x) { if (!f && w.indexOf(x) === 0) f = x; });
         if (f) { put('\\' + f + ' '); fnb = true; trig = /sin|cos|tan/.test(f); i += f.length; continue; }
-        if (/^[A-Z]{2,}$/.test(w)) { put('\\mathrm{' + w + '}'); i = j; continue; }
+        if (/^[A-Z]{2,}$/.test(w)) { put('\\mathrm{' + w + '}'); i = j; mac(); continue; }
         if (/[A-Z]/.test(c)) {
           if (pre || (peek(i + 1) === '(' && 'PEVBN'.indexOf(c) >= 0 && !trig)) put('\\mathrm{' + c + '}'); else put(c);
           pre = false; trig = false; i++; mac(); continue;

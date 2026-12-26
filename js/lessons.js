@@ -133,173 +133,670 @@
   var C1SQBOX = 'f(x) ≤ h(x) ≤ g(x) 이고 <span class="nbu mxg">' + lim('x→a', 'f(x)') + ' = ' + lim('x→a', 'g(x)') + ' = α 이면</span> ' + lim('x→a', 'h(x)') + ' = α';
   var C1ZERO = lim('x→a', fr('f(x)', 'g(x)')) + ' 의 값이 있고 ' + lim('x→a', 'g(x)') + ' = 0 이면 ' + lim('x→a', 'f(x)') + ' = 0';
   var C1Q = fr('x<sup>2</sup> − 1', 'x − 1'), C1R = fr('2x<sup>2</sup> + 3x', 'x<sup>2</sup> + 1');
+
+  // ══════════ 미적분Ⅰ · 다시 쓴 단원들 ══════════
+  // 아래 묶음의 짧은 이름들은 이 묶음 안에서만 쓴다. 그래프는 모두 문제 카드와 같은 그림 엔진(learn.js 의 F.graph)으로 그린다.
+  (function () {
+  var NB = function (t) { return '<span class="nbu">' + t + '</span>'; }, GL = function (t) { return '<span class="nbu mxg">' + t + '</span>'; }, NO = function (t) { return '<span class="tx">' + t + '</span> '; }, UP = M.up, r1 = K.r1;
+  var cp = function (a, b) { var r = {}, k; for (k in a) r[k] = a[k]; for (k in b) r[k] = b[k]; return r; };
+  /* G(자료, 덧그림) · PL([c0, c1, …]) 다항함수 · FN(함수) 그 밖의 곡선 · SG([x1, y1, x2, y2, …]) 꺾은 선 */
+  var G = function (g, ov) { return ['graph', { g: cp({ grid: 0 }, g), ov: ov }]; };
+  var PL = function (c, o) { return cp({ k: 'poly', c: c }, o || {}); }, FN = function (f, o) { return cp({ k: 'f', f: f }, o || {}); }, SG = function (p, o) { return cp({ k: 'seg', p: p }, o || {}); };
+  var tk = function () { return Array.prototype.map.call(arguments, function (n) { return Array.isArray(n) ? n : [n, n < 0 ? '−' + (-n) : String(n)]; }); };   // 눈금: tk(1, −2, [0.5, '1/2'])
+  var X2 = 'x<sup>2</sup>', X3 = 'x<sup>3</sup>', LM = function (a, b) { return lim('x→' + a, b); };
+  /* 그림 속 식 글자의 너비: LimitMath 굵은 글자를 화면에서 잰 값 */
+  var MWD = { '=': .57, '+': .57, '−': .57, '×': .57, '≤': .55, '≥': .55, '<': .57, '>': .57, '→': 1, '∞': .713, '(': .333, ')': .333, '{': .394, '}': .394, '|': .22, ',': .25, '.': .25, ' ': .25, x: .5, y: .444, f: .333, g: .5, h: .556, t: .278, a: .5, b: .5, n: .556, k: .5, p: .5, q: .5, c: .444, 'α': .558, 'β': .527, '′': .281 };
+  function mw(s, z) { var w = 0, one = function (c) { return MWD[c] || (/[A-Z]/.test(c) ? .7 : .5); }; String(s).replace(/([\^_])(\{[^}]*\}|.)|([^\^_])/g, function (m, k, sub, c) { if (k) sub.replace(/[{}]/g, '').split('').forEach(function (d) { w += one(d) * .68; }); else w += one(c); return ''; }); return w * z; }
+  /* 식 이름표: 조각을 왼쪽부터 잇는다. 조각은 글(식) · ['k', 우리말] · ['r', 근호 속] · ['f', 위, 아래](위와 아래는 글이거나 조각들). o = { z, c, a: 's' · 'm' · 'e', b } */
+  function EXP(p, z) {
+    var A, B, w, q = z - 1;
+    if (typeof p === 'string') return { w: mw(p, z), d: function (x, y, o) { return mt(x + z * .25 * /^ */.exec(p)[0].length, y, p.trim(), { z: z, c: o.c, b: o.b, a: 's' }); } };   // 앞뒤 빈칸은 SVG 가 지우므로 자리로 옮긴다
+    if (p[0] === 'k') return { w: K.tw(p[1], z - 1) + 2, d: function (x, y, o) { return tx(x + 1, y - .5, p[1], { z: z - 1, c: o.c, a: 's' }); } };
+    if (p[0] === 'r') { w = mw(p[1], z); return { w: z * .5 + 5 + w, d: function (x, y, o) { return pa('M' + r1(x) + ' ' + r1(y - z * .34) + 'l' + r1(z * .1) + ' ' + r1(-z * .06) + 'L' + r1(x + z * .27) + ' ' + r1(y + z * .1) + 'L' + r1(x + z * .5) + ' ' + r1(y - z * (/\^/.test(p[1]) ? 1.12 : .9)) + 'H' + r1(x + z * .5 + 4 + w), 'none', o.c || INK, 1.2) + mt(x + z * .5 + 2.5, y, p[1], { z: z, c: o.c, b: o.b, a: 's' }); } }; }
+    A = EXS(p[1], q); B = EXS(p[2], q); w = Math.max(A.w, B.w) + 6;
+    return { w: w + 3, d: function (x, y, o) { var yl = y - z * .33; return A.d(x + 1.5 + (w - A.w) / 2, yl - 4, o) + ln(x + 1.5, yl, x + 1.5 + w, yl, o.c || INK, 1.1) + B.d(x + 1.5 + (w - B.w) / 2, yl + q + (/√|r/.test(JSON.stringify(p[2])) ? 2 : 0), o); } };
+  }
+  function EXS(ps, z) { var L1 = (Array.isArray(ps) && !(typeof ps[0] === 'string' && /^[krf]$/.test(ps[0])) ? ps : [ps]).map(function (p) { return EXP(p, z); }), w = L1.reduce(function (a, e) { return a + e.w; }, 0); return { w: w, d: function (x, y, o) { return L1.map(function (e) { var s = e.d(x, y, o); x += e.w; return s; }).join(''); } }; }
+  function EX(x, y, ps, o) { o = o || {}; var e = EXS(ps, o.z || 13.5), x0 = o.a === 'e' ? x - e.w : o.a === 'm' ? x - e.w / 2 : x; return e.d(x0, y, { c: o.c || BLU, b: o.b === undefined ? 1 : o.b }); }
+  /* 그래프 옆에 쓰는 식: (x, y) 는 눈금 좌표, dx · dy 는 화면에서 더 옮길 양 */
+  function Lb(PX, PY, x, y, s, c, a, dx, dy) { return EX(PX(x) + (dx || 0), PY(y) + (dy || 0), s, { c: c || BLU, a: a || 's' }); }
+  /* 우리말 이름표 */
+  function Tb(PX, PY, x, y, s, c, a, dx, dy) { return tx(PX(x) + (dx || 0), PY(y) + (dy || 0), s, { z: 12.5, c: c || RED, a: a || 's' }); }
+  /* 곡선을 따라가는 화살표: 함수 f 위의 x = p 에서 x = q 로, 곡선에서 (dx, dy) 만큼 떨어뜨려 */
+  function Ago(PX, PY, f, p, q, dx, dy, c) { return ar(PX(p) + dx, PY(f(p)) + dy, PX(q) + dx, PY(f(q)) + dy, c || RED, 2.2); }
+  /* x축 위의 범위를 굵게(A2 단원의 것과 같다). a·b 가 null 이면 그쪽으로 끝이 없다. ca·cb 가 1 이면 끝을 포함 */
+  function RX(PX, PY, a, b, ca, cb, lo, hi, c) {
+    var y = PY(0), xa = a === null ? PX(lo) : PX(a), xb = b === null ? PX(hi) : PX(b), s = ln(xa, y, xb, y, c || AMB, 3.6);
+    s += a === null ? K.head(xa - 5, y, Math.PI, c || AMB, 9) : ci(xa, y, 3.7, ca ? (c || AMB) : PAPER, c || AMB, 1.8);
+    return s + (b === null ? K.head(xb + 5, y, 0, c || AMB, 9) : ci(xb, y, 3.7, cb ? (c || AMB) : PAPER, c || AMB, 1.8));
+  }
+  /* 점선: 점근선 */
+  function HL(PX, PY, x0, x1, y, c) { return ln(PX(x0), PY(y), PX(x1), PY(y), c || AMB, 1.6, '6 4'); }
+  function VL(PX, PY, x, y0, y1, c) { return ln(PX(x), PY(y0), PX(x), PY(y1), c || AMB, 1.6, '6 4'); }
+
+  // ══════════ 미적분Ⅰ · 함수의 극한 ══════════
+  (function () {
+  // ════════ 함수의 극한 (C1) · 그림 ════════
+  // ── 극한의 뜻 ──
+  /* 직선 y = x + 1(점 (1, 2) 가 빠짐) 위의 두 점이 1 로 다가가는 모습과, 그때의 값 */
+  var C1GO = function (v) {
+    var xl = [.5, .9, .99, .999][Math.min(v, 3)], xr = 2 - xl;
+    return ['stack', [G({ x: [-1.2, 3], y: [-.5, 3.7], uy: 30, xt: tk(1), yt: tk(2), c: [PL([1, 1])], d: [[1, 0, 1, 2], [0, 2, 1, 2]], p: [[xl, xl + 1, 1, ''], [xr, xr + 1, 1, ''], [1, 2, 0, '']] },
+      function (PX, PY) { return ar(PX(xl) - 18, PY(xl + 1), PX(xl) - 7, PY(xl + 1) - 8, RED, 1.8) + ar(PX(xr) + 18, PY(xr + 1), PX(xr) + 7, PY(xr + 1) + 8, RED, 1.8) + Lb(PX, PY, 1.65, .7, ['y = ', ['f', 'x^2 − 1', 'x − 1']]); }),
+      ['near', { L: { t: '1 보다 작은 쪽에서', x: ['0.5', '0.9', '0.99', '0.999'], y: ['1.5', '1.9', '1.99', '1.999'] }, R: { t: '1 보다 큰 쪽에서', x: ['1.5', '1.1', '1.01', '1.001'], y: ['2.5', '2.1', '2.01', '2.001'] }, to: ['1', '2'] }]]];
+  };
+  /* 일반의 곡선: x → a 일 때 f(x) → L */
+  var C1LIM = function () {
+    var f = function (x) { return .22 * x * x + .9; }, a = 2, L = f(2);
+    return G({ x: [-.7, 4.3], y: [-.6, 3.7], uy: 38, xt: [], yt: [], c: [FN(f, { d: [-.3, 3.4] })], d: [[a, 0, a, L], [0, L, a, L]], p: [[a, L, 0, '']] },
+      function (PX, PY) {
+        return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) - 7, PY(L) + 5, 'L', { z: 15, a: 'e' }) + Lb(PX, PY, 3.12, 2.5, 'y = f(x)', BLU, 's', 0, 4) +
+          ar(PX(.9), PY(0) - 8, PX(a) - 5, PY(0) - 8, RED, 2) + ar(PX(3.1), PY(0) - 8, PX(a) + 5, PY(0) - 8, RED, 2) + ar(PX(0) + 9, PY(.9), PX(0) + 9, PY(L) + 4, GRN, 2) + ar(PX(0) + 9, PY(2.75), PX(0) + 9, PY(L) - 4, GRN, 2);
+      });
+  };
+  /* 극한값과 함숫값을 함께 읽기. m = 1 → (1, 3) 으로 다가가기, 2 → 점 (1, 1), 3 → (3, 1) 을 지나기 */
+  var C1READ = function (m) {
+    return G({ x: [-1.5, 4.5], y: [-.5, 3.7], uy: 34, xt: tk(1, 3), yt: tk(1, 3), c: [SG([-1, 1, 1, 3]), SG([1, 3, 4, 0])], d: [[1, 0, 1, 3], [0, 3, 1, 3], [0, 1, 3, 1], [3, 0, 3, 1]], p: [[1, 3, 0, ''], [1, 1, 1, '']] },
+      function (PX, PY) {
+        return Lb(PX, PY, 2.3, 2.6, 'y = f(x)') + (m === 1 ? ar(PX(-.1) - 7, PY(1.9) - 6, PX(.75) - 7, PY(2.75) - 6, RED, 2.2) + ar(PX(2) + 7, PY(2) - 5, PX(1.25) + 7, PY(2.75) - 5, RED, 2.2) : m === 2 ? ci(PX(1), PY(1), 8, 'none', RED, 2) : m === 3 ? ar(PX(2.1) + 6, PY(1.9) - 6, PX(2.8) + 6, PY(1.2) - 6, RED, 2.2) + ar(PX(3.85) + 5, PY(.15) - 7, PX(3.2) + 5, PY(.8) - 7, RED, 2.2) + ci(PX(3), PY(1), 4, RED) : '');
+      });
+  };
+  /* 상수함수와 y = x */
+  var C1CON = function (v) {
+    return G({ x: [-1.3, 4.3], y: [-.6, 3.7], uy: 36, xt: [], yt: [], c: [PL(v ? [0, 1] : [2])], d: [[2.2, 0, 2.2, v ? 2.2 : 2]].concat(v ? [[0, 2.2, 2.2, 2.2]] : []), p: [[2.2, v ? 2.2 : 2, 1, '']] },
+      function (PX, PY) {
+        return mt(PX(2.2), PY(0) + 17, 'a', { z: 15 }) + (v ? mt(PX(0) - 7, PY(2.2) + 5, 'a', { z: 15, a: 'e' }) + Lb(PX, PY, 3.1, 2.75, 'y = x') + Ago(PX, PY, function (x) { return x; }, 1.1, 1.95, -7, -5) + Ago(PX, PY, function (x) { return x; }, 3.25, 2.45, -7, -5) : mt(PX(0) - 7, PY(2) - 7, 'c', { z: 15, a: 'e' }) + Lb(PX, PY, 3.3, 2, 'y = c', BLU, 's', 0, -8) + ar(PX(.9), PY(2) - 9, PX(1.95), PY(2) - 9, RED, 2.2) + ar(PX(3.2), PY(2) + 11, PX(2.45), PY(2) + 11, RED, 2.2));
+      });
+  };
+  var C1POLY = G({ x: [-1.6, 3], y: [0, 6.5], uy: 22, xt: tk(2), yt: tk(1, 5), c: [PL([1, 0, 1])], d: [[2, 0, 2, 5], [0, 5, 2, 5]], p: [[2, 5, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, -1.25, 3.5, 'y = x^2 + 1', BLU, 's') + ar(PX(1.2) - 9, PY(2.44) - 5, PX(1.75) - 9, PY(4.06) - 5, RED, 2) + ar(PX(2.42) + 9, PY(6.2), PX(2.14) + 9, PY(5.4), RED, 2); });
+
+  // ── 발산과 x → ∞ ──
+  var C1INV2 = function (s) { return function (x) { return Math.abs(x) < .02 ? NaN : s / (x * x); }; };
+  var C1DV = function (v) {
+    return ['stack', [G({ x: [-2.4, 2.4], y: v ? [-5, .6] : [-.6, 5], uy: 25, xt: tk(-2, -1, 1, 2), yt: v ? tk(-1) : tk(1), c: [FN(C1INV2(v ? -1 : 1))] }, function (PX, PY) { return Lb(PX, PY, v ? 1.05 : .95, v ? -3 : 3, v ? ['y = −', ['f', '1', 'x^2']] : ['y = ', ['f', '1', 'x^2']]); }),
+      ['tbl', { cn: 'x', cols: ['±0.1', '±0.01', '±0.001'], to: '0', lw: 40, cw: 70, tw: 44, rows: [{ n: 'f(x)', v: v ? ['−100', '−10000', '−1000000'] : ['100', '10000', '1000000'], to: v ? '−∞' : '∞' }] }]]];
+  };
+  /* x = a 에서 위로 · 아래로 끝없이 가는 두 곡선 */
+  var C1DVG = G({ x: [-1.4, 4.6], y: [-3.6, 3.6], uy: 20, xt: [], yt: [], c: [FN(function (x) { return Math.abs(x - 1.8) < .02 ? NaN : .5 / Math.pow(x - 1.8, 2); }), FN(function (x) { return Math.abs(x - 1.8) < .02 ? NaN : -.5 / Math.pow(x - 1.8, 2); }, { col: 1 })] },
+    function (PX, PY) { return VL(PX, PY, 1.8, -3.6, 3.6, GRY) + mt(PX(1.8) + 6, PY(0) + 16, 'a', { z: 15, a: 's' }) + Lb(PX, PY, 2.55, 2.2, 'y = f(x)', BLU, 's') + Lb(PX, PY, 2.55, -2.6, 'y = g(x)', RED, 's'); });
+  /* 1/x 의 양 끝 */
+  var C1FAR = function (v) {
+    var f = function (x) { return Math.abs(x) < .05 ? NaN : 1 / x; };
+    return ['stack', [G({ x: [-5.6, 5.6], y: [-2.6, 2.6], uy: 25, xt: tk(-1, 1), yt: tk(-1, 1), c: [FN(f)] },
+      function (PX, PY) { return Lb(PX, PY, 1.05, 1.75, ['y = ', ['f', '1', 'x']]) + (v ? Ago(PX, PY, f, -2.2, -4.9, 0, 12) : Ago(PX, PY, f, 2.2, 4.9, 0, -12)); }),
+      ['tbl', { cn: 'x', cols: v ? ['−10', '−100', '−1000'] : ['10', '100', '1000'], to: v ? '−∞' : '∞', lw: 40, cw: 70, tw: 44, rows: [{ n: 'f(x)', v: v ? ['−0.1', '−0.01', '−0.001'] : ['0.1', '0.01', '0.001'], to: '0' }] }]]];
+  };
+  /* y = 1/x + 2: 양 끝에서 직선 y = 2 로 */
+  var C1FARL = function (v) {
+    var f = function (x) { return Math.abs(x) < .05 ? NaN : 1 / x + 2; };
+    return G({ x: [-6, 6], y: [-.6, 4.7], uy: 26, xt: [], yt: [], c: [FN(f)] },
+      function (PX, PY) { return HL(PX, PY, -6, 6, 2) + Lb(PX, PY, 1.05, 3.9, ['y = ', ['f', '1', 'x'], ' + 2']) + (v ? Ago(PX, PY, f, -2.4, -5.3, 0, 12) : Ago(PX, PY, f, 2.4, 5.3, 0, -12)) + Lb(PX, PY, v ? 3 : -5.6, 2, 'y = 2', AMB, 's', 0, v ? 16 : -7); });
+  };
+  /* 점근선 둘: v 0 가로 · 1 세로 · 2 둘 다(요약) */
+  var C1ASY = function (v) {
+    var f = function (x) { return Math.abs(x - 1) < .02 ? NaN : 1 / Math.pow(x - 1, 2) + 2; };
+    return G({ x: [-4.2, 6.2], y: [-.7, 6.6], uy: 22, xt: [], yt: [], c: [FN(f)] },
+      function (PX, PY) {
+        return Lb(PX, PY, -4.1, 2, 'y = 2', v === 1 ? GRY : AMB, 's', 0, 16) + Lb(PX, PY, 1, 0, 'x = 1', v === 0 ? GRY : AMB, 'm', 4, 16) + HL(PX, PY, -4.2, 6.2, 2, v === 1 ? GRY : AMB) + VL(PX, PY, 1, 0, 6.6, v === 0 ? GRY : AMB) + Lb(PX, PY, 2.15, 4.9, ['y = ', ['f', '1', '(x − 1)^2'], ' + 2']) +
+          (v !== 1 ? Ago(PX, PY, f, 3.1, 5.7, 0, -10) + Ago(PX, PY, f, -1.1, -3.7, 0, -10) : '') + (v !== 0 ? ar(PX(.36) - 5, PY(4) , PX(.5) - 3, PY(6.3), RED, 2.2) + ar(PX(1.64) + 5, PY(4), PX(1.5) + 3, PY(6.3), RED, 2.2) : '');
+      });
+  };
+  /* 다항함수의 양 끝 */
+  var C1END = function (v) {
+    var sg = v > 1 ? -1 : 1, n = v % 2 ? 3 : 2, f = function (x) { return sg * Math.pow(x, n); }, e = n === 2 ? 2.05 : 1.6;
+    return G({ x: [-2.6, 2.6], y: [-4.4, 4.4], uy: 17, xt: [], yt: [], c: [FN(f)] },
+      function (PX, PY) {
+        var up = sg > 0, one = function (s1) { var h = f(s1 * e) > 0 ? -1 : 1; return ar(PX(s1 * e * .74) - 9 * s1, PY(f(s1 * e * .74)) + 5 * h, PX(s1 * e * 1.0) - 9 * s1, PY(f(s1 * e)) + 5 * h, RED, 2.2); };
+        return Lb(PX, PY, v === 2 || v === 3 ? .4 : .35, v === 2 ? 1.6 : v === 3 ? 3.2 : -2.6, 'y = ' + (up ? '' : '−') + 'x^' + n) + one(1) + one(-1);
+      });
+  };
+  var C1EX1 = (function () { var f = function (x) { return Math.abs(x) < .05 ? NaN : 3 - 2 / (x * x); }; return G({ x: [-6, 6], y: [-1.4, 4], uy: 26, xt: [], yt: [], c: [FN(f)] }, function (PX, PY) { return Lb(PX, PY, -5.9, 3, 'y = 3', AMB, 's', 0, -7) + HL(PX, PY, -6, 6, 3) + Lb(PX, PY, 1.4, .8, ['y = 3 − ', ['f', '2', 'x^2']]) + Ago(PX, PY, f, 2.3, 5.4, 0, 13); }); })();
+  var C1EX2 = (function () { var f = function (x) { return Math.abs(x - 2) < .02 ? NaN : -1 / Math.pow(x - 2, 2); }; return G({ x: [-1.4, 5.4], y: [-5, .9], uy: 24, xt: [], yt: [], c: [FN(f)] }, function (PX, PY) { return Lb(PX, PY, 2, 0, 'x = 2', AMB, 'm', 0, -7) + VL(PX, PY, 2, -5, 0) + Lb(PX, PY, 2.95, -2.8, ['y = −', ['f', '1', '(x − 2)^2']]) + ar(PX(1.35) - 6, PY(-2), PX(1.52) - 5, PY(-4.6), RED, 2.2) + ar(PX(2.65) + 6, PY(-2), PX(2.48) + 5, PY(-4.6), RED, 2.2); }); })();
+
+  // ── 좌극한과 우극한 ──
+  /* |x|/x */
+  var C1ABS = function (v) {
+    return G({ x: [-3.2, 3.2], y: [-1.9, 1.9], uy: 34, xt: [], yt: tk(-1, 1), c: [SG([-3.2, -1, 0, -1]), SG([0, 1, 3.2, 1])], p: [[0, 1, 0, ''], [0, -1, 0, '']] },
+      function (PX, PY) { return Lb(PX, PY, -2.8, 1.25, ['y = ', ['f', '|x|', 'x']]) + (v ? ar(PX(-2.1), PY(-1) - 9, PX(-.3), PY(-1) - 9, RED, 2.2) : ar(PX(2.1), PY(1) - 9, PX(.3), PY(1) - 9, RED, 2.2)); });
+  };
+  /* 1/x 와 1/x² 의 0 근처 */
+  var C1RCP = function (v) {
+    var f = function (x) { return Math.abs(x) < .02 ? NaN : v ? 1 / (x * x) : 1 / x; };
+    return G({ x: [-2.8, 2.8], y: v ? [-.6, 5.2] : [-4, 4], uy: v ? 24 : 18, xt: [], yt: [], c: [FN(f)] },
+      function (PX, PY) { return Lb(PX, PY, 1.15, v ? 3 : 2, ['y = ', ['f', '1', v ? 'x^2' : 'x']]) + (v ? ar(PX(-.62) - 8, PY(2.4), PX(-.45) - 7, PY(4.8), RED, 2.2) + ar(PX(.62) + 8, PY(2.4), PX(.45) + 7, PY(4.8), RED, 2.2) : ar(PX(-.55) - 8, PY(-1.8), PX(-.27) - 8, PY(-3.8), RED, 2.2) + ar(PX(.55) + 8, PY(1.8), PX(.27) + 8, PY(3.8), RED, 2.2)); });
+  };
+  /* 닫힌구간 [−2, 4] 의 그래프에서 읽기. m 1 → x = 0 의 왼쪽, 2 → f(2), 3 → x = 2 의 오른쪽 */
+  var C1TRI = function (m) {
+    return G({ x: [-2.6, 4.6], y: [-1.5, 3.7], uy: 32, xt: tk(-2, 2, 4), yt: tk(-1, 1, 2, 3), c: [SG([-2, 1, 0, 3]), SG([0, 1, 2, -1]), SG([2, 1, 4, 3])], d: [[2, -1, 2, 2], [0, 2, 2, 2], [0, 1, 2, 1], [0, 3, 4, 3], [4, 0, 4, 3], [-2, 0, -2, 1]], p: [[-2, 1, 1, ''], [0, 3, 0, ''], [0, 1, 1, ''], [2, -1, 0, ''], [2, 2, 1, ''], [2, 1, 0, ''], [4, 3, 1, '']] },
+      function (PX, PY) { return m === 1 ? ar(PX(-1.3) - 6, PY(1.7) - 7, PX(-.3) - 6, PY(2.7) - 7, RED, 2.2) : m === 2 ? ci(PX(2), PY(2), 8, 'none', RED, 2) : m === 3 ? ar(PX(3.2) + 6, PY(2.2) + 7, PX(2.3) + 6, PY(1.3) + 7, RED, 2.2) : ''; });
+  };
+
+  // ── 구간마다 식이 다른 함수 ──
+  /* x < 1 에서 y = x + 1, x ≥ 1 에서 y = x² − 2 */
+  var C1PC = function (v) {
+    return G({ x: [-2.4, 3], y: [-1.7, 4], uy: 29, xt: tk(1), yt: tk(-1, 2), c: [PL([1, 1], { d: [-2.4, 1] }), PL([-2, 0, 1], { d: [1, 2.4] })], d: [[1, -1, 1, 2], [0, 2, 1, 2], [0, -1, 1, -1]], p: [[1, 2, 0, ''], [1, -1, 1, '']] },
+      function (PX, PY) {
+        return Lb(PX, PY, -.75, .75, 'y = x + 1', BLU, 'e') + Lb(PX, PY, 2.2, 2, 'y = x^2 − 2', BLU, 's', 2) +
+          (v === 0 ? Ago(PX, PY, function (x) { return x + 1; }, -.1, .75, -7, -6) : v === 1 ? ar(PX(1.8) + 8, PY(1.24) + 4, PX(1.2) + 8, PY(-.56) + 3, RED, 2.2) : v === 2 ? ci(PX(1), PY(-1), 8, 'none', RED, 2) : '');
+      });
+  };
+  /* 일반의 꼴: x < a 에서 y = g(x), x ≥ a 에서 y = h(x) */
+  var C1GH = function () {
+    var g = function (x) { return .5 * x + 2; }, h = function (x) { return .4 * (x - 1.8) * (x - 1.8) + .8; }, a = 1.8;
+    return G({ x: [-1.8, 4.4], y: [-.6, 3.7], uy: 36, xt: [], yt: [], c: [FN(g, { d: [-1.8, a] }), FN(h, { d: [a, 4.3] })], d: [[a, 0, a, g(a)], [0, g(a), a, g(a)], [0, h(a), a, h(a)]], p: [[a, g(a), 0, ''], [a, h(a), 1, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) + 6, PY(g(a)) - 6, 'g(a)', { z: 13.5, a: 's' }) + mt(PX(0) - 6, PY(h(a)) + 5, 'h(a)', { z: 13.5, a: 'e' }) + Lb(PX, PY, -1.75, 2.4, 'y = g(x)', BLU, 's') + Lb(PX, PY, 3.15, 2, 'y = h(x)', BLU, 'e', 0, 0); });
+  };
+  /* x < 2 에서 y = x + a, x ≥ 2 에서 y = x² − 1. a 를 바꾸면 왼쪽 조각이 움직인다 */
+  var C1MOVE = function (a) {
+    var on = a === 1;
+    return G({ x: [-1.6, 3.1], y: [-2.6, 7], uy: 17, xt: tk(2), yt: tk(3), c: [PL([a, 1], { d: [Math.max(-1.6, -2.6 - a), 2], col: 1 }), PL([-1, 0, 1], { d: [2, 2.8] })], d: [[2, 0, 2, Math.max(3, 2 + a)], [0, 3, 2, 3]], p: [[2, 3, 1, '']].concat(on ? [] : [[2, 2 + a, 0, '']]) },
+      function (PX, PY) { return Lb(PX, PY, -.62, a - (a ? .25 : -.25), a ? 'y = x ' + (a < 0 ? '− ' + (-a) : '+ ' + a) : 'y = x', RED, 'e') + Lb(PX, PY, 2.3, 3.3, 'y = x^2 − 1', BLU, 's'); });
+  };
+  /* 이어 붙인 뒤: x < 2 에서 y = x² + 1, x ≥ 2 에서 y = 3x − 1 */
+  var C1AEQ = G({ x: [-2, 3.6], y: [-.7, 9], uy: 16, xt: tk(2), yt: tk(5), c: [PL([1, 0, 1], { d: [-2, 2] }), PL([-1, 3], { d: [2, 3.3], col: 1 })], d: [[2, 0, 2, 5], [0, 5, 2, 5]], p: [[2, 5, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, -1.45, 3.6, 'y = x^2 + 1', BLU, 's') + Lb(PX, PY, 2.55, 7.7, 'y = 3x − 1', RED, 'e', -4); });
+  /* (x² − 1)/|x − 1| */
+  var C1ABQ = function (v) {
+    return G({ x: [-2.6, 3.4], y: [-3, 4.2], uy: 22, xt: tk(1), yt: tk(-2, 2), c: [PL([-1, -1], { d: [-2.6, 1] }), PL([1, 1], { d: [1, 3.2] })], d: [[1, -2, 1, 2], [0, 2, 1, 2], [0, -2, 1, -2]], p: [[1, 2, 0, ''], [1, -2, 0, '']] },
+      function (PX, PY) { return Lb(PX, PY, -2.4, 2.9, ['y = ', ['f', 'x^2 − 1', '|x − 1|']]) + (v !== 2 ? Ago(PX, PY, function (x) { return -x - 1; }, -.2, .75, 8, -5) : '') + (v !== 1 ? Ago(PX, PY, function (x) { return x + 1; }, 2.2, 1.25, -7, -5) : ''); });
+  };
+  /* 합성함수: 안쪽 t = 2 − x 가 1 의 어느 쪽에서 오는지, 바깥 y = f(t) 를 어느 쪽에서 읽는지. v 0: x → 1+ (t → 1−), 1: x → 1− (t → 1+) */
+  var C1COMP = function (v) {
+    var gx = function (x) { return 2 - x; };
+    return ['stack', [G({ x: [-1.4, 3.8], y: [-.5, 2.7], uy: 34, xn: 'x', yn: 't', xt: tk(1), yt: tk(1), c: [PL([2, -1], { d: [-.6, 2.4] })], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [[1, 1, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, -1.35, 1.6, 't = g(x)', BLU, 's') + (v ? Ago(PX, PY, gx, .1, .75, 7, -5) + ar(PX(0) - 9, PY(1.8), PX(0) - 9, PY(1.12), RED, 2) : Ago(PX, PY, gx, 1.95, 1.25, 7, -5) + ar(PX(0) - 9, PY(.12), PX(0) - 9, PY(.88), RED, 2)) + Lb(PX, PY, 1.7, 1.7, v ? ['x < 1', ['k', ' 이면 '], 't > 1'] : ['x > 1', ['k', ' 이면 '], 't < 1'], RED); }),
+      G({ x: [-1.4, 3.8], y: [-.8, 3.6], uy: 30, xn: 't', yn: 'y', xt: tk(1), yt: tk(1, 3), c: [SG([-.8, -.8, 1, 1]), SG([1, 3, 3.5, .5])], d: [[1, 0, 1, 3], [0, 1, 1, 1], [0, 3, 1, 3]], p: [[1, 1, 0, ''], [1, 3, 0, ''], [1, 2, 1, '']] },
+        function (PX, PY) { return Lb(PX, PY, 2.5, 1.9, 'y = f(t)', BLU, 's') + (v ? Ago(PX, PY, function (t) { return 4 - t; }, 2.1, 1.25, 6, -7) : Ago(PX, PY, function (t) { return t; }, .1, .8, -6, -7)); })]];
+  };
+
+  // ── 극한의 성질 ──
+  /* f(x) = x + 1, g(x) = x² + 2 와 그 합 · 곱 */
+  var C1SUM = function (v) {
+    var h = v ? function (x) { return (x + 1) * (x * x + 2); } : function (x) { return x + 1 + x * x + 2; }, top = v ? 6 : 5;
+    return G({ x: [-1.7, 2.5], y: [-.6, 7.2], uy: 21, xt: tk(1), yt: tk(2, 3, top), c: [PL([1, 1]), PL([2, 0, 1]), FN(h, { col: 1 })], d: [[1, 0, 1, top], [0, 2, 1, 2], [0, 3, 1, 3], [0, top, 1, top]], p: [[1, 2, 1, ''], [1, 3, 1, ''], [1, top, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, 1.62, 2.35, 'y = f(x)', BLU, 's', 4, 8) + Lb(PX, PY, 1.62, 4.35, 'y = g(x)', BLU, 's', 4, 0) + Lb(PX, PY, -1.68, 6.1, v ? 'y = f(x)g(x)' : 'y = f(x) + g(x)', RED, 's'); });
+  };
+  /* 일반의 두 함수: x → a 일 때 f(x) → α, g(x) → β */
+  var C1AB = function () {
+    var f = function (x) { return .5 * x + .5; }, g = function (x) { return .25 * x * x + 1.9; }, a = 1.8;
+    return G({ x: [-1.1, 4.1], y: [-.6, 4.2], uy: 34, xt: [], yt: [], c: [FN(f), FN(g, { d: [-1.1, 3] })], d: [[a, 0, a, g(a)], [0, f(a), a, f(a)], [0, g(a), a, g(a)]], p: [[a, f(a), 1, ''], [a, g(a), 1, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) - 7, PY(f(a)) + 5, 'α', { z: 15, a: 'e' }) + mt(PX(0) - 7, PY(g(a)) + 1, 'β', { z: 15, a: 'e' }) + Lb(PX, PY, 2.9, 1.95, 'y = f(x)', BLU, 's', 4, 12) + Lb(PX, PY, 2.95, 3.6, 'y = g(x)', BLU, 's', 6, 0); });
+  };
+  /* y = 2x² − 5x + 1 과 x → 3, y = 2x² + 3x − 1 과 x → −2 */
+  var C1P3 = G({ x: [-.9, 3.9], y: [-2.6, 5.2], uy: 21, xt: tk(3), yt: tk(4), c: [PL([1, -5, 2])], d: [[3, 0, 3, 4], [0, 4, 3, 4]], p: [[3, 4, 1, '']] }, function (PX, PY) { var f = function (x) { return 2 * x * x - 5 * x + 1; }; return Lb(PX, PY, 2.05, 2.6, 'y = 2x^2 − 5x + 1', BLU, 'e') + Ago(PX, PY, f, 2.45, 2.85, -8, -2) + ar(PX(3.15) + 10, PY(5.1), PX(3.02) + 9, PY(4.25), RED, 2); });
+  var C1P4 = G({ x: [-3.2, 1.6], y: [-2.8, 4.4], uy: 22, xt: tk(-2), yt: tk(1), c: [PL([-1, 3, 2])], d: [[-2, 0, -2, 1], [-2, 1, 0, 1]], p: [[-2, 1, 1, '']] }, function (PX, PY) { var f = function (x) { return 2 * x * x + 3 * x - 1; }; return Lb(PX, PY, 0, 3.3, 'y = 2x^2 + 3x − 1', BLU, 'e', -7) + ar(PX(-2.42) - 8, PY(3.6), PX(-2.1) - 8, PY(1.5), RED, 2) + Ago(PX, PY, f, -1.55, -1.88, 9, -2); });
+  /* 조건에 맞는 함수의 보기: f(x) → 2, 2f(x) − g(x) → 1, g(x) → 3 */
+  var C1PR = function (m) {
+    return G({ x: [-1.4, 3], y: [-.8, 4.4], uy: 32, xt: tk(1), yt: tk(1, 2).concat(m ? tk(3) : []), c: [PL([1, 1]), PL([-2, 3])].concat(m ? [PL([4, -1], { col: 1 })] : []), d: [[1, 0, 1, m ? 3 : 2], [0, 2, 1, 2], [0, 1, 1, 1]].concat(m ? [[0, 3, 1, 3]] : []), p: [[1, 2, 1, ''], [1, 1, 1, '']].concat(m ? [[1, 3, 1, '']] : []) },
+      function (PX, PY) { return Lb(PX, PY, -1.36, 1.05, 'y = f(x)', BLU, 's') + Lb(PX, PY, 1.42, .75, 'y = 2f(x) − g(x)', BLU, 's', -4, 4) + (m ? Lb(PX, PY, 2.22, 2.05, 'y = g(x)', RED, 's', 2, 0) : ''); });
+  };
+  /* (x + 3)/(x² + 1) */
+  var C1QU = (function () { var f = function (x) { return (x + 3) / (x * x + 1); }; return G({ x: [-4.4, 4.4], y: [-.6, 3.9], uy: 32, xt: tk(1), yt: tk(2), c: [FN(f)], d: [[1, 0, 1, 2], [0, 2, 1, 2]], p: [[1, 2, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.7, 2.9, ['y = ', ['f', 'x + 3', 'x^2 + 1']]) + Ago(PX, PY, f, 2.2, 1.25, 8, -6) + Ago(PX, PY, f, .42, .85, 8, -8); }); })();
+  /* f(x) = 1/x + x, g(x) = 1/x 와 그 차 */
+  var C1BADP = function (v) {
+    var g = function (x) { return Math.abs(x) < .04 ? NaN : 1 / x; }, f = function (x) { return Math.abs(x) < .04 ? NaN : 1 / x + x; };
+    return G({ x: [-3.2, 3.2], y: [-4, 4], uy: 18, xt: [], yt: [], c: v ? [PL([0, 1], { col: 1 })] : [FN(f), FN(g, { thin: 1 })], p: v ? [[0, 0, 0, '']] : [] },
+      function (PX, PY) { return v ? Lb(PX, PY, -.25, 2.4, 'y = f(x) − g(x)', RED, 'e') : Lb(PX, PY, 1.05, 3, 'y = f(x)', BLU, 's') + Lb(PX, PY, 1.6, -.95, 'y = g(x)', BLU, 's'); });
+  };
+
+  // ── 0/0 꼴 ──
+  /* 같은 0/0 인데 결과가 다른 셋: x/x · x²/x · x/x² */
+  var C1ZR = function (v) {
+    return G({ x: [-3.2, 3.2], y: [-2.7, 2.7], uy: 26, xt: [], yt: v ? [] : tk(1), c: [v === 0 ? PL([1]) : v === 1 ? PL([0, 1]) : FN(function (x) { return Math.abs(x) < .03 ? NaN : 1 / x; })], p: v === 2 ? [] : [[0, v ? 0 : 1, 0, '']] },
+      function (PX, PY) { return Lb(PX, PY, 1.35, v === 0 ? 1.75 : v === 1 ? .55 : 1.7, ['y = ', ['f', v === 1 ? 'x^2' : 'x', v === 2 ? 'x^2' : 'x']]); });
+  };
+  /* (x² + x − 6)/(x − 2) */
+  var C1Z1 = G({ x: [-2.6, 4.6], y: [-.7, 7.3], uy: 21, xt: tk(2), yt: tk(3, 5), c: [PL([3, 1])], d: [[2, 0, 2, 5], [0, 5, 2, 5]], p: [[2, 5, 0, '']] }, function (PX, PY) { var f = function (x) { return x + 3; }; return Lb(PX, PY, 2.25, 2.4, ['y = ', ['f', 'x^2 + x − 6', 'x − 2']]) + Ago(PX, PY, f, .55, 1.65, -7, -6) + Ago(PX, PY, f, 3.6, 2.35, 7, 6); });
+  /* (x³ − 1)/(x² − 1) */
+  var C1Z2 = (function () { var f = function (x) { return (x * x + x + 1) / (x + 1); }; return G({ x: [-.78, 3.9], y: [-.6, 4.2], uy: 34, xt: tk(1), yt: tk([1.5, '3/2']), c: [FN(f)], d: [[1, 0, 1, 1.5], [0, 1.5, 1, 1.5]], p: [[1, 1.5, 0, '']] }, function (PX, PY) { return Lb(PX, PY, 1.95, 1.05, ['y = ', ['f', 'x^3 − 1', 'x^2 − 1']]) + Ago(PX, PY, f, 2.05, 1.25, -5, -9) + Ago(PX, PY, f, .32, .85, 2, -9); }); })();
+  /* (√(x + 2) − 2)/(x − 2) */
+  var C1Z3 = (function () { var f = function (x) { return x < -2 ? NaN : 1 / (Math.sqrt(x + 2) + 2); }; return G({ x: [-2.7, 7.3], y: [-.16, .76], uy: 90, xt: tk(-2, 2), yt: [], c: [FN(f, { d: [-2, 7.3] })], d: [[2, 0, 2, .25], [-2, 0, -2, .5]], p: [[2, .25, 0, ''], [-2, .5, 1, '']] }, function (PX, PY) { return frs(PX(2) + 10, PY(.125) - 1, '1', '4', { z: 9.5 }) + frs(PX(-2) - 11, PY(.25), '1', '2', { z: 12 }) + Lb(PX, PY, 2.6, .58, ['y = ', ['f', [['r', 'x + 2'], ' − 2'], 'x − 2']]) + Ago(PX, PY, f, .6, 1.7, 0, -8) + Ago(PX, PY, f, 3.6, 2.35, 0, -8); }); })();
+  /* (x − 3)/(√(x + 1) − 2) */
+  var C1Z4 = (function () { var f = function (x) { return x < -1 ? NaN : Math.sqrt(x + 1) + 2; }; return G({ x: [-1.7, 7.8], y: [-.6, 5.4], uy: 28, xt: tk(-1, 3), yt: tk(4), c: [FN(f, { d: [-1, 7.8] })], d: [[3, 0, 3, 4], [0, 4, 3, 4], [-1, 0, -1, 2]], p: [[3, 4, 0, ''], [-1, 2, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 3.5, 2, ['y = ', ['f', 'x − 3', [['r', 'x + 1'], ' − 2']]]) + Ago(PX, PY, f, 1.3, 2.6, -4, -8) + Ago(PX, PY, f, 5, 3.4, 2, -8); }); })();
+  /* (√(x + 1) − 1)/x */
+  var C1Z5 = (function () { var f = function (x) { return x < -1 ? NaN : 1 / (Math.sqrt(x + 1) + 1); }; return G({ x: [-1.7, 6], y: [-.2, 1.3], uy: 90, xt: tk(-1), yt: [], c: [FN(f, { d: [-1, 6] })], d: [[-1, 0, -1, 1]], p: [[0, .5, 0, ''], [-1, 1, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.6, .85, ['y = ', ['f', [['r', 'x + 1'], ' − 1'], 'x']]) + frs(PX(0) - 11, PY(.25), '1', '2', { z: 12 }) + Ago(PX, PY, f, 1.7, .4, 2, -8) + ar(PX(-.72) + 8, PY(f(-.72)) - 6, PX(-.2) + 5, PY(f(-.2)) - 7, RED, 2.2); }); })();
+
+  // ── ∞/∞ 꼴 ──
+  var C1PWG = G({ x: [-.35, 3.35], y: [-.8, 8.6], uy: 18, xt: tk(1, 2), yt: tk(1, 2, 4, 8), c: [PL([0, 1], { d: [0, 3.35] }), PL([0, 0, 1], { d: [0, 3.35] }), PL([0, 0, 0, 1], { d: [0, 3.35], col: 1 })], d: [[2, 0, 2, 8], [0, 8, 2, 8], [0, 4, 2, 4], [0, 2, 2, 2]], p: [[2, 2, 1, ''], [2, 4, 1, ''], [2, 8, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, 1.9, 6.6, 'y = x^3', RED, 'e', -3) + Lb(PX, PY, 2.42, 4.5, 'y = x^2') + Lb(PX, PY, 2.62, 1.5, 'y = x'); });
+  /* 큰 x 에서의 모습: v 0 → (2x² + 3x)/(x² + 1), 1 → (3x + 1)/(x² + 1), 2 → (x² + 1)/(3x + 1) */
+  var C1DGF = [function (x) { return (2 * x * x + 3 * x) / (x * x + 1); }, function (x) { return (3 * x + 1) / (x * x + 1); }, function (x) { return (x * x + 1) / (3 * x + 1); }];
+  var C1DG = function (v) {
+    var f = C1DGF[v];
+    return G({ x: [-.3, 15], y: v === 2 ? [-.7, 5.2] : [-.6, 3.4], uy: v === 2 ? 25 : 34, xt: tk(5, 10), yt: v ? [] : tk(2), c: [FN(f, v === 2 ? { d: [0, 15] } : null)] },
+      function (PX, PY) { return (v === 0 ? HL(PX, PY, 0, 15, 2) : '') + Lb(PX, PY, v === 2 ? 1.2 : v ? 3 : 4.6, v === 0 ? .85 : v === 1 ? 2.2 : 3.6, ['y = ', ['f', ['2x^2 + 3x', '3x + 1', 'x^2 + 1'][v], v === 2 ? '3x + 1' : 'x^2 + 1']]) + Ago(PX, PY, f, v === 2 ? 9.5 : 8, 13.8, v === 2 ? -4 : 0, v === 2 ? -10 : -10); });
+  };
+  /* 0 으로 가는 두 항 */
+  var C1SMG = G({ x: [-.5, 8.4], y: [-.5, 4.6], uy: 32, xt: tk(1), yt: tk(1, 3), c: [FN(function (x) { return x < .3 ? NaN : 3 / x; }, { d: [.3, 8.4] }), FN(function (x) { return x < .2 ? NaN : 1 / (x * x); }, { d: [.2, 8.4], col: 1 })], d: [[1, 0, 1, 3], [0, 3, 1, 3], [0, 1, 1, 1]], p: [[1, 3, 1, ''], [1, 1, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, 1.3, 3.5, ['y = ', ['f', '3', 'x']]) + ln(PX(3.55), PY(1.85), PX(1.42), PY(.62), RED, 1) + Lb(PX, PY, 3.6, 2, ['y = ', ['f', '1', 'x^2']], RED) + ar(PX(5), PY(.6) - 12, PX(8), PY(.375) - 12, RED, 2.2); });
+  /* (−x² − x + 5)/(4x² − 2x + 2) */
+  var C1W1 = (function () { var f = function (x) { return (-x * x - x + 5) / (4 * x * x - 2 * x + 2); }; return G({ x: [-.7, 14], y: [-.72, 1.2], uy: 90, xt: tk(5, 10), yt: [], c: [FN(f, { d: [.8, 14] })] }, function (PX, PY) { return HL(PX, PY, 0, 14, -.25) + Lb(PX, PY, 2.6, .66, ['y = ', ['f', '−x^2 − x + 5', '4x^2 − 2x + 2']]) + Lb(PX, PY, 2.2, -.25, ['y = −', ['f', '1', '4']], AMB, 's', 0, 24) + ar(PX(7.5), PY(-.25) + 16, PX(12.6), PY(-.25) + 16, RED, 2.2); }); })();
+  /* √(4x² + 1)/(x + 1) */
+  var C1W2 = (function () { var f = function (x) { return x < -.9 ? NaN : Math.sqrt(4 * x * x + 1) / (x + 1); }; return G({ x: [-.7, 15], y: [-.5, 2.9], uy: 46, xt: tk(5, 10), yt: tk(2), c: [FN(f, { d: [0, 15] })] }, function (PX, PY) { return HL(PX, PY, 0, 15, 2) + Lb(PX, PY, 4.2, .72, ['y = ', ['f', [['r', '4x^2 + 1']], 'x + 1']]) + Ago(PX, PY, f, 7.5, 13.6, 0, 11); }); })();
+  /* √(x² + 1)/x: 양 끝에서 1 과 −1 */
+  var C1W3 = function (v) { var f = function (x) { return Math.abs(x) < .1 ? NaN : Math.sqrt(x * x + 1) / x; }; return G({ x: [-6, 6], y: [-3.2, 3.2], uy: 25, xt: [], yt: [], c: [FN(f)] }, function (PX, PY) { return HL(PX, PY, 0, 6, 1) + HL(PX, PY, -6, 0, -1) + Lb(PX, PY, 6, 1, 'y = 1', AMB, 'e', 0, -8) + Lb(PX, PY, -6, -1, 'y = −1', AMB, 's', 0, -8) + Lb(PX, PY, 1.1, 2.35, ['y = ', ['f', [['r', 'x^2 + 1']], 'x']]) + (v ? Ago(PX, PY, f, -1.8, -5.2, 0, 14) : Ago(PX, PY, f, 1.8, 5.2, 0, 21)); }); };
+  /* y = √(x²) 은 y = |x| */
+  var C1W4 = G({ x: [-3.5, 3.5], y: [-2.6, 3.4], uy: 27, xt: tk(-2, 2), yt: tk(-2, 2), c: [SG([-3.4, 3.4, 0, 0, 3.4, 3.4]), PL([0, 1], { d: [-2.6, 0], col: 1, dash: 1 })], d: [[-2, 2, -2, -2], [-2, 2, 0, 2], [-2, -2, 0, -2]], p: [[-2, 2, 1, ''], [-2, -2, 0, '']] },
+    function (PX, PY) { return Lb(PX, PY, 1.15, .55, ['y = ', ['r', 'x^2']]) + Lb(PX, PY, -1.5, -2.48, 'y = x', RED, 's'); });
+
+  // ── ∞ − ∞, ∞ × 0 꼴 ──
+  var C1DF = [function (x) { return x < 0 ? NaN : Math.sqrt(x * x + 2 * x) - x; }, function () { return 3; }, function (x) { return x * x - x; }];
+  var C1D = function (v) {
+    var f = C1DF[v];
+    return G(v === 0 ? { x: [-.7, 13], y: [-.24, 1.5], uy: 86, xt: tk(5, 10), yt: tk(1), c: [FN(f, { d: [0, 13] })] } : v === 1 ? { x: [-.7, 13], y: [-.6, 4.4], uy: 30, xt: tk(5, 10), yt: tk(3), c: [PL([3])] } : { x: [-1.4, 4.4], y: [-1, 9.4], uy: 15, xt: tk(1), yt: [], c: [FN(f)] },
+      function (PX, PY) { return (v === 0 ? HL(PX, PY, 0, 13, 1) : '') + (v === 0 ? Lb(PX, PY, 4.2, .45, ['y = ', ['r', 'x^2 + 2x'], ' − x']) : v === 1 ? Lb(PX, PY, 4.2, 1.9, 'y = (x + 3) − x') : Lb(PX, PY, .2, 5.6, 'y = x^2 − x', BLU, 's')) + (v === 2 ? Ago(PX, PY, f, 2.3, 3.4, 10, 0) : Ago(PX, PY, f, 7, 12, 0, v ? -11 : 12)); });
+  };
+  var C1D3 = G({ x: [-1.6, 6.2], y: [-3.4, 12], uy: 11, xt: tk(3), yt: [], c: [PL([0, -3, 1]), PL([0, 0, 1], { col: 1, thin: 1 })] }, function (PX, PY) { var f = function (x) { return x * x - 3 * x; }; return Lb(PX, PY, 4.05, 1.4, 'y = x^2 − 3x', BLU, 's', 6) + Lb(PX, PY, 2.75, 9.6, 'y = x^2', RED, 'e') + Ago(PX, PY, f, 3.7, 4.75, 9, 2); });
+  /* (1/x){1/(x + 1) − 1} */
+  var C1D4 = (function () { var f = function (x) { return x < -.9 ? NaN : -1 / (x + 1); }; return G({ x: [-.92, 4.6], y: [-4.4, .8], uy: 32, xt: [], yt: [], c: [FN(f)], p: [[0, -1, 0, '']] }, function (PX, PY) { return mt(PX(0) - 8, PY(-1) + 1, '−1', { z: 14, a: 'e' }) + Lb(PX, PY, 1.1, -2.2, ['y = ', ['f', '1', 'x'], '(', ['f', '1', 'x + 1'], ' − 1)']) + Ago(PX, PY, f, 1.6, .3, 3, 11) + ar(PX(-.52) + 9, PY(f(-.52)) + 8, PX(-.17) + 8, PY(f(-.17)) + 10, RED, 2.2); }); })();
+  /* 네 가지 꼴을 한 장에: 0/0 · ∞/∞ · ∞ − ∞ · ∞ × 0 */
+  var C1F4 = function (v) { return [C1HOLE({ arr: 1, ef: 1 }), C1DG(0), C1D(0), C1D4][v]; };
+
+  // ── 극한값과 미정계수 ──
+  /* 분자만 다른 두 함수. v 0: (x² + x)/(x − 1), 1: (x² + x − 2)/(x − 1) */
+  var C1AB1 = function (v) {
+    var f = function (x) { return Math.abs(x - 1) < .02 ? NaN : (x * x + x) / (x - 1); };
+    return G({ x: [-3, 5], y: [-5, 10.4], uy: 11, xt: tk(1), yt: v ? tk(3) : [], c: [v ? PL([2, 1]) : FN(f)], d: v ? [[1, 0, 1, 3], [0, 3, 1, 3]] : [], p: v ? [[1, 3, 0, '']] : [] },
+      function (PX, PY) { return (v ? Ago(PX, PY, function (x) { return x + 2; }, -2, -.55, -3, -9) + Ago(PX, PY, function (x) { return x + 2; }, 2.6, 1.4, 5, 8) : VL(PX, PY, 1, -5, 10.4) + ar(PX(1.5) + 7, PY(8.3), PX(1.28) + 6, PY(10.2), RED, 2.2) + ar(PX(.45) - 6, PY(-1.8), PX(.7) - 6, PY(-4.6), RED, 2.2)) + (v ? Lb(PX, PY, 1.9, 1.1, ['y = ', ['f', 'x^2 + x − 2', 'x − 1']]) : Lb(PX, PY, 2.3, 2.6, ['y = ', ['f', 'x^2 + x', 'x − 1']])); });
+  };
+  /* 분자와 분모의 그래프가 x = a 에서 함께 x축을 지난다 */
+  var C1FG = G({ x: [-1.3, 4.3], y: [-2, 3.4], uy: 30, xt: [], yt: [], c: [FN(function (x) { return .42 * (x - 1.9) * (x + 1.2); }), FN(function (x) { return -.75 * (x - 1.9); }, { col: 1 })], p: [[1.9, 0, 1, '']] },
+    function (PX, PY) { return mt(PX(1.9), PY(0) + 19, 'a', { z: 15 }) + Lb(PX, PY, 3.05, 2.05, 'y = f(x)', BLU, 'e', -15) + Lb(PX, PY, .75, 1.35, 'y = g(x)', RED, 's'); });
+  /* (x − 1)/(x² + x − 2) */
+  var C1C3 = (function () { var f = function (x) { return x < -1.9 ? NaN : 1 / (x + 2); }; return G({ x: [-1.75, 5], y: [-.45, 3.3], uy: 42, xt: tk(1), yt: tk([1 / 3, '1/3']), c: [FN(f)], d: [[1, 0, 1, 1 / 3], [0, 1 / 3, 1, 1 / 3]], p: [[1, 1 / 3, 0, '']] }, function (PX, PY) { return Lb(PX, PY, .9, 1.7, ['y = ', ['f', 'x − 1', 'x^2 + x − 2']]) + Ago(PX, PY, f, 2.9, 1.3, 0, -9); }); })();
+  /* (x − 1)/(x + 1): 극한값이 0 인 경우 */
+  var C1AL = (function () { var f = function (x) { return x < -.95 ? NaN : (x - 1) / (x + 1); }; return G({ x: [-.9, 5.4], y: [-3.6, 1.5], uy: 33, xt: [], yt: [], c: [FN(f)], p: [[1, 0, 1, '']] }, function (PX, PY) { return mt(PX(1) + 7, PY(0) + 17, '1', { z: 14 }) + Lb(PX, PY, 1.5, -1.7, ['y = ', ['f', 'x − 1', 'x + 1']]) + Ago(PX, PY, f, 2.5, 1.35, -3, -9) + ar(PX(.34) + 10, PY(f(.34)) + 6, PX(.8) + 8, PY(f(.8)) + 6, RED, 2.2); }); })();
+
+  // ── 다항함수의 결정 ──
+  /* f(x)/x²: f 가 일차식 · 이차식 · 삼차식 */
+  var C1PDF = [function (x) { return (3 * x + 1) / (x * x); }, function (x) { return 2 + 3 / x; }, function (x) { return x; }];
+  var C1PD = function (v) {
+    var f = C1PDF[v];
+    return G({ x: [-.5, 12], y: [-.6, 5.6], uy: 25, xt: tk(5, 10), yt: v === 1 ? tk(2) : [], c: [v === 2 ? PL([0, 1], { d: [0, 5.6] }) : FN(function (x) { return x < .3 ? NaN : f(x); }, { d: [.3, 12] })], p: v === 2 ? [[0, 0, 0, '']] : [] },
+      function (PX, PY) { return (v === 1 ? HL(PX, PY, 0, 12, 2) : '') + Lb(PX, PY, v === 2 ? 5.6 : 3.2, v === 2 ? 2.6 : 4.4, ['y = ', ['f', ['3x + 1', '2x^2 + 3x', 'x^3'][v], 'x^2']]) + (v === 2 ? Ago(PX, PY, f, 2.2, 4.6, -8, -5) : Ago(PX, PY, f, 6, 11, 0, -11)); });
+  };
+  /* f(x) = 2(x − 1)(x + 2) 와 f(x)/(x − 1) */
+  var C1PN = function (v) {
+    return G({ x: [-3.4, 3], y: [-5.4, 9.4], uy: 11.5, xt: v ? tk(1) : tk(-2, 1), yt: v ? tk(6) : [], c: [v ? PL([4, 2]) : PL([-4, 2, 2])], d: v ? [[1, 0, 1, 6], [0, 6, 1, 6]] : [], p: v ? [[1, 6, 0, '']] : [[1, 0, 1, ''], [-2, 0, 1, '']] },
+      function (PX, PY) { return v ? Lb(PX, PY, -3.35, 7.5, ['y = ', ['f', '2(x − 1)(x + 2)', 'x − 1']]) + Ago(PX, PY, function (x) { return 2 * x + 4; }, -.1, .75, -8, -5) + Ago(PX, PY, function (x) { return 2 * x + 4; }, 2.1, 1.25, 8, 5) : Lb(PX, PY, .45, -4.6, 'y = 2(x − 1)(x + 2)', BLU, 's', 0, 4) + ci(PX(1), PY(0), 6.8, 'none', RED, 1.8); });
+  };
+  var C1PQ = G({ x: [-3.4, 3], y: [-5.4, 9.4], uy: 11.5, xt: tk(-2, 1, 2), yt: tk(8), c: [PL([-4, 2, 2])], d: [[2, 0, 2, 8], [0, 8, 2, 8]], p: [[1, 0, 1, ''], [-2, 0, 1, ''], [2, 8, 1, '']] }, function (PX, PY) { return Lb(PX, PY, .45, -4.6, 'y = 2(x − 1)(x + 2)', BLU, 's', 0, 4); });
+  var C1P5 = G({ x: [-1.7, 2.3], y: [-4.4, 7.4], uy: 14, xt: tk(1), yt: tk(4), c: [PL([0, 2, 1, 1])], d: [[1, 0, 1, 4], [0, 4, 1, 4]], p: [[1, 4, 1, ''], [0, 0, 1, '']] }, function (PX, PY) { return Lb(PX, PY, .35, -2.4, 'y = x^3 + x^2 + 2x', BLU, 's'); });
+  var C1PT = G({ x: [-6.2, 3.2], y: [-9.8, 12.6], uy: 7.6, xt: tk(-5, -2, 1), yt: [], c: [PL([-4, 2, 2], { d: [-3.08, 2.08] }), PL([-5, 4, 1], { col: 1, d: [-6.2, 2.2] })], p: [[1, 0, 1, ''], [-2, 0, 1, ''], [-5, 0, 1, '']] }, function (PX, PY) { return Lb(PX, PY, -3.08, 8.8, 'y = 2(x − 1)(x + 2)', BLU, 'm', 0, -7) + Lb(PX, PY, .24, -7.6, 'y = (x − 1)(x + 5)', RED); });
+
+  // ── 대소 관계 ──
+  var C1BND = function (PX, PY, lo, hi, a, b, c) { var s = '', i, n = 48, x; for (i = 0; i <= n; i++) { x = a + (b - a) * i / n; s += (i ? 'L' : 'M') + r1(PX(x)) + ' ' + r1(PY(hi(x))); } for (i = n; i >= 0; i--) { x = a + (b - a) * i / n; s += 'L' + r1(PX(x)) + ' ' + r1(PY(lo(x))); } return pa(s + 'Z', c || K.fAMB, 'none', 0); };
+  /* 2x − 1 ≤ h(x) ≤ x² */
+  var C1S1 = (function () { var lo = function (x) { return 2 * x - 1; }, hi = function (x) { return x * x; }, h = function (x) { return lo(x) + (x - 1) * (x - 1) * (.5 + .36 * Math.cos(6 * (x - 1))); }; return G({ x: [-.95, 2.6], y: [-1.5, 4.3], uy: 30, xt: tk(1), yt: tk(1), c: [PL([-1, 2]), PL([0, 0, 1]), FN(h, { col: 1, d: [-.3, 2.05] })], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [[1, 1, 1, '']] }, function (PX, PY) { return C1BND(PX, PY, lo, hi, -.25, 2.07) + Lb(PX, PY, 1.72, 3.55, 'y = x^2', BLU, 'e') + Lb(PX, PY, 1.95, 2.1, 'y = 2x − 1', BLU, 's', 0, 2) + Lb(PX, PY, -.34, -1, 'y = h(x)', RED, 'e'); }); })();
+  /* (2x² − 1)/(x² + 1) ≤ f(x)/(x² + 1) ≤ (2x² + 3)/(x² + 1) */
+  var C1S2 = (function () { var lo = function (x) { return (2 * x * x - 1) / (x * x + 1); }, hi = function (x) { return (2 * x * x + 3) / (x * x + 1); }, h = function (x) { return 2 + (-1 + 1.7 * Math.cos(2.2 * x)) / (x * x + 1); }; return G({ x: [-.5, 7.6], y: [-1.3, 3.5], uy: 36, xt: [], yt: tk(2), c: [FN(lo, { d: [0, 7.6] }), FN(hi, { d: [0, 7.6] }), FN(h, { col: 1, d: [0, 7.6] })] }, function (PX, PY) { return C1BND(PX, PY, lo, hi, 0, 7.6) + HL(PX, PY, 0, 7.6, 2, GRY) + Lb(PX, PY, 1.35, 3, ['y = ', ['f', '2x^2 + 3', 'x^2 + 1']]) + Lb(PX, PY, 1.7, .72, ['y = ', ['f', '2x^2 − 1', 'x^2 + 1']]) + ln(PX(4.9), PY(.62), PX(2.95), PY(h(2.95)) + 3, RED, 1) + Lb(PX, PY, 5, .3, ['y = ', ['f', 'f(x)', 'x^2 + 1']], RED); }); })();
+  /* −x² 과 x²: 부등호가 있어도 극한값은 같다 */
+  var C1S3 = G({ x: [-2.3, 2.3], y: [-3.4, 3.4], uy: 24, xt: [], yt: [], c: [PL([0, 0, 1]), PL([0, 0, -1], { col: 1 })], p: [[0, 0, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.72, 2.1, 'y = g(x)', BLU, 's', 0, 0) + Lb(PX, PY, 1.72, -2.1, 'y = f(x)', RED, 's', 0, 8); });
+  /* f(x) ≤ g(x) 이면 α ≤ β */
+  var C1S4 = G({ x: [-1.1, 4.3], y: [-.6, 4], uy: 36, xt: [], yt: [], c: [FN(function (x) { return .35 * (x - 1.9) + 1.2; }), FN(function (x) { return .22 * (x - 1.9) * (x - 1.9) + .3 * (x - 1.9) + 2.6; })], d: [[1.9, 0, 1.9, 2.6], [0, 1.2, 1.9, 1.2], [0, 2.6, 1.9, 2.6]], p: [[1.9, 1.2, 0, ''], [1.9, 2.6, 0, '']] },
+    function (PX, PY) { return mt(PX(1.9), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) - 7, PY(1.2) + 5, 'α', { z: 15, a: 'e' }) + mt(PX(0) - 7, PY(2.6) + 5, 'β', { z: 15, a: 'e' }) + Lb(PX, PY, 2.75, 1.05, 'y = f(x)', BLU, 's', 0, 0) + Lb(PX, PY, 2.45, 3.62, 'y = g(x)', BLU, 'e', 0, 0); });
+  /* 곡선 y = x² 위의 점 P(t, t²) 와 수선의 발 H */
+  var C1OP = function (t, o) {
+    o = o || {};
+    return G({ x: [-.5, 2.2], y: [-.34, 2.7], uy: 56, xt: [], yt: [], c: [PL([0, 0, 1])], p: [[t, t * t, 1, '']] },
+      function (PX, PY) { return pa('M' + r1(PX(0)) + ' ' + r1(PY(0)) + 'L' + r1(PX(t)) + ' ' + r1(PY(0)) + 'L' + r1(PX(t)) + ' ' + r1(PY(t * t)) + 'Z', K.fAMB, 'none', 0) + ln(PX(0), PY(0), PX(t), PY(t * t), RED, 2.4) + ln(PX(0), PY(0), PX(t), PY(0), GRN, 2.8) + ln(PX(t), PY(0), PX(t), PY(t * t), GRY, 1.4) + ci(PX(t), PY(t * t), 3.6, BLU) + (o.s ? mt(PX(t) - 10, PY(t * t) - 6, 'P', { z: 14, up: 1 }) : mt(PX(t) + 9, PY(t * t) + 8, 'P(t, t^2)', { z: 14, a: 's', up: 1 })) + mt(PX(t), PY(0) + 16, 'H', { z: 14, up: 1 }) + Lb(PX, PY, 1.72, 2.62, 'y = x^2', BLU, 's', -2, 2); });
+  };
+
+  // ════════ 함수의 극한 (C1) · 글 ════════
+  /* 좌극한과 우극한의 일반의 그림 */
+  var C1LRG = function () {
+    var f = function (x) { return .5 * x + .7; }, g = function (x) { return -.35 * (x - 1.9) + 2.8; }, a = 1.9;
+    return G({ x: [-1, 4.4], y: [-.6, 3.8], uy: 32, xt: [], yt: [], c: [FN(f, { d: [-1, a] }), FN(g, { d: [a, 4.4] })], d: [[a, 0, a, 2.8], [0, f(a), a, f(a)], [0, 2.8, a, 2.8]], p: [[a, f(a), 0, ''], [a, 2.8, 0, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + tx(PX(0) - 6, PY(f(a)) + 4, '좌극한', { z: 12.5, c: BLU, a: 'e' }) + tx(PX(0) - 6, PY(2.8) + 4, '우극한', { z: 12.5, c: RED, a: 'e' }) + ar(PX(.55), PY(f(.55)) + 13, PX(1.65), PY(f(1.65)) + 13, BLU, 2.2) + ar(PX(3.5), PY(g(3.5)) - 11, PX(2.15), PY(g(2.15)) - 11, RED, 2.2) + Lb(PX, PY, 2.9, 1.75, 'y = f(x)', BLU, 's'); });
+  };
+  /* 1 + a + b = 0 만 맞는 식은 여럿이다: y = x + a + 1 (x ≠ 1) 의 a = −1, 1, 3 */
+  var C1FAM = G({ x: [-2, 4.2], y: [-.8, 7.4], uy: 20, xt: tk(1), yt: tk(1, 3, 5), c: [PL([0, 1], { thin: 1 }), PL([2, 1], { col: 1 }), PL([4, 1], { thin: 1 })], d: [[1, 0, 1, 5], [0, 1, 1, 1], [0, 3, 1, 3], [0, 5, 1, 5]], p: [[1, 1, 0, ''], [1, 3, 0, ''], [1, 5, 0, '']] },
+    function (PX, PY) { return Lb(PX, PY, 2.35, 2.05, 'a = −1', BLU, 's', 4, 6) + Lb(PX, PY, 2.35, 4.05, 'a = 1', RED, 's', 4, 6) + Lb(PX, PY, 2.35, 6.05, 'a = 3', BLU, 's', 4, 6); });
+  var C1TB = function (name, vals, to, lw) { return ['tbl', { cn: 'x', cols: ['10', '100', '1000'], to: '∞', lw: lw || 40, cw: 68, tw: 42, rows: [{ n: name, v: vals, to: to, hl: 1 }] }]; };
+  var C1F1 = cases([['x + 1', '(x &lt; 1)'], [X2 + ' − 2', '(x ≥ 1)']]);
+
+  /* 선분의 길이: 두 글자 위에 줄을 긋는다 */
+  var OV = function (s) { return UP(s) + '\u0304'; };
   L.add('C1', [
-    { id: 'mean', n: '극한의 뜻', s: '다가갈 때 향하는 값', ty: ['sub'], chk: ['C1.sub', 'C1.sub'],
-      gist: { f: ['c1three'], box: [lim('x→a', 'f(x)') + ' = L', '또는  x → a 일 때 f(x) → L'],
-        t: ['세 그래프는 x = 1 에서의 값 f(1) 이 없기도 하고, 3 이기도 하고, 2 이기도 하다. 그래도 x 가 1 로 다가갈 때 향하는 값은 셋 다 2 다.', '극한값은 x 가 a 로 다가갈 때 f(x) 가 <em>향하는 값</em>이다. 그 자리의 값 f(a) 와는 따로 정해진다. 끊긴 데 없는 다항함수는 x = a 를 그냥 넣으면 된다.'] },
+    // ── 1. 극한의 뜻 ──
+    { id: 'mean', n: '극한의 뜻', s: '다가갈 때 향하는 값', ty: [], chk: ['C1.sub'],
+      gist: { f: ['c1three'], box: ['x 가 a 가 아니면서 a 에 한없이 가까워질 때', LM('a', 'f(x)') + ' = L', '또는  x → a 일 때 f(x) → L'],
+        t: ['세 그래프는 x = 1 에서의 값 f(1) 이 없기도 하고, 3 이기도 하고, 2 이기도 하다. 그래도 x 가 1 로 다가갈 때 향하는 값은 셋 다 2 다.', '극한값은 x 가 a 로 다가갈 때 f(x) 가 <em>향하는 값</em>이다. 그 자리의 값 f(a) 와는 따로 정해진다. 다항함수에서는 둘이 같아서 x = a 를 그대로 넣으면 된다.'] },
       cards: [
         { k: 'hook', h: '설 수 없는 자리, 그래도 보이는 높이', f: ['c1gap'],
           t: ['비탈길 한가운데 한 점이 비어 있다. 그 점 위에 설 수는 없다.', '그래도 길을 따라 그 점으로 다가가 보면, 길이 어느 높이를 <em>향하는지</em>는 분명하게 보인다.', '도착해서 잰 높이가 아니라 다가가며 향하는 높이. 이것을 다루는 것이 <b>극한</b>이다.'] },
-        { k: 'see', h: '숫자로 다가가 보기',
-          t0: ['함수 f(x) = ' + C1Q + ' 에는 x = 1 을 넣을 수 없다. 분모가 0 이 되기 때문이다. 대신 1 에 가까운 수를 1 보다 작은 쪽과 큰 쪽에서 차례로 넣어 본다.'],
-          f: ['near', { L: { t: '1 보다 작은 쪽에서', x: ['0.9', '0.99', '0.999'], y: ['1.9', '1.99', '1.999'] }, R: { t: '1 보다 큰 쪽에서', x: ['1.1', '1.01', '1.001'], y: ['2.1', '2.01', '2.001'] }, to: ['1', '2'] }],
-          ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ 멀리', up: '더 가까이 ▶' },
-          cap: function (v) { return ['x = 0.9 이면 f(x) = 1.9, x = 1.1 이면 f(x) = 2.1', 'x = 0.99 이면 f(x) = 1.99, x = 1.01 이면 f(x) = 2.01', 'x = 0.999 이면 f(x) = 1.999, x = 1.001 이면 f(x) = 2.001', '어느 쪽에서 다가가도 f(x) 의 값은 2 에 한없이 가까워진다.'][v]; },
-          t: ['표의 값은 식에 넣어 계산한 것이다. 예를 들어 x = 0.9 이면', ['f(0.9) = ' + fr('0.9<sup>2</sup> − 1', '0.9 − 1') + ' = ' + fr('−0.19', '−0.1') + ' = 1.9'], 'x 가 1 에 가까워질수록 f(x) 의 값은 2 에 한없이 가까워진다. 2 가 되는 일은 끝내 없어도, <em>향하는 값</em>은 2 로 정해져 있다.'] },
-        { k: 'see', h: '그래프로 다가가 보기',
-          t0: ['x ≠ 1 일 때 f(x) = ' + C1Q + ' 의 분자를 인수분해하면 약분할 수 있다.', [C1Q + ' = ' + fr('(x − 1)(x + 1)', 'x − 1') + ' = x + 1'], '그래서 y = f(x) 의 그래프는 직선 y = x + 1 에서 점 (1, 2) 하나만 빠진 모양이다.'],
-          f: function (v) { var xl = [0, .5, .9, .99][v], xr = [2, 1.5, 1.1, 1.01][v]; return ['graph', { g: { x: [-1, 3], y: [-1, 4], c: [{ k: 'poly', c: [1, 1] }], d: [[1, 0, 1, 2], [0, 2, 1, 2]], p: [[xl, xl + 1, 1, ''], [xr, xr + 1, 1, ''], [1, 2, 0, '']] },
-            ov: function (PX, PY) { return ar(PX(xl) - 16, PY(xl + 1) - 4, PX(xl) - 6, PY(xl + 1) - 10, RED, 1.8) + ar(PX(xr) + 16, PY(xr + 1) + 4, PX(xr) + 6, PY(xr + 1) + 10, RED, 1.8); } }]; },
-          ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ 멀리', up: '더 가까이 ▶' },
-          cap: function (v) { var xl = ['0', '0.5', '0.9', '0.99'][v], xr = ['2', '1.5', '1.1', '1.01'][v], yl = ['1', '1.5', '1.9', '1.99'][v], yr = ['3', '2.5', '2.1', '2.01'][v]; return 'x = ' + xl + ' 이면 f(x) = ' + yl + ', x = ' + xr + ' 이면 f(x) = ' + yr; },
-          t: ['그래프 위의 두 점은 x 가 1 에 가까워질수록 빈 점 (1, 2) 로 다가간다. 빈 점에 닿지는 못해도, 두 점이 향하는 높이는 2 다.'] },
-        { k: 'word', h: '이 일을 가리키는 말',
-          rows: [['x 가 a 로 다가간다. a 를 밟지는 않는다.', 'x → a'], ['f(x) 가 향하는 값 L', '<b>극한값</b> 또는 <b>극한</b>'], ['한 값을 향해 간다', '<b>수렴</b>한다'], ['향하는 값이 없다', '<b>발산</b>한다']],
-          box: [lim('x→a', 'f(x)') + ' = L', '또는  x → a 일 때 f(x) → L'],
-          t: ['함수 f(x) 에서 x 의 값이 a 가 아니면서 a 에 한없이 가까워질 때 f(x) 의 값이 일정한 수 L 에 한없이 가까워지면, f(x) 는 L 에 <b>수렴</b>한다고 한다. 이때 L 을 x = a 에서의 <b>극한값</b> 또는 <b>극한</b>이라 하고 위와 같이 쓴다.',
-            '예를 들어 ' + lim('x→1', C1Q) + ' = 2 는 “x 가 1 에 한없이 가까워질 때 ' + C1Q + ' 의 극한값은 2 이다.”라고 읽는다.'] },
+        { k: 'see', h: '1 로 다가가 보기',
+          t0: ['함수 f(x) = ' + C1Q + ' 에는 x = 1 을 넣을 수 없다. 분모가 0 이 되기 때문이다. 하지만 x ≠ 1 이면 약분할 수 있다.', [C1Q + ' = ' + fr('(x − 1)(x + 1)', 'x − 1') + ' = x + 1'], '그래서 y = f(x) 의 그래프는 직선 y = x + 1 에서 점 (1, 2) 하나만 빠진 모양이다. 이제 1 에 가까운 수를 양쪽에서 차례로 넣어 본다.'],
+          f: C1GO, ctl: { k: 'step', min: 0, max: 4, v: 0, dn: '◀ 멀리', up: '더 가까이 ▶' },
+          cap: function (v) { return ['x = 0.5 이면 f(x) = 1.5, x = 1.5 이면 f(x) = 2.5', 'x = 0.9 이면 f(x) = 1.9, x = 1.1 이면 f(x) = 2.1', 'x = 0.99 이면 f(x) = 1.99, x = 1.01 이면 f(x) = 2.01', 'x = 0.999 이면 f(x) = 1.999, x = 1.001 이면 f(x) = 2.001', '어느 쪽에서 다가가도 f(x) 의 값은 2 에 한없이 가까워진다.'][v]; },
+          t: ['두 점은 빈 점 (1, 2) 로 다가간다. 닿는 일은 끝내 없어도, 두 점이 <em>향하는 높이</em>는 2 로 정해져 있다.'] },
+        { k: 'word', h: '이 일을 가리키는 말', f: C1LIM(), cap: 'x축 위에서 x 가 a 로 다가가면(붉은 화살표) y축 위에서 f(x) 는 L 로 다가간다(초록 화살표).',
+          rows: [['x 가 a 로 다가간다. x 는 a 가 아니다.', 'x → a'], ['f(x) 가 일정한 값 L 에 한없이 가까워진다', 'L 에 <b>수렴</b>한다'], ['그때의 L', '<b>극한값</b> 또는 <b>극한</b>']],
+          box: ['x 가 a 가 아니면서 a 에 한없이 가까워질 때', LM('a', 'f(x)') + ' = L', '또는  x → a 일 때 f(x) → L'],
+          ex: [LM('1', C1Q) + ' = 2'],
+          t: ['함수 f(x) 에서 x 의 값이 a 가 아니면서 a 에 한없이 가까워질 때 f(x) 의 값이 일정한 값 L 에 한없이 가까워지면, 함수 f(x) 는 L 에 <b>수렴</b>한다고 한다. 이때 L 을 함수 f(x) 의 x = a 에서의 <b>극한값</b> 또는 <b>극한</b>이라 하고 위와 같이 쓴다.'] },
         { k: 'rule', h: '극한값과 함숫값은 서로 다른 물음이다', f: ['c1three'],
-          t: ['세 그래프는 x = 1 에서의 사정이 모두 다르다. 값 f(1) 이 없기도 하고, 엉뚱한 높이 3 에 있기도 하고, 제자리인 2 에 있기도 하다. 그래도 x 가 1 로 다가갈 때 향하는 값은 셋 다 2 이다.', '극한값을 구할 때는 그 자리의 값을 보지 않는다. <em>다가가는 길</em>만 본다.'] },
-        { k: 'see', h: '한없이 커지는 경우 · 발산',
-          t0: ['x 가 0 에 가까워질 때 함숫값이 한 수로 모이지 않고 한없이 커지는 함수가 있다. 0 에 가까운 수를 넣어 본다.'],
-          f: function (v) {
-            return ['stack', [['tbl', { eq: [v ? 'f(x) = −' : 'f(x) =', '1', 'x^2'], cn: 'x', cols: ['±0.1', '±0.01', '±0.001'], to: '0', lw: 40, cw: 70, tw: 44, rows: [{ n: 'f(x)', v: v ? ['−100', '−10000', '−1000000'] : ['100', '10000', '1000000'], to: v ? '−∞' : '∞' }] }],
-              ['graph', { g: { x: [-2, 2], y: v ? [-5, 0] : [0, 5], uy: 26, nt: 1, grid: 0, c: [{ k: 'f', f: function (x) { return Math.abs(x) < .02 ? NaN : (v ? -1 : 1) / (x * x); } }] }, ov: function (PX, PY) { return K.ef(PX(v ? 1.3 : 1.0), PY(v ? -2.9 : 2.9), v ? 'y = −' : 'y =', '1', 'x^2'); } }]]];
-          },
-          ctl: { k: 'tabs', o: ['양의 무한대로', '음의 무한대로'], v: 0 },
-          cap: function (v) { return v === 0 ? 'x 가 0 에 가까워질수록 ' + fr('1', 'x<sup>2</sup>') + ' 의 값은 100, 10000, 1000000 처럼 한없이 커진다. 이것을 <b>양의 무한대로 발산</b>한다고 하고 ' + lim('x→0', fr('1', 'x<sup>2</sup>') + ' = ∞') + ' 로 쓴다.' : 'x 가 0 에 가까워질수록 −' + fr('1', 'x<sup>2</sup>') + ' 의 값은 음수이면서 그 절댓값이 한없이 커진다. 이것을 <b>음의 무한대로 발산</b>한다고 하고 ' + lim('x→0', '(−' + fr('1', 'x<sup>2</sup>') + ') = −∞') + ' 로 쓴다.'; },
-          t: ['∞ 는 수가 아니다. 한없이 커지는 상태를 나타내는 기호이고 <b>무한대</b>라고 읽는다. 그래서 극한이 ∞ 나 −∞ 라는 것은 수렴이 아니라 발산이다.'] },
-        { k: 'see', h: 'x 가 한없이 커질 때 · 작아질 때',
-          t0: ['이번에는 x 를 어떤 수에 가까이 보내는 것이 아니라 한없이 크게 해 본다. 음수이면서 절댓값이 한없이 커지게도 해 본다.'],
-          f: function (v) {
-            return ['stack', [['tbl', { eq: ['f(x) =', '1', 'x'], cn: 'x', cols: v ? ['−10', '−100', '−1000'] : ['10', '100', '1000'], to: v ? '−∞' : '∞', lw: 40, cw: 70, tw: 44, rows: [{ n: 'f(x)', v: v ? ['−0.1', '−0.01', '−0.001'] : ['0.1', '0.01', '0.001'], to: '0' }] }],
-              ['graph', { g: { x: [-5, 5], y: [-2.5, 2.5], uy: 26, nt: 1, grid: 0, c: [{ k: 'f', f: function (x) { return Math.abs(x) < .05 ? NaN : 1 / x; } }] },
-                ov: function (PX, PY) { return K.ef(PX(1.5), PY(1.75), 'y =', '1', 'x') + (v ? ar(PX(-2.2), PY(-1 / 2.2) + 12, PX(-4.6), PY(-1 / 4.6) + 12, RED, 2.2) : ar(PX(2.2), PY(1 / 2.2) - 12, PX(4.6), PY(1 / 4.6) - 12, RED, 2.2)); } }]]];
-          },
-          ctl: { k: 'tabs', o: ['x → ∞', 'x → −∞'], v: 0 },
-          cap: function (v) { return v === 0 ? 'x 의 값이 한없이 커질 때 ' + fr('1', 'x') + ' 의 값은 0 에 한없이 가까워진다. 이것을 ' + lim('x→∞', fr('1', 'x') + ' = 0') + ' 으로 쓴다.' : 'x 의 값이 음수이면서 그 절댓값이 한없이 커질 때도 ' + fr('1', 'x') + ' 의 값은 0 에 한없이 가까워진다. 이것을 ' + lim('x→−∞', fr('1', 'x') + ' = 0') + ' 으로 쓴다.'; },
-          t: ['x → ∞ 는 x 의 값이 한없이 커진다는 뜻이고, x → −∞ 는 x 의 값이 음수이면서 그 절댓값이 한없이 커진다는 뜻이다.', '이때에도 f(x) 가 한 수를 향하면 수렴, 그렇지 않으면 발산이다. 예를 들어 x 가 한없이 커지면 x<sup>2</sup> 도 한없이 커지므로 ' + lim('x→∞', 'x<sup>2</sup> = ∞') + ' 이다.'] },
-        { k: 'walk', h: '끊긴 데 없는 길에서는 그냥 넣는다', q: lim('x→2', '(x<sup>2</sup> + 1)') + ' 의 값은?',
-          steps: [['x<sup>2</sup> + 1 은 다항함수다.', '다항함수의 그래프는 구멍도 끊긴 데도 없이 이어진다. 그래서 x 가 2 로 다가갈 때 향하는 값이 곧 x = 2 에서의 값이다.',
-            ['graph', { g: { x: [-1.5, 3], y: [0, 6.5], uy: 22, nt: 1, grid: 0, xt: [[2, '2']], yt: [[1, '1'], [5, '5']], c: [{ k: 'poly', c: [1, 0, 1] }], d: [[2, 0, 2, 5], [0, 5, 2, 5]], p: [[2, 5, 1, '']] },
-              ov: function (PX, PY) { return mt(PX(-1.05), PY(3.4), 'y = x^2 + 1', { z: 14, a: 's' }) + ar(PX(1.2) - 9, PY(2.44) - 5, PX(1.75) - 9, PY(4.06) - 5, RED, 2) + ar(PX(2.42) + 9, PY(6.2), PX(2.14) + 9, PY(5.4), RED, 2); } }]],
-            ['x 에 2 를 넣는다. 2<sup>2</sup> + 1 = 5', '']], a: '5' },
-        { k: 'trap', h: '넣을 수 없으면 극한도 없다?', q: lim('x→1', C1Q) + ' 의 값은?',
-          f: C1HOLE({ arr: 1, ef: 1 }),
+          rh: ['그래프', '식 f(x)'], rows: [['값이 없다', C1Q], ['값이 딴 곳에', cases([[C1Q, '(x ≠ 1)'], ['3', '(x = 1)']])], ['값이 제자리에', 'x + 1']],
+          t: ['세 함수는 x = 1 에서의 사정이 모두 다르다. 값 f(1) 이 없기도 하고, 엉뚱한 높이 3 에 있기도 하고, 제자리인 2 에 있기도 하다. 그래도 x 가 1 로 다가갈 때 향하는 값은 셋 다 2 다.', '극한값을 구할 때는 그 자리의 값을 보지 않는다. <em>다가가는 길</em>만 본다.'] },
+        { k: 'walk', h: '그래프에서 읽기', q: '함수 y = f(x) 의 그래프가 아래와 같을 때, <span class="nbu">' + LM('1', 'f(x)') + ' + f(1) + ' + LM('3', 'f(x)') + '</span> 의 값은?', f: C1READ(0),
+          steps: [[LM('1', 'f(x)') + ' = 3', 'x 가 1 로 다가갈 때 그래프는 왼쪽에서도 오른쪽에서도 빈 점 (1, 3) 을 향한다.', C1READ(1)], ['f(1) = 1', '함숫값은 속이 찬 점의 높이다. x = 1 에서 속이 찬 점은 (1, 1) 이다.', C1READ(2)], [LM('3', 'f(x)') + ' = 1', '그래프는 점 (3, 1) 을 끊긴 데 없이 지난다. 이때는 향하는 값과 그 자리의 값이 같다.', C1READ(3)], ['3 + 1 + 1 = 5', '']], a: '5' },
+        { k: 'see', h: '상수함수와 y = x', f: C1CON, ctl: { k: 'tabs', o: ['y = c', 'y = x'], v: 0 },
+          cap: function (v) { return v ? 'x 가 a 로 다가가면 함숫값인 x 도 a 로 다가간다.' : 'x 가 a 로 다가가는 동안 함숫값은 늘 c 다. 향하는 값도 c 다.'; },
+          box: [LM('a', 'c') + ' = c  (c 는 상수)', LM('a', 'x') + ' = a'], ex: [LM('3', '5') + ' = 5', LM('3', 'x') + ' = 3'],
+          t: ['가장 단순한 두 함수의 극한이다. 다항함수는 상수와 x 를 곱하고 더해서 만들어지므로, 다항함수의 극한은 모두 이 둘에서 나온다.'] },
+        { k: 'walk', h: '다항함수에는 그대로 넣는다', q: LM('2', '(' + X2 + ' + 1)') + ' 의 값은?',
+          steps: [[X2 + ' + 1 은 다항함수다.', '다항함수의 그래프는 구멍도 끊긴 데도 없이 이어진다. 그래서 x 가 2 로 다가갈 때 향하는 값은 x = 2 에서의 함숫값과 같다.'], ['x 에 2 를 넣으면 2<sup>2</sup> + 1 = 5', '그래프 위의 점은 왼쪽에서도 오른쪽에서도 (2, 5) 로 다가간다.', C1POLY]], a: '5' },
+        { k: 'trap', h: '넣을 수 없으면 극한도 없다?', q: LM('1', C1Q) + ' 의 값은?', f: C1HOLE({ arr: 1, ef: 1 }),
           bad: 'x = 1 을 넣으면 분자는 1 − 1 = 0, 분모도 1 − 1 = 0 이다. 0/0 이 되어 계산이 안 되니 극한값은 없다.',
           good: 'x → 1 은 x 가 1 이 된다는 뜻이 아니다. 그래프에서 x 가 1 로 다가갈 때 선은 양쪽 모두 빈 점 (1, 2) 를 향한다. 극한값은 2 다.',
-          t: ['x ≠ 1 일 때 ' + C1Q + ' = x + 1 이라서, 그래프는 직선 y = x + 1 에서 점 (1, 2) 만 빠진 모양이다. 넣을 수 없는 자리에서도 향하는 값은 있다.', '0/0 은 “값이 없다”가 아니라 “이대로는 알 수 없다”는 신호다. 식의 모양을 바꾸면 향하는 값이 드러난다. 여기서는 분자를 인수분해해서 약분했다.'] }
+          t: ['x ≠ 1 일 때 ' + C1Q + ' = x + 1 이라서, 그래프는 직선 y = x + 1 에서 점 (1, 2) 만 빠진 모양이다. 넣을 수 없는 자리에서도 향하는 값은 있다.', '0/0 은 “값이 없다”가 아니라 “이대로는 알 수 없다”는 신호다. 식의 모양을 바꾸면 향하는 값이 드러난다.'] }
       ] },
-    { id: 'side', n: '좌극한과 우극한', s: '왼쪽 길과 오른쪽 길', ty: ['lr', 'glim', 'glim2'], chk: ['C1.lr', 'C1.glim'],
-      gist: { f: C1SIDE(3), t: ['왼쪽에서 다가갈 때 향하는 값이 <b>좌극한</b>, 오른쪽에서 다가갈 때 향하는 값이 <b>우극한</b>이다. 둘이 같을 때만 그 값이 극한값이다.', '그림은 x = 1 에서 좌극한이 1, 우극한이 3 이라 극한값이 없다. 찍힌 점\u00A0●\u00A0은 함숫값 f(1) = 2 다. 극한은 점이 아니라 <em>선이 향하는 곳</em>으로 읽는다.'] },
+    // ── 2. 발산과 x → ∞ ──
+    { id: 'inf', n: '발산, 그리고 x → ∞', s: '한없이 커지는 쪽', ty: [], chk: [],
+      gist: { f: C1ASY(2), box: [LM('1', '{' + fr('1', '(x − 1)<sup>2</sup>') + ' + 2}') + ' = ∞', LM('∞', '{' + fr('1', '(x − 1)<sup>2</sup>') + ' + 2}') + ' = 2'],
+        t: ['x 가 1 로 다가가면 함숫값이 한없이 커진다. 한 값으로 모이지 않으므로 <b>발산</b>이다. ∞ 는 수가 아니라 한없이 커지는 상태를 나타내는 기호다.', 'x 를 한없이 크게 보내면 그래프는 직선 y = 2 에 한없이 가까워진다. 이때는 2 에 <b>수렴</b>한다. 그래프가 한없이 가까워지는 두 직선 x = 1, y = 2 가 점근선이다.'] },
+      cards: [
+        { k: 'see', h: '한 값으로 모이지 않고 한없이 커진다',
+          t0: ['x 가 0 에 가까워질 때 함숫값이 한 값으로 모이지 않는 함수가 있다. 0 에 가까운 수를 넣어 본다.'],
+          f: C1DV, ctl: { k: 'tabs', o: ['한없이 커진다', '한없이 작아진다'], v: 0 },
+          cap: function (v) { return v === 0 ? 'x 가 0 에 가까워질수록 ' + fr('1', X2) + ' 의 값은 100, 10000, 1000000 처럼 한없이 커진다.' : 'x 가 0 에 가까워질수록 −' + fr('1', X2) + ' 의 값은 음수이면서 그 절댓값이 한없이 커진다.'; },
+          t: ['두 함수 모두 x = 0 에서의 극한값이 없다. 그래프는 y축에 한없이 가까워지면서 위나 아래로 끝없이 뻗는다.'] },
+        { k: 'word', h: '발산을 가리키는 말', f: C1DVG, cap: 'x 가 a 로 다가갈 때 위로 끝없이 가는 곡선과 아래로 끝없이 가는 곡선. 점선 x = a 가 두 곡선의 점근선이다.',
+          rows: [['f(x) 의 값이 한없이 커진다', '<b>양의 무한대로 발산</b><br>' + LM('a', 'f(x)') + ' = ∞'], ['g(x) 의 값이 음수이면서 그 절댓값이 한없이 커진다', '<b>음의 무한대로 발산</b><br>' + LM('a', 'g(x)') + ' = −∞']],
+          ex: [LM('0', fr('1', X2)) + ' = ∞', LM('0', '(−' + fr('1', X2) + ')') + ' = −∞'],
+          t: ['함수가 어떤 값에도 수렴하지 않으면 그 함수는 <b>발산</b>한다고 한다.', '기호 ∞ 는 <b>무한대</b>라고 읽는다. 수가 아니라 한없이 커지는 상태를 나타내는 기호다.'] },
+        { k: 'see', h: 'x 를 한없이 크게, 한없이 작게',
+          t0: ['이번에는 x 를 어떤 수에 가까이 보내지 않고 한없이 크게 해 본다. 음수이면서 절댓값이 한없이 커지게도 해 본다.'],
+          f: C1FAR, ctl: { k: 'tabs', o: ['x → ∞', 'x → −∞'], v: 0 },
+          cap: function (v) { return v === 0 ? 'x 의 값이 한없이 커질 때 ' + fr('1', 'x') + ' 의 값은 양수이면서 0 에 한없이 가까워진다.' : 'x 의 값이 음수이면서 그 절댓값이 한없이 커질 때 ' + fr('1', 'x') + ' 의 값은 음수이면서 0 에 한없이 가까워진다.'; },
+          box: [LM('∞', fr('1', 'x')) + ' = 0', LM('−∞', fr('1', 'x')) + ' = 0'],
+          t: ['x → ∞ 는 x 의 값이 한없이 커진다는 뜻이고, x → −∞ 는 x 의 값이 음수이면서 그 절댓값이 한없이 커진다는 뜻이다.'] },
+        { k: 'rule', h: 'x → ∞ 일 때의 극한값', f: C1FARL, ctl: { k: 'tabs', o: ['x → ∞', 'x → −∞'], v: 0 },
+          cap: function (v) { return 'x 가 ' + (v ? '음수이면서 그 절댓값이 한없이 커질' : '한없이 커질') + ' 때 곡선 y = ' + fr('1', 'x') + ' + 2 는 직선 y = 2 에 한없이 가까워진다. ' + LM(v ? '−∞' : '∞', '(' + fr('1', 'x') + ' + 2)') + ' = 2'; },
+          box: ['x 가 한없이 커질 때 f(x) 의 값이 일정한 값 L 에 한없이 가까워지면', LM('∞', 'f(x)') + ' = L'],
+          ex: [LM('∞', '5') + ' = 5', LM('∞', fr('3', X2)) + ' = 0', LM('∞', '(' + fr('1', 'x') + ' + 2)') + ' = 0 + 2 = 2'],
+          t: ['x → −∞ 일 때도 똑같이 ' + LM('−∞', 'f(x)') + ' = L 로 쓴다.', '분모만 한없이 커지는 분수는 0 에 한없이 가까워진다. c 가 상수이고 n 이 자연수일 때 ' + fr('c', 'x<sup>n</sup>') + ' 는 x → ∞ 에서도 x → −∞ 에서도 0 에 수렴한다.'] },
+        { k: 'see', h: '점근선은 극한으로 읽는다', f: C1ASY, ctl: { k: 'tabs', o: ['x → ±∞', 'x → 1'], v: 0 },
+          t0: ['함수 f(x) = ' + fr('1', '(x − 1)<sup>2</sup>') + ' + 2 의 그래프에는 점근선이 둘 있다. 하나는 양 끝에서, 하나는 x = 1 근처에서 드러난다.'],
+          cap: function (v) { return v ? 'x 가 1 로 다가갈 때 (x − 1)<sup>2</sup> 이 0 에 가까워져 함숫값이 한없이 커진다. 그래프는 직선 x = 1 에 한없이 가까워진다.' : 'x 가 양 끝으로 갈 때 ' + fr('1', '(x − 1)<sup>2</sup>') + ' 은 0 에 가까워진다. 그래프는 직선 y = 2 에 한없이 가까워진다.'; },
+          rh: ['극한', '그래프의 점근선'], rows: [[LM('∞', 'f(x)') + ' = 2, <br>' + LM('−∞', 'f(x)') + ' = 2', 'y = 2'], [LM('1', 'f(x)') + ' = ∞', 'x = 1']],
+          t: ['양 끝에서 수렴하는 값은 가로 점근선의 높이가 되고, 한없이 커지는 자리는 세로 점근선의 위치가 된다.'] },
+        { k: 'see', h: '다항함수의 양 끝', f: C1END, ctl: { k: 'tabs', o: [X2, X3, '−' + X2, '−' + X3], v: 0 },
+          cap: function (v) { var a = [['∞', '∞'], ['∞', '−∞'], ['−∞', '−∞'], ['−∞', '∞']][v], e = [X2, X3, '(−' + X2 + ')', '(−' + X3 + ')'][v]; return LM('∞', e) + ' = ' + a[0] + ',   ' + LM('−∞', e) + ' = ' + a[1]; },
+          t: ['상수함수가 아닌 다항함수는 x 를 양 끝으로 보내면 언제나 발산한다. 위로 가는지 아래로 가는지는 최고차항의 차수와 계수의 부호가 정한다.', '차수가 짝수이면 양 끝이 같은 쪽으로 가고, 홀수이면 서로 반대쪽으로 간다. 계수가 음수이면 위아래가 뒤집힌다.'] },
+        { k: 'walk', h: '수렴과 발산 조사하기', q: '다음 극한을 조사하시오.<br>' + NO('(1)') + LM('∞', '(3 − ' + fr('2', X2) + ')') + '<br>' + NO('(2)') + LM('2', '{−' + fr('1', '(x − 2)<sup>2</sup>') + '}'),
+          steps: [[NO('(1)') + NB('x 가 한없이') + ' 커지면 ' + fr('2', X2) + ' 는 0 에 한없이 가까워진다.', '분자는 2 그대로인데 분모만 한없이 커지기 때문이다.'], [LM('∞', '(3 − ' + fr('2', X2) + ')') + ' = 3 − 0 = 3', '3 에 수렴한다. 그래프는 직선 y = 3 에 한없이 가까워진다.', C1EX1], [NO('(2)') + NB('x 가 2 에') + ' 한없이 가까워지면 ' + NB('(x − 2)<sup>2</sup> 은') + ' 양수이면서 ' + NB('0 에') + ' 한없이 가까워진다.', ''], [LM('2', '{−' + fr('1', '(x − 2)<sup>2</sup>') + '}') + ' = −∞', fr('1', '(x − 2)<sup>2</sup>') + ' 은 한없이 커지는데 앞에 − 가 붙어 있다. 음의 무한대로 발산한다.', C1EX2]], a: NO('(1)') + NB('3 에 수렴') + ' &nbsp; ' + NO('(2)') + NB('음의 무한대로 발산') },
+        { k: 'trap', h: '“극한값이 ∞ 이다”라는 말', q: 'x → 0 일 때 함수 ' + fr('1', X2) + ' 의 극한을 말로 쓰시오.', f: C1RCP(1),
+          bad: LM('0', fr('1', X2)) + ' = ∞ 이므로 극한값은 ∞ 이다.', good: '극한값은 <em>없다</em>. x → 0 일 때 함수 ' + fr('1', X2) + ' 은 양의 무한대로 발산한다.',
+          t: ['등호가 있어서 값처럼 보이지만, 식 ' + LM('0', fr('1', X2)) + ' = ∞ 는 “한없이 커진다”를 줄여 쓴 것이다. ∞ 는 수가 아니므로 극한값이 될 수 없다.', '문제에서 “극한값이 존재한다”는 말은 언제나 어떤 <em>실수</em>에 수렴한다는 뜻이다.'] }
+      ] },
+    // ── 3. 좌극한과 우극한 ──
+    { id: 'side', n: '좌극한과 우극한', s: '왼쪽 길과 오른쪽 길', ty: ['glim', 'glim2'], chk: ['C1.glim'],
+      gist: { f: C1SIDE(3), box: ['좌극한과 우극한이 모두 있고 그 값이 같을 때만', '극한값이 있다'], t: ['왼쪽에서 다가갈 때 향하는 값이 <b>좌극한</b>, 오른쪽에서 다가갈 때 향하는 값이 <b>우극한</b>이다.', '그림은 x = 1 에서 좌극한이 1, 우극한이 3 이라 극한값이 없다. 속이 찬 점\u00A0●\u00A0은 함숫값 f(1) = 2 다. 극한은 점이 아니라 <em>선이 향하는 곳</em>으로 읽는다.'] },
       cards: [
         { k: 'hook', h: '양쪽에서 걸어온 두 사람', f: ['c1jump'],
-          t: ['이번에는 길이 한 점에서 뚝 끊겨 높이가 달라져 있다.', '왼쪽에서 걸어온 사람은 낮은 높이를 향하고, 오른쪽에서 걸어온 사람은 높은 높이를 향한다.', '두 사람이 향하는 곳이 다르면 “이 길이 향하는 높이”를 하나로 말할 수 없다.'] },
-        { k: 'word', h: '왼쪽에서, 오른쪽에서', f: ['c1dir'],
-          rows: [['a 보다 작은 쪽에서 다가간다', 'x → a−'], ['a 보다 큰 쪽에서 다가간다', 'x → a+'], ['왼쪽에서 다가갈 때 향하는 값', '<b>좌극한</b> ' + lim('x→a−', 'f(x)')], ['오른쪽에서 다가갈 때 향하는 값', '<b>우극한</b> ' + lim('x→a+', 'f(x)')]],
-          t: ['a 뒤에 붙은 − 와 + 는 음수, 양수라는 뜻이 아니다. 어느 쪽에서 오는지 알려 주는 방향 표시다.'] },
-        { k: 'see', h: '그래프에서 읽기',
-          f: C1SIDE,
-          ctl: { k: 'tabs', o: ['x → 1−', 'x → 1+', 'f(1)'], v: 0 },
-          cap: function (v) { return ['왼쪽 선을 따라가면 높이 1 을 향한다. 좌극한은 1 이다.', '오른쪽 선을 따라가면 높이 3 을 향한다. 우극한은 3 이다.', '속이 찬 점이 그 자리의 값이다. f(1) = 2. 극한과는 따로 읽는다.'][v]; },
+          t: ['길이 한 점에서 뚝 끊겨 높이가 달라져 있다.', '왼쪽에서 걸어온 사람은 낮은 높이를 향하고, 오른쪽에서 걸어온 사람은 높은 높이를 향한다.', '두 사람이 향하는 곳이 다르면 “이 길이 향하는 높이”를 하나로 말할 수 없다.'] },
+        { k: 'word', h: '왼쪽에서, 오른쪽에서', f: ['stack', [['c1dir'], C1LRG()]],
+          rows: [['a 보다 작은 쪽에서 다가간다', 'x → a−'], ['a 보다 큰 쪽에서 다가간다', 'x → a+'], ['왼쪽에서 다가갈 때 f(x) 가 수렴하는 값', '<b>좌극한</b> ' + LM('a−', 'f(x)')], ['오른쪽에서 다가갈 때 f(x) 가 수렴하는 값', '<b>우극한</b> ' + LM('a+', 'f(x)')]],
+          t: ['a 뒤에 붙은 − 와 + 는 음수, 양수라는 뜻이 아니다. 어느 쪽에서 오는지 알려 주는 방향 표시다. 예를 들어 x → −2+ 는 −2 보다 큰 쪽에서 −2 로 다가간다는 뜻이다.'] },
+        { k: 'see', h: '부호가 바뀌는 자리', f: C1ABS, ctl: { k: 'tabs', o: ['x → 0+', 'x → 0−'], v: 0 },
+          t0: ['함수 f(x) = ' + fr('|x|', 'x') + ' 는 x = 0 에서 정의되지 않는다. x &gt; 0 이면 |x| = x, x &lt; 0 이면 |x| = −x 이므로 두 쪽의 식이 다르다.', ['x &gt; 0 일 때 ' + fr('|x|', 'x') + ' = ' + fr('x', 'x') + ' = 1', 'x &lt; 0 일 때 ' + fr('|x|', 'x') + ' = ' + fr('−x', 'x') + ' = −1']],
+          cap: function (v) { return v ? '왼쪽에서 다가가면 함숫값은 늘 −1 이다. ' + LM('0−', fr('|x|', 'x')) + ' = −1' : '오른쪽에서 다가가면 함숫값은 늘 1 이다. ' + LM('0+', fr('|x|', 'x')) + ' = 1'; },
+          t: ['같은 x = 0 인데 우극한은 1, 좌극한은 −1 이다. 절댓값 기호가 있으면 안이 0 이 되는 자리의 양쪽을 따로 살핀다.'] },
+        { k: 'see', h: '끊긴 그래프에서 읽기', f: C1SIDE, ctl: { k: 'tabs', o: ['x → 1−', 'x → 1+', 'f(1)'], v: 0 },
+          cap: function (v) { return ['왼쪽 선을 따라가면 높이 1 을 향한다. ' + LM('1−', 'f(x)') + ' = 1', '오른쪽 선을 따라가면 높이 3 을 향한다. ' + LM('1+', 'f(x)') + ' = 3', '속이 찬 점이 그 자리의 값이다. f(1) = 2 이고, 극한과는 따로 읽는다.'][v]; },
           t: ['속이 빈 점\u00A0○\u00A0은 “여기는 값이 아니다”, 속이 찬 점\u00A0●\u00A0은 “여기가 값이다”라는 표시다. 극한을 읽을 때는 점이 아니라 <em>선이 향하는 곳</em>을 본다.'] },
-        { k: 'rule', h: '둘이 같아야 극한값이 있다',
-          f: function (v) { return v ? C1SIDE(3) : C1SAME; },
-          ctl: { k: 'tabs', o: ['둘이 같을 때', '둘이 다를 때'], v: 0 },
+        { k: 'rule', h: '둘이 같아야 극한값이 있다', f: function (v) { return v ? C1SIDE(3) : C1SAME; }, ctl: { k: 'tabs', o: ['둘이 같을 때', '둘이 다를 때'], v: 0 },
           cap: function (v) { return v ? 'x = 1 에서 좌극한은 1, 우극한은 3 이다. 둘이 다르므로 x = 1 에서의 극한값은 없다.' : 'x = 1 에서 좌극한도 2, 우극한도 2 다. 둘이 같으므로 x = 1 에서의 극한값은 2 다.'; },
-          box: [lim('x→a−', 'f(x)') + ' = ' + lim('x→a+', 'f(x)') + ' = L\u00A0이면 ' + lim('x→a', 'f(x)') + ' = L'],
-          t: ['좌극한과 우극한이 모두 있고 그 값이 같을 때, 그 값이 극한값이다. 거꾸로 극한값이 L 이면 좌극한과 우극한도 모두 L 이다.', '둘이 다르면 극한값은 없다.'] },
-        { k: 'walk', h: '식이 구간마다 다를 때', q: 'f(x) = ' + cases([['x + 1', '(x &lt; 2)'], ['x<sup>2</sup>', '(x ≥ 2)']]) + ' 일 때, x = 2 에서의 좌극한과 우극한을 구하고 극한값이 있는지 말하시오.',
-          steps: [['x → 2− 는 2 보다 작은 쪽에서 온다는 뜻이다. 그때의 식은 x + 1 이다.', ''], ['좌극한은 ' + lim('x→2−', '(x + 1)') + ' = 2 + 1 = 3', 'x + 1 은 다항식이라 2 를 그대로 넣는다.'], ['x → 2+ 는 2 보다 큰 쪽에서 온다는 뜻이다. 그때의 식은 x<sup>2</sup> 이다.', ''], ['우극한은 ' + lim('x→2+', 'x<sup>2</sup>') + ' = 2<sup>2</sup> = 4', ''], ['3 ≠ 4 이므로 x = 2 에서의 극한값은 없다.', '좌극한과 우극한이 다르기 때문이다. 그래프로 보면 x = 2 에서 선이 끊겨 높이가 3 에서 4 로 뛴다.', C1PIECE]], a: '좌극한 3, 우극한 4, 극한값은 없다.' },
-        { k: 'trap', h: '찍힌 점을 극한으로 읽는 실수', q: '함수 y = f(x) 의 그래프가 아래와 같을 때, ' + lim('x→1', 'f(x)') + ' 의 값은?',
-          f: C1HOLE({ dot: 3, name: 'y = f(x)' }),
+          box: ['L 이 실수일 때', '<span class="nbu mxg">' + LM('a−', 'f(x)') + ' = ' + LM('a+', 'f(x)') + ' = L</span> 이면 ' + LM('a', 'f(x)') + ' = L', '거꾸로 ' + LM('a', 'f(x)') + ' = L 이면 <span class="nbu mxg">' + LM('a−', 'f(x)') + ' = ' + LM('a+', 'f(x)') + ' = L</span>'],
+          t: ['극한값이 있으려면 2가지가 다 맞아야 한다. 좌극한과 우극한이 <em>모두 있어야</em> 하고, 그 값이 <em>서로 같아야</em> 한다. 하나라도 어긋나면 극한값은 없다.'] },
+        { k: 'see', h: '양쪽이 서로 다른 끝으로 갈 때', f: C1RCP, ctl: { k: 'tabs', o: ['반대쪽으로', '같은 쪽으로'], v: 0 },
+          cap: function (v) { return v ? 'x → 0− 에서도 x → 0+ 에서도 ' + fr('1', X2) + ' 은 한없이 커진다. 양쪽이 같으므로 ' + LM('0', fr('1', X2)) + ' = ∞ 로 쓴다.' : LM('0−', fr('1', 'x')) + ' = −∞ 이고 ' + LM('0+', fr('1', 'x')) + ' = ∞ 이다. 양쪽이 달라서 x → 0 일 때의 극한을 하나로 쓸 수 없다.'; },
+          t: ['두 함수 모두 x = 0 에서 극한값이 없다. 다만 ' + fr('1', X2) + ' 은 “양의 무한대로 발산한다”고 말할 수 있고, ' + fr('1', 'x') + ' 은 양쪽을 나누어 말해야 한다.'] },
+        { k: 'walk', h: '그래프 문제 풀기', q: '닫힌구간 [−2, 4] 에서 정의된 함수 y = f(x) 의 그래프가 아래와 같다. <span class="nbu">' + LM('0−', 'f(x)') + ' + f(2) + ' + LM('2+', 'f(x)') + '</span> 의 값은?', f: C1TRI(0),
+          steps: [[LM('0−', 'f(x)') + ' = 3', 'x = 0 의 왼쪽 선을 따라 오른쪽으로 가면 높이 3 을 향한다. 끝의 점이 비어 있어도 향하는 높이는 3 이다.', C1TRI(1)], ['f(2) = 2', 'x = 2 에서 속이 찬 점의 높이를 읽는다.', C1TRI(2)], [LM('2+', 'f(x)') + ' = 1', 'x = 2 의 오른쪽 선을 따라 왼쪽으로 가면 높이 1 을 향한다.', C1TRI(3)], ['3 + 2 + 1 = 6', '']], a: '6' },
+        { k: 'trap', h: '찍힌 점을 극한으로 읽는 실수', q: '함수 y = f(x) 의 그래프가 아래와 같을 때, ' + LM('1', 'f(x)') + ' 의 값은?', f: C1HOLE({ dot: 3, name: 'y = f(x)' }),
           bad: 'x = 1 위에 ●\u00A0이 높이 3 에 찍혀 있다. 그러니 극한값은 3 이다.', good: '●\u00A0은 함숫값 f(1) = 3 이다. 극한은 선을 따라 다가갈 때 향하는 높이로 읽는다. 왼쪽에서도 오른쪽에서도 선은 높이 2 를 향하므로 극한값은 2 다.',
-          t: ['그래프 문제에서 가장 자주 나오는 실수다. 먼저 손가락으로 선을 따라가 보고, 점은 그다음에 본다.'] }
+          t: ['그래프 문제에서 자주 나오는 실수다. 먼저 손가락으로 선을 따라가 보고, 점은 그다음에 본다.'] }
       ] },
-    { id: 'calc', n: '극한값 계산하기', s: '넣어서 안 되면 모양을 바꾼다', ty: ['zz', 'rat0', 'inf', 'rt', 'prop'], chk: ['C1.zz', 'C1.inf'],
-      gist: { f: ['c1cancel'], t: ['분자와 분모가 함께 0 으로 가는 <b>0/0 꼴</b>은 0 을 만드는 인수를 찾아 약분한 다음 수를 넣는다. 위는 x → 1 일 때 ' + C1Q + ' 의 극한값을 그렇게 구한 것이다.', '근호가 있으면 가운데 부호만 바꾼 식을 곱해 근호를 없앤다. 이것이 <b>유리화</b>다. 분자와 분모가 함께 한없이 커지는 <b>∞/∞ 꼴</b>은 분자와 분모를 분모의 최고차항으로 나눈다.'] },
+    // ── 4. 구간마다 식이 다른 함수 ──
+    { id: 'piece', n: '식이 바뀌는 자리의 극한', s: '왼쪽 식과 오른쪽 식', ty: ['lr'], chk: ['C1.lr'],
+      gist: { f: C1GH(), box: ['f(x) = ' + cases([['g(x)', '(x &lt; a)'], ['h(x)', '(x ≥ a)']]) + ' 이고 g(x), h(x) 가 다항함수일 때', LM('a−', 'f(x)') + ' = g(a), ' + LM('a+', 'f(x)') + ' = h(a)'],
+        t: ['x 가 a 보다 작은 쪽에서 올 때는 x &lt; a 일 때의 식을, 큰 쪽에서 올 때는 x &gt; a 일 때의 식을 쓴다.', '두 값이 같으면 그 값이 극한값이고, 다르면 극한값은 없다.'] },
+      cards: [
+        { k: 'see', h: 'x = 1 에서 식이 바뀐다', f: C1PC, ctl: { k: 'tabs', o: ['x → 1−', 'x → 1+', 'f(1)'], v: 0 },
+          t0: ['함수 f(x) = ' + C1F1 + ' 는 x = 1 을 경계로 식이 바뀐다. 어느 쪽에서 오는지에 따라 쓰는 식이 다르다.'],
+          cap: function (v) { return ['x &lt; 1 일 때의 식 x + 1 을 쓴다. ' + LM('1−', 'f(x)') + ' = 1 + 1 = 2', 'x &gt; 1 일 때의 식 ' + X2 + ' − 2 를 쓴다. ' + LM('1+', 'f(x)') + ' = 1<sup>2</sup> − 2 = −1', 'x = 1 은 x ≥ 1 에 들어간다. f(1) = 1<sup>2</sup> − 2 = −1'][v]; },
+          t: ['좌극한 2 와 우극한 −1 이 다르므로 x = 1 에서의 극한값은 없다.'] },
+        { k: 'rule', h: '경계에서는 양쪽 식에 넣는다', f: C1GH(), cap: '두 조각이 x = a 에서 향하는 높이는 각각 g(a) 와 h(a) 다.',
+          box: ['f(x) = ' + cases([['g(x)', '(x &lt; a)'], ['h(x)', '(x ≥ a)']]) + ' 이고 g(x), h(x) 가 다항함수일 때', LM('a−', 'f(x)') + ' = g(a)', LM('a+', 'f(x)') + ' = h(a) = f(a)', '극한값이 있을 조건은 g(a) = h(a)'],
+          ex: ['f(x) = ' + C1F1 + ' 에서 ' + LM('1−', 'f(x)') + ' = 2, ' + LM('1+', 'f(x)') + ' = −1'],
+          t: ['다항함수의 극한은 그대로 넣은 값이므로, 경계 x = a 에서도 양쪽 식에 a 를 넣으면 좌극한과 우극한이 나온다.', '등호가 어느 쪽에 붙었는지는 함숫값 f(a) 를 정할 뿐이다. 좌극한과 우극한에는 영향이 없다.'] },
+        { k: 'walk', h: '좌극한과 우극한 구하기', q: '함수 f(x) = ' + cases([['x + 1', '(x &lt; 2)'], [X2, '(x ≥ 2)']]) + ' 에 대하여 <span class="nbu">' + LM('2−', 'f(x)') + ' + ' + LM('2+', 'f(x)') + '</span> 의 값은?',
+          steps: [['x → 2− 이면 x &lt; 2 이므로 식 x + 1 을 쓴다. <span class="nbu">' + LM('2−', '(x + 1)') + ' = 2 + 1 = 3</span>', 'x + 1 은 다항식이라 2 를 그대로 넣는다.'], ['x → 2+ 이면 x &gt; 2 이므로 식 ' + X2 + ' 을 쓴다. <span class="nbu">' + LM('2+', X2) + ' = 2<sup>2</sup> = 4</span>', ''], ['3 + 4 = 7', '그래프로 보면 x = 2 에서 선이 끊겨 높이가 3 에서 4 로 뛴다. 좌극한과 우극한이 다르므로 x = 2 에서의 극한값은 없다.', C1PIECE]], a: '7' },
+        { k: 'see', h: '왼쪽 조각을 움직여 높이를 맞춘다', t0: ['f(x) = ' + cases([['x + a', '(x &lt; 2)'], [X2 + ' − 1', '(x ≥ 2)']]) + ' 에서 상수 a 를 바꾸면 붉은 조각이 위아래로 움직인다. x = 2 에서 극한값이 있으려면 두 조각이 같은 높이에서 만나야 한다.'],
+          f: C1MOVE, ctl: { k: 'slide', min: -2, max: 4, v: -1, step: 1, name: 'a' },
+          cap: function (v) { return '좌극한은 2 + a = ' + (v < 0 ? '2 − ' + (-v) : '2 + ' + v) + ' = ' + (2 + v) + ', 우극한은 2<sup>2</sup> − 1 = 3 이다. ' + (v === 1 ? '둘이 같아 극한값 3 이 있다.' : '둘이 달라 극한값이 없다.'); },
+          t: ['좌극한 2 + a 와 우극한 3 이 같아야 하므로 2 + a = 3, 곧 a = 1 이다.'] },
+        { k: 'walk', h: '극한값이 있도록 상수 정하기', q: '함수 f(x) = ' + cases([[X2 + ' + a', '(x &lt; 2)'], ['3x − 1', '(x ≥ 2)']]) + ' 에 대하여 ' + LM('2', 'f(x)') + ' 의 값이 존재할 때, 상수 a 의 값은?',
+          steps: [['극한값이 존재하므로 좌극한과 우극한이 같다.', ''], [LM('2−', 'f(x)') + ' = ' + LM('2−', '(' + X2 + ' + a)') + ' = 4 + a', 'x &lt; 2 일 때의 식에 2 를 넣는다.'], [LM('2+', 'f(x)') + ' = ' + LM('2+', '(3x − 1)') + ' = 5', 'x ≥ 2 일 때의 식에 2 를 넣는다.'], ['4 + a = 5 이므로 a = 1', 'a = 1 이면 두 조각이 점 (2, 5) 에서 만난다.', C1AEQ]], a: '1' },
+        { k: 'walk', h: '절댓값 기호가 있는 식', q: '함수 f(x) = ' + fr(X2 + ' − 1', '|x − 1|') + ' 에 대하여 ' + LM('1−', 'f(x)') + ' 와 ' + LM('1+', 'f(x)') + ' 의 값을 구하시오.',
+          steps: [['x &lt; 1 이면 |x − 1| = −(x − 1), x &gt; 1 이면 |x − 1| = x − 1', '절댓값 안의 x − 1 이 음수이면 부호를 바꾸어 푼다.'], ['x &lt; 1 일 때 ' + fr('(x − 1)(x + 1)', '−(x − 1)') + ' = −x − 1 이므로 <span class="nbu">' + LM('1−', 'f(x)') + ' = −1 − 1 = −2</span>', 'x ≠ 1 이므로 x − 1 을 약분할 수 있다.', C1ABQ(1)], ['x &gt; 1 일 때 ' + fr('(x − 1)(x + 1)', 'x − 1') + ' = x + 1 이므로 <span class="nbu">' + LM('1+', 'f(x)') + ' = 1 + 1 = 2</span>', '좌극한과 우극한이 다르므로 x = 1 에서의 극한값은 없다.', C1ABQ(2)]], a: '좌극한 −2, 우극한 2' },
+        { k: 'see', h: '합성함수의 극한은 안쪽부터', f: C1COMP, ctl: { k: 'tabs', o: ['x → 1+', 'x → 1−'], v: 0 },
+          t0: ['g(x) = 2 − x 이고 y = f(x) 의 그래프가 아래의 둘째 그림과 같을 때 x → 1 에서 f(g(x)) 의 극한을 살핀다. g(x) = t 로 놓고, <em>t 가 1 의 어느 쪽에서 다가가는지</em>를 먼저 본다.'],
+          cap: function (v) { return v ? 'x 가 1 보다 작은 쪽에서 오면 t 는 1 보다 큰 쪽에서 온다. ' + LM('1−', 'f(g(x))') + ' = ' + lim('t→1+', 'f(t)') + ' = 3' : 'x 가 1 보다 큰 쪽에서 오면 t 는 1 보다 작은 쪽에서 온다. ' + LM('1+', 'f(g(x))') + ' = ' + lim('t→1−', 'f(t)') + ' = 1'; },
+          t: ['안쪽 함수 g(x) 가 줄어드는 함수라서 방향이 뒤집혔다. 바깥 그래프는 t 가 다가가는 쪽에서 읽는다.', '두 값 1 과 3 이 다르므로 x → 1 일 때 f(g(x)) 의 극한값은 없다.'] },
+        { k: 'trap', h: '안쪽의 극한값을 바깥에 그냥 넣는 실수', q: '함수 y = f(x) 의 그래프가 아래와 같을 때, ' + LM('1+', 'f(2 − x)') + ' 의 값은?', f: C1SIDE(9),
+          bad: 'x → 1+ 이면 2 − x 는 2 − 1 = 1 로 간다. f(1) = 2 이므로 극한값은 2 다.', good: '2 − x = t 로 놓으면 x &gt; 1 이므로 t = 2 − x &lt; 1 이다. x → 1+ 일 때 t → 1− 이고, ' + lim('t→1−', 'f(t)') + ' = 1 이므로 극한값은 1 이다.',
+          t: ['t 는 1 에 가까워질 뿐 1 이 아니다. 그래서 함숫값 f(1) 이 아니라 t 가 다가가는 쪽의 극한을 읽는다.'] }
+      ] },
+    // ── 5. 함수의 극한에 대한 성질 ──
+    { id: 'prop', n: '극한의 성질', s: '따로 구해서 더하고 곱한다', ty: ['sub', 'prop'], chk: ['C1.prop'],
+      gist: { f: C1AB(), box: ['<span class="nbu">' + LM('a', 'f(x)') + ' = α, ' + LM('a', 'g(x)') + ' = β</span> <span class="nbu">(α, β 는 실수)일 때</span>', LM('a', '{f(x) ± g(x)}') + ' = α ± β', LM('a', 'f(x)g(x)') + ' = αβ', LM('a', fr('f(x)', 'g(x)')) + ' = ' + fr('α', 'β') + '  (β ≠ 0)'],
+        t: ['두 극한값이 각각 있으면 더하고 빼고 곱하고 나눈 것의 극한값은 따로 구한 값으로 계산한 것과 같다.', '다항함수에 x = a 를 그대로 넣어도 되는 것이 이 성질 덕분이다.'] },
       gk: {
-        rat0: { f: ['c1conj', { a: 'x + 1', b: '1', mid: '(x + 1) − 1', res: 'x' }], t: ['0/0 꼴인데 근호가 있으면 <b>유리화</b>한다. 근호가 있는 쪽에서 가운데 부호만 바꾼 식을 분자와 분모에 함께 곱한다.', '근호가 사라지면 0 을 만들던 인수가 드러나 약분된다. 수는 그다음에 넣는다.'] },
-        inf: { t0: [C1R + ' 의 항마다 큰 수를 넣어 본다. 맨 아래 줄의 값은 소수점 아래 넷째 자리에서 반올림한 값이다.'], f: C1BIG, t: ['x 가 커질수록 차수가 낮은 항 3x 와 1 은 2x<sup>2</sup> 과 x<sup>2</sup> 에 견주어 아주 작아진다. 그래서 가장 센 항끼리의 비 2 만 남는다. 식으로는 분자와 분모를 분모의 최고차항으로 나눈다.', '차수가 같으면 최고차항의 계수의 비, 분모의 차수가 더 크면 0, 분자의 차수가 더 크면 발산이다.'] },
-        rt: { f: ['c1conj', { a: 'x<sup>2</sup> + 2x', b: 'x', mid: '(x<sup>2</sup> + 2x) − x<sup>2</sup>', res: '2x' }], t: ['∞ − ∞ 꼴은 분모가 1 인 분수로 보고 <b>유리화</b>한다. 가운데 부호만 바꾼 식을 분자와 분모에 함께 곱한다.', '근호가 사라지면 ∞/∞ 꼴이 된다. 분자와 분모를 x 로 나누어 마무리한다.'] },
-        prop: { f: ['c1prop'], box: ['g(x) = 2f(x) − {2f(x) − g(x)}'], t: ['극한값이 각각 있으면, 더하고 빼고 곱한 것의 극한값은 따로 구한 값으로 계산한 것과 같다.', '구하려는 함수를 극한값을 아는 식들로 나타낸다. 위의 식은 2f(x) 와 2f(x) − g(x) 의 극한값을 알 때 g(x) 를 그 둘로 나타낸 것이다.'] }
+        sub: { f: C1P3, box: ['f(x) 가 다항함수일 때 ' + LM('a', 'f(x)') + ' = f(a)'], t: ['다항함수의 극한값은 그 자리의 함숫값과 같다. x 에 a 를 그대로 넣는다.', '그림은 ' + LM('3', '(2' + X2 + ' − 5x + 1)') + ' = <span class="nbu">2 × 3<sup>2</sup> − 5 × 3 + 1 = 4 이다.</span>'] },
+        prop: { f: C1PR(1), box: ['g(x) = 2f(x) − {2f(x) − g(x)}'], t: ['구하려는 함수를 극한값을 아는 식들로 나타낸다. 위의 식은 f(x) 와 2f(x) − g(x) 의 극한값을 알 때 g(x) 를 그 둘로 나타낸 것이다.', '극한값이 각각 있으므로 따로 구해서 뺀다. 그림에서는 2 × 2 − 1 = 3 이다.'] }
       },
       cards: [
-        { k: 'rule', h: '따로 구해서 계산해도 된다',
-          t0: ['x 가 a 로 다가갈 때 f(x) 는 2 를, g(x) 는 3 을 향한다고 하자. 그러면 f(x) + g(x) 는 5 를, f(x)g(x) 는 6 을 향한다. 당연해 보이는 이 사실이 <b>함수의 극한에 대한 성질</b>이다.'],
-          f: ['c1prop'],
-          box: [lim('x→a', 'f(x)') + ' = α, ' + lim('x→a', 'g(x)') + ' = β 일 때', lim('x→a', '{f(x) ± g(x)}') + ' = α ± β', lim('x→a', 'cf(x)') + ' = cα  (c 는 상수)', lim('x→a', 'f(x)g(x)') + ' = αβ', lim('x→a', fr('f(x)', 'g(x)')) + ' = ' + fr('α', 'β') + '  (β ≠ 0)'],
-          ex: ['<span class="nbu">' + lim('x→2', '(x<sup>2</sup> + 3x)') + ' =</span> <span class="nbu">' + lim('x→2', 'x<sup>2</sup>') + ' + 3' + lim('x→2', 'x') + ' =</span> <span class="nbu">4 + 3 × 2 = 10</span>', lim('x→1', fr('x + 3', 'x<sup>2</sup> + 1')) + ' = ' + fr('1 + 3', '1 + 1') + ' = 2'],
-          t: ['다항함수에 수를 그냥 넣어도 되는 것도 이 성질 덕분이다.', '두 극한값이 각각 <b>있을 때만</b> 쓸 수 있다. 하나라도 발산하면 이렇게 나누어 계산할 수 없다.'] },
-        { k: 'see', h: '0/0 꼴 · 구멍을 만든 인수를 지운다',
-          t0: [lim('x→1', C1Q) + ' 의 값을 구하려고 x = 1 을 넣으면 분자는 1 − 1 = 0, 분모도 1 − 1 = 0 이 된다. 분자와 분모가 함께 0 으로 가는 이런 모양을 <b>0/0 꼴</b>이라고 한다.'],
-          f: ['c1cancel'],
-          t: ['분자와 분모가 함께 0 으로 가는 것은 둘 다 (x − 1) 을 인수로 갖기 때문이다. 이 인수가 구멍을 만들었다.', 'x → 1 에서 x 는 1 이 아니다. 그래서 x − 1 은 0 이 아니고, 약분해도 된다. 약분하고 남은 x + 1 에는 1 을 넣을 수 있다.'] },
-        { k: 'walk', h: '인수분해로 풀기', q: lim('x→2', fr('x<sup>2</sup> + x − 6', 'x − 2')) + ' 의 값은?',
-          steps: [['2 를 넣어 본다. 분자는 4 + 2 − 6 = 0, 분모도 2 − 2 = 0 이다.', '0/0 꼴이다. 분자에 (x − 2) 가 숨어 있다는 신호다.'], ['분자를 인수분해한다. x<sup>2</sup> + x − 6 = (x − 2)(x + 3)', '곱해서 −6, 더해서 1 이 되는 두 수는 −2 와 3 이다.'], [fr('(x − 2)(x + 3)', 'x − 2') + ' = x + 3', 'x → 2 에서 x ≠ 2 이므로 (x − 2) 를 약분할 수 있다.'], [lim('x→2', '(x + 3)') + ' = 2 + 3 = 5', '약분하고 남은 x + 3 은 다항식이라 2 를 그대로 넣는다.']], a: '5' },
-        { k: 'walk', h: '근호가 있으면 유리화', q: lim('x→0', fr(rt('x + 1') + ' − 1', 'x')) + ' 의 값은?',
-          steps: [['0 을 넣으면 분자는 ' + rt('1') + ' − 1 = 0, 분모도 0 이다.', '0/0 꼴인데 인수분해할 것이 보이지 않는다. 근호가 있을 때는 <b>유리화</b>한다. 근호가 든 식에 가운데 부호만 바꾼 식을 곱해 근호를 없애는 것이다.'], ['분자와 분모에 ' + rt('x + 1') + ' + 1 을 곱한다.', '(A − B)(A + B) = A<sup>2</sup> − B<sup>2</sup> 을 쓰려는 것이다.'], ['분자는 (' + rt('x + 1') + ' − 1)(' + rt('x + 1') + ' + 1) = (x + 1) − 1 = x', ''], ['식은 ' + fr('x', 'x(' + rt('x + 1') + ' + 1)') + ' 이 되었다. x 를 약분하면 ' + fr('1', rt('x + 1') + ' + 1'), 'x → 0 에서 x ≠ 0 이므로 약분할 수 있다.'], ['0 을 넣는다. ' + fr('1', rt('0 + 1') + ' + 1') + ' = ' + fr('1', '1 + 1') + ' = ' + fr('1', '2'), '']], a: fr('1', '2') },
-        { k: 'see', h: '차수가 높을수록 훨씬 빨리 커진다',
-          t0: ['x 가 커질 때 x, x<sup>2</sup>, x<sup>3</sup> 이 얼마나 커지는지 수를 넣어 견주어 본다.'],
-          f: C1POW,
-          cap: 'x = 1000 일 때 x<sup>2</sup> 은 x 의 1000배, x<sup>3</sup> 은 x<sup>2</sup> 의 1000배다.',
-          t: ['x 가 커질수록 차수가 높은 쪽이 훨씬 빨리 커지고, 그 차이는 한없이 벌어진다.', '그래서 x 가 아주 클 때 2x<sup>2</sup> + 3x 같은 식의 크기는 차수가 가장 높은 항 2x<sup>2</sup> 이 정한다. x = 1000 이면 2x<sup>2</sup> 은 2000000 인데 3x 는 3000 뿐이다.'] },
-        { k: 'see', h: '∞/∞ 꼴 · 가장 센 항만 남는다',
-          t0: ['x 가 한없이 커질 때 ' + C1R + ' 은 어디로 향할까. 분자도 분모도 한없이 커진다. 이런 모양을 <b>∞/∞ 꼴</b>이라고 하는데, 이대로는 향하는 값을 알 수 없다. 항마다 큰 수를 넣어 본다.'],
-          f: C1BIG, cap: '맨 아래 줄은 ' + C1R + ' 의 값을 소수점 아래 넷째 자리에서 반올림한 값이다.',
-          t: ['x 가 커질수록 3x 는 2x<sup>2</sup> 에 견주어, 1 은 x<sup>2</sup> 에 견주어 아주 작아진다. 그래서 값은 가장 센 항끼리의 비에 한없이 가까워진다.', [fr('2x<sup>2</sup>', 'x<sup>2</sup>') + ' = 2'], '표의 값 2.277, 2.030, 2.003 이 그렇게 2 로 다가가고 있다.'] },
-        { k: 'see', h: '식으로는 분모의 최고차항으로 나눈다',
-          t0: [C1R + ' 의 분자와 분모를 분모의 최고차항 x<sup>2</sup> 으로 각각 나눈다.', [C1R + ' = ' + fr('2 + ' + fr('3', 'x'), '1 + ' + fr('1', 'x<sup>2</sup>'))], '나누고 나니 x 가 분모에만 남았다. 그 두 항에 큰 수를 넣어 본다.'],
-          f: C1SMALL,
-          t: ['x 가 한없이 커지면 ' + fr('3', 'x') + ' 과 ' + fr('1', 'x<sup>2</sup>') + ' 은 0 에 한없이 가까워진다. 그래서', [lim('x→∞', C1R) + ' = ' + fr('2 + 0', '1 + 0') + ' = 2']] },
-        { k: 'rule', h: '∞/∞ 꼴은 차수를 견준다',
-          t0: ['x 가 한없이 커질 때, 분자와 분모의 차수를 견주면 향하는 곳이 보인다. 세 경우에 큰 수를 넣어 본다.'],
-          f: C1DEG,
-          ctl: { k: 'tabs', o: ['차수가 같다', '분모가 높다', '분자가 높다'], v: 0 },
-          cap: function (v) { return ['분자와 분모가 모두 이차식이다. 값은 최고차항의 계수의 비 ' + fr('2', '1') + ' = 2 에 가까워진다.', '분모의 차수가 더 크다. 분모가 훨씬 빨리 커져서 값은 0 에 가까워진다.', '분자의 차수가 더 크다. 분자가 훨씬 빨리 커져서 값은 한없이 커진다. 발산한다.'][v] + ' 표의 값은 소수점 아래 넷째 자리에서 반올림한 값이다.'; },
-          box: ['차수가 같으면 최고차항의 계수의 비', '분모의 차수가 더 크면 0', '분자의 차수가 더 크면 발산'],
-          t: ['분수의 위와 아래 가운데 어느 쪽이 더 빨리 커지는지를 보는 것이다. 빠르기가 같으면 비가 남고, 아래가 빠르면 0 으로 눌리고, 위가 빠르면 한없이 커진다.'] },
-        { k: 'walk', h: '∞ − ∞ 꼴도 유리화', q: lim('x→∞', '(' + rt('x<sup>2</sup> + 2x') + ' − x)') + ' 의 값은?',
-          steps: [[rt('x<sup>2</sup> + 2x') + ' 도 x 도 한없이 커진다. 이런 모양을 ∞ − ∞ 꼴이라고 한다.', '둘의 차가 어디로 가는지는 이대로 알 수 없다. x = 100 을 넣어 보면 ' + rt('10200') + ' − 100 은 0.995 쯤이다(소수점 아래 넷째 자리에서 반올림). 1 에 가까워질 것 같다.'], ['분모가 1 인 분수로 보고, 분자와 분모에 ' + rt('x<sup>2</sup> + 2x') + ' + x 를 곱한다.', '(A − B)(A + B) = A<sup>2</sup> − B<sup>2</sup> 으로 근호를 없애려는 것이다.'], ['분자는 (' + rt('x<sup>2</sup> + 2x') + ' − x)(' + rt('x<sup>2</sup> + 2x') + ' + x) = (x<sup>2</sup> + 2x) − x<sup>2</sup> = 2x', ''], ['식은 ' + fr('2x', rt('x<sup>2</sup> + 2x') + ' + x') + ' 가 되었다. ∞/∞ 꼴이다. 분자와 분모를 x 로 나눈다.', 'x 가 양수이므로 x = ' + rt('x<sup>2</sup>') + ' 이다. 근호 안은 x<sup>2</sup> 으로 나누어 ' + rt('1 + 2/x') + ' 가 된다.'], [fr('2x', rt('x<sup>2</sup> + 2x') + ' + x') + ' = ' + fr('2', rt('1 + 2/x') + ' + 1'), ''], ['x 가 한없이 커지면 ' + fr('2', 'x') + ' 는 0 에 한없이 가까워진다. ' + fr('2', rt('1 + 0') + ' + 1') + ' = ' + fr('2', '1 + 1') + ' = 1', '']], a: '1' },
-        { k: 'trap', h: '∞ 를 수처럼 계산하는 실수',
-          bad: '∞ − ∞ = 0 이고 ∞/∞ = 1 이다.', good: '∞ 는 수가 아니라서 빼거나 나눌 수 없다. 식의 모양을 바꾼 다음에 판단한다.',
-          t: ['같은 ∞/∞ 꼴인데도 극한은 제각각이다.', [lim('x→∞', C1R) + ' = 2', lim('x→∞', fr('3x + 1', 'x<sup>2</sup> + 1')) + ' = 0', lim('x→∞', fr('x<sup>2</sup> + 1', '3x + 1')) + ' = ∞'], '∞ − ∞ 꼴도 마찬가지다.', [lim('x→∞', '(' + rt('x<sup>2</sup> + 2x') + ' − x)') + ' = 1', lim('x→∞', '{(x + 3) − x}') + ' = 3', lim('x→∞', '(x<sup>2</sup> − x)') + ' = ∞'], '꼴만 보고는 답을 알 수 없다.'] }
+        { k: 'see', h: '따로 구해서 더해도 된다', f: C1SUM, ctl: { k: 'tabs', o: ['더하기', '곱하기'], v: 0 },
+          t0: ['f(x) = x + 1, g(x) = ' + X2 + ' + 2 라 하자. x 가 1 로 다가갈 때 f(x) 는 2 를, g(x) 는 3 을 향한다.'],
+          cap: function (v) { return v ? '곱한 함수 f(x)g(x) 는 2 × 3 = 6 을 향한다.' : '더한 함수 f(x) + g(x) 는 2 + 3 = 5 를 향한다.'; },
+          t: ['두 함수가 각각 한 값으로 다가가면, 더하거나 곱한 함수도 그 값들을 더하거나 곱한 값으로 다가간다.'] },
+        { k: 'rule', h: '함수의 극한에 대한 성질', f: C1AB(), cap: 'x 가 a 로 다가갈 때 f(x) 는 α 를, g(x) 는 β 를 향한다.',
+          box: ['<span class="nbu">' + LM('a', 'f(x)') + ' = α, ' + LM('a', 'g(x)') + ' = β</span> <span class="nbu">(α, β 는 실수)일 때</span>', LM('a', 'cf(x)') + ' = cα  (c 는 상수)', LM('a', '{f(x) + g(x)}') + ' = α + β', LM('a', '{f(x) − g(x)}') + ' = α − β', LM('a', 'f(x)g(x)') + ' = αβ', LM('a', fr('f(x)', 'g(x)')) + ' = ' + fr('α', 'β') + '  (β ≠ 0)'],
+          ex: ['α = 2, β = 3 이면 ' + LM('a', '{4f(x) − g(x)}') + ' = 4 × 2 − 3 = 5'],
+          t: ['두 함수의 극한값이 <em>각각 있을 때만</em> 쓸 수 있다. x → a+, x → a−, x → ∞, x → −∞ 일 때도 똑같이 성립한다.'] },
+        { k: 'see', h: '다항함수에 그대로 넣어도 되는 까닭', f: C1P3, t0: ['x → 3 일 때 다항함수 2' + X2 + ' − 5x + 1 의 극한을 조각내어 구해 본다. 쓰는 것은 ' + LM('3', 'x') + ' = 3 과 극한의 성질뿐이다.'],
+          t: [[LM('3', '(2' + X2 + ' − 5x + 1)') + ' =', '2' + LM('3', X2) + ' − 5' + LM('3', 'x') + ' + ' + LM('3', '1') + ' =', '2 × 3<sup>2</sup> − 5 × 3 + 1 = 4'], '끝의 식은 x 에 3 을 그대로 넣은 것과 같다. 다항함수 f(x) 는 언제나 이렇게 나누어 구할 수 있으므로', [LM('a', 'f(x)') + ' = f(a)'], '가 성립한다. 그래프로는 곡선이 끊기지 않고 점 (3, 4) 를 지난다는 뜻이다.'] },
+        { k: 'walk', h: '음수를 넣을 때', q: LM('−2', '(2' + X2 + ' + 3x − 1)') + ' 의 값은?',
+          steps: [['다항함수이므로 x 에 −2 를 그대로 넣는다. <span class="nbu">2 × (−2)<sup>2</sup> + 3 × (−2) − 1</span>', '음수를 넣을 때는 괄호로 묶는다.'], ['8 − 6 − 1 = 1', '(−2)<sup>2</sup> 은 4 다. −4 로 쓰지 않도록 한다.', C1P4]], a: '1' },
+        { k: 'walk', h: '모르는 함수를 아는 식으로 나타내기', q: '두 함수 f(x), g(x) 에 대하여 ' + LM('1', 'f(x)') + ' = 2, ' + LM('1', '{2f(x) − g(x)}') + ' = 1 일 때, ' + LM('1', 'g(x)') + ' 의 값은?', f: C1PR(0), cap: '조건에 맞는 두 함수를 하나 골라 그린 것이다. 조건만 맞으면 어떤 함수라도 답은 같다.',
+          steps: [['2f(x) − g(x) = h(x) 라 하면 g(x) = 2f(x) − h(x)', 'g(x) 의 극한값이 있는지는 아직 모른다. 그래서 극한값을 아는 f(x) 와 h(x) 로 g(x) 를 나타낸다.'], ['f(x) 와 h(x) 의 극한값이 각각 있으므로 극한의 성질을 쓸 수 있다. <span class="nbu">' + LM('1', 'g(x)') + ' = 2' + LM('1', 'f(x)') + ' − ' + LM('1', 'h(x)') + '</span>', ''], ['2 × 2 − 1 = 3', '그림의 보기에서도 y = g(x) 의 그래프는 x = 1 에서 높이 3 을 지난다.', C1PR(1)]], a: '3' },
+        { k: 'see', h: '나눗셈에는 조건이 하나 더 있다', f: C1QU, t0: [LM('1', fr('x + 3', X2 + ' + 1')) + ' 의 값을 구해 본다. 먼저 분모의 극한값이 0 인지 살핀다.'],
+          t: ['x → 1 일 때 분모는 1<sup>2</sup> + 1 = 2 로 간다. 0 이 아니므로 분자와 분모의 극한값을 따로 구해 나누면 된다.', [LM('1', fr('x + 3', X2 + ' + 1')) + ' = ' + fr('1 + 3', '1 + 1') + ' = 2'], '분모의 극한값이 0 이면 이 성질을 쓸 수 없다. 0 으로 나눌 수 없기 때문이다. 그때는 식의 모양을 먼저 바꾼다.'] },
+        { k: 'trap', h: '극한값이 없는데 나누어 구하는 실수', q: 'f(x) = ' + fr('1', 'x') + ' + x, g(x) = ' + fr('1', 'x') + ' 일 때, ' + LM('0', '{f(x) − g(x)}') + ' 의 값은?', f: C1BADP, ctl: { k: 'tabs', o: ['두 함수', '두 함수의 차'], v: 0 },
+          cap: function (v) { return v ? 'x ≠ 0 에서 f(x) − g(x) = x 이다. 그래프는 직선 y = x 에서 원점만 빠진 모양이다.' : 'x 가 0 으로 다가갈 때 두 함수는 모두 발산한다.'; },
+          bad: 'f(x) 도 g(x) 도 x = 0 에서 극한값이 없다. 없는 것끼리 뺀 것이니 f(x) − g(x) 의 극한값도 없다.', good: 'x ≠ 0 일 때 f(x) − g(x) = (' + fr('1', 'x') + ' + x) − ' + fr('1', 'x') + ' = x 이다. 따라서 ' + LM('0', '{f(x) − g(x)}') + ' = ' + LM('0', 'x') + ' = 0',
+          t: ['극한의 성질은 두 극한값이 <em>각각 있을 때</em> 쓰는 것이다. 없으면 나누어 구할 수 없을 뿐, 합이나 차의 극한값까지 없다는 뜻은 아니다. 식을 먼저 계산한 다음 극한을 살핀다.'] }
       ] },
-    { id: 'find', n: '극한으로 식 정하기', s: '값이 남으려면 0 끼리 만나야 한다', ty: ['ab', 'squeeze', 'fpoly'], chk: ['C1.squeeze', 'C1.ab'],
-      gist: { f: ['ptab', C1DIV], box: [C1ZERO], t: ['표처럼 분모가 0 으로 가는데 분자가 2 로 가면 값은 한없이 커진다. 극한값이 남았다면 분자도 0 으로 간 것이다.', '이 사실로 식 하나를 얻고, 약분하고 남은 식의 극한값으로 식을 하나 더 얻는다.'] },
+    // ── 6. 0/0 꼴 ──
+    { id: 'zero', n: '분자도 분모도 0 으로 갈 때', s: '0 을 만든 인수를 지운다', ty: ['zz', 'rat0'], chk: ['C1.zz', 'C1.rat0'],
+      gist: { f: C1HOLE({ arr: 1, ef: 1 }), box: ['x → 1 일 때 ' + C1Q + ' = ' + fr('(x − 1)(x + 1)', 'x − 1') + ' = x + 1 → 2'], t: ['분자와 분모가 함께 0 으로 가는 <b>0/0 꼴</b>은 0 을 만드는 인수를 찾아 약분한 다음 수를 넣는다. x → 1 에서 x 는 1 이 아니므로 x − 1 로 약분해도 된다.', '근호가 있으면 가운데 부호만 바꾼 식을 분자와 분모에 함께 곱해 근호를 없앤다. 이것이 <b>유리화</b>다.'] },
       gk: {
-        squeeze: { f: C1SQZ, box: [C1SQBOX], t: ['가운데 낀 함수 h(x) 의 식은 몰라도 된다. 위아래의 두 함수가 같은 값 α 를 향하면 그 사이의 함수도 α 를 향한다.', '부등식의 각 변을 같은 양수로 나눈 다음, 양 끝의 극한값을 구한다.'] },
-        fpoly: { box: ['f(x) 가 다항함수일 때', lim('x→∞', fr('f(x)', 'x<sup>2</sup>')) + ' = 2 이면 f(x) 는 이차식이고 x<sup>2</sup> 의 계수는 2', lim('x→1', fr('f(x)', 'x − 1')) + ' = 6 이면 f(1) = 0'], t: ['조건 하나가 식 하나를 알려 준다. x → ∞ 의 조건은 차수와 최고차항의 계수를, 분모가 0 으로 가는 조건은 인수를 알려 준다.', '위의 두 조건이면 f(x) = 2(x − 1)(x + k) 로 놓을 수 있다. 약분하고 남은 식의 극한값 6 으로 k 를 정한다.'] }
+        rat0: { f: C1Z3, box: ['(' + rt('x + 2') + ' − 2)(' + rt('x + 2') + ' + 2) = (x + 2) − 4 = x − 2'], t: ['0/0 꼴인데 근호가 있으면 <b>유리화</b>한다. 근호가 있는 쪽에서 가운데 부호만 바꾼 식을 분자와 분모에 함께 곱한다.', '근호가 사라지면 0 을 만들던 인수가 드러나 약분된다. 수는 그다음에 넣는다. 그림은 ' + LM('2', fr(rt('x + 2') + ' − 2', 'x − 2')) + ' = ' + fr('1', '4') + ' 이다.'] }
       },
       cards: [
-        { k: 'hook', h: '아래가 0 으로 가는데 값이 남았다',
-          t0: [lim('x→1', fr('x<sup>2</sup> + ax + b', 'x − 1')) + ' = 3 이라는 조건이 있다. 분모 x − 1 은 0 으로 간다. 분자는 어디로 갈까.'],
-          f: ['ptab', C1DIV],
-          t: ['만약 분자가 2 처럼 0 이 아닌 수로 간다면, 2 를 점점 작은 수로 나누는 셈이라 값이 표처럼 한없이 커진다.', '그런데 극한값은 3 으로 남았다. 그렇다면 분자도 0 으로 간 것이다. <em>0 끼리 만나야 값이 남는다.</em>'] },
-        { k: 'rule', h: '0 으로 가는 분모, 살아남은 극한값',
-          box: [C1ZERO],
-          ex: [lim('x→1', fr('x<sup>2</sup> + ax + b', 'x − 1')) + ' = 3 이면 ' + lim('x→1', '(x<sup>2</sup> + ax + b)') + ' = 0, 곧 1 + a + b = 0'],
-          t: ['까닭은 극한의 성질에 있다. ' + lim('x→a', fr('f(x)', 'g(x)')) + ' = α 라 하자. f(x) 는 ' + fr('f(x)', 'g(x)') + ' 와 g(x) 의 곱이므로', [lim('x→a', 'f(x)') + ' = ' + lim('x→a', '{' + fr('f(x)', 'g(x)') + ' × g(x)}') + ' = α × 0 = 0'], '문제에서 “분모가 0 으로 가는데 극한값이 있다”는 모습이 보이면 곧바로 “분자도 0 으로 간다”를 적는다.', '거꾸로도 쓴다. 극한값이 0 이 아닌데 분자가 0 으로 가면 분모도 0 으로 간다. 예를 들어 ' + lim('x→2', fr('x − 2', 'x<sup>2</sup> + ax')) + ' = ' + fr('1', '2') + ' 이면 분모도 0 으로 가야 하므로 4 + 2a = 0 이다.'] },
-        { k: 'walk', h: '조건을 2번 써서 문자 2개를 정한다', q: lim('x→1', fr('x<sup>2</sup> + ax + b', 'x − 1')) + ' = 3 일 때, <span class="nbu">상수 a, b 의</span> 값은?',
-          steps: [['분모가 0 으로 가고 극한값이 있으므로 분자도 0 으로 간다. 1 + a + b = 0', '분자는 다항식이라 x = 1 을 그대로 넣는다.'], ['b = −a − 1 을 분자에 넣는다. x<sup>2</sup> + ax − a − 1', ''], ['둘씩 묶는다. <span class="nbu">(x<sup>2</sup> − 1) + a(x − 1) =</span> <span class="nbu">(x − 1)(x + 1) + a(x − 1)</span>', ''], ['(x − 1) 로 묶으면 (x − 1)(x + a + 1)', 'x = 1 을 넣으면 0 이 되는 식은 (x − 1) 로 반드시 나누어떨어진다.'], [lim('x→1', fr('(x − 1)(x + a + 1)', 'x − 1')) + ' = ' + lim('x→1', '(x + a + 1)') + ' = a + 2', 'x → 1 에서 x ≠ 1 이므로 약분할 수 있다. 남은 식에 1 을 넣는다.'], ['a + 2 = 3 이므로 a = 1, b = −a − 1 = −2', '']], a: 'a = 1, b = −2' },
-        { k: 'see', h: '위아래 벽 사이에 낀 함수',
-          t0: ['붉은 곡선 y = h(x) 의 식은 모른다. 다만 늘 y = f(x) 와 y = g(x) 사이에 끼어 있다는 것만 안다.'],
-          f: C1SQZ,
-          cap: 'x 가 a 로 다가갈 때 위아래 벽 f(x) 와 g(x) 가 모두 α 를 향하니, 사이에 낀 h(x) 도 α 를 향할 수밖에 없다.',
-          box: [lim('x→a', 'f(x)') + ' = α, ' + lim('x→a', 'g(x)') + ' = β 일 때, a 에 가까운 모든 x 에서', '<span class="nbu mxg"><span style="margin-right:.4em">①</span>f(x) ≤ g(x) 이면</span> α ≤ β', '<span class="nbu mxg"><span style="margin-right:.4em">②</span>f(x) ≤ h(x) ≤ g(x) 이고</span> α = β 이면 ' + lim('x→a', 'h(x)') + ' = α'],
-          ex: ['모든 실수 x 에서 −x<sup>2</sup> ≤ h(x) ≤ x<sup>2</sup> 이면 ' + lim('x→0', '(−x<sup>2</sup>)') + ' = ' + lim('x→0', 'x<sup>2</sup>') + ' = 0 이므로 ' + lim('x→0', 'h(x)') + ' = 0'],
-          t: ['이것이 <b>함수의 극한의 대소 관계</b>다. α 와 β 는 실수이고, x → ∞ 나 x → −∞ 일 때도 똑같이 성립한다.'] },
-        { k: 'walk', h: '세 변을 같은 식으로 나눈다', q: '함수 f(x) 가 모든 양의 실수 x 에 대하여 2x<sup>2</sup> − 1 ≤ f(x) ≤ 2x<sup>2</sup> + 3 을 만족시킬 때, ' + lim('x→∞', fr('f(x)', 'x<sup>2</sup> + 1')) + ' 의 값은?',
-          steps: [['부등식의 각 변을 x<sup>2</sup> + 1 로 나눈다.', 'x<sup>2</sup> + 1 은 양수라서 부등호의 방향이 바뀌지 않는다.'], [fr('2x<sup>2</sup> − 1', 'x<sup>2</sup> + 1') + ' ≤ ' + fr('f(x)', 'x<sup>2</sup> + 1') + ' ≤ ' + fr('2x<sup>2</sup> + 3', 'x<sup>2</sup> + 1'), ''], ['왼쪽 끝: ' + lim('x→∞', fr('2x<sup>2</sup> − 1', 'x<sup>2</sup> + 1')) + ' = 2', '∞/∞ 꼴이고 분자와 분모의 차수가 같으므로, 최고차항의 계수의 비 2 가 극한값이다.'], ['오른쪽 끝: ' + lim('x→∞', fr('2x<sup>2</sup> + 3', 'x<sup>2</sup> + 1')) + ' = 2', '같은 까닭으로 2 다.'], ['양 끝이 모두 2 를 향하므로 사이에 낀 ' + fr('f(x)', 'x<sup>2</sup> + 1') + ' 도 2 를 향한다.', '함수의 극한의 대소 관계다.']], a: '2' },
-        { k: 'walk', h: '극한 조건으로 다항함수 찾기', q: '다항함수 f(x) 가 ' + lim('x→∞', fr('f(x)', 'x<sup>2</sup>')) + ' = 2, ' + lim('x→1', fr('f(x)', 'x − 1')) + ' = 6 을 만족시킬 때, f(x) 를 구하시오.',
-          steps: [['첫째 조건에서 f(x) 는 이차식이고 x<sup>2</sup> 의 계수는 2 이다.', '∞/∞ 꼴의 극한값이 0 도 발산도 아닌 2 이려면 분자와 분모의 차수가 같고, 최고차항의 계수의 비가 2 여야 한다.'], ['둘째 조건에서 분모가 0 으로 가고 극한값이 있으므로 f(1) = 0', '그래서 f(x) 는 (x − 1) 을 인수로 갖는다.'], ['f(x) = 2(x − 1)(x + k) 로 놓는다.', '이차식이고, x<sup>2</sup> 의 계수가 2 이고, (x − 1) 을 인수로 갖는 식이다.'], [lim('x→1', fr('2(x − 1)(x + k)', 'x − 1')) + ' = ' + lim('x→1', '2(x + k)') + ' = 2(1 + k)', '(x − 1) 을 약분하고 1 을 넣는다.'], ['2(1 + k) = 6 이므로 k = 2', ''], ['f(x) = 2(x − 1)(x + 2)', '']], a: 'f(x) = 2(x − 1)(x + 2)' },
-        { k: 'trap', h: '분자가 0 으로 간다고만 쓰고 멈추는 실수', q: lim('x→1', fr('x<sup>2</sup> + ax + b', 'x − 1')) + ' = 3 일 때, <span class="nbu">상수 a, b 의</span> 값은?',
-          bad: '분자가 0 으로 가므로 1 + a + b = 0 이다. 문자가 둘인데 식이 하나라 더 풀 수 없다.', good: '조건은 하나 더 있다. b = −a − 1 을 넣어 인수분해하면 분자는 (x − 1)(x + a + 1) 이다. 약분하고 남은 x + a + 1 에 1 을 넣은 값 a + 2 가 극한값 3 과 같다.',
+        { k: 'see', h: '같은 0/0 인데 결과가 다르다', f: C1ZR, ctl: { k: 'tabs', o: ['1 에 수렴', '0 에 수렴', '발산'], v: 0 },
+          t0: ['분자와 분모가 모두 0 에 한없이 가까워지는 극한을 <b>0/0 꼴</b>이라고 한다. 아래의 세 식은 모두 x → 0 일 때 0/0 꼴이다.'],
+          cap: function (v) { return ['x ≠ 0 일 때 ' + fr('x', 'x') + ' = 1 이므로 ' + LM('0', fr('x', 'x')) + ' = 1', 'x ≠ 0 일 때 ' + fr(X2, 'x') + ' = x 이므로 ' + LM('0', fr(X2, 'x')) + ' = 0', 'x ≠ 0 일 때 ' + fr('x', X2) + ' = ' + fr('1', 'x') + ' 이므로 x → 0 일 때 발산한다.'][v]; },
+          t: ['0/0 이라는 모양만 보고는 답을 알 수 없다. 값이 0 이라는 뜻도, 없다는 뜻도 아니다. <em>약분한 다음의 식</em>이 답을 정한다.'] },
+        { k: 'see', h: '구멍을 만든 인수를 지운다', f: ['stack', [['c1cancel'], C1HOLE({ arr: 1, ef: 1 })]],
+          t0: [LM('1', C1Q) + ' 에서 x = 1 을 넣으면 분자는 1 − 1 = 0, 분모도 1 − 1 = 0 이다.'],
+          t: ['분자와 분모가 함께 0 이 되는 것은 둘 다 (x − 1) 을 인수로 갖기 때문이다. 그래프에 구멍을 만든 것도 이 인수다.', 'x → 1 에서 x 는 1 이 아니므로 x − 1 은 0 이 아니다. 그래서 약분해도 된다. 약분하고 남은 x + 1 에는 1 을 넣을 수 있다.'] },
+        { k: 'rule', h: '약분할 인수는 정해져 있다', f: C1FG, cap: '두 다항함수의 그래프가 x = a 에서 함께 x축과 만난다. 이때 두 식은 모두 (x − a) 를 인수로 갖는다.',
+          box: ['다항식 f(x), g(x) 에서 f(a) = 0, g(a) = 0 이면', 'f(x) = (x − a)<i>P</i>(x), g(x) = (x − a)Q(x)', LM('a', fr('f(x)', 'g(x)')) + ' = ' + LM('a', fr('<i>P</i>(x)', 'Q(x)')) + ' = ' + fr('<i>P</i>(a)', 'Q(a)') + '  (Q(a) ≠ 0)'],
+          ex: [LM('3', fr(X2 + ' − 9', X2 + ' − 3x')) + ' = ' + LM('3', fr('(x − 3)(x + 3)', 'x(x − 3)')) + ' = ' + LM('3', fr('x + 3', 'x')) + ' = 2'],
+          t: ['다항식에 a 를 넣어 0 이 되면 그 다항식은 (x − a) 로 나누어떨어진다. 이것이 <b>인수정리</b>다.', '그래서 분자와 분모가 다항식인 0/0 꼴은 x → a 일 때 늘 (x − a) 로 약분할 수 있다. 인수분해가 바로 보이지 않으면 (x − a) 로 나누는 조립제법을 쓴다.'] },
+        { k: 'walk', h: '인수분해해서 약분하기', q: LM('2', fr(X2 + ' + x − 6', 'x − 2')) + ' 의 값은?',
+          steps: [['x = 2 를 넣으면 분자는 4 + 2 − 6 = 0, 분모는 2 − 2 = 0', '0/0 꼴이다. 분자도 (x − 2) 를 인수로 갖는다는 신호다.'], [X2 + ' + x − 6 = (x − 2)(x + 3)', '곱해서 −6, 더해서 1 이 되는 두 수는 −2 와 3 이다.'], [fr('(x − 2)(x + 3)', 'x − 2') + ' = x + 3', 'x → 2 에서 x ≠ 2 이므로 (x − 2) 로 약분할 수 있다.'], [LM('2', '(x + 3)') + ' = 2 + 3 = 5', '그래프는 직선 y = x + 3 에서 점 (2, 5) 가 빠진 모양이다.', C1Z1]], a: '5' },
+        { k: 'walk', h: '분자도 분모도 인수분해하기', q: LM('1', fr(X3 + ' − 1', X2 + ' − 1')) + ' 의 값은?',
+          steps: [['x = 1 을 넣으면 분자도 0, 분모도 0 이다.', '0/0 꼴이므로 둘 다 (x − 1) 을 인수로 갖는다.'], [X3 + ' − 1 = (x − 1)(' + X2 + ' + x + 1), <span class="nbu">' + X2 + ' − 1 = (x − 1)(x + 1)</span>', '인수분해 공식 a<sup>3</sup> − b<sup>3</sup> = (a − b)(a<sup>2</sup> + ab + b<sup>2</sup>) 을 쓴다.'], [fr('(x − 1)(' + X2 + ' + x + 1)', '(x − 1)(x + 1)') + ' = ' + fr(X2 + ' + x + 1', 'x + 1'), 'x → 1 에서 x ≠ 1 이므로 약분할 수 있다.'], [LM('1', fr(X2 + ' + x + 1', 'x + 1')) + ' = ' + fr('1 + 1 + 1', '1 + 1') + ' = ' + fr('3', '2'), '분모의 극한값 2 가 0 이 아니므로 1 을 넣어 나눈다.', C1Z2]], a: fr('3', '2') },
+        { k: 'walk', h: '분자에 근호가 있을 때', q: LM('2', fr(rt('x + 2') + ' − 2', 'x − 2')) + ' 의 값은?',
+          steps: [['x = 2 를 넣으면 분자는 ' + rt('4') + ' − 2 = 0, 분모도 0 이다.', '0/0 꼴인데 인수분해할 것이 보이지 않는다. 근호가 있을 때는 <b>유리화</b>한다.'], ['분자와 분모에 ' + rt('x + 2') + ' + 2 를 곱한다. 분자는 <span class="nbu">(' + rt('x + 2') + ' − 2)(' + rt('x + 2') + ' + 2) =</span> <span class="nbu">(x + 2) − 4 = x − 2</span>', '가운데 부호만 바꾼 식을 곱하면 (A − B)(A + B) = A<sup>2</sup> − B<sup>2</sup> 이 되어 근호가 사라진다.'], [fr('x − 2', '(x − 2)(' + rt('x + 2') + ' + 2)') + ' = ' + fr('1', rt('x + 2') + ' + 2'), '분모는 곱을 풀지 않고 그대로 둔다. x ≠ 2 이므로 (x − 2) 로 약분할 수 있다.'], [LM('2', fr('1', rt('x + 2') + ' + 2')) + ' = ' + fr('1', '2 + 2') + ' = ' + fr('1', '4'), 'x 가 2 로 다가가면 ' + rt('x + 2') + ' 는 ' + rt('4') + ' = 2 로 간다.', C1Z3]], a: fr('1', '4') },
+        { k: 'walk', h: '분모에 근호가 있을 때', q: LM('3', fr('x − 3', rt('x + 1') + ' − 2')) + ' 의 값은?',
+          steps: [['x = 3 을 넣으면 분자는 0, 분모는 ' + rt('4') + ' − 2 = 0 이다.', '0/0 꼴이다. 이번에는 근호가 분모에 있다.'], ['분자와 분모에 ' + rt('x + 1') + ' + 2 를 곱한다. 분모는 <span class="nbu">(' + rt('x + 1') + ' − 2)(' + rt('x + 1') + ' + 2) =</span> <span class="nbu">(x + 1) − 4 = x − 3</span>', '근호가 있는 쪽을 유리화한다.'], [fr('(x − 3)(' + rt('x + 1') + ' + 2)', 'x − 3') + ' = ' + rt('x + 1') + ' + 2', 'x ≠ 3 이므로 (x − 3) 으로 약분할 수 있다.'], [LM('3', '(' + rt('x + 1') + ' + 2)') + ' = 2 + 2 = 4', '', C1Z4]], a: '4' },
+        { k: 'trap', h: '한쪽에만 곱하는 실수', q: LM('0', fr(rt('x + 1') + ' − 1', 'x')) + ' 의 값은?', f: C1Z5,
+          bad: '분자에 ' + rt('x + 1') + ' + 1 을 곱하면 (x + 1) − 1 = x 이다. 따라서 ' + fr('x', 'x') + ' = 1 이고 극한값은 1 이다.', good: '분자에 곱한 식은 분모에도 곱해야 분수의 값이 그대로다. ' + fr('x', 'x(' + rt('x + 1') + ' + 1)') + ' = ' + fr('1', rt('x + 1') + ' + 1') + ' 이므로 극한값은 ' + fr('1', '1 + 1') + ' = ' + fr('1', '2') + ' 이다.',
+          t: ['그래프에서 빈 점의 높이를 보면 1 이 아니라 ' + fr('1', '2') + ' 이다. 유리화는 식의 <em>모양만</em> 바꾸는 일이다. 값이 달라졌다면 어딘가에서 한쪽만 곱한 것이다.'] }
+      ] },
+    // ── 7. ∞/∞ 꼴 ──
+    { id: 'infr', n: '분자도 분모도 ∞ 로 갈 때', s: '가장 센 항만 남는다', ty: ['inf'], chk: ['C1.inf'],
+      gist: { f: C1DG(0), box: ['분자, 분모가 다항식이고 x → ∞ 일 때', '차수가 같으면 최고차항의 계수의 비', '분모의 차수가 더 크면 0', '분자의 차수가 더 크면 발산'],
+        t: ['x 가 커질수록 차수가 낮은 항은 최고차항에 견주어 아주 작아진다. 그래서 가장 센 항끼리의 비만 남는다. 식으로는 분자와 분모를 <em>분모의 최고차항</em>으로 나눈다.', '그림은 ' + LM('∞', C1R) + ' = ' + fr('2', '1') + ' = 2 이다.'] },
+      cards: [
+        { k: 'see', h: '차수가 높을수록 훨씬 빨리 커진다', f: ['stack', [C1PWG, C1POW]],
+          t0: ['x 가 커질 때 x, ' + X2 + ', ' + X3 + ' 이 얼마나 커지는지 그래프와 표로 견주어 본다.'],
+          cap: 'x = 1000 일 때 ' + X2 + ' 은 x 의 1000배, ' + X3 + ' 은 ' + X2 + ' 의 1000배다.',
+          t: ['x &gt; 1 에서 x 가 커질수록 차수가 높은 쪽이 훨씬 빨리 커지고, 그 차이는 한없이 벌어진다.', '그래서 x 가 아주 클 때 2' + X2 + ' + 3x 같은 식의 크기는 차수가 가장 높은 항 2' + X2 + ' 이 정한다. x = 1000 이면 2' + X2 + ' 은 2000000 인데 3x 는 3000 뿐이다.'] },
+        { k: 'see', h: '가장 센 항만 남는다', f: ['stack', [C1DG(0), C1BIG]],
+          t0: ['분자와 분모가 모두 한없이 커지는 극한을 <b>∞/∞ 꼴</b>이라고 한다. ' + LM('∞', C1R) + ' 도 그렇다. 항마다 큰 수를 넣어 본다.'],
+          cap: '맨 아래 줄은 ' + C1R + ' 의 값을 소수점 아래 넷째 자리에서 반올림한 값이다.',
+          t: ['x 가 커질수록 3x 는 2' + X2 + ' 에 견주어, 1 은 ' + X2 + ' 에 견주어 아주 작아진다. 그래서 값은 가장 센 항끼리의 비에 한없이 가까워진다.', [fr('2' + X2, X2) + ' = 2'], '표의 값 2.277, 2.030, 2.003 이 그렇게 2 로 다가가고, 그래프는 직선 y = 2 에 한없이 가까워진다.'] },
+        { k: 'see', h: '식으로는 분모의 최고차항으로 나눈다', f: ['stack', [C1SMG, C1SMALL]],
+          t0: [C1R + ' 의 분자와 분모를 분모의 최고차항 ' + X2 + ' 으로 각각 나눈다. x → ∞ 이므로 x ≠ 0 이고, 나누어도 된다.', [C1R + ' = ' + fr('2 + ' + fr('3', 'x'), '1 + ' + fr('1', X2))], '나누고 나니 x 가 작은 분수의 분모에만 남았다. 그 두 항에 큰 수를 넣어 본다.'],
+          t: ['x 가 한없이 커지면 ' + fr('3', 'x') + ' 과 ' + fr('1', X2) + ' 은 0 에 한없이 가까워진다. 따라서', [LM('∞', C1R) + ' = ' + fr('2 + 0', '1 + 0') + ' = 2']] },
+        { k: 'rule', h: '차수를 견주면 답이 보인다', f: function (v) { return ['stack', [C1DG(v), C1DEG(v)]]; }, ctl: { k: 'tabs', o: ['차수가 같다', '분모가 높다', '분자가 높다'], v: 0 },
+          cap: function (v) { return ['분자와 분모가 모두 이차식이다. 최고차항의 계수의 비 ' + fr('2', '1') + ' = 2 에 수렴한다.', '분모의 차수가 더 크다. 분모가 훨씬 빨리 커져서 0 에 수렴한다.', '분자의 차수가 더 크다. 분자가 훨씬 빨리 커져서 한없이 커진다. 발산한다.'][v] + ' 표의 값은 소수점 아래 넷째 자리에서 반올림한 값이다.'; },
+          box: ['분자, 분모가 다항식이고 x → ∞ 또는 x → −∞ 일 때', '차수가 같으면 최고차항의 계수의 비', '분모의 차수가 더 크면 0', '분자의 차수가 더 크면 발산'],
+          t: ['위와 아래 가운데 어느 쪽이 더 빨리 커지는지를 보는 것이다. 빠르기가 같으면 비가 남고, 아래가 빠르면 0 으로 눌리고, 위가 빠르면 한없이 커진다.'] },
+        { k: 'walk', h: '분모의 최고차항으로 나누기', q: LM('∞', fr('−' + X2 + ' − x + 5', '4' + X2 + ' − 2x + 2')) + ' 의 값은?',
+          steps: [['분자와 분모를 분모의 최고차항 ' + X2 + ' 으로 각각 나눈다. ' + fr('−1 − ' + fr('1', 'x') + ' + ' + fr('5', X2), '4 − ' + fr('2', 'x') + ' + ' + fr('2', X2)), '∞/∞ 꼴이다. 차수가 낮은 항들이 0 으로 가도록 모양을 바꾼다.'], ['x → ∞ 일 때 ' + fr('1', 'x') + ', ' + fr('5', X2) + ', ' + fr('2', 'x') + ', ' + fr('2', X2) + ' 는 모두 0 에 한없이 가까워진다.', ''], [fr('−1 − 0 + 0', '4 − 0 + 0') + ' = −' + fr('1', '4'), '최고차항의 계수의 비 ' + fr('−1', '4') + ' 과 같다. 그래프는 직선 y = −' + fr('1', '4') + ' 에 한없이 가까워진다.', C1W1]], a: '−' + fr('1', '4') },
+        { k: 'walk', h: '근호 속의 ' + X2, q: LM('∞', fr(rt('4' + X2 + ' + 1'), 'x + 1')) + ' 의 값은?',
+          steps: [['분자와 분모를 x 로 각각 나눈다. 분모는 1 + ' + fr('1', 'x'), '근호 속이 이차식이면 근호 전체는 x 의 일차식처럼 커진다. 그래서 분모의 최고차항 x 로 나눈다.'], ['x &gt; 0 이면 x = ' + rt(X2) + ' 이므로 <span class="nbu">' + fr(rt('4' + X2 + ' + 1'), 'x') + ' = ' + rt(fr('4' + X2 + ' + 1', X2)) + ' = ' + rt('4 + ' + fr('1', X2)) + '</span>', 'x → ∞ 이므로 x 를 양수로 보아도 된다. x 가 근호 안으로 들어가면 ' + X2 + ' 이 된다.'], [fr(rt('4 + 0'), '1 + 0') + ' = 2', 'x → ∞ 일 때 ' + fr('1', X2) + ' 도 ' + fr('1', 'x') + ' 도 0 에 한없이 가까워진다.', C1W2]], a: '2' },
+        { k: 'see', h: 'x → −∞ 이면 부호가 달라진다', f: C1W3, ctl: { k: 'tabs', o: ['x → ∞', 'x → −∞'], v: 0 },
+          t0: ['함수 ' + fr(rt(X2 + ' + 1'), 'x') + ' 은 양 끝에서 서로 다른 값에 수렴한다. 근호는 언제나 0 이상인데 분모 x 의 부호가 바뀌기 때문이다.'],
+          cap: function (v) { return v ? 'x &lt; 0 이면 x = −' + rt(X2) + ' 이므로 ' + fr(rt(X2 + ' + 1'), 'x') + ' = −' + rt('1 + ' + fr('1', X2)) + ' 이고, 극한값은 −1 이다.' : 'x &gt; 0 이면 x = ' + rt(X2) + ' 이므로 ' + fr(rt(X2 + ' + 1'), 'x') + ' = ' + rt('1 + ' + fr('1', X2)) + ' 이고, 극한값은 1 이다.'; },
+          t: ['x → −∞ 인 극한이 어려우면 x = −t 로 바꾼다. x → −∞ 이면 t → ∞ 이므로 양수 t 의 식으로 계산할 수 있다.', ['x = −t 일 때 ' + fr(rt(X2 + ' + 1'), 'x') + ' = ' + fr(rt('t<sup>2</sup> + 1'), '−t') + ' = −' + rt('1 + ' + fr('1', 't<sup>2</sup>'))]] },
+        { k: 'trap', h: rt(X2) + ' 을 늘 x 로 쓰는 실수', q: LM('−∞', fr(rt('4' + X2 + ' + 1'), 'x + 1')) + ' 의 값은?', f: C1W4, cap: '푸른 선 y = ' + rt(X2) + ' 은 x &lt; 0 에서 붉은 점선 y = x 와 다르다. x &lt; 0 이면 ' + rt(X2) + ' = −x 이다.',
+          bad: 'x = ' + rt(X2) + ' 을 써서 분자와 분모를 x 로 나누면 ' + fr(rt('4 + ' + fr('1', X2)), '1 + ' + fr('1', 'x')) + ' 이므로 극한값은 2 다.', good: 'x = −t 로 놓으면 x → −∞ 일 때 t → ∞ 이다. <span class="nbu">' + fr(rt('4t<sup>2</sup> + 1'), '−t + 1') + ' = ' + fr(rt('4 + ' + fr('1', 't<sup>2</sup>')), '−1 + ' + fr('1', 't')) + '</span> 이므로 극한값은 ' + fr('2', '−1') + ' = −2 이다.',
+          t: ['x 가 음수이면 분모 x + 1 은 x &lt; −1 에서 음수이고 분자는 양수다. 값이 양수 2 로 갈 수 없다는 것만 살펴도 실수를 찾을 수 있다.'] }
+      ] },
+    // ── 8. ∞ − ∞ 꼴, ∞ × 0 꼴 ──
+    { id: 'diff', n: '∞ − ∞ 꼴, ∞ × 0 꼴', s: '빼거나 곱하기 전에 모양부터', ty: ['rt'], chk: ['C1.rt'],
+      gist: { f: C1D(0), box: ['(' + rt(X2 + ' + 2x') + ' − x)(' + rt(X2 + ' + 2x') + ' + x) = 2x', '<span class="nbu">x → ∞ 일 때</span> <span class="nbu">' + rt(X2 + ' + 2x') + ' − x =</span> <span class="nbu">' + fr('2x', rt(X2 + ' + 2x') + ' + x') + ' → 1</span>'],
+        t: ['∞ − ∞ 꼴은 이대로는 값을 알 수 없다. 근호가 있으면 분모가 1 인 분수로 보고 <b>유리화</b>해서 ∞/∞ 꼴로 바꾼다. 다항식이면 최고차항으로 묶는다.', '∞ × 0 꼴은 통분하거나 유리화해서 0/0 꼴이나 ∞/∞ 꼴로 바꾼다.'] },
+      cards: [
+        { k: 'see', h: '같은 ∞ − ∞ 인데 결과가 다르다', f: function (v) { return ['stack', [C1D(v), C1TB('차', [['0.95445', '0.99505', '0.99950'], ['3', '3', '3'], ['90', '9900', '999000']][v], ['1', '3', '∞'][v], 34)]]; }, ctl: { k: 'tabs', o: ['1 에 수렴', '3 에 수렴', '발산'], v: 0 },
+          t0: ['한없이 커지는 두 식의 차를 살피는 극한을 <b>∞ − ∞ 꼴</b>이라고 한다. 두 식이 얼마나 비슷한 빠르기로 커지는지에 따라 결과가 달라진다.'],
+          cap: function (v) { return [LM('∞', '(' + rt(X2 + ' + 2x') + ' − x)') + ' = 1. 표의 값은 소수점 아래 여섯째 자리에서 반올림한 값이다.', LM('∞', '{(x + 3) − x}') + ' = 3. 두 식의 차는 늘 3 이다.', LM('∞', '(' + X2 + ' − x)') + ' = ∞. ' + X2 + ' 이 x 보다 훨씬 빨리 커진다.'][v]; },
+          t: ['∞ 는 수가 아니므로 ∞ − ∞ = 0 처럼 계산할 수 없다. 식의 모양을 바꾼 다음에 판단한다.'] },
+        { k: 'see', h: '다항식은 최고차항으로 묶는다', f: ['stack', [C1D3, C1TB(X2.replace(/<sup>2<\/sup>/, '^2') + ' − 3x', ['70', '9700', '997000'], '∞', 58)]],
+          t0: [LM('∞', '(' + X2 + ' − 3x)') + ' 를 살핀다. ' + X2 + ' 도 3x 도 한없이 커진다. 최고차항 ' + X2 + ' 으로 묶으면 곱의 모양이 된다.', [X2 + ' − 3x = ' + X2 + '(1 − ' + fr('3', 'x') + ')']],
+          t: ['x → ∞ 일 때 괄호 안은 1 에 한없이 가까워지고 ' + X2 + ' 은 한없이 커진다. 그래서 곱도 한없이 커진다.', [LM('∞', '(' + X2 + ' − 3x)') + ' = ∞'], '차수가 다른 항의 차에서는 차수가 가장 높은 항이 이긴다.'] },
+        { k: 'walk', h: '근호가 있으면 유리화', q: LM('∞', '(' + rt(X2 + ' + 2x') + ' − x)') + ' 의 값은?',
+          steps: [['분모가 1 인 분수로 보고, 분자와 분모에 ' + rt(X2 + ' + 2x') + ' + x 를 곱한다.', '∞ − ∞ 꼴에 근호가 있으면 유리화한다.'], ['분자는 <span class="nbu">(' + rt(X2 + ' + 2x') + ' − x)(' + rt(X2 + ' + 2x') + ' + x) =</span> <span class="nbu">(' + X2 + ' + 2x) − ' + X2 + ' = 2x</span>', '(A − B)(A + B) = A<sup>2</sup> − B<sup>2</sup> 이다.'], [rt(X2 + ' + 2x') + ' − x = ' + fr('2x', rt(X2 + ' + 2x') + ' + x') + ' = ' + fr('2', rt('1 + ' + fr('2', 'x')) + ' + 1'), '∞/∞ 꼴이 되었으므로 분자와 분모를 x 로 나눈다. x &gt; 0 일 때 x = ' + rt(X2) + ' 이다.'], [fr('2', rt('1 + 0') + ' + 1') + ' = ' + fr('2', '2') + ' = 1', 'x → ∞ 일 때 ' + fr('2', 'x') + ' 는 0 에 한없이 가까워진다. 그래프는 직선 y = 1 에 한없이 가까워진다.', C1D(0)]], a: '1' },
+        { k: 'walk', h: '∞ × 0 꼴은 통분한다', q: LM('0', fr('1', 'x') + '(' + fr('1', 'x + 1') + ' − 1)') + ' 의 값은?',
+          steps: [['x → 0 일 때 ' + fr('1', 'x') + ' 의 절댓값은 한없이 커지고, 괄호 안은 ' + fr('1', '1') + ' − 1 = 0 으로 간다.', '이런 모양을 <b>∞ × 0 꼴</b>이라고 한다. 이대로는 값을 알 수 없다.'], ['괄호 안을 통분한다. ' + fr('1', 'x + 1') + ' − 1 = ' + fr('1 − (x + 1)', 'x + 1') + ' = ' + fr('−x', 'x + 1'), ''], [fr('1', 'x') + ' × ' + fr('−x', 'x + 1') + ' = −' + fr('1', 'x + 1'), 'x → 0 에서 x ≠ 0 이므로 x 로 약분할 수 있다.'], [LM('0', '(−' + fr('1', 'x + 1') + ')') + ' = −' + fr('1', '0 + 1') + ' = −1', '그래프에서 빈 점은 (0, −1) 이다.', C1D4]], a: '−1' },
+        { k: 'rule', h: '바로 알 수 없는 4가지 꼴', f: C1F4, ctl: { k: 'tabs', o: ['0/0', '∞/∞', '∞ − ∞', '∞ × 0'], v: 0 },
+          cap: function (v) { return [LM('1', C1Q) + ' = 2. 약분해서 구했다.', LM('∞', C1R) + ' = 2. 분모의 최고차항으로 나누어 구했다.', LM('∞', '(' + rt(X2 + ' + 2x') + ' − x)') + ' = 1. 유리화해서 구했다.', LM('0', fr('1', 'x') + '(' + fr('1', 'x + 1') + ' − 1)') + ' = −1. 통분해서 구했다.'][v]; },
+          rh: ['꼴', '모양을 바꾸는 방법'], rows: [['0/0', '인수분해해서 약분한다.<br>근호가 있으면 유리화한다.'], ['∞/∞', '분모의 최고차항으로 나눈다.'], ['∞ − ∞', '최고차항으로 묶는다.<br>근호가 있으면 유리화한다.'], ['∞ × 0', '통분하거나 유리화해서<br>다른 꼴로 바꾼다.']],
+          t: ['4가지 꼴은 “답이 없다”는 뜻이 아니라 “아직 모른다”는 뜻이다. 모양을 바꾸면 수렴하는지 발산하는지 드러난다.'] },
+        { k: 'trap', h: '∞ 를 수처럼 계산하는 실수', q: LM('∞', fr('3x + 1', X2 + ' + 1')) + ' 의 값은?', f: C1DG(1),
+          bad: '분자도 ∞ 로 가고 분모도 ∞ 로 간다. 같은 것끼리 나누었으니 ∞/∞ = 1 이다.', good: '분자와 분모를 ' + X2 + ' 으로 나누면 ' + fr(fr('3', 'x') + ' + ' + fr('1', X2), '1 + ' + fr('1', X2)) + ' 이므로 극한값은 ' + fr('0 + 0', '1 + 0') + ' = 0 이다.',
+          t: ['둘 다 한없이 커져도 커지는 빠르기가 다르다. ' + X2 + ' + 1 이 3x + 1 보다 훨씬 빨리 커지므로 분수는 0 으로 눌린다.', '∞ − ∞ = 0, ∞ × 0 = 0 도 모두 틀린 계산이다. ∞ 는 수가 아니다.'] }
+      ] },
+    // ── 9. 미정계수의 결정 ──
+    { id: 'coef', n: '극한값으로 상수 정하기', s: '값이 남으려면 0 끼리 만나야 한다', ty: ['ab'], chk: ['C1.ab'],
+      gist: { f: C1AB1(1), box: [LM('a', fr('f(x)', 'g(x)')) + ' = α (α 는 실수)이고 ' + LM('a', 'g(x)') + ' = 0 이면', LM('a', 'f(x)') + ' = 0'],
+        t: ['분모가 0 으로 가는데 극한값이 있으면 분자도 0 으로 간다. 이 사실로 식 하나를 얻는다.', '그 식으로 문자를 하나 줄이고, 약분하고 남은 식의 극한값으로 식을 하나 더 얻는다. 그림은 ' + LM('1', fr(X2 + ' + ax + b', 'x − 1')) + ' = 3 에서 a = 1, b = −2 인 경우다.'] },
+      cards: [
+        { k: 'hook', h: '분자의 끝에 붙은 −2 하나', f: function (v) { return ['stack', [C1AB1(v), ['tbl', { cn: 'x', cols: ['1.1', '1.01', '1.001'], to: '1', lw: 40, cw: 68, tw: 32, rows: v ? [{ n: '분모', v: ['0.1', '0.01', '0.001'], to: '0' }, { n: '분자', v: ['0.31', '0.0301', '0.003001'], to: '0' }, { n: '값', v: ['3.1', '3.01', '3.001'], to: '3', hl: 1, sep: 1 }] : [{ n: '분모', v: ['0.1', '0.01', '0.001'], to: '0' }, { n: '분자', v: ['2.31', '2.0301', '2.003001'], to: '2' }, { n: '값', v: ['23.1', '203.01', '2003.001'], to: '∞', hl: 1, sep: 1 }] }]]]; }, ctl: { k: 'tabs', o: ['분자 → 2', '분자 → 0'], v: 0 },
+          t0: ['분모가 x − 1 로 같고 분자만 조금 다른 두 함수가 있다. x → 1 일 때 분모는 둘 다 0 으로 간다.'],
+          cap: function (v) { return v ? '분자도 0 으로 가면 값이 남을 수 있다. 여기서는 3 에 수렴한다.' : '분자가 0 이 아닌 2 로 가면 2 를 0 에 가까운 수로 나누는 셈이다. 함숫값의 절댓값이 한없이 커져서 발산한다.'; },
+          t: ['극한값이 남아 있다면 분자도 0 으로 간 것이다. <em><span class="nbu">0 끼리</span> 만나야 값이 남는다.</em>'] },
+        { k: 'rule', h: '0 으로 가는 분모, 살아남은 극한값', f: C1FG, cap: '분모 g(x) 가 x = a 에서 0 이면, 극한값이 있기 위해서는 분자 f(x) 도 x = a 에서 0 이어야 한다.',
+          box: [LM('a', fr('f(x)', 'g(x)')) + ' = α (α 는 실수)일 때', NO('①') + '<span class="nbu">' + LM('a', 'g(x)') + ' = 0 이면</span> <span class="nbu">' + LM('a', 'f(x)') + ' = 0</span>', NO('②') + '<span class="nbu">α ≠ 0 이고 ' + LM('a', 'f(x)') + ' = 0 이면</span> <span class="nbu">' + LM('a', 'g(x)') + ' = 0</span>'],
+          ex: [LM('1', fr(X2 + ' + ax + b', 'x − 1')) + ' = 3 이면 ' + LM('1', '(' + X2 + ' + ax + b)') + ' = 0, 곧 1 + a + b = 0'],
+          t: ['①의 까닭은 극한의 성질에 있다. f(x) 는 ' + fr('f(x)', 'g(x)') + ' 와 g(x) 의 곱이고 두 식의 극한값이 각각 있으므로', [LM('a', 'f(x)') + ' = ' + LM('a', '{' + fr('f(x)', 'g(x)') + ' × g(x)}') + ' = α × 0 = 0'], '②는 g(x) = f(x) ÷ ' + fr('f(x)', 'g(x)') + ' 로 보면 된다. 나누는 식의 극한값 α 가 0 이 아니어야 하므로 α ≠ 0 이라는 조건이 붙는다.'] },
+        { k: 'walk', h: '조건을 2번 써서 상수 2개를 정한다', q: LM('1', fr(X2 + ' + ax + b', 'x − 1')) + ' = 3 일 때, <span class="nbu">상수 a, b 의</span> 값은?',
+          steps: [['x → 1 일 때 <span class="nbu">(분모) → 0 이고</span> 극한값이 있으므로 <span class="nbu">(분자) → 0 이다.</span> <span class="nbu">1 + a + b = 0</span>', '분자는 다항식이라 x = 1 을 그대로 넣는다.'], ['b = −a − 1 을 분자에 넣고 인수분해한다. <span class="nbu">' + X2 + ' + ax − a − 1 =</span> <span class="nbu">(x − 1)(x + a + 1)</span>', '분자는 x = 1 에서 0 이므로 반드시 (x − 1) 을 인수로 갖는다. 곱해서 상수항 −a − 1 이 되도록 남은 인수를 정한다.'], [LM('1', fr('(x − 1)(x + a + 1)', 'x − 1')) + ' = ' + LM('1', '(x + a + 1)') + ' = a + 2', 'x ≠ 1 이므로 약분할 수 있다.'], ['a + 2 = 3 이므로 a = 1, b = −a − 1 = −2', '그래프는 직선 y = x + 2 에서 점 (1, 3) 이 빠진 모양이다.', C1AB1(1)]], a: 'a = 1, b = −2' },
+        { k: 'walk', h: '근호 속의 상수 정하기', q: LM('2', fr(rt('x + a') + ' − 2', 'x − 2')) + ' = b 일 때, 상수 a, b 의 값은?',
+          steps: [['x → 2 일 때 <span class="nbu">(분모) → 0 이고</span> 극한값이 있으므로 <span class="nbu">(분자) → 0 이다.</span> <span class="nbu">' + rt('2 + a') + ' − 2 = 0</span>', '극한값이 실수 b 라고 했으므로 이 조건을 쓸 수 있다.'], [rt('2 + a') + ' = 2 에서 2 + a = 4 이므로 a = 2', ''], ['분자와 분모에 ' + rt('x + 2') + ' + 2 를 곱하면 ' + fr('(x + 2) − 4', '(x − 2)(' + rt('x + 2') + ' + 2)') + ' = ' + fr('1', rt('x + 2') + ' + 2'), 'a = 2 를 넣은 식은 0/0 꼴이고 근호가 있으므로 유리화한다.'], ['b = ' + fr('1', '2 + 2') + ' = ' + fr('1', '4'), '', C1Z3]], a: 'a = 2, b = ' + fr('1', '4') },
+        { k: 'walk', h: '분자가 0 으로 갈 때', q: LM('1', fr('x − 1', X2 + ' + ax + b')) + ' = ' + fr('1', '3') + ' 일 때, <span class="nbu">상수 a, b 의</span> 값은?',
+          steps: [['x → 1 일 때 <span class="nbu">(분자) → 0 이고</span> 극한값 ' + fr('1', '3') + ' 이 0 이 아니므로 <span class="nbu">(분모) → 0 이다.</span> <span class="nbu">1 + a + b = 0</span>', '분모가 0 이 아닌 수로 간다면 극한값은 0 이 되어야 한다.'], ['b = −a − 1 을 분모에 넣고 인수분해한다. <span class="nbu">' + X2 + ' + ax − a − 1 =</span> <span class="nbu">(x − 1)(x + a + 1)</span>', ''], [LM('1', fr('x − 1', '(x − 1)(x + a + 1)')) + ' = ' + LM('1', fr('1', 'x + a + 1')) + ' = ' + fr('1', 'a + 2'), 'x ≠ 1 이므로 약분할 수 있다.'], [fr('1', 'a + 2') + ' = ' + fr('1', '3') + ' 에서 a = 1, b = −2', '', C1C3]], a: 'a = 1, b = −2' },
+        { k: 'see', h: '극한값이 0 이면 말할 수 없다', f: C1AL,
+          t0: ['<span class="nbu">(분자) → 0 이면</span> <span class="nbu">(분모) → 0 이라고</span> 하려면 극한값이 0 이 아니어야 한다. 이 조건을 빼면 어떻게 되는지 보자.'],
+          cap: 'x → 1 일 때 분자 x − 1 은 0 으로 가지만 분모 x + 1 은 2 로 간다. 극한값은 ' + fr('0', '2') + ' = 0 이다.',
+          t: [LM('1', fr('x − 1', 'x + 1')) + ' = 0 처럼 극한값이 0 이면 분자만 0 으로 가도 된다. 그래서 분자가 0 으로 가는 문제에서는 극한값이 0 이 아닌지 먼저 확인한다.', '반대로 분모가 0 으로 가는 경우에는 이런 조건이 필요 없다. 극한값이 있기만 하면 분자도 0 으로 간다.'] },
+        { k: 'trap', h: '분자가 0 으로 간다고만 쓰고 멈추는 실수', q: LM('1', fr(X2 + ' + ax + b', 'x − 1')) + ' = 3 일 때, <span class="nbu">상수 a, b 의</span> 값은?', f: C1FAM, cap: '1 + a + b = 0 을 만족시키는 식은 여럿이다. a 의 값에 따라 빈 점의 높이 a + 2 가 달라진다. 높이가 3 인 것은 a = 1 일 때뿐이다.',
+          bad: '분자가 0 으로 가므로 1 + a + b = 0 이다. 문자가 둘인데 식이 하나라 더 풀 수 없다.', good: '조건은 하나 더 있다. b = −a − 1 을 넣고 약분하면 x + a + 1 이 남고, 그 극한값 a + 2 가 3 과 같다. 따라서 a = 1, b = −2 이다.',
           t: ['“분자도 0 으로 간다”는 극한값이 <em>있다</em>는 사실만 쓴 것이다. 극한값이 <em>얼마인지</em>는 아직 쓰지 않았다. 둘을 다 써야 문자 둘이 정해진다.'] }
+      ] },
+    // ── 10. 다항함수의 결정 ──
+    { id: 'poly', n: '극한으로 다항함수 정하기', s: '차수, 계수, 인수를 차례로', ty: ['fpoly'], chk: ['C1.fpoly'],
+      gist: { f: C1PQ, box: ['f(x) 가 다항함수일 때', LM('∞', fr('f(x)', X2)) + ' = 2 이면 f(x) 는 이차함수이고 ' + X2 + ' 의 계수는 2', LM('1', fr('f(x)', 'x − 1')) + ' = 6 이면 f(1) = 0'],
+        t: ['x → ∞ 의 조건은 차수와 최고차항의 계수를, 분모가 0 으로 가는 조건은 인수를 알려 준다.', '위의 두 조건이면 f(x) = 2(x − 1)(x + c) 로 놓을 수 있다. 약분하고 남은 식의 극한값 6 으로 상수 c 를 정하면 f(x) = 2(x − 1)(x + 2) 이다.'] },
+      cards: [
+        { k: 'see', h: 'x → ∞ 의 조건은 차수를 알려 준다', f: C1PD, ctl: { k: 'tabs', o: ['일차식', '이차식', '삼차식'], v: 0 },
+          t0: ['다항식 f(x) 를 ' + X2 + ' 으로 나누고 x 를 한없이 크게 해 본다. f(x) 의 차수에 따라 결과가 갈린다.'],
+          cap: function (v) { return ['f(x) = 3x + 1 이면 ' + LM('∞', fr('f(x)', X2)) + ' = 0', 'f(x) = 2' + X2 + ' + 3x 이면 ' + LM('∞', fr('f(x)', X2)) + ' = 2', 'f(x) = ' + X3 + ' 이면 ' + LM('∞', fr('f(x)', X2)) + ' = ∞'][v]; },
+          t: ['0 이 아닌 값에 수렴하는 것은 차수가 같을 때뿐이고, 그 값은 ' + X2 + ' 의 계수다. 그래서 ' + LM('∞', fr('f(x)', X2)) + ' = 2 라는 조건 하나로 f(x) 가 이차함수이고 ' + X2 + ' 의 계수가 2 임을 알 수 있다.'] },
+        { k: 'see', h: 'x → a 의 조건은 인수를 알려 준다', f: C1PN, ctl: { k: 'tabs', o: ['y = f(x)', '나눈 함수'], v: 0 },
+          t0: ['다항함수 f(x) 가 ' + LM('1', fr('f(x)', 'x − 1')) + ' = 6 을 만족시킨다고 하자. <span class="nbu">(분모) → 0 이고</span> 극한값이 있으므로 <span class="nbu">(분자) → 0,</span> 곧 f(1) = 0 이다.'],
+          cap: function (v) { return v ? 'f(x) 를 x − 1 로 나눈 함수는 직선 y = 2x + 4 에서 점 (1, 6) 이 빠진 모양이다. 빈 점의 높이가 극한값 6 이다.' : 'f(1) = 0 이므로 그래프는 점 (1, 0) 을 지난다. 그림은 f(x) = 2(x − 1)(x + 2) 이다.'; },
+          t: ['f(1) = 0 이면 f(x) 는 (x − 1) 을 인수로 갖는다. f(x) = (x − 1)Q(x) 로 놓으면 극한값은 약분하고 남은 Q(1) 이다. 그림에서 Q(x) = 2(x + 2) 이고 Q(1) = 6 이다.'] },
+        { k: 'rule', h: '조건 하나가 식 하나를 준다', f: function (v) { return v ? C1PN(1) : C1PD(1); }, ctl: { k: 'tabs', o: ['x → ∞ 의 조건', 'x → a 의 조건'], v: 0 },
+          cap: function (v) { return v ? 'f(x) = 2(x − 1)(x + 2) 를 x − 1 로 나눈 함수. x → 1 일 때 6 에 수렴한다.' : 'f(x) = 2' + X2 + ' + 3x 를 ' + X2 + ' 으로 나눈 함수. x → ∞ 일 때 2 에 수렴한다.'; },
+          box: ['f(x) 가 다항함수, n 이 자연수, p, q 가 실수일 때', NO('①') + '<span class="nbu">' + LM('∞', fr('f(x)', 'x<sup>n</sup>')) + ' = p (p ≠ 0)이면</span> <span class="nbu">f(x) 는 n차함수,</span> <span class="nbu">최고차항의 계수는 p</span>', NO('②') + '<span class="nbu">' + LM('a', fr('f(x)', 'x − a')) + ' = q 이면</span> <span class="nbu">f(a) = 0 이고</span> <span class="nbu">f(x) = (x − a)Q(x), Q(a) = q</span>'],
+          ex: [LM('∞', fr('f(x)', X3)) + ' = 4 이면 f(x) 는 최고차항의 계수가 4 인 삼차함수'],
+          t: ['①로 차수와 최고차항의 계수를, ②로 인수를 정하고, 남은 상수는 ②의 극한값으로 구한다.'] },
+        { k: 'walk', h: '두 조건으로 이차함수 정하기', q: '다항함수 f(x) 가 ' + LM('∞', fr('f(x)', X2)) + ' = 2, ' + LM('1', fr('f(x)', 'x − 1')) + ' = 6 을 만족시킬 때, f(2) 의 값은?',
+          steps: [['첫째 조건에서 f(x) 는 최고차항의 계수가 2 인 이차함수이다.', '0 이 아닌 값 2 에 수렴하므로 분자와 분모의 차수가 같다.'], ['둘째 조건에서 <span class="nbu">(분모) → 0 이므로</span> f(1) = 0', '그래서 f(x) 는 (x − 1) 을 인수로 갖는다.'], ['f(x) = 2(x − 1)(x + c) 로 놓으면 <span class="nbu">' + LM('1', fr('2(x − 1)(x + c)', 'x − 1')) + ' = 2(1 + c) = 6</span> 에서 c = 2', 'c 는 상수다. (x − 1) 을 약분하고 1 을 넣는다.'], ['f(x) = 2(x − 1)(x + 2) 이므로 f(2) = 2 × 1 × 4 = 8', '', C1PQ]], a: '8' },
+        { k: 'walk', h: X3 + ' 을 뺀 식이 나올 때', q: '다항함수 f(x) 가 ' + LM('∞', fr('f(x) − ' + X3, X2)) + ' = 1, ' + LM('0', fr('f(x)', 'x')) + ' = 2 를 만족시킬 때, f(1) 의 값은?',
+          steps: [['첫째 조건에서 f(x) − ' + X3 + ' 은 최고차항이 ' + X2 + ' 인 이차식이다. <span class="nbu">f(x) = ' + X3 + ' + ' + X2 + ' + px + q</span>', '0 이 아닌 1 에 수렴하므로 분자는 이차식이고 ' + X2 + ' 의 계수가 1 이다. p, q 는 상수다.'], ['둘째 조건에서 <span class="nbu">(분모) → 0 이므로</span> f(0) = 0 이고 q = 0', ''], [LM('0', fr(X3 + ' + ' + X2 + ' + px', 'x')) + ' = ' + LM('0', '(' + X2 + ' + x + p)') + ' = p 이므로 p = 2', 'x ≠ 0 이므로 x 로 약분할 수 있다.'], ['f(x) = ' + X3 + ' + ' + X2 + ' + 2x 이므로 f(1) = 1 + 1 + 2 = 4', '', C1P5]], a: '4' },
+        { k: 'trap', h: '최고차항의 계수를 빠뜨리는 실수', q: '다항함수 f(x) 가 ' + LM('∞', fr('f(x)', X2)) + ' = 2, ' + LM('1', fr('f(x)', 'x − 1')) + ' = 6 을 만족시킬 때, f(x) 를 구하시오.', f: C1PT, cap: '두 그래프 모두 점 (1, 0) 을 지난다. 그러나 ' + X2 + ' 의 계수가 2 인 것은 푸른 곡선뿐이다.',
+          bad: 'f(1) = 0 이므로 f(x) = (x − 1)(x + c) 로 놓는다. 1 + c = 6 에서 c = 5 이므로 f(x) = (x − 1)(x + 5) 이다.', good: X2 + ' 의 계수가 2 이므로 f(x) = 2(x − 1)(x + c) 로 놓는다. 2(1 + c) = 6 에서 c = 2 이므로 f(x) = 2(x − 1)(x + 2) 이다.',
+          t: ['(x − 1)(x + 5) 는 둘째 조건에는 맞지만 ' + X2 + ' 으로 나눈 극한값이 1 이라 첫째 조건에 어긋난다. 구한 식을 두 조건에 다시 넣어 확인하면 바로 찾을 수 있다.'] }
+      ] },
+    // ── 11. 대소 관계와 활용 ──
+    { id: 'sand', n: '극한의 대소 관계와 활용', s: '사이에 끼면 따라간다', ty: ['squeeze'], chk: ['C1.squeeze'],
+      gist: { f: C1SQZ, box: ['<span class="nbu">a 에 가까운 모든 x 에서</span> <span class="nbu">f(x) ≤ h(x) ≤ g(x) 이고</span>', LM('a', 'f(x)') + ' = ' + LM('a', 'g(x)') + ' = α <span class="nbu">(α 는 실수)이면</span>', LM('a', 'h(x)') + ' = α'],
+        t: ['가운데 낀 함수 h(x) 의 식은 몰라도 된다. 위아래의 두 함수가 같은 값 α 를 향하면 그 사이의 함수도 α 를 향한다. x → ∞ 나 x → −∞ 일 때도 똑같다.', '부등식의 각 변을 같은 양수로 나누어 구하려는 식을 가운데에 만든 다음, 양 끝의 극한값을 구한다.'] },
+      cards: [
+        { k: 'see', h: '위아래 벽 사이에 낀 함수', f: C1SQZ,
+          t0: ['붉은 곡선 y = h(x) 의 식은 모른다. 다만 늘 y = f(x) 와 y = g(x) 사이에 끼어 있다는 것만 안다.'],
+          cap: 'x 가 a 로 다가갈 때 위아래 벽 f(x) 와 g(x) 가 모두 α 를 향하니, 사이에 낀 h(x) 도 α 를 향할 수밖에 없다.',
+          t: ['h(x) 가 심하게 출렁여도 상관없다. 벽 사이의 틈이 0 으로 줄어들기 때문이다.'] },
+        { k: 'rule', h: '함수의 극한의 대소 관계', f: function (v) { return v ? C1SQZ : C1S4; }, ctl: { k: 'tabs', o: ['두 함수', '사이에 낀 함수'], v: 0 },
+          cap: function (v) { return v ? '위아래의 두 함수가 같은 값 α 로 모이면 사이의 함수도 α 로 모인다.' : 'y = f(x) 의 그래프가 y = g(x) 의 그래프보다 위로 올라가지 않으면, 향하는 높이 α 도 β 보다 높을 수 없다.'; },
+          box: ['<span class="nbu">' + LM('a', 'f(x)') + ' = α, ' + LM('a', 'g(x)') + ' = β</span> <span class="nbu">(α, β 는 실수)일 때</span>, a 에 가까운 모든 x 에서', NO('①') + '<span class="nbu">f(x) ≤ g(x) 이면</span> α ≤ β', NO('②') + '<span class="nbu">f(x) ≤ h(x) ≤ g(x) 이고</span> <span class="nbu">α = β 이면</span> ' + LM('a', 'h(x)') + ' = α'],
+          ex: ['모든 실수 x 에서 −' + X2 + ' ≤ h(x) ≤ ' + X2 + ' 이면 ' + LM('0', '(−' + X2 + ')') + ' = ' + LM('0', X2) + ' = 0 이므로 ' + LM('0', 'h(x)') + ' = 0'],
+          t: ['x → a+, x → a−, x → ∞, x → −∞ 일 때도 똑같이 성립한다. x = a 에서 부등식이 맞는지는 상관없다. 극한은 a 의 <em>근처</em>만 보기 때문이다.'] },
+        { k: 'walk', h: '사이에 낀 함수의 극한값', q: '모든 실수 x 에서 2x − 1 ≤ h(x) ≤ ' + X2 + ' 일 때, ' + LM('1', 'h(x)') + ' 의 값은?',
+          steps: [['왼쪽 끝: ' + LM('1', '(2x − 1)') + ' = 1', 'h(x) 의 식은 모르지만 양 끝의 식은 안다.'], ['오른쪽 끝: ' + LM('1', X2) + ' = 1', ''], ['양 끝이 모두 1 로 가므로 ' + LM('1', 'h(x)') + ' = 1', '직선과 포물선이 점 (1, 1) 에서 만나고, 그 사이의 곡선도 그 점으로 모인다.', C1S1]], a: '1' },
+        { k: 'walk', h: '세 변을 같은 식으로 나눈다', q: '함수 f(x) 가 모든 양의 실수 x 에 대하여 2' + X2 + ' − 1 ≤ f(x) ≤ 2' + X2 + ' + 3 을 만족시킬 때, ' + LM('∞', fr('f(x)', X2 + ' + 1')) + ' 의 값은?',
+          steps: [['부등식의 각 변을 ' + X2 + ' + 1 로 나눈다. ' + fr('2' + X2 + ' − 1', X2 + ' + 1') + ' ≤ ' + fr('f(x)', X2 + ' + 1') + ' ≤ ' + fr('2' + X2 + ' + 3', X2 + ' + 1'), X2 + ' + 1 은 양수라서 부등호의 방향이 바뀌지 않는다.'], ['왼쪽 끝: ' + LM('∞', fr('2' + X2 + ' − 1', X2 + ' + 1')) + ' = 2', '∞/∞ 꼴이고 분자와 분모의 차수가 같으므로 최고차항의 계수의 비 2 가 극한값이다.'], ['오른쪽 끝: ' + LM('∞', fr('2' + X2 + ' + 3', X2 + ' + 1')) + ' = 2', '같은 까닭으로 2 다.'], ['양 끝이 모두 2 로 가므로 ' + LM('∞', fr('f(x)', X2 + ' + 1')) + ' = 2', '', C1S2]], a: '2' },
+        { k: 'see', h: '도형의 길이도 극한으로 다룬다', f: function (v) { return ['stack', [C1OP([1.5, 1, .5, .2][v], { s: 1 }), ['tbl', { cn: 't', cols: ['1.5', '1', '0.5', '0.2'].slice(0, v + 1).concat(['', '', ''].slice(0, 3 - v)), to: v === 3 ? '0' : ' ', lw: 40, cw: 52, tw: 32, ch: 34, rows: [{ n: 'OP/OH', v: ['1.803', '1.414', '1.118', '1.020'].slice(0, v + 1).concat(['', '', ''].slice(0, 3 - v)), to: v === 3 ? '1' : ' ', hl: 1 }] }]]]; }, ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ 멀리', up: 'O 에 가까이 ▶' },
+          t0: ['곡선 y = ' + X2 + ' 위의 점 ' + UP('P') + '(t, t<sup>2</sup>) (t &gt; 0)에서 x축에 내린 수선의 발을 ' + UP('H') + ' 라 하자. ' + UP('P') + ' 가 원점 ' + UP('O') + ' 로 다가갈 때 붉은 선분과 초록 선분의 길이의 비를 살핀다.'],
+          cap: function (v) { return v === 3 ? 't = 0.2 이면 두 길이가 거의 같다. 비는 1 에 한없이 가까워진다.' : '표의 아래 줄은 붉은 선분의 길이를 초록 선분의 길이로 나눈 값이다. 소수점 아래 넷째 자리에서 반올림했다.'; },
+          t: ['길이를 t 의 식으로 나타내면 극한으로 계산할 수 있다. 선분 ' + UP('OH') + ' 의 길이는 t, 선분 ' + UP('OP') + ' 의 길이는 ' + rt('t<sup>2</sup> + t<sup>4</sup>') + ' = t' + rt('1 + t<sup>2</sup>') + ' (t &gt; 0)이므로', [lim('t→0+', fr('t' + rt('1 + t<sup>2</sup>'), 't')) + ' = ' + lim('t→0+', rt('1 + t<sup>2</sup>')) + ' = 1']] },
+        { k: 'walk', h: '길이의 차의 극한', q: '곡선 y = ' + X2 + ' 위의 점 ' + UP('P') + '(t, t<sup>2</sup>) (t &gt; 0)에서 x축에 내린 수선의 발을 ' + UP('H') + ' 라 할 때, ' + lim('t→0+', fr(OV('OP') + ' − ' + OV('OH') + '', 't<sup>3</sup>')) + ' 의 값은? <span class="nbu">(단, ' + UP('O') + ' 는 원점이다.)</span>', f: C1OP(1.3),
+          steps: [[OV('OH') + ' = t, ' + OV('OP') + ' = ' + rt('t<sup>2</sup> + t<sup>4</sup>') + ' = t' + rt('1 + t<sup>2</sup>'), '직각삼각형 ' + UP('OHP') + ' 에서 ' + OV('PH') + ' = t<sup>2</sup> 이다. t &gt; 0 이므로 ' + rt('t<sup>2</sup>') + ' = t 로 꺼낼 수 있다.'], [fr('t(' + rt('1 + t<sup>2</sup>') + ' − 1)', 't<sup>3</sup>') + ' = ' + fr(rt('1 + t<sup>2</sup>') + ' − 1', 't<sup>2</sup>'), 't ≠ 0 이므로 t 로 약분한다. t → 0+ 일 때 0/0 꼴이다.'], ['분자와 분모에 ' + rt('1 + t<sup>2</sup>') + ' + 1 을 곱하면 ' + fr('t<sup>2</sup>', 't<sup>2</sup>(' + rt('1 + t<sup>2</sup>') + ' + 1)') + ' = ' + fr('1', rt('1 + t<sup>2</sup>') + ' + 1'), '유리화하면 분자는 (1 + t<sup>2</sup>) − 1 = t<sup>2</sup> 이다.'], [lim('t→0+', fr('1', rt('1 + t<sup>2</sup>') + ' + 1')) + ' = ' + fr('1', '1 + 1') + ' = ' + fr('1', '2'), '']], a: fr('1', '2') },
+        { k: 'trap', h: '등호가 없으면 극한값도 다르다?', q: 'x ≠ 0 인 모든 실수 x 에서 f(x) &lt; g(x) 이고 x → 0 일 때 두 함수의 극한값이 있다. ' + LM('0', 'f(x)') + ' &lt; ' + LM('0', 'g(x)') + ' 라고 할 수 있는가?', f: C1S3, cap: 'f(x) = −' + X2 + ', g(x) = ' + X2 + ' 이다. x ≠ 0 이면 언제나 f(x) &lt; g(x) 이다.',
+          bad: '늘 f(x) 가 g(x) 보다 작으니 향하는 값도 f(x) 쪽이 더 작다.', good: '그림의 두 함수는 x ≠ 0 에서 f(x) &lt; g(x) 이지만 극한값은 둘 다 0 이다. 말할 수 있는 것은 ' + LM('0', 'f(x)') + ' ≤ ' + LM('0', 'g(x)') + ' 까지다.',
+          t: ['함숫값끼리는 끝까지 달라도 향하는 값은 같을 수 있다. 부등호 &lt; 는 극한을 지나면 <span class="nbu">≤ 로</span> 바뀐다.'] }
       ] }
   ]);
+  })();
 
   // ══════════ 미적분Ⅰ · 함수의 연속 ══════════
+  (function () {
+  // ════════ 함수의 연속 (C2) · 그림 ════════
+  /* 구간 [p, q] 에서 f(x) = 0 의 근을 반씩 좁혀 찾는다(그림의 점을 찍는 자리) */
+  var RT0 = function (f, p, q) { var i, m, s = f(p) < 0; for (i = 0; i < 50; i++) { m = (p + q) / 2; if ((f(m) < 0) === s) p = m; else q = m; } return (p + q) / 2; };
+  // ── 연속의 뜻 ──
   /* 개울의 디딤돌: v 0 제자리에 · 1 돌이 없다 · 2 양쪽 높이가 다르다 · 3 돌이 딴 높이에 */
   F.c2stone = function (o, v) {
     v = v || 0;
@@ -315,9 +812,9 @@
     s += ar(P(.24)[0], P(.24)[1] - 18, P(.37)[0], P(.37)[1] - 18, RED, 1.8) + ar(P(.9)[0], P(.9)[1] - up - 14, P(.74)[0], P(.74)[1] - up - 14, RED, 1.8);
     return svg(160, s);
   };
-  /* 끊기는 세 가지 모습: 값이 없다 · 양쪽이 어긋난다 · 값이 딴 곳에 */
+  /* 연속이 깨지는 세 가지: (i) 함숫값이 없다 · (ii) 극한값이 없다 · (iii) 둘이 다르다 */
   F.c2three = function () {
-    var s = '', names = ['① 값이 없다', '② 어긋났다', '③ 값이 딴 곳에'], k;
+    var s = '', names = ['함숫값이 없다', '극한값이 없다', '둘이 다르다'], k;
     for (k = 0; k < 3; k++) {
       var ox = 10 + 96 * k, X = function (x) { return ox + 12 + x * 30; }, Y = function (y) { return 112 - y * 27; };
       s += ln(ox + 6, Y(0), ox + 88, Y(0), INK, 1) + ln(X(0), 118, X(0), 14, INK, 1);
@@ -327,64 +824,303 @@
     }
     return svg(154, s);
   };
-  /* 닫힌구간과 열린구간: 끝점을 넣는가 빼는가 */
-  F.c2intv = function () {
-    var s = '', k;
-    for (k = 0; k < 2; k++) {
-      var y = 40 + 62 * k;
-      s += ar(58, y, 284, y, GRY, 1.2) + ln(110, y, 232, y, BLU, 4) + (k ? ci(110, y, 5, PAPER, BLU, 2) + ci(232, y, 5, PAPER, BLU, 2) : ci(110, y, 5, BLU) + ci(232, y, 5, BLU));
-      s += mt(110, y + 22, 'a', { z: 15 }) + mt(232, y + 22, 'b', { z: 15 }) + tx(171, y - 13, k ? '끝점을 뺀다' : '끝점을 넣는다', { c: k ? RED : BLU, z: 12.5 }) + mt(28, y + 5, k ? '(a, b)' : '[a, b]', { z: 15 });
-    }
-    return svg(132, s);
+  /* 디딤돌을 그래프로: x = 1 에서의 네 가지 모습 */
+  var C2ST = function (v) {
+    var up = function (x) { return x + 1; }, jl = function (x) { return .5 * x + .5; }, jr = function (x) { return .5 * x + 2.5; };
+    return G({ x: [-1.4, 3.6], y: [-.7, 4.6], uy: 30, xt: tk(1), yt: v === 2 ? tk(1, 3) : v === 3 ? tk(2, 3) : tk(2), c: v === 2 ? [FN(jl, { d: [-1.4, 1] }), FN(jr, { d: [1, 3.6] })] : [FN(up, { d: [-1.4, 3.5] })], d: v === 2 ? [[1, 0, 1, 3], [0, 1, 1, 1], [0, 3, 1, 3]] : [[1, 0, 1, v === 3 ? 3 : 2], [0, 2, 1, 2]].concat(v === 3 ? [[0, 3, 1, 3]] : []), p: v === 0 ? [[1, 2, 1, '']] : v === 1 ? [[1, 2, 0, '']] : v === 2 ? [[1, 1, 0, ''], [1, 3, 1, '']] : [[1, 2, 0, ''], [1, 3, 1, '']] },
+      function (PX, PY) { var l = v === 2 ? jl : up, r = v === 2 ? jr : up; return Ago(PX, PY, l, -.15, .72, 6, 9) + Ago(PX, PY, r, 2.15, 1.3, 6, 9) + Lb(PX, PY, 2.35, v === 2 ? 2.75 : 2.6, 'y = f(x)', BLU, 's', 6); });
   };
-  /* 끊긴 함수에 그 자리에서 0 이 되는 식을 곱하면 이어진다 */
-  F.c2zero = function () {
-    var s = '', k;
-    for (k = 0; k < 2; k++) {
-      var ox = 8 + 156 * k, X = function (x) { return ox + 18 + x * 34; }, Y = function (y) { return 86 - y * 22; };
-      s += ln(ox + 4, Y(0), ox + 128, Y(0), INK, 1) + ln(X(0), 128, X(0), 26, INK, 1) + ln(X(1), Y(0) - 3, X(1), Y(0) + 3, INK, 1) + mt(X(1), Y(0) + 15, '1', { z: 13 });
-      if (k === 0) s += ln(X(-.4), Y(1), X(1), Y(1), BLU, 2) + ln(X(1), Y(2), X(3), Y(2), BLU, 2) + ci(X(1), Y(1), 3.6, PAPER, BLU, 1.6) + ci(X(1), Y(2), 3.6, BLU) + mt(ox + 70, 16, 'y = f(x)', { z: 14 });
-      else s += ln(X(-.4), Y(-1.4), X(1), Y(0), BLU, 2) + ln(X(1), Y(0), X(2.4), Y(2.8), BLU, 2) + ci(X(1), Y(0), 3.6, BLU) + mt(ox + 70, 16, 'y = (x − 1)f(x)', { z: 14 });
-    }
-    s += ar(140, 70, 166, 70, RED, 1.8) + tx(153, 142, '끊긴 자리에서 0 이 되는 식을 곱한다', { c: RED, z: 12.5 });
-    return svg(150, s);
+  /* 일반의 연속인 그래프: x → a 일 때 f(x) → f(a) */
+  var C2DEF = (function () {
+    var f = function (x) { return .22 * x * x + .9; }, a = 2, L = f(2);
+    return G({ x: [-.9, 4.3], y: [-.6, 3.7], uy: 36, xt: [], yt: [], c: [FN(f, { d: [-.5, 3.4] })], d: [[a, 0, a, L], [0, L, a, L]], p: [[a, L, 1, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) - 6, PY(L) + 5, 'f(a)', { z: 14, a: 'e' }) + Lb(PX, PY, 3.12, 2.5, 'y = f(x)', BLU, 's', 0, 4) + Ago(PX, PY, f, .75, 1.7, -3, -10) + Ago(PX, PY, f, 2.95, 2.25, -8, -6); });
+  })();
+  /* 조건 하나씩 깨진 모습 */
+  var C2BRK = function (v) {
+    var f = function (x) { return .45 * x + 1; }, g = function (x) { return .3 * x + 2.1; }, a = 2, L = f(a), h = 3.1;
+    return G({ x: [-1.3, 4.6], y: [-.6, 3.9], uy: 33, xt: [], yt: [], c: v === 1 ? [FN(f, { d: [-1.3, a] }), FN(g, { d: [a, 4.4] })] : [FN(f, { d: [-1.3, 4.4] })], d: [[a, 0, a, v === 0 ? L : v === 1 ? g(a) : h], [0, L, a, L]].concat(v === 1 ? [[0, g(a), a, g(a)]] : v === 2 ? [[0, h, a, h]] : []), p: v === 0 ? [[a, L, 0, '']] : v === 1 ? [[a, L, 0, ''], [a, g(a), 1, '']] : [[a, L, 0, ''], [a, h, 1, '']] },
+      function (PX, PY) {
+        return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + Lb(PX, PY, 3, 1.45, 'y = f(x)', BLU, 's', 4) + (v === 1 ? tx(PX(0) - 6, PY(L) + 4, '좌극한', { z: 12, c: RED, a: 'e' }) + tx(PX(0) - 6, PY(g(a)) + 4, '우극한', { z: 12, c: RED, a: 'e' }) : tx(PX(0) - 6, PY(L) + 4, '극한값', { z: 12, c: RED, a: 'e' })) +
+          (v === 2 ? mt(PX(0) - 6, PY(h) + 5, 'f(a)', { z: 14, a: 'e' }) : '') + (v === 0 ? tx(PX(a) + 2, PY(L) - 12, '값이 없다', { z: 12, a: 'm' }) : '');
+      });
   };
-  /* 최대·최소 정리의 두 조건: 다 갖춘 것 · 끝점이 빠진 것 · 가운데가 끊긴 것 */
-  F.c2mm = function () {
-    var s = '', names = ['조건을 다 갖춤', '끝점이 빠짐', '가운데가 끊김'], says = ['둘 다 있다', '둘 다 없다', '최댓값이 없다'], k;
-    for (k = 0; k < 3; k++) {
-      var ox = 8 + 97 * k, X = function (x) { return ox + 10 + x * 32; }, Y = function (y) { return 110 - y * 27; }, P = function (x, y) { return r1(X(x)) + ' ' + r1(Y(y)); };
-      s += ln(ox + 4, Y(0), ox + 90, Y(0), INK, 1) + ln(X(0), 116, X(0), 14, INK, 1);
-      s += ln(X(.5), Y(0) - 3, X(.5), Y(0) + 3, INK, 1) + ln(X(2.3), Y(0) - 3, X(2.3), Y(0) + 3, INK, 1) + mt(X(.5), Y(0) + 14, 'a', { z: 13 }) + mt(X(2.3), Y(0) + 14, 'b', { z: 13 });
-      if (k === 0) {
-        s += pa('M' + P(.5, 1.4) + 'C' + P(.9, 3.4) + ' ' + P(1.5, 3.4) + ' ' + P(1.8, 2.0) + 'S' + P(2.1, .7) + ' ' + P(2.3, .9), 'none', BLU, 2) + ci(X(.5), Y(1.4), 3.4, BLU) + ci(X(2.3), Y(.9), 3.4, BLU);
-        s += ci(X(1.17), Y(2.97), 3.6, RED) + tx(X(1.17), Y(2.97) - 8, '최대', { z: 11.5, c: RED }) + ci(X(2.14), Y(.83), 3.6, RED) + tx(X(2.02), Y(.83) + 15, '최소', { z: 11.5, c: RED, a: 'e' });
-      } else if (k === 1) {
-        s += pa('M' + P(.5, .7) + 'Q' + P(1.7, 1.2) + ' ' + P(2.3, 3.2), 'none', BLU, 2) + ci(X(.5), Y(.7), 3.6, PAPER, BLU, 1.6) + ci(X(2.3), Y(3.2), 3.6, PAPER, BLU, 1.6);
-      } else {
-        s += ln(X(.5), Y(.8), X(1.4), Y(3.1), BLU, 2) + ln(X(1.4), Y(1.7), X(2.3), Y(1.1), BLU, 2) + ln(X(1.4), Y(0), X(1.4), Y(3.1) + 5, GRY, 1, '3 3');
-        s += ci(X(.5), Y(.8), 3.4, BLU) + ci(X(2.3), Y(1.1), 3.4, BLU) + ci(X(1.4), Y(3.1), 3.6, PAPER, BLU, 1.6) + ci(X(1.4), Y(1.7), 3.4, BLU);
-      }
-      s += tx(ox + 47, 145, names[k], { z: 12 }) + tx(ox + 47, 162, says[k], { z: 12, c: k ? RED : GRN });
-    }
-    return svg(170, s);
+  /* 이음매 x = a 에서 견주는 셋 */
+  var C2SM = (function () {
+    var l = function (x) { return .7 * x + .9; }, r = function (x) { return 3.02 - .45 * x; }, a = 1.844, h = l(a);
+    return G({ x: [-1.2, 4.6], y: [-.6, 3.4], uy: 36, xt: [], yt: [], c: [FN(l, { d: [-1.2, a] }), FN(r, { d: [a, 4.5] })], d: [[a, 0, a, h], [0, h, a, h]], p: [[a, h, 1, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) - 6, PY(h) + 5, 'f(a)', { z: 14, a: 'e' }) + Ago(PX, PY, l, .75, 1.55, 6, 10) + Ago(PX, PY, r, 3, 2.15, -4, 11) + tx(PX(1.25), PY(.52), '좌극한', { z: 12.5, c: RED, a: 'm' }) + tx(PX(2.75), PY(.95), '우극한', { z: 12.5, c: RED, a: 'm' }) + tx(PX(a), PY(h) - 11, '함숫값', { z: 12.5 }) + Lb(PX, PY, 3.25, 1.9, 'y = f(x)', BLU, 's'); });
+  })();
+  var C2E1 = G({ x: [-2.6, 3.2], y: [-3.5, 3.4], uy: 22, xt: tk(2), yt: tk(1), c: [PL([-3, 0, 1])], d: [[2, 0, 2, 1], [0, 1, 2, 1]], p: [[2, 1, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, 1.5, -1.9, 'y = x^2 − 3', BLU, 's') + ar(PX(1.35) - 7, PY(-1.18), PX(1.8) - 7, PY(.24), RED, 2) + ar(PX(2.45) + 8, PY(3.0), PX(2.14) + 8, PY(1.58), RED, 2); });
+  var C2E2 = function (dot) {
+    return G({ x: [-2.8, 4], y: [-1, 5.7], uy: 24, xt: tk(2), yt: tk(4), c: [PL([2, 1])], d: [[2, 0, 2, 4], [0, 4, 2, 4]], p: [[2, 4, dot ? 1 : 0, '']] },
+      function (PX, PY) { return Lb(PX, PY, 2.45, 1.4, dot ? 'y = f(x)' : ['y = ', ['f', 'x^2 − 4', 'x − 2']], BLU, 's') + Ago(PX, PY, function (x) { return x + 2; }, .85, 1.72, -7, -6) + Ago(PX, PY, function (x) { return x + 2; }, 3.15, 2.28, 7, 7); });
   };
-  var r1 = K.r1;
-  var C2BREAK = { x: [-3.4, 3.4], y: [-.6, 4.6], c: [{ k: 'seg', p: [-3, 2, -1, 3] }, { k: 'seg', p: [-1, 1, 1, 2] }, { k: 'seg', p: [1, 2, 2, 3] }, { k: 'seg', p: [2, 3, 3, 1] }], p: [[-3, 2, 1, ''], [3, 1, 1, ''], [-1, 3, 1, ''], [-1, 1, 0, ''], [1, 2, 0, ''], [1, 4, 1, '']] };
-  var C2JOIN = function (a) { return { x: [-2, 3.4], y: [-2, 4], c: [{ k: 'seg', p: [-1, -1 + a, 1, 1 + a] }, { k: 'seg', p: [1, 1, 3, -1] }], p: a === 0 ? [[1, 1, 1, '']] : [[1, 1 + a, 0, ''], [1, 1, 1, '']], d: [[1, 0, 1, Math.max(1, 1 + a)]] }; };
-  /* 이음매 x = a 에서 견주는 셋: 좌극한 · 우극한 · 함숫값 */
-  var C2SEAM = ['graph', { g: { x: [-1.8, 3.4], y: [-1.6, 2.6], nt: 1, grid: 0, c: [{ k: 'seg', p: [-1, -1, 1, 1] }, { k: 'seg', p: [1, 1, 3, -1] }], p: [[1, 1, 1, '']], d: [[1, 0, 1, 1]] },
-    ov: function (PX, PY) { return ar(PX(.05) - 7, PY(.05) - 9, PX(.7) - 7, PY(.7) - 9, RED, 2) + ar(PX(1.95) + 7, PY(.05) - 9, PX(1.3) + 7, PY(.7) - 9, RED, 2) + tx(PX(0) - 16, PY(.5), '좌극한', { c: RED, z: 12.5, a: 'e' }) + tx(PX(2) + 16, PY(.5), '우극한', { c: RED, z: 12.5, a: 's' }) + tx(PX(1), PY(1) - 11, '함숫값', { z: 12.5 }) + mt(PX(1), PY(0) + 17, 'a', { z: 15 }); } }];
-  var C2GROW = function (x) { var t = (x - 1) / 3.5; return 1 + 2 * t * t * (3 - 2 * t); };
+  /* |x − 1|/(x − 1), f(1) = 0 */
+  var C2AB = G({ x: [-2.4, 4.2], y: [-1.8, 1.9], uy: 34, xt: tk(1), yt: tk(-1, 1), c: [SG([-2.4, -1, 1, -1]), SG([1, 1, 4.2, 1])], d: [[1, -1, 1, 1], [0, 1, 1, 1]], p: [[1, -1, 0, ''], [1, 1, 0, ''], [1, 0, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, 2.1, 1, 'y = f(x)', BLU, 's', 0, 19) + ar(PX(-1.7), PY(-1) - 9, PX(-.55), PY(-1) - 9, RED, 2.2) + ar(PX(2.9), PY(1) - 9, PX(1.35), PY(1) - 9, RED, 2.2); });
+
+  // ── 그래프에서 읽기 ──
+  var C2BREAK = { x: [-3.4, 3.4], y: [-.6, 4.6], uy: 28, grid: 1, c: [SG([-3, 2, -1, 3]), SG([-1, 1, 1, 2]), SG([1, 2, 2, 3]), SG([2, 3, 3, 1])], p: [[-3, 2, 1, ''], [3, 1, 1, ''], [-1, 3, 1, ''], [-1, 1, 0, ''], [1, 2, 0, ''], [1, 4, 1, '']] };
+  var C2RD = function (v) { var a = [-1, 1, 2][v]; return G(C2BREAK, function (PX, PY) { return v > 2 ? '' : rc(PX(a) - 11, PY(4.35), 22, PY(.6) - PY(4.35), K.fAMB, AMB, 1.2, 6); }); };
+  var C2RT = ['stack', [C2RD(9), ['tbl', { cn: 'x', cols: ['−1', '1', '2'], lw: 62, cw: 74, rows: [{ n: '좌극한', v: ['3', '2', '3'] }, { n: '우극한', v: ['1', '2', '3'] }, { n: '함숫값', v: ['3', '4', '3'] }, { n: '판정', v: ['불연속', '불연속', '연속'], sep: 1, c: RED }] }]]];
+  /* 따라 풀기의 그래프 둘. m = 보고 있는 자리 */
+  var C2BAND = function (PX, PY, a, y0, y1) { return a === undefined ? '' : rc(PX(a) - 10, PY(y1), 20, PY(y0) - PY(y1), K.fAMB, AMB, 1.2, 6); };
+  var C2G2 = function (a) { return G({ x: [-3.4, 3.4], y: [-.7, 3.7], uy: 32, grid: 1, c: [SG([-3, 1, -2, 2]), SG([-2, 2, 0, 1]), SG([0, 1, 1, 2]), SG([1, 3, 3, 1])], p: [[-3, 1, 1, ''], [-2, 2, 0, ''], [-2, 3, 1, ''], [1, 2, 1, ''], [1, 3, 0, ''], [3, 1, 1, '']] }, function (PX, PY) { return C2BAND(PX, PY, a, .5, 3.4); }); };
+  var C2G3 = function (a) { return G({ x: [-3.4, 4.4], y: [-.7, 3.7], uy: 32, grid: 1, c: [SG([-3, 2, -1, 1]), SG([-1, 2, 1, 1]), SG([1, 1, 2, 3]), SG([2, 1, 3, 2]), SG([3, 2, 4, 1])], p: [[-3, 2, 1, ''], [-1, 1, 1, ''], [-1, 2, 0, ''], [1, 1, 0, ''], [1, 3, 1, ''], [2, 3, 0, ''], [2, 1, 1, ''], [4, 1, 1, '']] }, function (PX, PY) { return C2BAND(PX, PY, a, .5, 3.4); }); };
+  var C2CN = function (v) { var f = function (x) { return Math.abs(x - 1) + 1; }; return G({ x: [-2, 4], y: [-.6, 3.9], uy: 32, xt: tk(1), yt: tk(1), c: [SG([-1.8, 3.8, 1, 1, 3.8, 3.8])], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [[1, 1, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 2.35, 2.05, 'y = |x − 1| + 1', BLU, 's', 6, 4) + (v ? Ago(PX, PY, f, -.35, .7, 7, -6) + Ago(PX, PY, f, 2.35, 1.3, -7, -6) : ''); }); };
+
+  // ── 구간 ──
+  /* 구간 그리기: rows = [[이름, 왼쪽 끝(1 넣음 · 0 안 넣음 · null 끝없이), 오른쪽 끝]] */
+  F.c2lines = function (o) {
+    var s = '', k, H = 44;
+    o.rows.forEach(function (R, i) {
+      var y = 26 + H * i, A = 128, B = 226, xa = R[1] === null ? 96 : A, xb = R[2] === null ? 262 : B;
+      s += ln(88, y, 270, y, GRY, 1.2) + K.head(276, y, 0, GRY, 8) + ln(xa, y, xb, y, BLU, 4);
+      s += R[1] === null ? K.head(xa - 6, y, Math.PI, BLU, 10) : ci(A, y, 5, R[1] ? BLU : PAPER, BLU, 2) + mt(A, y + 19, 'a', { z: 14 });
+      s += R[2] === null ? K.head(xb + 6, y, 0, BLU, 10) : ci(B, y, 5, R[2] ? BLU : PAPER, BLU, 2) + mt(B, y + 19, 'b', { z: 14 });
+      s += mt(76, y + 5, R[0], { z: 15, a: 'e' });
+    });
+    return svg(26 + H * (o.rows.length - 1) + 30, s);
+  };
+  var C2IV4 = ['c2lines', { rows: [['[a, b]', 1, 1], ['(a, b)', 0, 0], ['[a, b)', 1, 0], ['(a, b]', 0, 1]] }];
+  var C2RAY = ['c2lines', { rows: [['[a, ∞)', 1, null], ['(a, ∞)', 0, null], ['(−∞, b]', null, 1], ['(−∞, b)', null, 0]] }];
+  var C2RC = function (x) { return x <= .15 ? NaN : 1 / x; };
+  var C2OP = G({ x: [-.6, 3], y: [-.5, 4.3], uy: 33, xt: tk([.5, '1/2'], 2), yt: tk(2, [.5, '1/2']), c: [FN(C2RC, { d: [.5, 2] })], d: [[.5, 0, .5, 2], [2, 0, 2, .5], [0, 2, .5, 2], [0, .5, 2, .5]], p: [[.5, 2, 0, ''], [2, .5, 0, '']] },
+    function (PX, PY) { return Lb(PX, PY, 1.05, 1.35, ['y = ', ['f', '1', 'x']], BLU, 's'); });
+  /* √x, 닫힌구간 [0, 4] */
+  var C2RX = function (m) {
+    var f = function (x) { return x < 0 ? NaN : Math.sqrt(x); };
+    return G({ x: [-.7, 5.4], y: [-.6, 2.7], uy: 46, xt: tk(4), yt: tk(2), c: [FN(f, { d: [0, 4] })], d: [[4, 0, 4, 2], [0, 2, 4, 2]], p: [[0, 0, 1, ''], [4, 2, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, 1.75, .75, ['y = ', ['r', 'x']], BLU, 's') + ar(PX(.75), PY(.45), PX(.13), PY(.12) - 1, RED, 2.2) + ar(PX(2.75) - 3, PY(1.66) - 12, PX(3.68) - 3, PY(1.92) - 12, RED, 2.2); });
+  };
+  var C2RT2 = (function () { var f = function (x) { return x < 2 ? NaN : Math.sqrt(x - 2); }; return G({ x: [-.8, 7], y: [-.7, 2.7], uy: 40, xt: tk(2), yt: [], c: [FN(f, { d: [2, 7] })], p: [[2, 0, 1, '']] }, function (PX, PY) { return RX(PX, PY, 2, null, 1, 0, 0, 6.6) + Lb(PX, PY, 3.9, .8, ['y = ', ['r', 'x − 2']], BLU, 's') + ar(PX(2.85) - 6, PY(.92) - 9, PX(2.14) - 4, PY(.37) - 7, RED, 2.2); }); })();
+  /* 여러 함수가 연속인 구간 */
+  var C2FAM = function (v) {
+    var f = [function (x) { return x * x * x - 3 * x; }, function (x) { return Math.abs(x - 1) < .04 ? NaN : 1 / (x - 1); }, function (x) { return x < 1 ? NaN : Math.sqrt(x - 1); }, function (x) { return x <= .02 ? NaN : Math.log(x) / Math.LN2; }][v];
+    var g = [{ x: [-2.8, 2.8], y: [-3.4, 3.4], uy: 22, xt: [], yt: [] }, { x: [-2.6, 4.6], y: [-3.4, 3.4], uy: 22, xt: [], yt: [] }, { x: [-1.2, 6], y: [-1, 2.9], uy: 36, xt: tk(1), yt: [] }, { x: [-1.2, 6], y: [-3, 3.2], uy: 24, xt: tk(1), yt: [] }][v];
+    return G(cp(g, { c: [FN(f)], p: v === 2 ? [[1, 0, 1, '']] : [] }), function (PX, PY) {
+      return v === 0 ? Lb(PX, PY, .12, 2.4, 'y = x^3 − 3x', BLU, 's', 2) : v === 1 ? VL(PX, PY, 1, -3.4, 3.4) + Lb(PX, PY, 1, 0, 'x = 1', AMB, 's', 5, 16) + Lb(PX, PY, 2.1, 1.9, ['y = ', ['f', '1', 'x − 1']], BLU, 's') : v === 2 ? Lb(PX, PY, 3.4, .85, ['y = ', ['r', 'x − 1']], BLU, 's') : mt(PX(2.75), PY(.75), 'y = log_2 x', { z: 14, a: 's', c: BLU, b: 1 });
+    });
+  };
+  /* 반원 y = √(4 − x²) */
+  var C2HC = function (m) { var f = function (x) { return Math.abs(x) > 2 ? NaN : Math.sqrt(4 - x * x); }; return G({ x: [-3.2, 3.2], y: [-.7, 2.8], uy: 38, xt: tk(-2, 2), yt: tk(2), c: [FN(f, { d: [-2, 2] })], p: [[-2, 0, 1, ''], [2, 0, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.42, 1.72, ['y = ', ['r', '4 − x^2']], BLU, 's') + (m ? ar(PX(-1.72) + 9, PY(1.02) + 4, PX(-1.96) + 9, PY(.24), RED, 2.2) + ar(PX(1.72) - 9, PY(1.02) + 4, PX(1.96) - 9, PY(.24), RED, 2.2) : ''); }); };
+
+  // ── 연속함수의 성질 ──
+  /* f(x) = x², g(x) = x + 1 의 합 · 차 · 곱 · 몫 */
+  var C2OPS = function (v) {
+    var f = function (x) { return x * x; }, g = function (x) { return x + 1; }, h = [function (x) { return f(x) + g(x); }, function (x) { return f(x) - g(x); }, function (x) { return f(x) * g(x); }, function (x) { return Math.abs(x + 1) < .03 ? NaN : f(x) / g(x); }][v];
+    return G({ x: [-3, 2.8], y: [-5.4, 5.4], uy: 15, xt: v === 3 ? tk(-1) : [], yt: [], c: [FN(f, { thin: 1 }), FN(g, { thin: 1 }), FN(h, { col: 1 })] },
+      function (PX, PY) { return (v === 3 ? VL(PX, PY, -1, -5.4, 0) + VL(PX, PY, -1, 0, 5.4) : '') + Lb(PX, PY, v === 0 ? 2.45 : -2.95, v === 0 ? 4.4 : 4.6, 'f(x)', BLU, 's', 0, 0) + Lb(PX, PY, -2.95, -2.9, 'g(x)', BLU, 's', 0, 0) + ln(PX(.22), PY(-3.7) - 4.5, PX(.22) + 20, PY(-3.7) - 4.5, RED, 2.6) + EX(PX(.22) + 27, PY(-3.7), ['f(x) + g(x)', 'f(x) − g(x)', 'f(x)g(x)', [['f', 'f(x)', 'g(x)']]][v], { c: RED, a: 's' }); });
+  };
+  /* 높이로 보기: f(a), g(a), f(a) + g(a) */
+  var C2HT = (function () {
+    var f = function (x) { return .3 * x + .5; }, g = function (x) { return .16 * x * x + 1.3; }, h = function (x) { return f(x) + g(x); }, a = 1.9;
+    return G({ x: [-1.6, 4], y: [-.5, 4.3], uy: 34, xt: [], yt: [], c: [FN(f, { d: [0, 3.4] }), FN(g, { d: [0, 3.4] }), FN(h, { d: [0, 3], col: 1 })], d: [[a, 0, a, h(a)], [0, f(a), a, f(a)], [0, g(a), a, g(a)], [0, h(a), a, h(a)]], p: [[a, f(a), 1, ''], [a, g(a), 1, ''], [a, h(a), 1, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) - 6, PY(f(a)) + 6, 'f(a)', { z: 13.5, a: 'e' }) + mt(PX(0) - 6, PY(g(a)) + 5, 'g(a)', { z: 13.5, a: 'e' }) + mt(PX(0) - 6, PY(h(a)) + 5, 'f(a) + g(a)', { z: 13.5, a: 'e', c: RED }) + Lb(PX, PY, 2.75, .75, 'y = f(x)', BLU, 's', 0, 4) + Lb(PX, PY, 2.75, 1.95, 'y = g(x)', BLU, 's', 2, 2) + Lb(PX, PY, 2.75, 3.95, 'y = f(x) + g(x)', RED, 'e', -14, 4); });
+  })();
+  var C2PLY = G({ x: [-2.7, 2.7], y: [-2.6, 4], uy: 24, xt: [], yt: tk(1), c: [PL([1, -3, 0, 1])], p: [[0, 1, 1, '']] }, function (PX, PY) { return EX(PX(.1) + 2, PY(3.55), 'y = x^3 − 3x + 1', { z: 12.5 }); });
+  /* x = p 에서 값이 u, w 인 연속인 두 함수 */
+  var C2TWO = function (p, u, w, o) {
+    var f = function (x) { return u + .55 * (x - p) + .1 * (x - p) * (x - p); }, g = function (x) { return w - .35 * (x - p) + .12 * (x - p) * (x - p); }, lo = Math.min(0, u, w) - 1.3, hi = Math.max(0, u, w) + 1.5;
+    return G({ x: [p - 3.2, p + 3], y: [lo, hi], uy: o.uy, xt: tk(p), yt: o.q ? tk(u) : tk(u, w), c: [FN(f), FN(g, { col: 1 })], d: [[p, Math.min(0, w), p, Math.max(u, w)], [0, u, p, u]].concat(o.q ? [] : [[0, w, p, w]]), p: [[p, u, 1, ''], [p, w, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, p + 1.25, f(p + 1.25), 'y = f(x)', BLU, 's', 4, 15) + Lb(PX, PY, p + 1.35, g(p + 1.35), 'y = g(x)', RED, 's', 0, -9); });
+  };
+  /* 끊긴 두 함수의 합이 연속 */
+  var C2PM = function (v) {
+    var L = [-1, 1, 0][v];
+    return G({ x: [-3, 3], y: [-1.7, 1.8], uy: 36, xt: [], yt: tk(-1, 1), c: v === 2 ? [SG([-3, 0, 3, 0], { col: 1 })] : [SG([-3, L, 0, L]), SG([0, -L, 3, -L])], p: v === 2 ? [[0, 0, 1, '']] : [[0, L, 0, ''], [0, -L, 1, '']] },
+      function (PX, PY) { return v === 2 ? Lb(PX, PY, .5, .35, 'y = f(x) + g(x)', RED, 's') : Lb(PX, PY, v ? .55 : -2.7, .45, v ? 'y = g(x)' : 'y = f(x)', BLU, 's'); });
+  };
+
+  // ── 분모가 0 이 되는 곳 ──
+  var C2NO = function (v) {
+    var f = function (x) { return Math.abs(x - 1) < .04 ? NaN : 1 / (x - 1); };
+    return v ? G({ x: [-2, 3.6], y: [-1, 4], uy: 30, xt: tk(1), yt: tk(2), c: [PL([1, 1])], d: [[1, 0, 1, 2], [0, 2, 1, 2]], p: [[1, 2, 0, '']] }, function (PX, PY) { return Lb(PX, PY, 1.6, .85, ['y = ', ['f', 'x^2 − 1', 'x − 1']], BLU, 's'); }) :
+      G({ x: [-2, 4], y: [-3.2, 3.2], uy: 24, xt: [], yt: [], c: [FN(f)] }, function (PX, PY) { return VL(PX, PY, 1, -3.2, 3.2) + Lb(PX, PY, 1, 0, 'x = 1', AMB, 's', 5, 16) + Lb(PX, PY, 2, 1.7, ['y = ', ['f', '1', 'x − 1']], BLU, 's'); });
+  };
+  /* (x + 2)/((x + 1)(x − 3)) */
+  var C2D2 = (function () { var f = function (x) { var d = (x + 1) * (x - 3); return Math.abs(d) < .06 ? NaN : (x + 2) / d; }; return G({ x: [-4.6, 6.4], y: [-4, 4], uy: 20, xt: [], yt: [], c: [FN(f)] }, function (PX, PY) { return VL(PX, PY, -1, -4, 4) + VL(PX, PY, 3, -4, 4) + Lb(PX, PY, -1, 0, 'x = −1', AMB, 'e', -4, 16) + Lb(PX, PY, 3, 0, 'x = 3', AMB, 's', 5, 16) + Lb(PX, PY, 3.9, 2.3, 'y = f(x)', BLU, 's'); }); })();
+  /* (x + 4)/(x(x − 3)): 연속인 구간 셋 */
+  var C2D3 = (function () { var f = function (x) { var d = x * (x - 3); return Math.abs(d) < .06 ? NaN : (x + 4) / d; }; return G({ x: [-5, 7], y: [-6, 5], uy: 15, xt: [], yt: [], c: [FN(f, { d: [-5, -.36] }), FN(f, { d: [.28, 2.62] }), FN(f, { d: [3.25, 7] })] }, function (PX, PY) { return VL(PX, PY, 3, -6, 5) + VL(PX, PY, 0, -6, 5) + Lb(PX, PY, 3, 0, 'x = 3', AMB, 's', 5, 16) + Lb(PX, PY, 0, -5.3, 'x = 0', AMB, 'e', -5, 0) + Lb(PX, PY, 4.2, 3, 'y = f(x)', BLU, 's'); }); })();
+  /* 분모 y = x² + ax + 4 가 x축과 만나는지 */
+  var C2DEN = G({ x: [-6, 5.4], y: [-3, 8.4], uy: 15, xt: tk(-4, -1), yt: tk(4), c: [PL([4, 2, 1]), PL([4, 5, 1], { col: 1 })], p: [[-4, 0, 1, ''], [-1, 0, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.5, 6.6, 'y = x^2 + 2x + 4', BLU, 's') + Lb(PX, PY, .4, 1.5, 'y = x^2 + 5x + 4', RED, 's'); });
+  var C2POS = (function () { var f = function (x) { return 6 / (x * x + 2 * x + 4); }; return G({ x: [-5.4, 3.6], y: [-.6, 2.8], uy: 40, xt: tk(-1), yt: tk(2), c: [FN(f)], d: [[-1, 0, -1, 2], [0, 2, -1, 2]] }, function (PX, PY) { return Lb(PX, PY, .7, 1.65, ['y = ', ['f', '6', 'x^2 + 2x + 4']], BLU, 's'); }); })();
+
+  // ── 이음매 맞추기 ──
+  /* x < 1 에서 y = x + a, x ≥ 1 에서 y = −x + 2 */
+  var C2JN = function (a) {
+    var on = a === 0;
+    return G({ x: [-1.9, 3.6], y: [-1.9, 3.7], uy: 29, xt: tk(1), yt: tk(1), c: [FN(function (x) { return x + a; }, { d: [Math.max(-1.9, -1.8 - a), 1], col: 1 }), PL([2, -1], { d: [1, 3.6] })], d: [[1, 0, 1, Math.max(1, 1 + a)], [0, 1, 1, 1]], p: [[1, 1, 1, '']].concat(on ? [] : [[1, 1 + a, 0, '']]) },
+      function (PX, PY) { return Lb(PX, PY, 2.05, .75, 'y = −x + 2', BLU, 's') + Lb(PX, PY, a > 0 ? 1.15 : 0, a > 0 ? 1 + a : -1.1 + (a < 0 ? -.4 : 0), a ? 'y = x ' + (a < 0 ? '− ' + (-a) : '+ ' + a) : 'y = x', RED, a > 0 ? 's' : 's', a > 0 ? 3 : 8, a > 0 ? 5 : 0); });
+  };
+  /* 일반: x < a 에서 y = g(x), x ≥ a 에서 y = h(x), g(a) = h(a) */
+  var C2GHS = function (v) {
+    var a = 1.8, g = function (x) { return .5 * x + 1 + (v ? 0 : 0); }, h = function (x) { return .4 * (x - a) * (x - a) + g(a); };
+    return G({ x: [-1.8, 4.4], y: [-.6, 3.7], uy: 36, xt: [], yt: [], c: [FN(g, { d: [-1.8, a] }), FN(h, { d: [a, 4.1], col: 1 })], d: [[a, 0, a, g(a)], [0, g(a), a, g(a)]], p: [[a, g(a), 1, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) + 5, PY(g(a)) - 7, 'g(a) = h(a)', { z: 13.5, a: 's' }) + Lb(PX, PY, .55, .75, 'y = g(x)', BLU, 's') + Lb(PX, PY, 3.4, 2, 'y = h(x)', RED, 's', -2, 6); });
+  };
+  var C2P1 = G({ x: [-1.6, 2.6], y: [-.7, 7.6], uy: 19, xt: tk(1), yt: tk(4), c: [PL([2, 2], { d: [-1.3, 1] }), PL([3, 0, 1], { d: [1, 2.1], col: 1 })], d: [[1, 0, 1, 4], [0, 4, 1, 4]], p: [[1, 4, 1, '']] }, function (PX, PY) { return Lb(PX, PY, -.12, 2.6, 'y = 2x + 2', BLU, 'e') + Lb(PX, PY, 1.6, 4.5, 'y = x^2 + 3', RED, 's', 4); });
+  var C2P2 = G({ x: [-1.9, 3.8], y: [-.7, 8.6], uy: 17, xt: tk(2), yt: tk(5), c: [PL([3, -1, 1], { d: [-1.9, 2] }), PL([1, 2], { d: [2, 3.7], col: 1 })], d: [[2, 0, 2, 5], [0, 5, 2, 5]], p: [[2, 5, 1, '']] }, function (PX, PY) { return Lb(PX, PY, -.15, 1.8, 'y = x^2 − x + 3', BLU, 'e') + Lb(PX, PY, 2.7, 5.1, 'y = 2x + 1', RED, 's', 4); });
+  /* 세 조각: 2x − 1 · x² − 4x + 4 · 2x − 5 */
+  var C2P3 = function (v) {
+    return G({ x: [-.9, 4.9], y: [-2.5, 4.4], uy: 24, xt: tk(1, 3), yt: tk(1), c: [PL([-1, 2], { d: [-.7, 1], col: 1 }), PL([4, -4, 1], { d: [1, 3] }), PL([-5, 2], { d: [3, 4.6], col: 1 })], d: [[1, 0, 1, 1], [3, 0, 3, 1], [0, 1, 3, 1]], p: [[1, 1, 1, ''], [3, 1, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, .5, -1.4, 'y = 2x − 1', RED, 's', 0, 0) + Lb(PX, PY, 2, 1.6, 'y = x^2 − 4x + 4', BLU, 'm', 0, 0) + Lb(PX, PY, 3.95, 3.3, 'y = 2x − 5', RED, 'e', -2, 0); });
+  };
+  /* 두 곡선이 만나는 곳에서만 갈아탈 수 있다: y = x² − 2 와 y = x + 4 */
+  var C2P4 = function (v) {
+    var L = v === 1 ? 3 : v === 2 ? -2 : null, q = function (x) { return x * x - 2; }, l = function (x) { return x + 4; };
+    return G({ x: [-3.8, 4.4], y: [-2.6, 9], uy: 14, xt: v === 1 ? tk(3) : tk(-2, 3), yt: v === 1 ? tk(7) : tk(2, 7), c: L === null ? [PL([-2, 0, 1]), PL([4, 1], { col: 1 })] : [PL([-2, 0, 1], { d: [-3.8, L] }), PL([4, 1], { d: [L, 4.4], col: 1 })], d: (v === 1 ? [] : [[-2, 0, -2, 2], [0, 2, -2, 2]]).concat([[3, 0, 3, 7], [0, 7, 3, 7]]), p: (v === 1 ? [] : [[-2, 2, 1, '']]).concat([[3, 7, 1, '']]) },
+      function (PX, PY) { return (v === 1 ? Lb(PX, PY, -2.05, .75, 'y = x^2 − 2', BLU, 'e') : Lb(PX, PY, 3.2, 3.1, 'y = x^2 − 2', BLU, 's')) + (v === 1 ? Lb(PX, PY, 3.35, 5.6, 'y = x + 4', RED, 's') : Lb(PX, PY, .65, 5, 'y = x + 4', RED, 'e', -26, -10)); });
+  };
+  /* 양쪽 극한은 같은데 값이 딴 곳에: x + 1 · 1 · 3 − x */
+  var C2NV = G({ x: [-1.6, 3.8], y: [-.7, 3.3], uy: 36, xt: tk(1), yt: tk(1, 2), c: [SG([-1.6, -.6, 1, 2, 3.6, -.6])], d: [[1, 0, 1, 2], [0, 2, 1, 2], [0, 1, 1, 1]], p: [[1, 2, 0, ''], [1, 1, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 2.45, 1.3, 'y = f(x)', BLU, 's') + Ago(PX, PY, function (x) { return x + 1; }, .28, .8, -6, -8) + Ago(PX, PY, function (x) { return 3 - x; }, 2.05, 1.28, 6, -8); });
+
+  // ── 빈 자리 메우기 ──
+  /* y = x + 1 의 빈 점 (1, 2) 와 값 k */
+  var C2HK = function (k) { return G({ x: [-1.7, 3.6], y: [-.8, 4.3], uy: 30, xt: tk(1), yt: tk(2), c: [PL([1, 1])], d: [[1, 0, 1, Math.max(2, k)], [0, 2, 1, 2]], p: k === 2 ? [[1, 2, 1, '']] : [[1, 2, 0, ''], [1, k, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1, k, '(1, ' + k + ')', RED, k === 3 ? 'm' : 's', k === 3 ? 0 : k === 0 ? 8 : 9, k === 2 ? 14 : k === 0 ? -8 : k === 3 ? -9 : 5) + Lb(PX, PY, -1.65, 3.2, ['y = ', ['f', 'x^2 − 1', 'x − 1']], BLU, 's'); }); };
+  /* 일반: x ≠ a 에서 y = g(x), x = a 에서 k */
+  var C2HG = (function () { var f = function (x) { return .16 * x * x + .5 * x + .7; }, a = 1.8, L = f(a); return G({ x: [-1.6, 4], y: [-.6, 3.6], uy: 36, xt: [], yt: [], c: [FN(f, { d: [-1.6, 3.2] })], d: [[a, 0, a, L], [0, L, a, L]], p: [[a, L, 0, '']] }, function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) - 7, PY(L) + 5, 'k', { z: 15, a: 'e', c: RED, b: 1 }) + Lb(PX, PY, 2.75, 2.35, 'y = g(x)', BLU, 's', 6, 6) + Ago(PX, PY, f, .6, 1.5, -6, -8) + Ago(PX, PY, f, 2.65, 2.08, -9, -4); }); })();
+  /* 직선 y = x + c 에서 점 (p, p + c) 를 메운 그림. dot 0 빈 점 */
+  var C2LN = function (c, p, dot, lab, o) {
+    o = o || {}; var h = p + c, f = function (x) { return x + c; }, lo = o.lo === undefined ? -.9 : o.lo, hi = h + 1.7;
+    return G({ x: o.x || [-1.4, p + 1.8], y: [lo, hi], uy: o.uy || Math.min(32, 165 / (hi - lo)), xt: tk(p), yt: tk(h), c: [FN(f)], d: [[p, 0, p, h], [0, h, p, h]], p: [[p, h, dot, '']] },
+      function (PX, PY) { return Lb(PX, PY, p + (o.dx === undefined ? .35 : o.dx), o.ly === undefined ? h - 1.4 : o.ly, lab, BLU, 's') + (o.lab2 ? Lb(PX, PY, p + (o.dx === undefined ? .35 : o.dx), o.ly === undefined ? h - 1.4 : o.ly, o.lab2, BLU, 's', 0, 17) : '') + Ago(PX, PY, f, p - 1.15, p - .28, -7, -6) + Ago(PX, PY, f, p + 1.15, p + .28, -7, -6); });
+  };
+  /* (x − 1)/(√(x + 3) − 2) = √(x + 3) + 2, x ≥ −3 */
+  var C2HR = function (dot) { var f = function (x) { return x < -3 ? NaN : Math.sqrt(x + 3) + 2; }; return G({ x: [-4, 6], y: [-.7, 5.6], uy: 26, xt: tk(-3, 1), yt: tk(2, 4), c: [FN(f, { d: [-3, 6] })], d: [[1, 0, 1, 4], [0, 4, 1, 4], [-3, 0, -3, 2], [0, 2, -3, 2]], p: [[-3, 2, 1, ''], [1, 4, dot, '']] }, function (PX, PY) { return Lb(PX, PY, 1.7, 2.6, dot ? 'y = f(x)' : ['y = ', ['f', 'x − 1', [['r', 'x + 3'], ' − 2']]], BLU, 's') + Ago(PX, PY, f, -.35, .62, 0, -18) + Ago(PX, PY, f, 2.8, 1.5, 0, -10); }); };
+
+  // ── 곱한 함수 ──
+  var C2Z = function (v) {
+    return v ? G({ x: [-1.6, 3.4], y: [-2.6, 4.2], uy: 25, xt: tk(1), yt: [], c: [SG([-1.6, -2.6, 1, 0]), SG([1, 0, 3.1, 4.2])], p: [[1, 0, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.9, .5, 'y = (x − 1)f(x)', BLU, 's') + Ago(PX, PY, function (x) { return x - 1; }, -.3, .7, -7, -6) + ar(PX(1.8) - 9, PY(1.6) - 3, PX(1.2) - 9, PY(.4) - 3, RED, 2.2); }) :
+      G({ x: [-1.6, 3.4], y: [-2.6, 4.2], uy: 25, xt: tk(1), yt: tk(1, 2), c: [SG([-1.6, 1, 1, 1]), SG([1, 2, 3.4, 2])], p: [[1, 1, 0, ''], [1, 2, 1, '']], d: [[1, 0, 1, 2], [0, 2, 1, 2]] }, function (PX, PY) { return Lb(PX, PY, 1.7, 2.6, 'y = f(x)', BLU, 's') + ar(PX(-1.05), PY(1) + 11, PX(.6), PY(1) + 11, RED, 2.2) + ar(PX(2.6), PY(2) + 10, PX(1.3), PY(2) + 10, RED, 2.2); });
+  };
+  /* 일반: f 는 x = a 에서 끊기고 g(a) = 0 */
+  var C2ZG = (function () {
+    var a = 1.7, l = function (x) { return .35 * x + .5; }, r = function (x) { return -.3 * x + 3.1; }, g = function (x) { return .8 * (x - a); };
+    return G({ x: [-1.7, 4.3], y: [-1.7, 3.5], uy: 32, xt: [], yt: [], c: [FN(l, { d: [-1.7, a] }), FN(r, { d: [a, 4.3] }), FN(g, { d: [-.4, 4.3], col: 1 })], d: [[a, 0, a, r(a)], [0, l(a), a, l(a)], [0, r(a), a, r(a)]], p: [[a, l(a), 0, ''], [a, r(a), 1, ''], [a, 0, 1, '']] },
+      function (PX, PY) { return mt(PX(a) + 4, PY(0) + 17, 'a', { z: 15, a: 's' }) + mt(PX(0) - 7, PY(l(a)) + 5, 'α', { z: 15, a: 'e' }) + mt(PX(0) - 7, PY(r(a)) + 5, 'β', { z: 15, a: 'e' }) + Lb(PX, PY, 2.6, 2.75, 'y = f(x)', BLU, 's', 4, 2) + Lb(PX, PY, 3, .55, 'y = g(x)', RED, 's', 4, 4); });
+  })();
+  /* 닫힌구간 [−3, 4] 의 그래프와, (x + 1)(x − 2) 를 곱한 그래프 */
+  var C2MG = function (m) {
+    var a = m === 1 ? -1 : m === 2 ? 2 : undefined;
+    if (m === 3) { var q = function (x) { return (x + 1) * (x - 2) * (x < -1 ? .5 * x + 2.5 : x < 2 ? x + 1 : .5 * x); }; return G({ x: [-3.6, 4.6], y: [-5.5, 20.5], uy: 6.4, xt: tk(-1, 2), yt: [], c: [FN(q, { d: [-3, 4], col: 1 })], p: [[-3, 10, 1, ''], [4, 20, 1, ''], [-1, 0, 1, ''], [2, 0, 1, '']] }, function (PX, PY) { return EX(PX(3.72), PY(18.3), 'y = (x + 1)(x − 2)f(x)', { c: RED, a: 'e', z: 12 }); }); }
+    return G({ x: [-3.4, 4.4], y: [-.7, 3.7], uy: 32, grid: 1, c: [SG([-3, 1, -1, 2]), SG([-1, 0, 2, 3]), SG([2, 1, 4, 2])], p: [[-3, 1, 1, ''], [4, 2, 1, ''], [-1, 2, 1, ''], [-1, 0, 0, ''], [2, 3, 0, ''], [2, 1, 1, '']] }, function (PX, PY) { return C2BAND(PX, PY, a, -.4, 3.4); });
+  };
+  /* f(x) = x + 1 (x < 2), −x + 1 (x ≥ 2) 와 g(x) = 2x − 4 */
+  var C2M4 = function (v) {
+    return v ? G({ x: [-1.8, 3.9], y: [-6, 2.6], uy: 19, xt: tk(2), yt: [], c: [PL([-4, -2, 2], { d: [-1.8, 2] }), PL([-4, 6, -2], { d: [2, 3.6] })], p: [[2, 0, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.3, 1.5, 'y = f(x)g(x)', BLU, 's', 0); }) :
+      G({ x: [-1.8, 4.4], y: [-3.6, 3.7], uy: 22, xt: tk(2), yt: tk(-1, 3), c: [PL([1, 1], { d: [-1.8, 2] }), PL([1, -1], { d: [2, 4.4] })], d: [[2, -1, 2, 3], [0, 3, 2, 3], [0, -1, 2, -1]], p: [[2, 3, 0, ''], [2, -1, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 2.35, 1.6, 'y = f(x)', BLU, 's'); });
+  };
+  /* f(x) = x (x < 1), x + 2 (x ≥ 1) 와 f(x){f(x) − 4} */
+  var C2KK = function (v) {
+    return v ? G({ x: [-1.2, 3.2], y: [-4.8, 4.6], uy: 17, xt: tk(1), yt: tk(-3), c: [PL([0, -4, 1], { d: [-.95, 1] }), PL([-4, 0, 1], { d: [1, 2.9] })], d: [[1, -3, 1, 0], [0, -3, 1, -3]], p: [[1, -3, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.95, -2.2, 'y = f(x){f(x) − 4}', BLU, 'm', 26); }) :
+      G({ x: [-1.8, 3.2], y: [-1.7, 5.2], uy: 24, xt: tk(1), yt: tk(1, 3), c: [PL([0, 1], { d: [-1.6, 1] }), PL([2, 1], { d: [1, 3.1] })], d: [[1, 0, 1, 3], [0, 1, 1, 1], [0, 3, 1, 3]], p: [[1, 1, 0, ''], [1, 3, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.75, 2.8, 'y = f(x)', BLU, 's'); });
+  };
+  /* f(x) = −1 (x < 0), 1 (x ≥ 0) 와 f(x)², |f(x)| */
+  var C2SQF = function (v) { return G({ x: [-3, 3], y: [-1.7, 1.9], uy: 36, xt: [], yt: tk(-1, 1), c: v ? [SG([-3, 1, 3, 1], { col: 1 })] : [SG([-3, -1, 0, -1]), SG([0, 1, 3, 1])], p: v ? [[0, 1, 1, '']] : [[0, -1, 0, ''], [0, 1, 1, '']] }, function (PX, PY) { return v ? Lb(PX, PY, .5, .4, v === 1 ? 'y = f(x)f(x)' : 'y = |f(x)|', RED, 's') : Lb(PX, PY, .5, .4, 'y = f(x)', BLU, 's'); }); };
+
+  // ── (x − a)f(x) = g(x) ──
+  /* (x − 1)f(x) = x² − 1 을 만족시키는 그래프: f(1) = v */
+  var C2EQ = function (v) { return G({ x: [-1.7, 3.6], y: [-.8, 4.3], uy: 30, xt: tk(1), yt: tk(2), c: [PL([1, 1])], d: [[1, 0, 1, Math.max(2, v)], [0, 2, 1, 2]], p: v === 2 ? [[1, 2, 1, '']] : [[1, 2, 0, ''], [1, v, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1, v, 'f(1) = ' + v, RED, v === 3 ? 'm' : 's', v === 3 ? 0 : 10, v === 2 ? 15 : v === 0 ? -8 : v === 3 ? -9 : 5) + Lb(PX, PY, -.35, 1.4, 'y = f(x)', BLU, 'e', -2); }); };
+  var C2EG = (function () { var f = function (x) { return .16 * x * x + .5 * x + .7; }, a = 1.8, L = f(a); return G({ x: [-1.6, 4], y: [-.6, 3.6], uy: 36, xt: [], yt: [], c: [FN(f, { d: [-1.6, 3.2] })], d: [[a, 0, a, L], [0, L, a, L]], p: [[a, L, 1, '']] }, function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(0) - 6, PY(L) + 5, 'f(a)', { z: 14, a: 'e', c: RED, b: 1 }) + Lb(PX, PY, 2.75, 2.35, 'y = f(x)', BLU, 's', 6, 6) + Ago(PX, PY, f, .6, 1.5, -6, -8) + Ago(PX, PY, f, 2.65, 2.08, -9, -4); }); })();
+  var C2TWOP = G({ x: [-2.8, 3], y: [-.8, 5.6], uy: 25, xt: tk(-1, 1), yt: tk(2, 4), c: [PL([3, 1])], d: [[1, 0, 1, 4], [0, 4, 1, 4], [-1, 0, -1, 2], [0, 2, -1, 2]], p: [[1, 4, 1, ''], [-1, 2, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.3, 2.9, 'y = f(x)', BLU, 's'); });
+  /* 4/(√x + 2), x ≥ 0 */
+  var C2Q3 = (function () { var f = function (x) { return x < 0 ? NaN : 4 / (Math.sqrt(x) + 2); }; return G({ x: [-1, 9.4], y: [-.4, 2.6], uy: 46, xt: tk(4), yt: tk(1, 2), c: [FN(f, { d: [0, 9.4] })], d: [[4, 0, 4, 1], [0, 1, 4, 1]], p: [[0, 2, 1, ''], [4, 1, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 4.9, 1.45, 'y = f(x)', BLU, 's') + Ago(PX, PY, f, 1.9, 3.4, 2, -11) + Ago(PX, PY, f, 6.8, 4.7, 0, 12); }); })();
+
+  // ── 최대·최소 정리 ──
+  /* 닫힌구간과 열린구간에서의 x² − 2x + 2 */
+  var C2MX = function (v) {
+    return G({ x: [-2.4, 3.4], y: [-.7, 5.9], uy: 25, xt: tk(-1, 1, 2), yt: tk(1, 5), c: [PL([2, -2, 1], { d: [-1, 2] })], p: [[-1, 5, v ? 0 : 1, ''], [2, 2, v ? 0 : 1, ''], [1, 1, 1, '']], d: [[-1, 0, -1, 5], [2, 0, 2, 2], [0, 5, -1, 5], [0, 1, 1, 1], [1, 0, 1, 1]] },
+      function (PX, PY) { return Lb(PX, PY, .35, 3.1, 'y = x^2 − 2x + 2', BLU, 's', 2) + (v ? '' : tx(PX(-1) - 9, PY(5) + 4, '최대', { a: 'e', c: RED, z: 12.5 }) + ci(PX(-1), PY(5), 4, RED)) + tx(PX(1) + 6, PY(1) + 16, '최소', { a: 's', c: RED, z: 12.5 }) + ci(PX(1), PY(1), 4, RED); });
+  };
+  /* 일반: 닫힌구간 [a, b] 에서 연속 */
+  var C2MM = (function () {
+    var f = function (x) { return .35 * (x - 1) * (x - 2.4) * (x - 4.4) + 1.75; }, a = .75, b = 4.5, xM = 1.6135, xm = 3.5865;
+    return G({ x: [-.8, 5.4], y: [-.6, 3], uy: 44, xt: [], yt: [], c: [FN(f, { d: [a, b] })], d: [[a, 0, a, f(a)], [b, 0, b, f(b)], [0, f(xM), xM, f(xM)], [0, f(xm), xm, f(xm)]], p: [[a, f(a), 1, ''], [b, f(b), 1, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(b), PY(0) + 17, 'b', { z: 15 }) + ci(PX(xM), PY(f(xM)), 4, RED) + ci(PX(xm), PY(f(xm)), 4, RED) + tx(PX(xM), PY(f(xM)) - 10, '최대', { z: 12.5, c: RED }) + tx(PX(xm), PY(f(xm)) + 17, '최소', { z: 12.5, c: RED }) + Lb(PX, PY, 3, 2.1, 'y = f(x)', BLU, 's'); });
+  })();
+  /* 조건이 빠지면: v 0 닫힌구간 [0, 2] 의 y = x · 1 열린구간 (0, 2) · 2 가운데가 끊김 */
+  var C2MB = function (v) {
+    return v === 2 ? G({ x: [-1, 3.2], y: [-.6, 2.9], uy: 44, xt: tk(1, 2), yt: tk(1, 2), c: [SG([0, 1, 1, 2]), SG([1, 1, 2, 0])], d: [[1, 0, 1, 2], [0, 2, 1, 2], [0, 1, 1, 1]], p: [[0, 1, 1, ''], [1, 2, 0, ''], [1, 1, 1, ''], [2, 0, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.65, 1.1, 'y = f(x)', BLU, 's') + ci(PX(2), PY(0), 4, RED) + tx(PX(2) + 8, PY(0) - 9, '최소', { z: 12.5, c: RED, a: 's' }); }) :
+      G({ x: [-1, 3.2], y: [-.6, 2.9], uy: 44, xt: tk(2), yt: tk(2), c: [SG([0, 0, 2, 2])], d: [[2, 0, 2, 2], [0, 2, 2, 2]], p: [[0, 0, v ? 0 : 1, ''], [2, 2, v ? 0 : 1, '']] }, function (PX, PY) { return Lb(PX, PY, 1.15, .85, 'y = x', BLU, 's', 4) + (v ? '' : ci(PX(0), PY(0), 4, RED) + ci(PX(2), PY(2), 4, RED) + tx(PX(2) + 9, PY(2) + 4, '최대', { z: 12.5, c: RED, a: 's' }) + tx(PX(0) - 7, PY(0) - 8, '최소', { z: 12.5, c: RED, a: 'e' })); });
+  };
+  /* 이차함수: 구간 [p, q] 안을 굵게. L = [[x, y, '최대', dx, dy, 맞춤], …] */
+  var C2QF = function (c, p, q, o) {
+    var f = function (x) { return c[0] + c[1] * x + c[2] * x * x; };
+    return G({ x: o.x, y: o.y, uy: o.uy, xt: o.xt, yt: o.yt, c: [PL(c, { thin: 1, dash: 1 }), PL(c, { d: [p, q] })], d: o.d || [[p, 0, p, f(p)], [q, 0, q, f(q)]], p: [[p, f(p), 1, ''], [q, f(q), 1, '']] },
+      function (PX, PY) { return o.L.map(function (l) { return ci(PX(l[0]), PY(l[1]), 4, RED) + tx(PX(l[0]) + l[3], PY(l[1]) + l[4], l[2], { z: 12.5, c: RED, a: l[5] || 's' }); }).join('') + (o.lab ? Lb(PX, PY, o.lab[1], o.lab[2], o.lab[0], BLU, o.lab[3] || 's') : ''); });
+  };
+  var C2MV1 = C2QF([4, -2, 1], -1, 4, { x: [-2.6, 5.4], y: [-1.2, 13.6], uy: 11.5, xt: tk(-1, 1, 4), yt: tk(3, 7, 12), d: [[-1, 0, -1, 7], [4, 0, 4, 12], [1, 0, 1, 3], [0, 7, -1, 7], [0, 12, 4, 12], [0, 3, 1, 3]], L: [[4, 12, '최대', -8, 14, 'e'], [1, 3, '최소', 6, 17, 's']], lab: ['y = x^2 − 2x + 4', .18, 8.6] });
+  var C2MV2 = C2QF([1, 4, -1], 0, 3, { x: [-1.4, 6.6], y: [-1.2, 6.2], uy: 22, xt: tk(2, 3), yt: tk(1, 4, 5), d: [[2, 0, 2, 5], [3, 0, 3, 4], [0, 5, 2, 5], [0, 4, 3, 4]], L: [[2, 5, '최대', 2, -9, 'm'], [0, 1, '최소', 9, 5, 's']], lab: ['y = −x^2 + 4x + 1', 3.7, 3.6] });
+  var C2MT = C2QF([2, -2, 1], 2, 3, { x: [-1.4, 4.2], y: [-.8, 6.2], uy: 23, xt: tk(1, 2, 3), yt: tk(1, 2, 5), d: [[2, 0, 2, 2], [3, 0, 3, 5], [1, 0, 1, 1], [0, 2, 2, 2], [0, 5, 3, 5], [0, 1, 1, 1]], L: [[2, 2, '최소', 9, 5, 's'], [3, 5, '최대', 9, 5, 's']] });
+  var C2MQ = C2QF([2, -2, 1], 2, 3, { x: [-1.4, 4.2], y: [-.8, 6.2], uy: 23, xt: tk(1, 2, 3), yt: [], d: [[2, 0, 2, 2], [3, 0, 3, 5], [1, 0, 1, 1]], L: [], lab: ['y = x^2 − 2x + 2', -.95, 5.2] });
+  var C2MK = C2QF([4, -2, 1], -1, 2, { x: [-2.4, 3.6], y: [-1, 8.2], uy: 18, xt: tk(-1, 1, 2), yt: tk(3, 7), d: [[-1, 0, -1, 7], [2, 0, 2, 4], [1, 0, 1, 3], [0, 7, -1, 7], [0, 3, 1, 3]], L: [[-1, 7, '최대', -8, 5, 'e'], [1, 3, '최소', 6, 17, 's']], lab: ['y = x^2 − 2x + 4', .3, 5.9] });
+  /* 6/(x + 2) 와 √(2x + 1) */
+  var C2MR = function (v) {
+    var f = v ? function (x) { return x < -.5 ? NaN : Math.sqrt(2 * x + 1); } : function (x) { return x <= -1.5 ? NaN : 6 / (x + 2); }, p = v ? 0 : 1, q = 4;
+    return G({ x: [-1.4, 5.8], y: [-.6, v ? 3.8 : 3.4], uy: v ? 36 : 40, xt: v ? tk(4) : tk(1, 4), yt: v ? tk(1, 3) : tk(1, 2), c: [FN(f, { thin: 1, dash: 1, d: [v ? -.5 : -.12, 5.8] }), FN(f, { d: [p, q] })], d: [[p, 0, p, f(p)], [q, 0, q, f(q)], [0, f(p), p, f(p)], [0, f(q), q, f(q)]], p: [[p, f(p), 1, ''], [q, f(q), 1, '']] },
+      function (PX, PY) { return ci(PX(p), PY(f(p)), 4, RED) + ci(PX(q), PY(f(q)), 4, RED) + (v ? tx(PX(0) + 15, PY(1) + 17, '최소', { z: 12.5, c: RED, a: 's' }) + tx(PX(4), PY(3) - 9, '최대', { z: 12.5, c: RED }) + Lb(PX, PY, 1.7, 1.4, ['y = ', ['r', '2x + 1']], BLU, 's') : tx(PX(1) + 8, PY(2) - 5, '최대', { z: 12.5, c: RED, a: 's' }) + tx(PX(4), PY(1) - 9, '최소', { z: 12.5, c: RED }) + Lb(PX, PY, 2.4, 1.95, ['y = ', ['f', '6', 'x + 2']], BLU, 's')); });
+  };
+
+  // ── 사잇값 정리 ──
+  var C2GR = function (x) { var t = (x - 1) / 3.5; return 1 + 2 * t * t * (3 - 2 * t); };
+  var C2KEY = G({ x: [-1.1, 5.2], y: [-.6, 3.7], uy: 36, xt: [], yt: [], c: [FN(C2GR, { d: [1, 4.5] })], d: [[1, 0, 1, 1], [4.5, 0, 4.5, 3], [0, 1, 1, 1], [0, 3, 4.5, 3], [0, 2, 2.75, 2], [2.75, 0, 2.75, 2]], p: [[1, 1, 1, ''], [4.5, 3, 1, ''], [2.75, 2, 1, '']] },
+    function (PX, PY) { return mt(PX(0) - 6, PY(1) + 4, '150', { z: 13, a: 'e' }) + mt(PX(0) - 6, PY(2) + 4, '160', { z: 13, a: 'e', c: RED, b: 1 }) + mt(PX(0) - 6, PY(3) + 4, '170', { z: 13, a: 'e' }) + tx(PX(1), PY(0) + 16, '입학한 날', { z: 12 }) + tx(PX(4.5), PY(0) + 16, '오늘', { z: 12 }) + tx(PX(2.75), PY(0) + 16, '이날', { z: 12, c: RED }) + ci(PX(2.75), PY(2), 4, RED); });
+  var C2LVL = function (v) {
+    var k = 1.5 + .5 * v, c = Math.sqrt(k), ks = ['1.5', '2', '2.5', '3'][v];
+    return G({ x: [-.6, 3], y: [-.6, 4.7], uy: 31, xt: tk(1, 2), yt: tk(1, 4), c: [PL([0, 0, 1], { d: [1, 2] }), SG([0, k, 3, k], { col: 1, thin: 1 })], d: [[1, 0, 1, 1], [2, 0, 2, 4], [0, 1, 1, 1], [0, 4, 2, 4], [c, 0, c, k]], p: [[1, 1, 1, ''], [2, 4, 1, ''], [c, k, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, 2.25, k, 'y = ' + ks, RED, 's', 0, -6) + mt(PX(c), PY(0) + 16, 'c', { z: 14, c: RED, b: 1 }) + Lb(PX, PY, 1.05, 3.95, 'y = x^2', BLU, 'm', 8, -8) + ci(PX(c), PY(k), 4, RED); });
+  };
+  /* 일반: f(a) 와 f(b) 사이의 높이 k */
+  var C2IV = G({ x: [-1.1, 5.2], y: [-.6, 3.7], uy: 36, xt: [], yt: [], c: [FN(C2GR, { d: [1, 4.5] }), SG([0, 2, 5.1, 2], { col: 1, thin: 1 })], d: [[1, 0, 1, 1], [4.5, 0, 4.5, 3], [0, 1, 1, 1], [0, 3, 4.5, 3], [2.75, 0, 2.75, 2]], p: [[1, 1, 1, ''], [4.5, 3, 1, ''], [2.75, 2, 1, '']] },
+    function (PX, PY) { return mt(PX(0) - 6, PY(1) + 5, 'f(a)', { z: 14, a: 'e' }) + mt(PX(0) - 6, PY(2) + 5, 'k', { z: 15, a: 'e', c: RED, b: 1 }) + mt(PX(0) - 6, PY(3) + 5, 'f(b)', { z: 14, a: 'e' }) + mt(PX(1), PY(0) + 17, 'a', { z: 15 }) + mt(PX(4.5), PY(0) + 17, 'b', { z: 15 }) + mt(PX(2.75), PY(0) + 17, 'c', { z: 15, c: RED, b: 1 }) + Lb(PX, PY, 4.5, 2, 'y = k', RED, 's', 6, -6) + ci(PX(2.75), PY(2), 4, RED) + Lb(PX, PY, 2.05, 2.42, 'y = f(x)', BLU, 'm', 8, 0); });
+  /* 같은 높이를 1번 · 3번 지난다 */
+  var C2MANY = function (v) {
+    var f = v ? function (x) { return .42 * (x - 1.4) * (x - 2.7) * (x - 4) + 1.9; } : function (x) { return .5 + .75 * (x - .8); }, a = v ? .95 : .8, b = v ? 4.45 : 4.4, cs = v ? [1.4, 2.7, 4] : [2.667], k = 1.9;
+    return G({ x: [-1.1, 5.3], y: [-.6, 3.6], uy: 36, xt: [], yt: [], c: [FN(f, { d: [a, b] }), SG([0, k, 5.2, k], { col: 1, thin: 1 })], d: [[a, 0, a, f(a)], [b, 0, b, f(b)]].concat(cs.map(function (c) { return [c, 0, c, k]; })), p: [[a, f(a), 1, ''], [b, f(b), 1, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 17, 'a', { z: 15 }) + mt(PX(b) + (v ? 2 : 0), PY(0) + 17, 'b', { z: 15 }) + mt(PX(0) - 7, PY(k) + 5, 'k', { z: 15, a: 'e', c: RED, b: 1 }) + cs.map(function (c) { return ci(PX(c), PY(k), 4, RED) + mt(PX(c), PY(0) + 17, 'c', { z: 15, c: RED, b: 1 }); }).join('') + Lb(PX, PY, v ? 2.6 : 3.1, v ? 2.75 : 3.0, 'y = f(x)', BLU, v ? 's' : 'e'); });
+  };
+  var C2IV5 = (function () { var c = 1 + Math.sqrt(6); return G({ x: [-1.2, 5], y: [-1.6, 9], uy: 15, xt: tk(2, 4), yt: tk(5, 8), c: [PL([0, -2, 1], { d: [2, 4] }), SG([0, 5, 5, 5], { col: 1, thin: 1 })], d: [[4, 0, 4, 8], [0, 8, 4, 8], [c, 0, c, 5]], p: [[2, 0, 1, ''], [4, 8, 1, '']] }, function (PX, PY) { return ci(PX(c), PY(5), 4, RED) + mt(PX(c), PY(0) + 16, 'c', { z: 14, c: RED, b: 1 }) + Lb(PX, PY, 4, 5, 'y = 5', RED, 's', 7, 15) + Lb(PX, PY, 2.85, 3, 'y = x^2 − 2x', BLU, 'e', -8, 0); }); })();
+  /* 1 에서 끊겨 높이 2 를 건너뛴다: x (0 ≤ x < 1), x + 2 (1 ≤ x ≤ 2) */
+  var C2SKP = G({ x: [-1, 3.2], y: [-.7, 4.6], uy: 30, xt: tk(1, 2), yt: tk(1, 2, 3, 4), c: [SG([0, 0, 1, 1]), SG([1, 3, 2, 4]), SG([0, 2, 3.1, 2], { col: 1, thin: 1 })], d: [[1, 0, 1, 3], [0, 1, 1, 1], [0, 3, 1, 3], [2, 0, 2, 4], [0, 4, 2, 4]], p: [[0, 0, 1, ''], [1, 1, 0, ''], [1, 3, 1, ''], [2, 4, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 2.35, 2, 'y = 2', RED, 's', 0, -6) + Lb(PX, PY, 1.14, 2.42, 'y = f(x)', BLU, 's', 0, 0); });
+
+  // ── 방정식의 실근 ──
   var C2UP = function (x) { var t = (x - 1) / 2; return -1.5 + 3.5 * t * t * (3 - 2 * t); };
-  var C2ZERO = { x: [0, 4], y: [-2.2, 2.8], uy: 30, nt: 1, grid: 0, c: [{ k: 'f', f: C2UP, d: [1, 3] }], d: [[1, 0, 1, -1.5], [3, 0, 3, 2]], p: [[1, -1.5, 1, ''], [3, 2, 1, ''], [1.905, 0, 1, '']] };
-  var C2ZOV = function (PX, PY) { return mt(PX(1) + 9, PY(-1.5) + 16, 'f(a) < 0', { z: 14, a: 's', c: BLU }) + mt(PX(3) - 9, PY(2) - 6, 'f(b) > 0', { z: 14, a: 'e', c: BLU }) + mt(PX(1.905) + 4, PY(0) + 16, 'c', { z: 15, c: RED, a: 's' }) + mt(PX(1), PY(0) - 7, 'a', { z: 15 }) + mt(PX(3), PY(0) + 16, 'b', { z: 15 }); };
-  /* 사잇값 정리: f(a) 와 f(b) 사이의 높이 k 에 그은 가로선은 그래프와 만난다 */
-  var C2IVT = ['graph', { g: { x: [-.9, 5], y: [0, 3.8], uy: 36, nt: 1, grid: 0, c: [{ k: 'f', f: C2GROW, d: [1, 4.5] }, { k: 'seg', p: [0, 2, 4.9, 2], col: 1, thin: 1 }], d: [[1, 0, 1, 1], [4.5, 0, 4.5, 3], [0, 1, 1, 1], [0, 3, 4.5, 3], [2.75, 0, 2.75, 2]], p: [[1, 1, 1, ''], [4.5, 3, 1, ''], [2.75, 2, 1, '']] },
-    ov: function (PX, PY) { return mt(PX(0) - 6, PY(1) + 5, 'f(a)', { z: 14, a: 'e' }) + mt(PX(0) - 6, PY(2) + 5, 'k', { z: 15, a: 'e', c: RED, b: 1 }) + mt(PX(0) - 6, PY(3) + 5, 'f(b)', { z: 14, a: 'e' }) + mt(PX(1), PY(0) + 16, 'a', { z: 15 }) + mt(PX(4.5), PY(0) + 16, 'b', { z: 15 }) + mt(PX(2.75), PY(0) + 16, 'c', { z: 15, c: RED, b: 1 }) + mt(PX(4.3), PY(2) - 6, 'y = k', { z: 13, c: RED }); } }];
+  var C2ZC = G({ x: [-.5, 4], y: [-2.1, 2.7], uy: 32, xt: [], yt: [], c: [FN(C2UP, { d: [1, 3] })], d: [[1, 0, 1, -1.5], [3, 0, 3, 2]], p: [[1, -1.5, 1, ''], [3, 2, 1, '']] },
+    function (PX, PY) { return mt(PX(1) + 9, PY(-1.5) + 14, 'f(a) < 0', { z: 14, a: 's', c: BLU, b: 1 }) + mt(PX(3) + 2, PY(2) - 9, 'f(b) > 0', { z: 14, a: 'm', c: BLU, b: 1 }) + ci(PX(1.905), PY(0), 4, RED) + mt(PX(1.905) + 5, PY(0) + 17, 'c', { z: 15, c: RED, a: 's', b: 1 }) + mt(PX(1), PY(0) - 7, 'a', { z: 15 }) + mt(PX(3), PY(0) + 17, 'b', { z: 15 }); });
+  var C2R1 = G({ x: [-.7, 3], y: [-2.2, 8], uy: 16, xt: tk(1, 2), yt: tk(-1, 7), c: [PL([-3, 1, 0, 1], { d: [1, 2] })], d: [[1, -1, 1, 0], [2, 0, 2, 7], [0, 7, 2, 7], [0, -1, 1, -1]], p: [[1, -1, 1, ''], [2, 7, 1, '']] }, function (PX, PY) { var c = RT0(function (x) { return x * x * x + x - 3; }, 1, 2); return ci(PX(c), PY(0), 4, RED) + tx(PX(c) + 9, PY(0) + 15, '실근', { z: 12.5, c: RED, a: 's' }) + Lb(PX, PY, 1.62, 4.2, 'y = x^3 + x − 3', BLU, 'e', -6, -8); });
+  /* x³ − 3x + 1 과 함숫값의 부호 */
+  var C2R3 = function (m) {
+    return ['stack', [G({ x: [-2.7, 2.7], y: [-2.4, 4], uy: 23, xt: tk(-2, -1, 1, 2), yt: [], c: [PL([1, -3, 0, 1])], p: [[-2, -1, 1, ''], [-1, 3, 1, ''], [0, 1, 1, ''], [1, -1, 1, ''], [2, 3, 1, '']] }, function (PX, PY) { var q = function (x) { return x * x * x - 3 * x + 1; }; return [RT0(q, -2, -1), RT0(q, 0, 1), RT0(q, 1, 2)].map(function (r) { return ci(PX(r), PY(0), 4, RED); }).join('') + Lb(PX, PY, .45, 2.6, 'y = f(x)', BLU, 's'); }),
+      ['tbl', { cn: 'x', cols: ['−2', '−1', '0', '1', '2'], lw: 46, cw: 48, rows: [{ n: 'f(x)', v: ['−1', '3', '1', '−1', '3'] }, { n: '부호', v: ['−', '+', '+', '−', '+'], c: RED }] }]]];
+  };
+  /* y = x³ + 3x 와 직선 y = k, 열린구간 (1, 2) */
+  var C2RK = (function () { var k = 9, c = RT0(function (x) { return x * x * x + 3 * x - 9; }, 1, 2); return G({ x: [-.8, 3], y: [-1.4, 15.4], uy: 10, xt: tk(1, 2), yt: tk(4, 14), c: [PL([0, 3, 0, 1], { d: [1, 2] }), SG([0, k, 2.9, k], { col: 1, thin: 1 })], d: [[1, 0, 1, 4], [0, 4, 1, 4], [2, 0, 2, 14], [0, 14, 2, 14], [c, 0, c, k]], p: [[1, 4, 0, ''], [2, 14, 0, '']] }, function (PX, PY) { return ci(PX(c), PY(k), 4, RED) + mt(PX(0) - 6, PY(k) + 5, 'k', { z: 15, a: 'e', c: RED, b: 1 }) + Lb(PX, PY, 2.35, k, 'y = k', RED, 's', 0, -6) + Lb(PX, PY, .25, 11, 'y = x^3 + 3x', BLU, 's', 0, 0); }); })();
+  /* 함숫값 네 개: f(0) = 1, f(1) = −2, f(2) = 3, f(3) = −1 */
+  var C2PT = function (m) {
+    var f = function (x) { return 1 - 38 * x / 3 + 12.5 * x * x - 17 * x * x * x / 6; };
+    return G({ x: [-.9, 4], y: [-3.3, 4.3], uy: 22, xt: tk(1, 2, 3), yt: tk(-2, -1, 1, 3), c: m ? [FN(f, { d: [0, 3] })] : [], d: [[1, -2, 1, 0], [0, -2, 1, -2], [2, 0, 2, 3], [0, 3, 2, 3], [3, -1, 3, 0], [0, -1, 3, -1]], p: [[0, 1, 1, ''], [1, -2, 1, ''], [2, 3, 1, ''], [3, -1, 1, '']] }, function (PX, PY) { return m ? [RT0(f, 0, 1), RT0(f, 1, 2), RT0(f, 2, 3)].map(function (r) { return ci(PX(r), PY(0), 4, RED); }).join('') + Lb(PX, PY, 2.75, 3.1, 'y = f(x)', BLU, 's') : ''; });
+  };
+  /* f(1) = 3, f(4) = 2 인 연속함수와 직선 y = x */
+  var C2FX = (function () { var f = function (x) { return 3 - (x - 1) / 3 + .28 * (x - 1) * (4 - x); }, c = RT0(function (x) { return f(x) - x; }, 1, 4); return G({ x: [-.9, 5.6], y: [-.7, 4.7], uy: 31, xt: tk(1, 4), yt: tk(1, 2, 3, 4), c: [FN(f, { d: [1, 4] }), PL([0, 1], { d: [-.6, 4.6], col: 1, thin: 1 })], d: [[1, 0, 1, 3], [0, 3, 1, 3], [0, 1, 1, 1], [4, 0, 4, 4], [0, 2, 4, 2], [0, 4, 4, 4]], p: [[1, 3, 1, ''], [4, 2, 1, '']] }, function (PX, PY) { return ci(PX(c), PY(c), 4, RED) + Lb(PX, PY, 2.0, 3.42, 'y = f(x)', BLU, 'm', 0, 0) + Lb(PX, PY, 2, 1.45, 'y = x', RED, 's', 4, 4); }); })();
+  var C2SGN = G({ x: [-.6, 4.4], y: [-1.1, 2.4], uy: 38, xt: tk(1, 3), yt: [], c: [FN(function (x) { return 2 * (x - 1.5) * (x - 2.5); }, { d: [1, 3] })], d: [[1, 0, 1, 1.5], [3, 0, 3, 1.5]], p: [[1, 1.5, 1, ''], [3, 1.5, 1, '']] }, function (PX, PY) { return ci(PX(1.5), PY(0), 4, RED) + ci(PX(2.5), PY(0), 4, RED) + mt(PX(1), PY(1.5) - 9, 'f(1) > 0', { z: 14, c: BLU, b: 1 }) + mt(PX(3) + 4, PY(1.5) - 9, 'f(3) > 0', { z: 14, c: BLU, b: 1 }); });
+  /* 1/x 는 부호가 바뀌어도 x축을 지나지 않는다 */
+  var C2RV = G({ x: [-2.4, 2.4], y: [-3, 3], uy: 27, xt: tk(-1, 1), yt: tk(-1, 1), c: [FN(function (x) { return Math.abs(x) < .05 ? NaN : 1 / x; })], d: [[1, 0, 1, 1], [0, 1, 1, 1], [-1, 0, -1, -1], [0, -1, -1, -1]], p: [[1, 1, 1, ''], [-1, -1, 1, '']] }, function (PX, PY) { return Lb(PX, PY, .75, 2.1, ['y = ', ['f', '1', 'x']], BLU, 's'); });
+  /* 반씩 나누어 좁히기: x³ + x − 1 = 0 */
+  var C2BI = function (v) {
+    var A = [[0, 1], [.5, 1], [.5, .75], [.625, .75]][v], nm = [['0', '1'], ['0.5', '1'], ['0.5', '0.75'], ['0.625', '0.75']][v], f = function (x) { return x * x * x + x - 1; };
+    return G({ x: [-.18, 1.2], y: [-1.15, 1.15], uy: 70, xt: [], yt: tk(-1, 1), c: [FN(f, { d: [0, 1] })], p: [[0, -1, 1, ''], [1, 1, 1, '']] }, function (PX, PY) { return rc(PX(A[0]), PY(1.1), PX(A[1]) - PX(A[0]), PY(-1.1) - PY(1.1), K.fAMB, AMB, 1.2, 2) + ci(PX(A[0]), PY(f(A[0])), 4.2, BLU) + ci(PX(A[1]), PY(f(A[1])), 4.2, BLU) + ci(PX(RT0(f, 0, 1)), PY(0), 4, RED) + Lb(PX, PY, .035, .5, 'y = x^3 + x − 1', BLU, 's') + mt(PX(1) + 6, PY(0) + 13, '1', { z: 10.5, a: 's' }); });
+  };
+
+  // ════════ 함수의 연속 (C2) · 글 ════════
+  var C2Q12 = fr(X2 + ' − 1', 'x − 1'), LL = function (a, b) { return lim('x→' + a + '−', b); }, LR = function (a, b) { return lim('x→' + a + '+', b); };
   L.add('C2', [
-    { id: 'mean', n: '연속의 뜻', s: '향하는 값이 그 자리의 값과 같다', ty: ['gdisc', 'clim'], chk: ['C2.gdisc', 'C2.clim'],
-      gist: { f: ['c2three'], t: ['x = a 에서 <b>연속</b>이라는 것은 x 가 a 로 다가갈 때 <em>향하는 값</em>과 <em class="nbu">그 자리의 값</em> f(a) 가 같다는 뜻이다. 그림처럼 값이 없거나, 양쪽이 어긋나거나, 값이 딴 곳에 있으면 불연속이다. 꺾이기만 한 곳은 연속이다.'] },
+    // ── 0. 연속의 뜻 ──
+    { id: 'mean', n: '연속의 뜻', s: '향하는 값이 그 자리의 값과 같다', ty: [], chk: [],
+      gist: { f: ['c2three'], box: [NB('함수 f(x) 가') + ' ' + NB('x = a 에서') + ' 연속일 조건', LL('a', 'f(x)') + ' = ' + LR('a', 'f(x)') + ' = f(a)'],
+        t: ['x = a 에서 <b>연속</b>이라는 것은 함숫값 f(a) 가 있고, 극한값도 있고, 그 둘이 같다는 뜻이다. 그림처럼 셋 가운데 하나라도 깨지면 불연속이다.', '꺾이기만 한 곳은 연속이다. 좌극한, 우극한, 함숫값이 모두 같기 때문이다.'] },
       cards: [
         { k: 'hook', h: '디딤돌이 놓인 자리',
           t0: ['개울을 건너는 길 한가운데에 디딤돌이 놓일 자리가 하나 있다. 4가지 경우를 눌러 본다.'],
@@ -393,152 +1129,324 @@
           t: ['걸음이 끊기지 않는 것은 「제자리」뿐이다. 양쪽 길이 <em>향하는 높이</em>가 같고, 바로 <em>그 높이에 돌이 있을 때</em>다. 이것이 <b>연속</b>이다.'] },
         { k: 'see', h: '그래프로 옮기면',
           t0: ['길은 그래프의 선이고, 디딤돌은 속이 찬 점\u00A0●\u00A0이다. 함수 y = f(x) 의 그래프로 x = 1 에서의 4가지 모습을 다시 본다.'],
-          f: function (v) {
-            var g = { x: [-1, 3.4], y: [-1, 4.4], c: [{ k: 'poly', c: [1, 1] }], d: [[1, 0, 1, 2], [0, 2, 1, 2]], p: [[1, 2, 1, '']] };
-            if (v === 1) g.p = [[1, 2, 0, '']];
-            if (v === 2) { g.c = [{ k: 'seg', p: [-1, 0, 1, 1] }, { k: 'seg', p: [1, 3, 3.4, 4.2] }]; g.d = [[1, 0, 1, 3]]; g.p = [[1, 1, 0, ''], [1, 3, 1, '']]; }
-            if (v === 3) { g.p = [[1, 2, 0, ''], [1, 3, 1, '']]; g.d = [[1, 0, 1, 3], [0, 2, 1, 2]]; }
-            return ['graph', { g: g }];
-          },
-          ctl: { k: 'tabs', o: ['제자리', '없음', '어긋남', '딴 높이'], v: 0 },
+          f: C2ST, ctl: { k: 'tabs', o: ['제자리', '없음', '어긋남', '딴 높이'], v: 0 },
           cap: function (v) { return ['x 가 1 로 다가갈 때 향하는 값이 2 이고 f(1) 도 2 다. 이어져 있다.', 'f(1) 이 없다. 향하는 값 2 는 있어도 그 자리의 값이 없다.', '왼쪽에서는 1 을, 오른쪽에서는 3 을 향한다. 향하는 값이 하나로 정해지지 않는다.', '향하는 값은 2 인데 f(1) 은 3 이다. 둘이 다르다.'][v]; },
-          t: ['끊기는 모습은 3가지뿐이다. 값이 없거나, 양쪽이 어긋나거나, 값이 딴 높이에 있거나.'] },
-        { k: 'rule', h: '연속의 뜻', f: ['c2three'],
-          rows: [['① 그 자리에 값이 있다', 'f(a) 가 정의되어 있다'], ['② 양쪽에서 같은 값을 향한다', lim('x→a', 'f(x)') + ' 가 존재한다'], ['③ 향하는 값이 그 자리의 값이다', lim('x→a', 'f(x)') + ' = f(a)']],
-          t: ['세 조건을 모두 만족시킬 때 f(x) 는 x = a 에서 <b>연속</b>이라 한다. 하나라도 어긋나면 x = a 에서 <b>불연속</b>이라 한다.', '위 그림의 세 그래프는 차례로 ①,\u00A0②,\u00A0③\u00A0이 깨진 모습이다.', '한 줄로 줄이면 <em>향하는 값 = 그 자리의 값</em>이다. ③\u00A0의 등식을 쓰려면 향하는 값과 그 자리의 값이 둘 다 있어야 하기 때문이다.'] },
-        { k: 'see', h: '그래프에서 끊긴 곳 찾기',
-          t0: ['함수 y = f(x) 의 그래프에서 x = −1, x = 1, x = 2 인 세 자리를 차례로 살핀다.'],
-          f: function (v) { var a = [-1, 1, 2][v]; return ['graph', { g: C2BREAK, ov: function (PX, PY) { return rc(PX(a) - 11, PY(4.35), 22, PY(.6) - PY(4.35), K.fAMB, AMB, 1.2, 6); } }]; },
-          ctl: { k: 'tabs', o: ['x = −1', 'x = 1', 'x = 2'], v: 0 },
-          cap: function (v) { return ['선이 어긋났다. 왼쪽에서는 3 을, 오른쪽에서는 1 을 향한다. 불연속이다.', '선은 이어지는데 점이 딴 높이에 찍혔다. 향하는 값은 2, 그 자리의 값은 4 다. 불연속이다.', '꺾였을 뿐 끊기지 않았다. 향하는 값도 그 자리의 값도 3 이다. 연속이다.'][v]; },
-          t: ['불연속인 곳을 찾을 때는 속이 빈 점\u00A0○\u00A0이 그려진 자리를 본다. 뾰족하게 꺾인 자리는 끊긴 곳이 아니다.'] },
-        { k: 'rule', h: '구간과 연속함수', f: ['c2intv'],
-          rows: [['a ≤ x ≤ b 인 실수 전체. 양 끝을 넣는다', '<b>닫힌구간</b> [a, b]'], ['a &lt; x &lt; b 인 실수 전체. 양 끝을 뺀다', '<b>열린구간</b> (a, b)'], ['한쪽 끝만 넣는다', '<b>반닫힌구간</b> 또는 <b>반열린구간</b> [a, b), (a, b]']],
-          ex: ['x ≥ 1 인 실수 전체는 [1, ∞), x &lt; 1 인 실수 전체는 (−∞, 1), 실수 전체는 (−∞, ∞)', 'f(x) = ' + rt('x − 1') + ' 은 구간 [1, ∞) 에서 연속이다.'],
-          t: ['함수가 어떤 구간의 모든 점에서 연속이면 그 구간에서 연속이라 하고, 그런 함수를 그 구간에서 <b>연속함수</b>라 한다.', '닫힌구간 [a, b] 의 양 끝에서는 구간 안쪽에서 다가가는 쪽만 본다. a 에서는 우극한이, b 에서는 좌극한이 그 자리의 값과 같으면 된다.'] },
-        { k: 'walk', h: '연속이면 넣으면 된다', q: '두 함수 f(x), g(x) 가 x = 1 에서 연속이고 f(1) = 2, g(1) = −1 일 때, ' + lim('x→1', '{f(x) + 3g(x)}') + ' 의 값은?',
-          steps: [['f(x) 가 x = 1 에서 연속이므로 ' + lim('x→1', 'f(x)') + ' = f(1) = 2', '연속이라는 말이 곧 “향하는 값은 그 자리의 값”이라는 뜻이다.'], ['같은 까닭으로 ' + lim('x→1', 'g(x)') + ' = g(1) = −1', ''], ['<span class="nbu">' + lim('x→1', '{f(x) + 3g(x)}') + ' =</span> <span class="nbu">2 + 3 × (−1) = −1</span>', '두 극한값이 모두 있으므로 따로 구해서 계산한다.']], a: '−1' },
+          t: ['그래프가 이어져 있다는 말은 “선이 향하는 높이에 그 자리의 점이 찍혀 있다”는 말이다.'] },
+        { k: 'word', h: '연속을 가리키는 말', f: C2DEF, cap: 'x 가 a 로 다가갈 때 그래프는 양쪽에서 속이 찬 점 (a, f(a)) 를 향한다.',
+          box: ['함수 f(x) 가 실수 a 에 대하여 다음을 모두 만족시킬 때,', NO('(i)') + NB('x = a 에서') + ' ' + NB('함숫값 f(a) 가') + ' 정의되어 있다.', NO('(ii)') + NB('극한값 ' + LM('a', 'f(x)') + ' 가') + ' 존재한다.', NO('(iii)') + GL(LM('a', 'f(x)') + ' = f(a)'), 'f(x) 는 x = a 에서 <b>연속</b>이라고 한다.'],
+          ex: ['f(x) = x + 1 은 f(1) = 2 이고 ' + NB(LM('1', '(x + 1)') + ' = 2 이므로') + ' x = 1 에서 연속이다.'],
+          t: ['함수 f(x) 가 x = a 에서 연속이 아닐 때, f(x) 는 x = a 에서 <b>불연속</b>이라고 한다.'] },
+        { k: 'see', h: '하나라도 깨지면 불연속', f: C2BRK, ctl: { k: 'tabs', o: ['함숫값 없음', '극한값 없음', '둘이 다름'], v: 0 },
+          cap: function (v) { return ['x = a 에 속이 빈 점만 있다. f(a) 가 정의되지 않았다. ' + NO('(i)') + '조건이 깨졌다.', '좌극한과 우극한이 서로 다르다. 극한값 ' + LM('a', 'f(x)') + ' 가 존재하지 않는다. ' + NO('(ii)') + '조건이 깨졌다.', 'f(a) 도 있고 극한값도 있는데 두 값이 다르다. ' + NO('(iii)') + '조건이 깨졌다.'][v]; },
+          rh: ['까닭', '깨진 조건'], rows: [['함숫값 f(a) 가 없다', NO('(i)')], ['극한값이 없다', NO('(ii)')], ['극한값과 함숫값이 다르다', NO('(iii)')]],
+          t: ['극한값이 없는 것은 좌극한과 우극한이 다를 때만이 아니다. x 가 a 로 다가갈 때 함숫값이 한없이 커지거나 작아지는 경우에도 극한값이 없으므로 불연속이다.'] },
+        { k: 'rule', h: '한 줄로 줄이면', f: C2SM,
+          box: ['a 를 포함하는 열린구간에서 정의된 함수 f(x) 가', NB('x = a 에서 연속일 조건은'), GL(LL('a', 'f(x)') + ' = ' + LR('a', 'f(x)') + ' = f(a)')],
+          ex: ['f(x) = ' + NB(cases([['x + 1', '(x &lt; 1)'], ['3 − x', '(x ≥ 1)']]) + ' 에서'), LL('1', 'f(x)') + ' = 2, ' + LR('1', 'f(x)') + ' = 2, ' + NB('f(1) = 2') + ' 이므로 ' + NB('x = 1 에서') + ' 연속이다.'],
+          t: ['세 조건을 한꺼번에 확인하는 줄이다. <em>좌극한, 우극한, 함숫값</em>을 따로 구해서 셋이 같은지 본다. 셋 가운데 하나라도 없거나 다르면 불연속이다.'] },
+        { k: 'walk', h: '연속인지 조사하기', q: '다음 함수가 x = 2 에서 연속인지 불연속인지 조사하시오.<br>' + NO('(1)') + NB('f(x) = ' + X2 + ' − 3') + '<br>' + NO('(2)') + NB('f(x) = ' + fr(X2 + ' − 4', 'x − 2')) + '<br>' + NO('(3)') + NB('f(x) = ' + cases([[fr(X2 + ' − 4', 'x − 2'), '(x ≠ 2)'], ['4', '(x = 2)']])),
+          steps: [[NO('(1)') + NB('f(2) = 4 − 3 = 1') + ' 이고 ' + NB(LM('2', '(' + X2 + ' − 3)') + ' = 1') + ' 이다. 연속이다.', '함숫값과 극한값이 1 로 같다.', C2E1], [NO('(2)') + NB('x = 2 를') + ' 넣으면 분모가 0 이 된다. 함숫값 f(2) 가 정의되지 않으므로 불연속이다.', '극한값은 4 로 있지만 그 자리에 점이 없다.', C2E2(0)], [NO('(3)') + NB('x ≠ 2 일 때') + ' ' + GL(fr('(x − 2)(x + 2)', 'x − 2') + ' = x + 2') + ' 이므로 ' + GL(LM('2', 'f(x)') + ' = 4'), 'x → 2 는 x 가 2 가 아니면서 2 에 가까워지는 것이므로 x ≠ 2 일 때의 식을 쓴다.'], ['f(2) = 4 로 주어졌으므로 ' + NB(LM('2', 'f(x)') + ' = f(2) 이다.') + ' 연속이다.', '빈 점이 있던 바로 그 높이에 점이 찍혔다.', C2E2(1)]], a: NO('(1)') + '연속 &nbsp;' + NO('(2)') + '불연속 &nbsp;' + NO('(3)') + '연속' },
+        { k: 'walk', h: '절댓값이 있는 함수', q: '함수 f(x) = ' + NB(cases([[fr('|x − 1|', 'x − 1'), '(x ≠ 1)'], ['0', '(x = 1)']]) + ' 이') + ' x = 1 에서 연속인지 불연속인지 조사하시오.',
+          steps: [['x &lt; 1 이면 |x − 1| = −(x − 1) 이므로 ' + NB(LL('1', 'f(x)') + ' = −1'), 'x − 1 이 음수이므로 절댓값을 풀 때 − 를 붙인다. 그래서 f(x) = −1 이다.'], ['x &gt; 1 이면 |x − 1| = x − 1 이므로 ' + NB(LR('1', 'f(x)') + ' = 1'), 'x − 1 이 양수이므로 그대로 나온다. 그래서 f(x) = 1 이다.', C2AB], ['좌극한과 우극한이 다르므로 극한값 ' + LM('1', 'f(x)') + ' 가 존재하지 않는다. 불연속이다.', 'f(1) = 0 이 있어도, 왼쪽은 −1 을 향하고 오른쪽은 1 을 향하므로 이어질 수 없다.']], a: '불연속' },
         { k: 'trap', h: '극한값이 있으면 연속?', q: '함수 y = f(x) 의 그래프가 아래와 같을 때, f(x) 는 x = 1 에서 연속인가?',
           f: C1HOLE({ dot: 3, name: 'y = f(x)' }),
           bad: 'x = 1 에서 좌극한과 우극한이 2 로 같다. 극한값이 있으니 x = 1 에서 연속이다.', good: '극한값이 있다는 것만으로는 모자란다. 그 자리의 값 f(1) 이 극한값과 같은지까지 보아야 한다. 그림에서 극한값은 2 인데 f(1) = 3 이다. 불연속이다.',
           t: ['값이 없는 자리와 값이 딴 높이에 있는 자리는 극한값이 있어도 불연속이다.', '극한값과 함숫값은 서로 다른 물음이다. 연속은 그 두 물음의 답이 같다는 뜻이다.'] }
       ] },
-    { id: 'join', n: '이음매 맞추기', s: '두 식을 잇고 빈 자리를 메운다', ty: ['pw', 'pwq', 'hole', 'holeab'], chk: ['C2.pw', 'C2.hole'],
-      gist: { f: C2SEAM,
-        t: ['식이 바뀌는 자리와 값이 따로 주어진 자리 x = a 에서는 <em><span class="nbu">좌극한 =</span> <span class="nbu">우극한 =</span> 함숫값</em>을 식으로 쓴다. 빈 자리를 메우는 값은 언제나 그 자리로 다가갈 때의 극한값이다.'] },
+    // ── 1. 그래프에서 읽기 ──
+    { id: 'read', n: '그래프에서 불연속인 곳 찾기', s: '좌극한, 우극한, 함숫값을 차례로 읽는다', ty: ['gdisc'], chk: ['C2.gdisc'],
+      gist: { f: C2RT, t: ['그래프에서 의심할 곳은 속이 빈 점\u00A0○\u00A0이 있는 자리다. 그 자리마다 <em>좌극한, 우극한, 함숫값</em>을 읽어 셋이 같으면 연속, 하나라도 다르면 불연속이다.', 'x = 2 처럼 꺾이기만 한 곳은 셋이 같으므로 연속이다.'] },
+      cards: [
+        { k: 'see', h: '의심할 자리부터 고른다',
+          t0: ['닫힌구간 [−3, 3] 에서 정의된 함수 y = f(x) 의 그래프다. x = −1, x = 1, x = 2 인 세 자리를 차례로 살핀다.'],
+          f: C2RD, ctl: { k: 'tabs', o: ['x = −1', 'x = 1', 'x = 2'], v: 0 },
+          cap: function (v) { return ['선이 어긋났다. 왼쪽에서는 3 을, 오른쪽에서는 1 을 향한다. 불연속이다.', '선은 이어지는데 점이 딴 높이에 찍혔다. 향하는 값은 2, 그 자리의 값은 4 다. 불연속이다.', '꺾였을 뿐 끊기지 않았다. 향하는 값도 그 자리의 값도 3 이다. 연속이다.'][v]; },
+          t: ['속이 빈 점\u00A0○\u00A0은 “선은 여기를 향하지만 값은 여기가 아니다”라는 표시다. 불연속인 곳을 찾을 때는 빈 점이 있는 자리부터 본다.'] },
+        { k: 'rule', h: '세 값을 표로 적는다', f: C2RT,
+          t: ['좌극한은 왼쪽 선이 향하는 높이, 우극한은 오른쪽 선이 향하는 높이, 함숫값은 속이 찬 점의 높이다.', 'x = −1 에서는 좌극한과 우극한이 달라 극한값이 없다. x = 1 에서는 극한값 2 가 있지만 함숫값 4 와 다르다. 2곳 모두 불연속이지만 까닭이 다르다.'] },
+        { k: 'walk', h: '불연속인 x 의 값의 합', q: '닫힌구간 [−3, 3] 에서 정의된 함수 y = f(x) 의 그래프가 그림과 같다. 열린구간 (−3, 3) 에서 함수 f(x) 가 불연속이 되는 모든 x 의 값의 합은?', f: C2G2(),
+          steps: [['x = −2 에서 극한값은 2, 함숫값은 3 이다. 불연속이다.', '선은 양쪽에서 빈 점 (−2, 2) 를 향하는데 속이 찬 점은 (−2, 3) 에 있다.', C2G2(-2)], ['x = 1 에서 좌극한은 2, 우극한은 3 이다. 불연속이다.', '극한값이 존재하지 않는다. f(1) = 2 가 좌극한과 같아도 우극한과 다르다.', C2G2(1)], ['x = 0 에서는 좌극한, 우극한, 함숫값이 모두 1 이다. 연속이다.', '그래프가 꺾이는 곳일 뿐이다.', C2G2(0)], ['불연속이 되는 x 는 −2 와 1 이다. 합은 −2 + 1 = −1', '']], a: '−1' },
+        { k: 'walk', h: '극한값이 없는 곳과 불연속인 곳', q: '닫힌구간 [−3, 4] 에서 정의된 함수 y = f(x) 의 그래프가 그림과 같다. 열린구간 (−3, 4) 에서 극한값이 존재하지 않는 x 의 개수를 m, 불연속인 x 의 개수를 n 이라 할 때, m + n 의 값은?', f: C2G3(),
+          steps: [['x = −1 에서 좌극한은 1, 우극한은 2 다. 극한값이 없고, 불연속이다.', '', C2G3(-1)], ['x = 1 에서 극한값은 1 로 존재하지만 f(1) = 3 이다. 극한값은 있고, 불연속이다.', '여기는 n 에만 들어간다.', C2G3(1)], ['x = 2 에서 좌극한은 3, 우극한은 1 이다. 극한값이 없고, 불연속이다.', 'x = 3 은 꺾이기만 한 곳이라 연속이다.', C2G3(2)], ['m = 2, n = 3 이므로 m + n = 5', '극한값이 없으면 반드시 불연속이다. 그러나 불연속이라고 극한값이 없는 것은 아니다. 그래서 n 이 m 보다 작을 수 없다.']], a: '5' },
+        { k: 'trap', h: '뾰족한 곳은 끊긴 곳?', q: '함수 f(x) = |x − 1| + 1 은 x = 1 에서 연속인가?', f: C2CN(1),
+          bad: '그래프가 x = 1 에서 뾰족하게 꺾인다. 매끄럽게 이어지지 않으니 x = 1 에서 불연속이다.', good: 'x 가 1 로 다가갈 때 왼쪽에서도 오른쪽에서도 1 을 향하고, f(1) = 0 + 1 = 1 이다. 세 값이 같으므로 연속이다.',
+          t: ['연속은 <em>끊기지 않았는지</em>만 묻는다. 꺾였는지는 묻지 않는다.'] }
+      ] },
+    // ── 2. 구간에서 연속 ──
+    { id: 'intv', n: '구간과 연속함수', s: '어디에서 연속인지 구간으로 말한다', ty: [], chk: [],
+      gist: { f: C2RX(), box: ['함수 f(x) 가 열린구간 (a, b) 에서 연속이고', GL(LR('a', 'f(x)') + ' = f(a),') + ' ' + GL(LL('b', 'f(x)') + ' = f(b) 이면'), 'f(x) 는 닫힌구간 [a, b] 에서 연속이다.'],
+        t: ['구간의 양 끝에서는 구간 안쪽에서 다가가는 극한만 본다. 그림은 닫힌구간 [0, 4] 에서 연속인 함수 y = ' + rt('x') + ' 다.'] },
+      cards: [
+        { k: 'word', h: '구간을 나타내는 말', f: C2IV4, cap: '속이 찬 점은 그 수를 넣고, 속이 빈 점은 뺀다.',
+          rh: ['실수 x 의 범위 (a &lt; b)', '이름과 기호'], rows: [['a ≤ x ≤ b', '<b>닫힌구간</b> [a, b]'], ['a &lt; x &lt; b', '<b>열린구간</b> (a, b)'], ['a ≤ x &lt; b', '<b>반닫힌구간</b> 또는 <b>반열린구간</b> [a, b)'], ['a &lt; x ≤ b', '<b>반닫힌구간</b> 또는 <b>반열린구간</b> (a, b]']],
+          ex: ['1 ≤ x ≤ 3 인 실수 전체의 집합은 [1, 3], 1 &lt; x &lt; 3 인 실수 전체의 집합은 (1, 3)'],
+          t: [NB('대괄호 [ ] 는') + ' 끝의 수를 넣는다는 표시, ' + NB('소괄호 ( ) 는') + ' 끝의 수를 뺀다는 표시다.', '(1, 3) 은 점의 좌표와 모양이 같다. 앞에 “열린구간”이라는 말이 붙었는지 보고 구별한다.'] },
+        { k: 'word', h: '한쪽으로 끝없이 뻗는 구간', f: C2RAY,
+          rh: ['실수 x 의 범위', '기호'], rows: [['x ≥ a', '[a, ∞)'], ['x &gt; a', '(a, ∞)'], ['x ≤ b', '(−∞, b]'], ['x &lt; b', '(−∞, b)'], ['실수 전체의 집합', '(−∞, ∞)']],
+          ex: ['x ≥ 1 인 실수 전체의 집합은 [1, ∞), x &lt; 1 인 실수 전체의 집합은 (−∞, 1)'],
+          t: ['∞ 는 수가 아니라 한없이 커지는 상태를 나타내는 기호다. 끝의 수로 넣을 수 없으므로 ∞ 쪽은 언제나 소괄호를 쓴다.'] },
+        { k: 'rule', h: '열린구간에서 연속', f: C2OP, cap: '열린구간 (' + fr('1', '2') + ', 2) 에서 연속인 함수 y = ' + fr('1', 'x'),
+          box: ['함수 f(x) 가 열린구간에 속하는 <em>모든 실수</em>에서 연속일 때', 'f(x) 는 그 열린구간에서 연속이라고 한다.'],
+          t: ['어떤 구간에서 연속인 함수를 그 구간에서 <b>연속함수</b>라고 한다.', '함수 y = ' + fr('1', 'x') + ' 은 x = 0 에서 정의되지 않지만, 위의 열린구간에는 0 이 들어 있지 않다. 연속인지는 <em>어느 구간에서</em> 묻는지에 따라 달라진다.'] },
+        { k: 'rule', h: '닫힌구간에서 연속', f: C2RX(), cap: '닫힌구간 [0, 4] 에서 연속인 함수 y = ' + rt('x') + ' 와 끝점에서 보는 방향',
+          box: [NO('①') + NB('f(x) 가') + ' 열린구간 (a, b) 에서 연속이고', NO('②') + GL(LR('a', 'f(x)') + ' = f(a),') + ' ' + GL(LL('b', 'f(x)') + ' = f(b)') + ' 일 때', 'f(x) 는 닫힌구간 [a, b] 에서 연속이라고 한다.'],
+          ex: ['f(x) = ' + rt('x') + ' 는 열린구간 (0, 4) 에서 연속이고', GL(LR('0', rt('x')) + ' = 0 = f(0),') + ' ' + GL(LL('4', rt('x')) + ' = 2 = f(4)') + ' 이므로', '닫힌구간 [0, 4] 에서 연속이다.'],
+          t: ['왼쪽 끝 a 에서는 오른쪽에서만, 오른쪽 끝 b 에서는 왼쪽에서만 다가갈 수 있다. 그래서 끝점에서는 <em>구간 안쪽의 극한</em>만 본다.', '[a, ∞) 이면 왼쪽 끝 a 에서만, (−∞, b] 이면 오른쪽 끝 b 에서만 이렇게 본다.'] },
+        { k: 'walk', h: '연속인 구간 구하기', q: '함수 f(x) = ' + rt('x − 2') + ' 가 연속인 구간을 구하시오.',
+          steps: [['근호 안이 0 이상이어야 하므로 x − 2 ≥ 0, 곧 x ≥ 2 일 때만 정의된다.', '함숫값이 없는 곳에서는 연속일 수 없으므로 정의되는 범위부터 구한다.'], ['a &gt; 2 인 모든 실수 a 에 대하여 ' + NB(LM('a', rt('x − 2')) + ' = ' + rt('a − 2') + ' = f(a)'), '열린구간 (2, ∞) 에서 연속이다.'], ['끝점 x = 2 에서는 ' + NB(LR('2', rt('x − 2')) + ' = 0 = f(2)'), '왼쪽에는 그래프가 없으므로 우극한만 본다.', C2RT2], ['따라서 f(x) 는 구간 [2, ∞) 에서 연속이다.', '']], a: '[2, ∞)' },
+        { k: 'see', h: '여러 함수가 연속인 구간', f: C2FAM, ctl: { k: 'tabs', o: ['다항함수', '유리함수', '무리함수', '로그함수'], v: 0 },
+          cap: function (v) { return ['다항함수 y = ' + X3 + ' − 3x 는 실수 전체의 집합 (−∞, ∞) 에서 연속이다.', '유리함수 y = ' + fr('1', 'x − 1') + ' 은 분모가 0 이 되는 x = 1 을 뺀 구간 (−∞, 1), (1, ∞) 에서 연속이다.', '무리함수 y = ' + rt('x − 1') + ' 은 근호 안이 0 이상인 구간 [1, ∞) 에서 연속이다.', '로그함수 y = ' + M.lg('2', 'x') + ' 는 진수가 양수인 구간 (0, ∞) 에서 연속이다.'][v]; },
+          t: ['지금까지 배운 함수는 정의되는 구간에서는 끊기지 않는다. 그러니 먼저 <em>함숫값이 없는 곳</em>을 찾으면 된다. 분모가 0 이 되는 곳, 근호 안이 음수인 곳, 진수가 0 이하인 곳이다.', '구간마다 식이 다르게 주어진 함수는 예외다. 식이 바뀌는 자리에서 끊길 수 있으므로 따로 확인한다.'] },
+        { k: 'trap', h: '끝점에서는 한쪽 극한이 없다?', q: '함수 f(x) = ' + rt('4 − ' + X2) + ' 은 닫힌구간 [−2, 2] 에서 연속인가?', f: C2HC(1),
+          bad: 'x = 2 의 오른쪽에는 그래프가 없다. 우극한이 없으니 극한값도 없고, x = 2 에서 끊겨 있다. 닫힌구간 [−2, 2] 에서 연속이 아니다.', good: '닫힌구간의 끝점에서는 구간 안쪽에서 다가가는 극한만 본다. ' + NB(LR('−2', 'f(x)') + ' = 0 = f(−2),') + ' ' + NB(LL('2', 'f(x)') + ' = 0 = f(2)') + ' 이고 열린구간 (−2, 2) 에서도 연속이므로, 닫힌구간 [−2, 2] 에서 연속이다.',
+          t: ['x = −2 에서는 우극한을, x = 2 에서는 좌극한을 함숫값과 견준다.'] }
+      ] },
+    // ── 3. 연속함수의 성질 ──
+    { id: 'prop', n: '연속함수의 성질', s: '더하고 빼고 곱해도 이어진다', ty: ['clim'], chk: ['C2.clim'],
+      gist: { f: C2HT, box: ['두 함수 f(x), g(x) 가 x = a 에서 연속이면', GL('kf(x),') + ' ' + GL('f(x) ± g(x),') + ' ' + GL('f(x)g(x)') + ' 도', NB('x = a 에서') + ' 연속이다. (k 는 상수)'],
+        t: ['연속이면 극한값이 함숫값과 같다. 그래서 x → a 일 때의 극한값은 x = a 에서의 함숫값을 그대로 넣어 구한다.', '나눈 함수 ' + fr('f(x)', 'g(x)') + ' 는 g(a) ≠ 0 일 때만 x = a 에서 연속이다.'] },
+      cards: [
+        { k: 'see', h: '이어진 두 그래프를 계산하면',
+          t0: ['f(x) = ' + X2 + ', g(x) = x + 1 은 모든 실수에서 연속이다. 두 함수를 더하고 빼고 곱하고 나눈 함수를 붉은 선으로 그려 본다.'],
+          f: C2OPS, ctl: { k: 'tabs', o: ['합', '차', '곱', '몫'], v: 0 },
+          cap: function (v) { return ['y = ' + X2 + ' + x + 1 의 그래프다. 끊긴 데가 없다.', 'y = ' + X2 + ' − x − 1 의 그래프다. 끊긴 데가 없다.', 'y = ' + X2 + '(x + 1) 의 그래프다. 끊긴 데가 없다.', 'y = ' + fr(X2, 'x + 1') + ' 의 그래프다. g(x) = 0 이 되는 x = −1 에서만 끊긴다.'][v]; },
+          t: ['끊긴 데 없는 두 그래프를 더하고 빼고 곱하면 끊긴 데가 새로 생기지 않는다. 나눌 때만 분모가 0 이 되는 자리가 문제다.'] },
+        { k: 'rule', h: '연속함수의 성질', f: C2HT,
+          box: ['두 함수 f(x), g(x) 가 x = a 에서 연속이면 다음 함수도 x = a 에서 연속이다.', NO('①') + GL('kf(x)') + ' (단, k 는 상수)', NO('②') + GL('f(x) + g(x),') + ' ' + GL('f(x) − g(x)'), NO('③') + GL('f(x)g(x)'), NO('④') + GL(fr('f(x)', 'g(x)')) + ' (단, g(a) ≠ 0)'],
+          ex: ['f(x) = ' + X2 + ' 과 g(x) = x + 1 은 x = 2 에서 연속이고 g(2) = 3 ≠ 0 이다.', '그래서 ' + GL(X2 + ' + x + 1,') + ' ' + GL(X2 + '(x + 1),') + ' ' + GL(fr(X2, 'x + 1')) + ' 도 모두 x = 2 에서 연속이다.'],
+          t: ['①~③\u00A0에는 덧붙는 조건이 없고, 몫\u00A0④\u00A0에만 g(a) ≠ 0 이 붙는다. g(a) = 0 이면 그 자리에 값이 없기 때문이다.', '이 성질은 x = a 에서뿐 아니라 구간에서도 성립한다.'] },
+        { k: 'word', h: '왜 이어지는가', f: C2HT, cap: '두 점의 높이 f(a), g(a) 를 더하면 붉은 점의 높이 f(a) + g(a) 다.',
+          t: ['두 함수가 x = a 에서 연속이면 극한값이 저마다 있고, 그 값이 함숫값과 같다.', [LM('a', 'f(x)') + ' = f(a), &nbsp;' + LM('a', 'g(x)') + ' = g(a)'], '극한값이 각각 있으므로 극한의 성질을 쓸 수 있다.', ['<span class="nbu">' + LM('a', '{f(x) + g(x)}') + ' =</span> <span class="nbu">' + LM('a', 'f(x)') + ' + ' + LM('a', 'g(x)') + ' =</span> <span class="nbu">f(a) + g(a)</span>'], '오른쪽의 f(a) + g(a) 는 함수 f(x) + g(x) 의 x = a 에서의 함숫값이다. 극한값과 함숫값이 같으니 합도 연속이다. 차, 곱, 몫도 같은 방법으로 확인한다.'] },
+        { k: 'rule', h: '다항함수는 어디에서나 연속이다', f: C2PLY,
+          rh: ['만드는 차례', '연속인 까닭'], rows: [['상수함수, y = x', '그래프가 끊긴 데 없는 직선이다'], [X2 + ', ' + X3 + ', …', 'x 를 거듭 곱한 것이다 (성질 ③)'], ['−3x', 'x 에 상수 −3 을 곱한 것이다 (성질 ①)'], [X3 + ' − 3x + 1', '모두 더한 것이다 (성질 ②)']],
+          box: ['다항함수는 모든 실수에서 연속이다. f(x) 가 다항함수이면', LM('a', 'f(x)') + ' = f(a)'],
+          ex: [GL(LM('2', '(' + X3 + ' − 3x + 1)') + ' =') + ' ' + GL('8 − 6 + 1 = 3')],
+          t: ['다항함수의 극한값을 구할 때 x = a 를 그대로 넣어도 되는 까닭이 바로 이것이다.'] },
+        { k: 'walk', h: '연속이면 넣으면 된다', q: '두 함수 f(x), g(x) 가 x = 1 에서 연속이고 f(1) = 2, g(1) = −1 일 때, ' + NB(LM('1', '{f(x) + 3g(x)}') + ' 의') + ' 값은?', f: C2TWO(1, 2, -1, { uy: 27 }),
+          steps: [['f(x) 가 x = 1 에서 연속이므로 ' + NB(LM('1', 'f(x)') + ' = f(1) = 2'), '연속이라는 말이 곧 “극한값이 함숫값과 같다”는 뜻이다.'], ['g(x) 가 x = 1 에서 연속이므로 ' + NB(LM('1', 'g(x)') + ' = g(1) = −1'), '그래프에서 x 가 1 로 다가갈 때 점은 (1, −1) 을 향한다.'], [GL(LM('1', '{f(x) + 3g(x)}') + ' =') + ' ' + GL('2 + 3 × (−1) = −1'), '두 극한값이 모두 있으므로 따로 구해서 계산한다.']], a: '−1' },
+        { k: 'walk', h: '극한값에서 함숫값으로', q: '두 함수 f(x), g(x) 가 x = 2 에서 연속이다. f(2) = 3 이고 ' + NB(LM('2', '{f(x)g(x) + g(x)}') + ' =') + ' ' + NB('8 일 때,') + ' g(2) 의 값은?', f: C2TWO(2, 3, 2, { uy: 27, q: 1 }),
+          steps: [['두 함수가 x = 2 에서 연속이므로 f(x)g(x) + g(x) 도 x = 2 에서 연속이다.', '연속인 함수끼리 곱하고 더한 함수다.'], ['연속이므로 극한값은 함숫값과 같다. f(2)g(2) + g(2) = 8', 'x = 2 를 그대로 넣은 식이다.'], ['f(2) = 3 을 넣으면 3g(2) + g(2) = 4g(2) = 8', ''], ['g(2) = 2', '']], a: '2' },
+        { k: 'trap', h: '합이 연속이면 각각도 연속?', q: '함수 f(x) + g(x) 가 x = 0 에서 연속이면 f(x) 와 g(x) 도 각각 x = 0 에서 연속인가?', f: C2PM, ctl: { k: 'tabs', o: ['f(x)', 'g(x)', 'f(x) + g(x)'], v: 0 },
+          bad: '연속인 함수끼리 더한 함수는 연속이다. 그러니 합이 연속이면 더하기 전의 두 함수도 연속이다.', good: '거꾸로는 성립하지 않는다. f(x) = ' + cases([['−1', '(x &lt; 0)'], ['1', '(x ≥ 0)']]) + ', g(x) = ' + NB(cases([['1', '(x &lt; 0)'], ['−1', '(x ≥ 0)']]) + ' 은') + ' 둘 다 x = 0 에서 불연속인데, 합은 늘 0 이라 연속이다.',
+          t: ['성질은 <em>두 함수가 모두 연속일 때</em>에만 쓴다. 끊긴 두 함수가 어긋난 만큼 서로 메워 주면 합이 이어질 수 있다.'] }
+      ] },
+    // ── 4. 분모가 0 이 되는 곳 ──
+    { id: 'frac', n: '분모가 0 이 되는 곳', s: '유리함수는 거기에서만 끊긴다', ty: ['disc'], chk: ['C2.disc'],
+      gist: { f: C2D2, box: ['f(x), g(x) 가 다항함수일 때', '유리함수 ' + fr('f(x)', 'g(x)') + ' 는 g(x) ≠ 0 인 모든 실수에서 연속이고,', NB('g(x) = 0 이') + ' 되는 x 에서 불연속이다.'],
+        t: ['그림은 y = ' + fr('x + 2', X2 + ' − 2x − 3') + ' 의 그래프다. 분모 (x + 1)(x − 3) 이 0 이 되는 x = −1, x = 3 에서 함숫값이 없어 끊긴다.', '분자와 약분되더라도 분모가 0 이 되는 자리에는 함숫값이 없으므로 불연속이다.'] },
+      cards: [
+        { k: 'rule', h: '유리함수는 어디에서 연속인가', f: C2NO(0),
+          box: ['f(x), g(x) 가 다항함수일 때', '유리함수 ' + fr('f(x)', 'g(x)') + ' 는 g(x) ≠ 0 인 모든 실수에서 연속이다.'],
+          ex: ['y = ' + fr('1', 'x − 1') + ' 은 x ≠ 1 인 모든 실수에서 연속이고, x = 1 에서 불연속이다.'],
+          t: ['다항함수는 모든 실수에서 연속이고, 연속인 함수끼리 나눈 함수는 분모가 0 이 아닌 곳에서 연속이다. 분모가 0 이 되는 x 에서는 함숫값이 없으므로 불연속이다.'] },
+        { k: 'see', h: '분모가 0 이 되는 자리의 두 모습', f: C2NO, ctl: { k: 'tabs', o: ['끝없이 뻗는다', '점 하나가 빈다'], v: 0 },
+          cap: function (v) { return v ? 'y = ' + C2Q12 + ' 은 x ≠ 1 일 때 x + 1 과 같다. 극한값 2 는 있지만 f(1) 이 없다.' : 'y = ' + fr('1', 'x − 1') + ' 은 x 가 1 에 가까워질 때 함숫값의 절댓값이 한없이 커진다. 극한값도 f(1) 도 없다.'; },
+          t: ['분모만 0 이 되면 그래프가 위나 아래로 끝없이 뻗고, 분자와 분모가 함께 0 이 되면 점 하나만 빠지기도 한다. 어느 쪽이든 그 자리에 <em>함숫값이 없으므로</em> 불연속이다.'] },
+        { k: 'walk', h: '불연속이 되는 x 의 값의 합', q: '함수 f(x) = ' + fr('x + 2', X2 + ' − 2x − 3') + ' 가 불연속이 되는 모든 x 의 값의 합은?',
+          steps: [['유리함수는 분모가 0 이 되는 x 에서만 불연속이다.', '그 자리에는 함숫값이 없다. 분모가 0 이 아닌 곳에서는 연속이다.'], ['분모를 인수분해하면 ' + X2 + ' − 2x − 3 = (x + 1)(x − 3)', '더해서 −2, 곱해서 −3 이 되는 두 수는 1 과 −3 이다.'], ['(x + 1)(x − 3) = 0 에서 x = −1 또는 x = 3', '그래프는 두 직선 x = −1, x = 3 에서 끊긴다.', C2D2], ['합은 −1 + 3 = 2', '']], a: '2' },
+        { k: 'walk', h: '연속인 구간 구하기', q: '함수 f(x) = ' + fr('x + 4', X2 + ' − 3x') + ' 가 연속인 구간을 모두 구하시오.',
+          steps: [['분모가 0 이 되는 x 를 구한다. ' + X2 + ' − 3x = x(x − 3) = 0 에서 x = 0 또는 x = 3', ''], ['x = 0, x = 3 에서는 불연속이고, 그 밖의 모든 실수에서는 연속이다.', '그래프는 두 직선 x = 0, x = 3 을 사이에 두고 세 부분이 된다.', C2D3], ['연속인 구간은 (−∞, 0), (0, 3), (3, ∞)', '0 과 3 을 빼야 하므로 모두 소괄호를 쓴다.']], a: '(−∞, 0), (0, 3), (3, ∞)' },
+        { k: 'walk', h: '실수 전체에서 연속이 되려면', q: '함수 f(x) = ' + fr('6', X2 + ' + ax + 4') + ' 이 실수 전체의 집합에서 연속이 되도록 하는 정수 a 의 개수는?',
+          steps: [['분모가 0 이 되는 실수 x 가 하나도 없어야 한다.', '분모가 0 이 되는 실수가 있으면 그곳에서 불연속이다.'], ['이차함수 y = ' + X2 + ' + ax + 4 의 그래프가 x축과 만나지 않아야 한다.', '그림에서 a = 2 이면 만나지 않고, a = 5 이면 x = −4, x = −1 에서 만난다.', C2DEN], ['이차방정식 ' + X2 + ' + ax + 4 = 0 의 판별식을 D 라 하면 D = a<sup>2</sup> − 16 &lt; 0', '실근이 없을 조건이다.'], ['−4 &lt; a &lt; 4 이므로 정수 a 는 −3 부터 3 까지 7개다.', 'a = 2 일 때의 y = f(x) 는 끊긴 데가 없다.', C2POS]], a: '7' },
+        { k: 'trap', h: '약분하면 연속이 된다?', q: '함수 f(x) = ' + C2Q12 + ' 은 x = 1 에서 연속인가?', f: C1HOLE({ ef: 1 }),
+          bad: '분자는 (x − 1)(x + 1) 이다. 약분하면 f(x) = x + 1 이고, 이것은 다항함수이므로 x = 1 에서 연속이다.', good: '약분한 식은 x ≠ 1 일 때만 처음 식과 같다. x = 1 에서는 처음 식의 분모가 0 이라 f(1) 이 정의되지 않는다. 불연속이다.',
+          t: ['약분은 극한값을 구할 때 쓰는 방법이지, 없던 함숫값을 만들어 주지 않는다. 불연속인 곳을 찾을 때는 <em>약분하기 전의 분모</em>를 본다.'] }
+      ] },
+    // ── 5. 이음매 맞추기 ──
+    { id: 'piece', n: '이음매 맞추기', s: '식이 바뀌는 자리에서 값이 같아야 한다', ty: ['pw', 'pwq'], chk: ['C2.pw', 'C2.pwq'],
+      gist: { f: C2GHS(1), box: ['g(x), h(x) 가 다항함수일 때, 함수 f(x) = ' + NB(cases([['g(x)', '(x &lt; a)'], ['h(x)', '(x ≥ a)']]) + ' 가'), '실수 전체의 집합에서 연속이면 g(a) = h(a)'],
+        t: ['다항식 조각은 저마다 끊긴 데가 없으므로 끊길 수 있는 곳은 식이 바뀌는 이음매뿐이다. 이음매의 x 값을 두 식에 넣어 같다고 놓는다.', '등호가 어느 쪽에 붙어 있어도 조건은 같다.'] },
       cards: [
         { k: 'hook', h: '어긋난 두 선을 맞추기',
-          t0: ['f(x) = ' + cases([['x + a', '(x &lt; 1)'], ['−x + 2', '(x ≥ 1)']]) + ' 의 그래프다. 오른쪽 선은 그대로 있고, 왼쪽 선은 a 의 값에 따라 위아래로 움직인다.'],
-          f: function (v) { return ['graph', { g: C2JOIN([2, 1, 0, -1][v]) }]; },
+          t0: ['f(x) = ' + NB(cases([['x + a', '(x &lt; 1)'], ['−x + 2', '(x ≥ 1)']]) + ' 의') + ' 그래프다. 오른쪽 선은 그대로 있고, 왼쪽 붉은 선은 a 의 값에 따라 위아래로 움직인다.'],
+          f: function (v) { return C2JN([2, 1, 0, -1][v]); },
           ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ a 를 1 크게', up: 'a 를 1 작게 ▶' },
           cap: function (v) { return ['a = 2 이면 왼쪽 선은 3 을 향하고 오른쪽 선은 1 에서 시작한다. 어긋났다.', 'a = 1 이면 왼쪽 선은 2 를 향한다. 아직 어긋났다.', 'a = 0 이면 왼쪽 선이 향하는 높이와 오른쪽 선이 시작하는 높이가 1 로 같다. 이어졌다.', 'a = −1 이면 왼쪽 선은 0 을 향한다. 지나쳤다.'][v]; },
           t: ['두 선이 이어지는 a 는 하나뿐이다. 이음매 x = 1 에서 <em>왼쪽이 향하는 값</em>과 <em>오른쪽의 값</em>이 같아지는 때다.'] },
-        { k: 'rule', h: '이음매에서 확인할 것', f: C2SEAM,
-          box: ['x = a 에서 식이 바뀌는 함수가 연속이려면', lim('x→a−', 'f(x)') + ' = ' + lim('x→a+', 'f(x)') + ' = f(a)'],
-          ex: ['f(x) = ' + cases([['x + a', '(x &lt; 1)'], ['−x + 2', '(x ≥ 1)']]) + ' 가 x = 1 에서 연속이려면', '좌극한 1 + a 와 우극한 1, 함숫값 1 이 같아야 하므로 a = 0'],
-          t: ['다항식 조각은 저마다 끊긴 데가 없다. 끊길 수 있는 곳은 식이 바뀌는 이음매뿐이다.', '이음매에서 좌극한, 우극한, 함숫값을 구해 모두 같다고 놓는다. 함숫값은 등호가 붙은 쪽의 식이 준다.'] },
-        { k: 'walk', h: '한쪽에만 문자가 있을 때', q: '함수 f(x) = ' + cases([['2x + a', '(x &lt; 1)'], ['x<sup>2</sup> + 3', '(x ≥ 1)']]) + ' 가 실수 전체에서 연속일 때, 상수 a 의 값은?',
-          steps: [['끊길 수 있는 곳은 x = 1 뿐이다.', '2x + a 와 x<sup>2</sup> + 3 은 다항식이라 저마다 연속이다.'], ['좌극한은 ' + lim('x→1−', '(2x + a)') + ' = 2 + a', 'x &lt; 1 의 식에 1 을 넣는다.'], ['우극한은 ' + lim('x→1+', '(x<sup>2</sup> + 3)') + ' = 1 + 3 = 4', 'x ≥ 1 의 식에 1 을 넣는다. 등호가 이 식에 있으므로 함숫값 f(1) 도 4 다.'], ['2 + a = 4 이므로 a = 2', 'a = 2 이면 두 선이 점 (1, 4) 에서 만난다.',
-            ['graph', { g: { x: [-1.3, 2.3], y: [0, 8], uy: 20, nt: 1, grid: 0, xt: [[1, '1']], yt: [[4, '4']], c: [{ k: 'poly', c: [2, 2], d: [-1, 1] }, { k: 'poly', c: [3, 0, 1], d: [1, 2.1] }], d: [[1, 0, 1, 4], [0, 4, 1, 4]], p: [[1, 4, 1, '']] },
-              ov: function (PX, PY) { return mt(PX(.42), PY(1.6), 'y = 2x + 2', { z: 14, a: 's' }) + mt(PX(1.5), PY(7.2), 'y = x^2 + 3', { z: 14, a: 'e' }); } }]]], a: '2' },
-        { k: 'walk', h: '양쪽에 문자가 있을 때', q: 'f(x) = ' + cases([['x<sup>2</sup> − ax + 3', '(x ≤ 2)'], ['2x + a', '(x &gt; 2)']]) + ' 가 실수 전체에서 연속일 때, 상수 a 의 값은?',
-          steps: [['끊길 수 있는 곳은 식이 바뀌는 x = 2 뿐이다.', ''], ['x = 2 에서 위 식의 값은 4 − 2a + 3 = 7 − 2a', '등호가 위 식에 있으므로 이것이 함숫값이자 좌극한이다.'], ['아래 식이 향하는 값은 ' + lim('x→2+', '(2x + a)') + ' = 4 + a', '우극한이다.'], ['7 − 2a = 4 + a 에서 3a = 3 이므로 a = 1', '문자가 양쪽에 있어도 같다고 놓고 한쪽으로 모으면 된다.']], a: '1' },
+        { k: 'rule', h: '이음매에서 확인할 것', f: C2GHS(0),
+          box: ['g(x), h(x) 가 다항함수일 때, 함수 f(x) = ' + NB(cases([['g(x)', '(x &lt; a)'], ['h(x)', '(x ≥ a)']]) + ' 가'), NB('x = a 에서') + ' 연속일 조건은 ' + NB('g(a) = h(a)')],
+          rh: ['구할 값', '쓰는 식'], rows: [['좌극한 ' + LL('a', 'f(x)'), 'x &lt; a 의 식: g(a)'], ['우극한 ' + LR('a', 'f(x)'), 'x ≥ a 의 식: h(a)'], ['함숫값 f(a)', '등호가 붙은 식: h(a)']],
+          ex: ['f(x) = ' + NB(cases([['x + 3', '(x &lt; 1)'], [X2 + ' + a', '(x ≥ 1)']]) + ' 이') + ' x = 1 에서 연속이면', '1 + 3 = 1 + a 이므로 a = 3'],
+          t: ['다항함수는 연속이므로 극한값을 구할 때 x = a 를 그대로 넣는다. 그래서 세 값이 g(a), h(a), h(a) 가 되고, 조건은 g(a) = h(a) 하나로 줄어든다.', 'x ≠ a 인 곳은 다항함수라서 저절로 연속이다. 이음매만 맞으면 <em>실수 전체의 집합에서</em> 연속이다.'] },
+        { k: 'walk', h: '한쪽에만 문자가 있을 때', q: '함수 f(x) = ' + NB(cases([['2x + a', '(x &lt; 1)'], [X2 + ' + 3', '(x ≥ 1)']]) + ' 이') + ' 실수 전체에서 연속일 때, 상수 a 의 값은?',
+          steps: [['끊길 수 있는 곳은 x = 1 뿐이다.', '2x + a 와 ' + X2 + ' + 3 은 다항식이라 저마다 연속이다.'], ['좌극한은 ' + NB(LL('1', '(2x + a)') + ' = 2 + a'), 'x &lt; 1 의 식에 1 을 넣는다.'], ['우극한은 ' + NB(LR('1', '(' + X2 + ' + 3)') + ' = 1 + 3 = 4'), 'x ≥ 1 의 식에 1 을 넣는다. 등호가 이 식에 있으므로 함숫값 f(1) 도 4 다.'], ['2 + a = 4 이므로 a = 2', 'a = 2 이면 두 조각이 점 (1, 4) 에서 만난다.', C2P1]], a: '2' },
+        { k: 'walk', h: '양쪽에 문자가 있을 때', q: '함수 f(x) = ' + NB(cases([[X2 + ' − ax + 3', '(x ≤ 2)'], ['2x + a', '(x &gt; 2)']]) + ' 가') + ' 실수 전체의 집합에서 연속일 때, 상수 a 의 값은?',
+          steps: [['끊길 수 있는 곳은 식이 바뀌는 x = 2 뿐이다.', '두 조각은 다항함수라 저마다 연속이다.'], ['위 식에 2 를 넣으면 4 − 2a + 3 = 7 − 2a', '등호가 위 식에 있으므로 이것이 함숫값이자 좌극한이다.'], ['아래 식에 2 를 넣으면 ' + NB(LR('2', '(2x + a)') + ' = 4 + a'), '우극한이다.'], ['7 − 2a = 4 + a 에서 3a = 3 이므로 a = 1', 'a = 1 이면 두 조각이 점 (2, 5) 에서 만난다.', C2P2]], a: '1' },
+        { k: 'walk', h: '이음매가 2곳일 때', q: '다음 함수 f(x) 가 실수 전체의 집합에서 연속일 때, ' + NB('상수 a, b 의') + ' 값은?<br>f(x) = ' + cases([['2x + a', '(x &lt; 1)'], [X2 + ' − 4x + b', '(1 ≤ x &lt; 3)'], ['2x − 5', '(x ≥ 3)']]),
+          steps: [['이음매는 x = 1 과 x = 3 이다. 2곳에서 모두 이어져야 한다.', '문자가 하나만 남는 이음매부터 푼다. x = 3 에는 b 만 있다.'], ['x = 3 에서 9 − 12 + b = 6 − 5 이므로 b = 4', '가운데 식과 아래 식에 3 을 넣어 같다고 놓는다.'], ['x = 1 에서 2 + a = 1 − 4 + b = 1 이므로 a = −1', '위 식과 가운데 식에 1 을 넣고 b = 4 를 쓴다.', C2P3()]], a: 'a = −1, b = 4' },
+        { k: 'walk', h: '이음매의 자리를 정하기', q: '함수 f(x) = ' + NB(cases([[X2 + ' − 2', '(x &lt; a)'], ['x + 4', '(x ≥ a)']]) + ' 가') + ' 실수 전체의 집합에서 연속이 되도록 하는 모든 실수 a 의 값의 곱은?',
+          steps: [['이음매 x = a 에서 두 식의 값이 같아야 한다. a<sup>2</sup> − 2 = a + 4', '두 그래프 y = ' + X2 + ' − 2 와 y = x + 4 가 만나는 곳에서만 갈아탈 수 있다.', C2P4(0)], ['a<sup>2</sup> − a − 6 = 0, 곧 (a + 2)(a − 3) = 0 에서 a = −2 또는 a = 3', ''], ['a 의 값의 곱은 −2 × 3 = −6', 'a = 3 일 때의 그래프다. 점 (3, 7) 에서 포물선이 직선으로 이어진다.', C2P4(1)]], a: '−6' },
+        { k: 'trap', h: '양쪽 극한만 맞추면 끝?', q: '함수 f(x) = ' + NB(cases([['x + 1', '(x &lt; 1)'], ['1', '(x = 1)'], ['3 − x', '(x &gt; 1)']]) + ' 는') + ' x = 1 에서 연속인가?', f: C2NV,
+          bad: '왼쪽 식에 1 을 넣으면 2, 오른쪽 식에 1 을 넣어도 2 다. 두 값이 같으니 이어졌다. 연속이다.', good: '좌극한과 우극한은 2 로 같지만 f(1) = 1 이다. 함숫값이 극한값과 다르므로 불연속이다.',
+          t: ['x = 1 의 값이 따로 주어졌으면 그 값까지 맞아야 한다. 이 함수가 x = 1 에서 연속이 되려면 f(1) = 2 여야 한다.'] }
+      ] },
+    // ── 6. 빈 자리 메우기 ──
+    { id: 'hole', n: '빈 자리 메우기', s: '메우는 값은 극한값 하나뿐이다', ty: ['hole', 'holeab'], chk: ['C2.hole', 'C2.holeab'],
+      gist: { f: C2HG, box: ['함수 f(x) = ' + NB(cases([['g(x)', '(x ≠ a)'], ['k', '(x = a)']]) + ' 가') + ' x = a 에서 연속이면', LM('a', 'g(x)') + ' = k'],
+        t: ['x ≠ a 일 때의 식에 x = a 를 넣는 것이 아니라, x 가 a 로 다가갈 때의 <em>극한값</em>을 구해 k 와 같다고 놓는다.'] },
+      gk: { holeab: { f: C2LN(4, 1, 1, 'y = x + 4', { lo: -.8 }), t0: ['f(x) = ' + NB(cases([[fr(X2 + ' + ax + b', 'x − 1'), '(x ≠ 1)'], ['5', '(x = 1)']]) + ' 이') + ' x = 1 에서 연속인 경우의 그래프다.'],
+        t: ['연속이면 극한값이 함숫값 5 와 같다. 극한값이 존재하고 ' + NB('(분모) → 0 이므로') + ' ' + NB('(분자) → 0 이어야') + ' 한다. 여기서 1 + a + b = 0', '분자를 (x − 1)(x + a + 1) 로 인수분해해 약분하면 극한값은 a + 2 = 5 다. 그래서 a = 3, b = −4'] } },
+      cards: [
         { k: 'see', h: '빈 자리에 놓을 값',
-          t0: ['f(x) = ' + cases([[fr('x<sup>2</sup> − 1', 'x − 1'), '(x ≠ 1)'], ['k', '(x = 1)']]) + ' 에서 k 의 값을 바꿔 본다. x ≠ 1 일 때 ' + fr('x<sup>2</sup> − 1', 'x − 1') + ' = x + 1 이므로, 그래프는 구멍이 하나 뚫린 직선 y = x + 1 이다.'],
-          f: function (v) { return ['graph', { g: { x: [-1, 3.4], y: [-1, 4.4], c: [{ k: 'poly', c: [1, 1] }], d: [[1, 0, 1, Math.max(2, v)], [0, 2, 1, 2]], p: v === 2 ? [[1, 2, 1, '']] : [[1, 2, 0, ''], [1, v, 1, '']] } }]; },
-          ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ k 를 1 작게', up: 'k 를 1 크게 ▶' },
-          cap: function (v) { return ['k = 0 이면 값은 높이 0 에 있고 선은 2 를 향한다. 불연속이다.', 'k = 1 이면 아직 선에서 떨어져 있다. 불연속이다.', 'k = 2 이면 선이 향하는 높이에 값이 놓였다. 연속이다.', 'k = 3 이면 지나쳤다. 불연속이다.'][v]; },
+          t0: ['f(x) = ' + NB(cases([[C2Q12, '(x ≠ 1)'], ['k', '(x = 1)']]) + ' 에서') + ' k 의 값을 바꿔 본다. x ≠ 1 일 때 ' + NB(C2Q12 + ' = x + 1') + ' 이므로, 그래프는 구멍이 하나 뚫린 직선 y = x + 1 이다.'],
+          f: C2HK, ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ k 를 1 작게', up: 'k 를 1 크게 ▶' },
+          cap: function (v) { return ['k = 0 이면 점은 높이 0 에 있고 선은 2 를 향한다. 불연속이다.', 'k = 1 이면 점이 아직 선에서 떨어져 있다. 불연속이다.', 'k = 2 이면 선이 향하는 높이에 점이 놓였다. 연속이다.', 'k = 3 이면 지나쳤다. 불연속이다.'][v]; },
           t: ['빈 자리를 메우는 값은 하나뿐이다. 선이 <em>향하는 값</em>, 곧 극한값이다.'] },
-        { k: 'walk', h: '빈 자리 메우기', q: 'f(x) = ' + cases([[fr('x<sup>2</sup> − 2x − 3', 'x − 3'), '(x ≠ 3)'], ['k', '(x = 3)']]) + ' 가 x = 3 에서 연속일 때, k 의 값은?',
-          steps: [['연속이려면 k 는 x 가 3 으로 다가갈 때의 극한값과 같아야 한다.', lim('x→3', 'f(x)') + ' = f(3) = k'], ['분자를 인수분해한다. x<sup>2</sup> − 2x − 3 = (x − 3)(x + 1)', '3 을 넣으면 분자도 분모도 0 이 된다. 분자에 (x − 3) 이 숨어 있다.'], [lim('x→3', fr('(x − 3)(x + 1)', 'x − 3')) + ' = ' + lim('x→3', '(x + 1)') + ' = 4', 'x → 3 에서 x ≠ 3 이므로 약분할 수 있다.'], ['k = 4', '']], a: '4' },
-        { k: 'walk', h: '분자에 문자가 둘일 때', q: 'f(x) = ' + cases([[fr('x<sup>2</sup> + ax + b', 'x − 1'), '(x ≠ 1)'], ['5', '(x = 1)']]) + ' 가 x = 1 에서 연속일 때, <span class="nbu">상수 a, b 의</span> 값은?',
-          steps: [['연속이므로 ' + lim('x→1', fr('x<sup>2</sup> + ax + b', 'x − 1')) + ' = 5', '극한값이 그 자리의 값 5 와 같아야 한다.'], ['분모가 0 으로 가는데 극한값이 있으므로 분자도 0 으로 간다. 1 + a + b = 0', '분자가 0 이 아닌 수로 간다면 값이 한없이 커져서 극한값이 있을 수 없다.'], ['b = −a − 1 을 넣으면 분자는 x<sup>2</sup> + ax − a − 1', '1 + a + b = 0 에서 b = −a − 1 이다.'], ['분자를 인수분해하면 (x − 1)(x + a + 1)', 'x<sup>2</sup> − 1 = (x − 1)(x + 1) 과 ax − a = a(x − 1) 로 나누어 (x − 1) 로 묶는다.'], [lim('x→1', '(x + a + 1)') + ' = a + 2 = 5 이므로 a = 3', '(x − 1) 을 약분하고 1 을 넣는다.'], ['b = −3 − 1 = −4', '']], a: 'a = 3, b = −4' },
-        { k: 'trap', h: '없는 자리에 넣어 보는 실수', q: 'f(x) = ' + cases([[fr('x<sup>2</sup> − 1', 'x − 1'), '(x ≠ 1)'], ['k', '(x = 1)']]) + ' 가 x = 1 에서 연속일 때, k 의 값은?',
-          bad: fr('x<sup>2</sup> − 1', 'x − 1') + ' 에 x = 1 을 넣으면 0/0 이 되어 값이 없다. 그러니 k 를 정할 수 없다.', good: 'x ≠ 1 일 때의 식은 x = 1 에서 쓰는 식이 아니다. 넣는 것이 아니라 극한값을 구한다. ' + lim('x→1', fr('x<sup>2</sup> − 1', 'x − 1')) + ' = ' + lim('x→1', '(x + 1)') + ' = 2 이므로 k = 2 다.',
+        { k: 'rule', h: '메우는 값은 극한값', f: C2HG, cap: '빈 점의 높이가 x = a 에서의 극한값이다. k 를 그 높이로 정하면 메워진다.',
+          box: ['함수 f(x) = ' + NB(cases([['g(x)', '(x ≠ a)'], ['k', '(x = a)']]) + ' 가') + ' x = a 에서 연속일 조건은', '극한값 ' + LM('a', 'g(x)') + ' 가 존재하고 그 값이 k 와 같은 것이다.'],
+          ex: ['f(x) = ' + NB(cases([[C2Q12, '(x ≠ 1)'], ['k', '(x = 1)']]) + ' 이') + ' x = 1 에서 연속이면', GL('k = ' + LM('1', C2Q12) + ' =') + ' ' + GL(LM('1', '(x + 1)') + ' = 2')],
+          t: ['함숫값 f(a) = k 는 식으로 주어져 있다. 남은 일은 극한값을 구해 k 와 같다고 놓는 것뿐이다.'] },
+        { k: 'walk', h: '빈 자리 메우기', q: '함수 f(x) = ' + NB(cases([[fr(X2 + ' − 2x − 3', 'x − 3'), '(x ≠ 3)'], ['k', '(x = 3)']]) + ' 가') + ' x = 3 에서 연속일 때, k 의 값은?',
+          steps: [['연속이면 ' + LM('3', 'f(x)') + ' = f(3) = k 이다.', 'k 는 x 가 3 으로 다가갈 때의 극한값이다.'], ['분자를 인수분해하면 ' + X2 + ' − 2x − 3 = (x − 3)(x + 1)', '3 을 넣으면 분자도 분모도 0 이 된다. 분자에 (x − 3) 이 숨어 있다.'], [GL(LM('3', fr('(x − 3)(x + 1)', 'x − 3')) + ' =') + ' ' + GL(LM('3', '(x + 1)') + ' = 4'), 'x → 3 일 때 x ≠ 3 이므로 약분할 수 있다.'], ['k = 4', 'k = 4 이면 직선 y = x + 1 의 빈 점 (3, 4) 가 메워진다.', C2LN(1, 3, 1, 'y = x + 1', { x: [-1.4, 4.9], lo: -.8 })]], a: '4' },
+        { k: 'walk', h: '분자에 문자가 둘일 때', q: '함수 f(x) = ' + NB(cases([[fr(X2 + ' + ax + b', 'x − 1'), '(x ≠ 1)'], ['5', '(x = 1)']]) + ' 가') + ' x = 1 에서 연속일 때, <span class="nbu">상수 a, b 의</span> 값은?',
+          steps: [['연속이므로 ' + NB(LM('1', fr(X2 + ' + ax + b', 'x − 1')) + ' = 5'), '극한값이 함숫값 5 와 같아야 한다.'], ['극한값이 존재하고 ' + NB('(분모) → 0 이므로') + ' ' + NB('(분자) → 0 이어야') + ' 한다. 1 + a + b = 0', '분자가 0 이 아닌 수로 간다면 함숫값의 절댓값이 한없이 커져서 극한값이 있을 수 없다.'], ['b = −a − 1 이므로 분자는 ' + NB(X2 + ' + ax − a − 1 =') + ' (x − 1)(x + a + 1)', X2 + ' − 1 = (x − 1)(x + 1) 과 ax − a = a(x − 1) 로 나누어 (x − 1) 로 묶는다.'], [NB(LM('1', '(x + a + 1)') + ' =') + ' ' + NB('a + 2 = 5 이므로') + ' a = 3, b = −4', '(x − 1) 을 약분하고 1 을 넣는다. x ≠ 1 일 때 f(x) = x + 4 다.', C2LN(4, 1, 1, 'y = x + 4', { lo: -.8 })]], a: 'a = 3, b = −4' },
+        { k: 'walk', h: '메우는 값도 모를 때', q: '함수 f(x) = ' + NB(cases([[fr(X2 + ' − x + a', 'x − 3'), '(x ≠ 3)'], ['b', '(x = 3)']]) + ' 가') + ' x = 3 에서 연속일 때, <span class="nbu">상수 a, b 의</span> 값은?',
+          steps: [['연속이므로 극한값 ' + NB(LM('3', fr(X2 + ' − x + a', 'x − 3')) + ' 가') + ' 존재하고, 그 값이 b 다.', ''], [NB('(분모) → 0 이므로') + ' ' + NB('(분자) → 0 이어야') + ' 한다. 9 − 3 + a = 0 에서 a = −6', '분자에 3 을 넣은 값이 0 이어야 한다.'], [GL(LM('3', fr(X2 + ' − x − 6', 'x − 3')) + ' =') + ' ' + GL(LM('3', fr('(x − 3)(x + 2)', 'x − 3')) + ' =') + ' ' + GL(LM('3', '(x + 2)') + ' = 5'), ''], ['b = 5', '직선 y = x + 2 의 빈 점 (3, 5) 를 메우는 값이다.', C2LN(2, 3, 1, 'y = x + 2', { x: [-1.8, 4.9], lo: -.8, uy: 22 })]], a: 'a = −6, b = 5' },
+        { k: 'walk', h: '근호가 있을 때', q: 'x ≥ −3 에서 정의된 함수 f(x) = ' + NB(cases([[fr('x − 1', rt('x + 3') + ' − 2'), '(x ≠ 1)'], ['k', '(x = 1)']]) + ' 가') + ' x = 1 에서 연속일 때, k 의 값은?',
+          steps: [['연속이면 k = ' + LM('1', fr('x − 1', rt('x + 3') + ' − 2')) + ' 이다.', '1 을 넣으면 분자도 분모도 0 이 되는 꼴이다.'], ['분자와 분모에 ' + rt('x + 3') + ' + 2 를 곱한다. (분모) = (x + 3) − 4 = x − 1', '근호가 있는 쪽을 유리화한다.'], ['x ≠ 1 일 때 f(x) = ' + NB(fr('(x − 1)(' + rt('x + 3') + ' + 2)', 'x − 1') + ' = ' + rt('x + 3') + ' + 2'), ''], ['k = ' + NB(LM('1', '(' + rt('x + 3') + ' + 2)') + ' = 2 + 2 = 4'), '곡선 y = ' + rt('x + 3') + ' + 2 의 빈 점 (1, 4) 가 메워진다.', C2HR(1)]], a: '4' },
+        { k: 'trap', h: '없는 자리에 넣어 보는 실수', q: '함수 f(x) = ' + NB(cases([[C2Q12, '(x ≠ 1)'], ['k', '(x = 1)']]) + ' 가') + ' x = 1 에서 연속일 때, k 의 값은?', f: C2HK(2),
+          bad: C2Q12 + ' 에 x = 1 을 넣으면 0/0 이 되어 값이 없다. 그러니 k 를 정할 수 없다.', good: 'x ≠ 1 일 때의 식은 x = 1 에서 쓰는 식이 아니다. 넣는 것이 아니라 극한값을 구한다. ' + GL(LM('1', C2Q12) + ' =') + ' ' + GL(LM('1', '(x + 1)') + ' = 2') + ' 이므로 k = 2 다.',
           t: ['조건이 (x ≠ 1) 인 식은 그 자리로 다가가는 길을 알려 주고, 조건이 (x = 1) 인 줄은 그 자리의 값을 알려 준다. 둘을 따로 읽는다.'] }
       ] },
-    { id: 'prop', n: '연속함수의 성질', s: '더하고 곱해도 이어진다', ty: ['disc', 'prod', 'gcont'], chk: ['C2.disc', 'C2.prod'],
-      gist: { f: ['c2zero'], t: ['연속인 함수끼리 더하고 빼고 곱한 함수는 연속이다. 나눈 함수는 분모가 0 이 되는 곳만 빼고 연속이다.', '그림은 x = 1 에서 끊긴 함수 f(x) 에 x − 1 을 곱한 것이다. 끊긴 자리에서 0 이 되는 식을 곱하면 그 자리가 이어진다.'] },
+    // ── 7. 곱한 함수의 연속 ──
+    { id: 'mult', n: '곱한 함수의 연속', s: '끊긴 자리에 0 을 곱하면 이어진다', ty: ['gcont'], chk: ['C2.gcont'],
+      gist: { f: C2ZG, box: [NB('x = a 에서') + ' f(x) 의 좌극한과 우극한이 서로 다르고', 'g(x) 가 x = a 에서 연속일 때', 'f(x)g(x) 가 x = a 에서 연속이면 g(a) = 0'],
+        t: ['곱한 함수의 좌극한은 αg(a), 우극한은 βg(a) 다. α ≠ β 이므로 두 값이 같으려면 g(a) = 0 이어야 한다.', '그래프에서 끊긴 곳을 모두 찾고, 그 x 마다 곱하는 식의 값이 0 이라고 놓는다.'] },
       cards: [
-        { k: 'rule', h: '이어진 것끼리 더하고 곱하면',
-          t0: ['f(x) 와 g(x) 가 x = a 에서 연속이면 향하는 값이 저마다 f(a), g(a) 다. 그러면 f(x) + g(x) 가 향하는 값은 f(a) + g(a) 이고, 이것은 합의 그 자리의 값이다. 합도 연속이다.'],
-          box: ['f(x), g(x) 가 x = a 에서 연속이면 다음 함수도 x = a 에서 연속이다.', 'cf(x)  (c 는 상수)', 'f(x) + g(x),  f(x) − g(x)', 'f(x)g(x)', fr('f(x)', 'g(x)') + '  (g(a) ≠ 0)'],
-          ex: ['f(x) = x<sup>2</sup>, g(x) = x + 1 은 모든 실수에서 연속이다.', '그래서 x<sup>2</sup> + (x + 1) 과 x<sup>2</sup>(x + 1) 도 모든 실수에서 연속이다.', fr('x<sup>2</sup>', 'x + 1') + ' 은 분모가 0 이 되는 x = −1 을 뺀 모든 곳에서 연속이다.'],
-          t: ['조건은 몫에만 붙는다. 분모가 0 이 되는 자리에는 값이 없기 때문이다.'] },
-        { k: 'see', h: '다항함수와 유리함수',
-          f: ['graph', { g: { x: [-2, 4], y: [-3, 3], uy: 27, c: [{ k: 'f', f: function (x) { return Math.abs(x - 1) < .05 ? NaN : 1 / (x - 1); } }], d: [[1, -3, 1, 3]] }, ov: function (PX, PY) { return K.ef(PX(2.5), PY(1.7), 'y =', '1', 'x − 1'); } }],
-          t: ['y = x 와 상수함수는 끊긴 데가 없다. 이 둘을 곱하고 더해서 만드는 <b>다항함수</b>는 모든 실수에서 연속이다.', '다항함수를 다항함수로 나눈 <b>유리함수</b>는 분모가 0 이 되는 곳에서만 끊긴다. 그림의 함수 y = ' + fr('1', 'x − 1') + ' 은 x = 1 에서 값이 없고, 그 밖의 모든 곳에서 연속이다.'] },
-        { k: 'walk', h: '분모가 0 이 되는 곳', q: '함수 f(x) = ' + fr('x + 1', 'x<sup>2</sup> − 5x + 6') + ' 이 불연속이 되는 모든 x 의 값의 합은?',
-          steps: [['분수 꼴의 함수는 분모가 0 이 되는 x 에서 값이 없다.', '값이 없는 자리에서는 연속일 수 없다.'], ['x<sup>2</sup> − 5x + 6 = (x − 2)(x − 3) = 0 에서 x = 2 또는 x = 3', ''], ['그 밖의 x 에서는 연속이다. 합은 2 + 3 = 5', '']], a: '5' },
         { k: 'see', h: '끊긴 자리에 0 을 곱하면',
-          t0: ['x &lt; 1 일 때 f(x) = 1, x ≥ 1 일 때 f(x) = 2 인 함수 f(x) 는 x = 1 에서 끊겨 있다. 여기에 x − 1 을 곱해 본다.'],
-          f: function (v) { return ['graph', { g: v === 0 ? { x: [-1, 3.2], y: [-2, 4.4], uy: 26, c: [{ k: 'seg', p: [-1, 1, 1, 1] }, { k: 'seg', p: [1, 2, 3, 2] }], p: [[1, 1, 0, ''], [1, 2, 1, '']], d: [[1, 0, 1, 2]] } : { x: [-1, 3.2], y: [-2, 4.4], uy: 26, c: [{ k: 'seg', p: [-1, -2, 1, 0] }, { k: 'seg', p: [1, 0, 3, 4] }], p: [[1, 0, 1, '']] } }]; },
-          ctl: { k: 'tabs', o: ['y = f(x)', 'y = (x − 1)f(x)'], v: 0 },
+          t0: ['f(x) = ' + NB(cases([['1', '(x &lt; 1)'], ['2', '(x ≥ 1)']]) + ' 는') + ' x = 1 에서 끊겨 있다. 여기에 x − 1 을 곱해 본다.'],
+          f: C2Z, ctl: { k: 'tabs', o: ['y = f(x)', 'y = (x − 1)f(x)'], v: 0 },
           cap: function (v) { return ['x = 1 에서 왼쪽은 1 을, 오른쪽은 2 를 향한다. 끊겨 있다.', 'x − 1 은 x = 1 에서 0 이 된다. 왼쪽은 0 × 1, 오른쪽은 0 × 2 를 향해 둘 다 0 이다. 이어졌다.'][v]; },
-          t: ['어긋난 두 높이에 0 을 곱하면 둘 다 0 이 된다. 끊긴 자리에서 0 이 되는 식을 곱하면 그 자리가 이어진다.', '거꾸로, 곱한 함수가 연속이 되려면 곱하는 식이 끊긴 자리마다 0 이어야 한다.'] },
-        { k: 'walk', h: '그래프의 끊긴 곳을 잇기', q: '닫힌구간 [−3, 4] 에서 정의된 함수 y = f(x) 의 그래프가 그림과 같다. 함수 (x<sup>2</sup> + ax + b)f(x) 가 이 구간에서 연속일 때, <span class="nbu">상수 a, b 의</span> 값은?',
-          f: ['graph', { g: { x: [-3.4, 4.4], y: [-.6, 3.6], c: [{ k: 'seg', p: [-3, 1, -1, 2] }, { k: 'seg', p: [-1, 0, 2, 3] }, { k: 'seg', p: [2, 1, 4, 2] }], p: [[-3, 1, 1, ''], [4, 2, 1, ''], [-1, 2, 1, ''], [-1, 0, 0, ''], [2, 3, 0, ''], [2, 1, 1, '']] } }],
-          steps: [['그래프가 끊긴 곳은 x = −1 과 x = 2 다.', '2곳 모두 왼쪽과 오른쪽이 향하는 높이가 다르다.'], ['곱이 연속이려면 그 2곳에서 이차식의 값이 0 이어야 한다. x<sup>2</sup> + ax + b = (x + 1)(x − 2)', '그 밖의 자리에서는 연속인 것끼리의 곱이라 저절로 연속이다.'], ['전개하면 x<sup>2</sup> − x − 2 이므로 a = −1, b = −2', '']], a: 'a = −1, b = −2' },
-        { k: 'walk', h: '나눌 수 없는 한 자리', q: '다항함수 f(x) 가 모든 실수 x 에 대하여 (x − 2)f(x) = x<sup>2</sup> + ax − 6 을 만족시킬 때, f(2) 의 값은? <span class="nbu">(단, a 는 상수이다.)</span>',
-          steps: [['x = 2 를 넣는다. 좌변이 0 이므로 4 + 2a − 6 = 0, a = 1', '모든 실수에서 성립하는 식이라 x = 2 를 넣어도 된다.'], ['우변을 인수분해한다. x<sup>2</sup> + x − 6 = (x − 2)(x + 3)', ''], ['x ≠ 2 일 때 f(x) = ' + fr('(x − 2)(x + 3)', 'x − 2') + ' = x + 3', 'x − 2 가 0 이 아닐 때만 양변을 나눌 수 있다.'], ['f(x) 는 다항함수라 x = 2 에서 연속이다. f(2) = ' + lim('x→2', '(x + 3)') + ' = 5', '나눌 수 없던 한 자리의 값을 연속이라는 조건이 알려 준다.']], a: '5' },
-        { k: 'trap', h: '0 으로 나누어 버리는 실수', q: '다항함수 f(x) 가 모든 실수 x 에 대하여 (x − 2)f(x) = x<sup>2</sup> + x − 6 을 만족시킬 때, f(2) 의 값은?',
-          bad: '우변은 (x − 2)(x + 3) 이다. 양변을 x − 2 로 나누면 f(x) = x + 3 이다. 그러니 f(2) = 5 다.', good: 'x = 2 에서는 0 으로 나누는 셈이라 이 식을 쓸 수 없다. f(x) = x + 3 은 x ≠ 2 일 때만 얻은 식이다. f(2) 를 정해 주는 것은 f(x) 가 연속이라는 조건이다. f(2) = ' + lim('x→2', '(x + 3)') + ' = 5',
+          t: ['어긋난 두 높이에 0 을 곱하면 둘 다 0 이 된다. 끊긴 자리에서 0 이 되는 연속함수를 곱하면 그 자리가 이어진다.'] },
+        { k: 'rule', h: '곱이 연속일 조건', f: C2ZG, cap: 'x = a 에서 f(x) 의 좌극한 α 와 우극한 β 가 다르다. 붉은 선 g(x) 는 그 자리에서 x축을 지난다.',
+          box: ['x = a 에서 f(x) 의 좌극한 α 와 우극한 β 가 존재하고 α ≠ β 이다.', '연속인 함수 g(x) 에 대하여 f(x)g(x) 가 x = a 에서 연속일 조건은', 'g(a) = 0'],
+          rh: ['x = a 에서', 'f(x)g(x) 의 값'], rows: [['좌극한', 'αg(a)'], ['우극한', 'βg(a)'], ['함숫값', 'f(a)g(a)']],
+          ex: ['위의 표에서 α = 1, β = 2, f(a) = 2 이면 g(a), 2g(a), 2g(a) 가 모두 같아야 하므로 g(a) = 0'],
+          t: ['αg(a) = βg(a) 에서 (α − β)g(a) = 0 이고 α ≠ β 이므로 g(a) = 0 이다. 거꾸로 g(a) = 0 이면 세 값이 모두 0 이 되어 연속이다.', 'α = β 이지만 f(a) 만 다를 때도 같다. αg(a) = f(a)g(a) 에서 g(a) = 0 이다. f(x) 가 연속인 자리에서는 아무 조건도 필요 없다.'] },
+        { k: 'walk', h: '그래프의 끊긴 곳을 잇기', q: '닫힌구간 [−3, 4] 에서 정의된 함수 y = f(x) 의 그래프가 그림과 같다. 함수 (' + X2 + ' + ax + b)f(x) 가 이 구간에서 연속이 되도록 하는 두 상수 a, b 에 대하여 a + b 의 값은?', f: C2MG(),
+          steps: [['x = −1 에서 좌극한은 2, 우극한은 0 이다. f(x) 는 불연속이다.', '그래프가 끊긴 첫째 자리다.', C2MG(1)], ['x = 2 에서 좌극한은 3, 우극한은 1 이다. f(x) 는 불연속이다.', '끊긴 자리는 이 2곳뿐이다.', C2MG(2)], ['곱이 연속이려면 x = −1 과 x = 2 에서 이차식의 값이 0 이어야 한다. ' + NB(X2 + ' + ax + b =') + ' ' + NB('(x + 1)(x − 2)'), '이차항의 계수가 1 이고 두 근이 −1, 2 인 이차식이다.', C2MG(3)], ['전개하면 ' + X2 + ' − x − 2 이므로 a = −1, b = −2, a + b = −3', '그 밖의 자리에서는 연속인 함수끼리의 곱이라 저절로 연속이다.']], a: '−3' },
+        { k: 'walk', h: '식으로 주어진 함수', q: '두 함수 f(x) = ' + cases([['x + 1', '(x &lt; 2)'], ['−x + 1', '(x ≥ 2)']]) + ', g(x) = 2x + k 에 대하여 함수 f(x)g(x) 가 실수 전체의 집합에서 연속일 때, 상수 k 의 값은?', f: C2M4(0),
+          steps: [['f(x) 는 x = 2 에서만 끊긴다. 좌극한은 3, 우극한은 −1, 함숫값은 −1 이다.', '위 식에 2 를 넣으면 3, 아래 식에 2 를 넣으면 −1 이다.'], ['g(x) 는 다항함수라 연속이므로, f(x)g(x) 의 좌극한은 3g(2), 우극한과 함숫값은 −g(2) 다.', ''], ['3g(2) = −g(2) 에서 g(2) = 0, 곧 4 + k = 0 이므로 k = −4', 'k = −4 이면 y = f(x)g(x) 는 점 (2, 0) 에서 이어진다.', C2M4(1)]], a: '−4' },
+        { k: 'walk', h: '자기 자신이 들어 있는 곱', q: '함수 f(x) = ' + NB(cases([['x', '(x &lt; 1)'], ['x + 2', '(x ≥ 1)']]) + ' 에') + ' 대하여 함수 f(x){f(x) + k} 가 x = 1 에서 연속일 때, 상수 k 의 값은?', f: C2KK(0),
+          steps: [['f(x) 의 좌극한은 1, 우극한과 함숫값은 3 이다.', '곱하는 식 f(x) + k 도 x = 1 에서 끊겨 있으므로, 0 이라고 놓지 말고 세 값을 직접 견준다.'], ['f(x){f(x) + k} 의 좌극한은 1 × (1 + k) = 1 + k', '왼쪽에서 다가가면 f(x) 자리마다 1 이 들어간다.'], ['우극한과 함숫값은 3 × (3 + k) = 9 + 3k', '오른쪽에서 다가가면 f(x) 자리마다 3 이 들어간다.'], ['1 + k = 9 + 3k 에서 2k = −8 이므로 k = −4', '양쪽이 모두 −3 이 되어 이어진다.', C2KK(1)]], a: '−4' },
+        { k: 'trap', h: '끊긴 함수끼리 곱하면 언제나 끊긴다?', q: '함수 f(x) = ' + NB(cases([['−1', '(x &lt; 0)'], ['1', '(x ≥ 0)']]) + ' 에') + ' 대하여 함수 f(x)f(x) 는 x = 0 에서 연속인가?', f: C2SQF, ctl: { k: 'tabs', o: ['y = f(x)', 'y = f(x)f(x)'], v: 0 },
+          bad: 'f(x) 는 x = 0 에서 끊겨 있고 0 이 되지도 않는다. 끊긴 것끼리 곱했으니 f(x)f(x) 도 x = 0 에서 불연속이다.', good: '좌극한은 (−1) × (−1) = 1, 우극한은 1 × 1 = 1, 함숫값도 1 이다. 세 값이 같으므로 x = 0 에서 연속이다.',
+          t: ['g(a) = 0 이라는 조건은 <em>곱하는 함수 g(x) 가 연속일 때</em> 나온 것이다. 두 함수가 모두 끊겨 있으면 좌극한, 우극한, 함숫값을 직접 곱해서 견준다.', '|f(x)| 도 마찬가지로 늘 1 이라 연속이다. 절댓값이나 제곱을 하면 어긋난 두 높이가 같아질 수 있다.'] }
+      ] },
+    // ── 8. (x − a)f(x) = g(x) ──
+    { id: 'eq', n: '나눌 수 없는 한 자리', s: '연속이라는 말이 마지막 값을 정해 준다', ty: ['prod'], chk: ['C2.prod'],
+      gist: { f: C2EG, box: [NB('함수 f(x) 가') + ' ' + NB('x = a 에서') + ' 연속이고 ' + NB('(x − a)f(x) = g(x) 이면'), 'f(a) = ' + LM('a', fr('g(x)', 'x − a'))],
+        t: ['x ≠ a 일 때는 양변을 x − a 로 나누어 f(x) = ' + fr('g(x)', 'x − a') + ' 를 얻는다. 나눌 수 없는 x = a 에서의 값은 f(x) 가 연속이라는 조건으로 정한다.', '다항함수는 모든 실수에서 연속이므로, “다항함수 f(x)”라는 말도 같은 조건이다.'] },
+      cards: [
+        { k: 'see', h: '등식만으로는 정해지지 않는 값',
+          t0: ['함수 f(x) 가 모든 실수 x 에 대하여 (x − 1)f(x) = ' + X2 + ' − 1 을 만족시킨다. x ≠ 1 이면 양변을 x − 1 로 나누어 f(x) = x + 1 이다. x = 1 에서는 f(1) 의 값을 바꿔 가며 본다.'],
+          f: C2EQ, ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ f(1) 을 1 작게', up: 'f(1) 을 1 크게 ▶' },
+          cap: function (v) { return ['x = 1 에서 등식은 0 × 0 = 0 으로 맞다. 그래도 그래프는 끊겨 있다.', 'x = 1 에서 등식은 0 × 1 = 0 으로 맞다. 그래도 그래프는 끊겨 있다.', 'x = 1 에서 등식은 0 × 2 = 0 으로 맞다. 그래프도 이어졌다.', 'x = 1 에서 등식은 0 × 3 = 0 으로 맞다. 그래도 그래프는 끊겨 있다.'][v]; },
+          t: ['x = 1 이면 좌변에 0 이 곱해져서 f(1) 이 무엇이든 등식이 맞는다. 등식은 f(1) 을 알려 주지 못한다.', 'f(x) 가 <em>연속</em>이라는 조건이 있어야 f(1) 이 극한값 2 로 정해진다.'] },
+        { k: 'rule', h: '연속이 정해 주는 값', f: C2EG,
+          box: [NB('함수 f(x) 가') + ' ' + NB('x = a 에서') + ' 연속이고 ' + NB('(x − a)f(x) = g(x) 이면'), 'f(a) = ' + GL(LM('a', 'f(x)') + ' = ' + LM('a', fr('g(x)', 'x − a')))],
+          ex: ['연속함수 f(x) 가 (x − 1)f(x) = ' + X2 + ' − 1 을 만족시키면', GL('f(1) = ' + LM('1', C2Q12) + ' =') + ' ' + GL(LM('1', '(x + 1)') + ' = 2')],
+          t: ['x → a 는 x 가 a 가 아니면서 a 에 가까워지는 것이므로 x − a 로 나눌 수 있다.', '(x − a)f(x) = g(x) 의 양변에 x = a 를 넣으면 g(a) = 0 이다. 식에 모르는 상수가 있으면 이것으로 먼저 구한다.'] },
+        { k: 'walk', h: '다항함수일 때', q: '다항함수 f(x) 가 모든 실수 x 에 대하여 (x − 2)f(x) = ' + X2 + ' + ax − 6 을 만족시킬 때, f(2) 의 값은? <span class="nbu">(단, a 는 상수이다.)</span>',
+          steps: [['x = 2 를 넣으면 좌변이 0 이므로 4 + 2a − 6 = 0, a = 1', '모든 실수에서 성립하는 식이라 x = 2 를 넣어도 된다.'], ['우변을 인수분해하면 ' + X2 + ' + x − 6 = (x − 2)(x + 3)', ''], ['x ≠ 2 일 때 f(x) = ' + NB(fr('(x − 2)(x + 3)', 'x − 2') + ' = x + 3'), 'x − 2 가 0 이 아닐 때만 양변을 나눌 수 있다.'], ['f(x) 는 다항함수라 x = 2 에서 연속이다. ' + NB('f(2) = ' + LM('2', '(x + 3)') + ' = 5'), '나눌 수 없던 한 자리의 값을 연속이라는 조건이 알려 준다.', C2LN(3, 2, 1, 'y = f(x)', { x: [-1.8, 3.9], lo: -.8 })]], a: '5' },
+        { k: 'walk', h: '나눌 수 없는 자리가 2곳일 때', q: '실수 전체의 집합에서 연속인 함수 f(x) 가 모든 실수 x 에 대하여 (' + X2 + ' − 1)f(x) = ' + NB(X3 + ' + 3' + X2 + ' + ax + b 를') + ' 만족시킬 때, f(1) + f(−1) 의 값은? <span class="nbu">(단, a, b 는 상수이다.)</span>',
+          steps: [['x = 1 과 x = −1 을 넣으면 좌변이 0 이다. 1 + 3 + a + b = 0, −1 + 3 − a + b = 0', X2 + ' − 1 = 0 이 되는 자리가 나눌 수 없는 자리다.'], ['두 식을 연립하여 풀면 a = −1, b = −3', '두 식을 변끼리 더하면 6 + 2b = 0 이다.'], ['우변은 ' + NB(X3 + ' + 3' + X2 + ' − x − 3 =') + ' ' + NB('(' + X2 + ' − 1)(x + 3)') + ' 이므로 ' + NB('x ≠ ±1 일 때') + ' f(x) = x + 3', X2 + '(x + 3) − (x + 3) 으로 묶는다.'], ['f(x) 가 연속이므로 ' + NB('f(1) = ' + LM('1', '(x + 3)') + ' = 4,') + ' ' + NB('f(−1) = ' + LM('−1', '(x + 3)') + ' = 2'), '', C2TWOP], ['f(1) + f(−1) = 4 + 2 = 6', '']], a: '6' },
+        { k: 'walk', h: '근호가 있을 때', q: 'x ≥ 0 에서 정의된 연속함수 f(x) 가 (x − 4)f(x) = 4' + rt('x') + ' − 8 을 만족시킬 때, f(4) 의 값은?',
+          steps: [['x ≠ 4 일 때 f(x) = ' + fr('4(' + rt('x') + ' − 2)', 'x − 4'), '양변을 x − 4 로 나눈다.'], ['f(x) 가 x = 4 에서 연속이므로 f(4) = ' + LM('4', fr('4(' + rt('x') + ' − 2)', 'x − 4')), '4 를 넣으면 분자도 분모도 0 이 되는 꼴이다.'], ['분자와 분모에 ' + rt('x') + ' + 2 를 곱하면 ' + NB(fr('4(x − 4)', '(x − 4)(' + rt('x') + ' + 2)') + ' = ' + fr('4', rt('x') + ' + 2')), '(' + rt('x') + ' − 2)(' + rt('x') + ' + 2) = x − 4'], ['f(4) = ' + NB(LM('4', fr('4', rt('x') + ' + 2')) + ' = ' + fr('4', '2 + 2') + ' = 1'), '', C2Q3]], a: '1' },
+        { k: 'trap', h: '0 으로 나누어 버리는 실수', q: '다항함수 f(x) 가 모든 실수 x 에 대하여 (x − 2)f(x) = ' + X2 + ' + x − 6 을 만족시킬 때, f(2) 의 값은?', f: C2LN(3, 2, 0, 'y = x + 3', { x: [-1.8, 3.9], lo: -.8, dx: .45, ly: 3.9, lab2: '(x ≠ 2)' }),
+          bad: '우변은 (x − 2)(x + 3) 이다. 양변을 x − 2 로 나누면 f(x) = x + 3 이다. 그러니 f(2) = 5 다.', good: 'x = 2 에서는 0 으로 나누는 셈이라 이 식을 쓸 수 없다. f(x) = x + 3 은 x ≠ 2 일 때만 얻은 식이다. f(2) 를 정해 주는 것은 f(x) 가 연속이라는 조건이다. ' + NB('f(2) = ' + LM('2', '(x + 3)') + ' = 5'),
           t: ['답은 같아도 까닭이 다르다. 문제에 “다항함수”나 “연속함수”라는 말이 있는지 먼저 본다. 그 말이 없으면 f(2) 는 어떤 값이든 될 수 있다.'] }
       ] },
-    { id: 'max', n: '최대·최소 정리', s: '끝에서 끝까지 걸으면 꼭대기와 바닥이 있다', ty: ['maxmin'], chk: ['C2.maxmin', 'C2.maxmin'],
-      gist: { f: ['graph', { g: { x: [-2, 3], y: [0, 6], uy: 26, c: [{ k: 'poly', c: [2, -2, 1], d: [-1, 2] }], p: [[-1, 5, 1, ''], [2, 2, 1, ''], [1, 1, 1, '']], d: [[-1, 0, -1, 5], [2, 0, 2, 2], [1, 0, 1, 1]] }, ov: function (PX, PY) { return tx(PX(-1) - 9, PY(5) + 4, '최댓값', { a: 'e', c: RED, z: 12.5 }) + tx(PX(1) + 9, PY(1) + 14, '최솟값', { a: 's', c: RED, z: 12.5 }); } }],
-        t: ['닫힌구간에서 연속인 함수는 최댓값과 최솟값을 반드시 가진다. 그림은 닫힌구간 [−1, 2] 에서 f(x) = x<sup>2</sup> − 2x + 2 의 최댓값 5 와 최솟값 1 이다.', '후보는 양 끝점과 그래프가 방향을 바꾸는 곳이다. 이차함수는 꼭짓점이 구간 안에 있는지 먼저 본다.'] },
+    // ── 9. 최대·최소 정리 ──
+    { id: 'max', n: '최대·최소 정리', s: '닫힌구간에서 연속이면 꼭대기와 바닥이 있다', ty: ['maxmin'], chk: ['C2.maxmin'],
+      gist: { f: C2MX(0), box: ['함수 f(x) 가 닫힌구간 [a, b] 에서 연속이면', 'f(x) 는 이 구간에서 반드시 최댓값과 최솟값을 갖는다.'],
+        t: ['이차함수의 최댓값과 최솟값의 후보는 <em>꼭짓점과 양 끝점</em>이다. 꼭짓점의 x좌표가 구간 안에 있으면 세 점의 함숫값을, 밖에 있으면 양 끝의 함숫값만 견준다.', '그림은 닫힌구간 [−1, 2] 에서 최댓값이 5, 최솟값이 1 인 경우다.'] },
       cards: [
         { k: 'hook', h: '끝에서 끝까지 걸으면',
-          t0: ['끊긴 데 없는 길을 한쪽 끝에서 다른 쪽 끝까지 걷는다. 가장 높은 곳과 가장 낮은 곳을 반드시 한 번은 밟는다.', 'f(x) = x<sup>2</sup> − 2x + 2 로 확인해 본다. 끝점을 넣을 때와 뺄 때를 견준다.'],
-          f: function (v) { return ['graph', { g: { x: [-2, 3], y: [0, 6], uy: 26, c: [{ k: 'poly', c: [2, -2, 1], d: [-1, 2] }], p: [[-1, 5, v ? 0 : 1, ''], [2, 2, v ? 0 : 1, ''], [1, 1, 1, '']], d: [[-1, 0, -1, 5], [2, 0, 2, 2], [0, 5, -1, 5], [0, 1, 1, 1]] } }]; },
-          ctl: { k: 'tabs', o: ['닫힌구간 [−1, 2]', '열린구간 (−1, 2)'], v: 0 },
-          cap: function (v) { return ['가장 높은 곳은 왼쪽 끝이다. 최댓값은 f(−1) = 5, 최솟값은 f(1) = 1 이다.', '양 끝이 빠졌다. 값은 5 에 한없이 가까워지지만 5 가 되는 x 가 없다. 최댓값이 없다. 최솟값은 그대로 1 이다.'][v]; },
+          t0: ['끊긴 데 없는 길을 한쪽 끝에서 다른 쪽 끝까지 걷는다. 가장 높은 곳과 가장 낮은 곳을 반드시 한 번은 밟는다.', 'f(x) = ' + X2 + ' − 2x + 2 로 확인해 본다. 끝점을 넣을 때와 뺄 때를 견준다.'],
+          f: C2MX, ctl: { k: 'tabs', o: ['닫힌구간 [−1, 2]', '열린구간 (−1, 2)'], v: 0 },
+          cap: function (v) { return ['가장 높은 곳은 왼쪽 끝이다. 최댓값은 f(−1) = 5, 최솟값은 f(1) = 1 이다.', '양 끝이 빠졌다. 함숫값은 5 에 한없이 가까워지지만 5 가 되는 x 가 없다. 최댓값이 없다. 최솟값은 그대로 1 이다.'][v]; },
           t: ['끝점이 빠진 길에서는 “가장 높은 곳”이 정해지지 않을 수 있다. 끝점까지 들어 있어야 꼭대기와 바닥이 반드시 생긴다.'] },
-        { k: 'rule', h: '최대·최소 정리', f: ['c2mm'],
-          box: ['함수 f(x) 가 <span class="nbu">닫힌구간 [a, b] 에서</span> 연속이면', 'f(x) 는 이 구간에서 반드시 최댓값과 최솟값을 가진다.'],
-          t: ['조건은 둘이다. 구간에 끝점이 들어 있을 것, 그리고 끊긴 데가 없을 것. 그림의 둘째는 끝점이 빠져서, 셋째는 가운데가 끊겨서 가장 높은 값에 닿지 못한다.', '정리는 <em>있다</em>는 것만 알려 준다. 어디에서 생기는지는 직접 찾는다. 후보는 양 끝점과 그래프가 방향을 바꾸는 곳이다.'] },
-        { k: 'walk', h: '꼭짓점과 양 끝을 견준다', q: '닫힌구간 [−1, 4] 에서 함수 f(x) = x<sup>2</sup> − 2x + 4 의 최댓값과 최솟값의 합은?',
-          steps: [['f(x) = (x − 1)<sup>2</sup> + 3 으로 고친다. 꼭짓점의 x좌표 1 은 구간 안에 있다.', '아래로 볼록한 이차함수의 바닥이 구간 안에 있다는 뜻이다.'], ['최솟값은 f(1) = 3', ''], ['양 끝의 값은 f(−1) = 1 + 2 + 4 = 7, f(4) = 16 − 8 + 4 = 12', '꼭짓점에서 더 먼 끝이 더 높다. 4 는 1 에서 3 만큼, −1 은 2 만큼 떨어져 있다.'], ['최댓값 12, 최솟값 3 이므로 합은 15', '',
-            ['graph', { g: { x: [-2.2, 5.2], y: [0, 13.5], uy: 12, nt: 1, grid: 0, xt: [[-1, '−1'], [1, '1'], [4, '4']], yt: [[3, '3'], [7, '7'], [12, '12']], c: [{ k: 'poly', c: [4, -2, 1], thin: 1, dash: 1 }, { k: 'poly', c: [4, -2, 1], d: [-1, 4] }], d: [[-1, 0, -1, 7], [4, 0, 4, 12], [1, 0, 1, 3], [0, 7, -1, 7], [0, 12, 4, 12], [0, 3, 1, 3]], p: [[-1, 7, 1, ''], [4, 12, 1, ''], [1, 3, 1, '']] },
-              ov: function (PX, PY) { return tx(PX(4) - 9, PY(12) - 6, '최댓값', { a: 'e', c: RED, z: 12.5 }) + tx(PX(1) + 10, PY(3) + 15, '최솟값', { a: 's', c: RED, z: 12.5 }); } }]]], a: '15' },
-        { k: 'trap', h: '꼭짓점이 구간 밖에 있을 때', q: '닫힌구간 [2, 3] 에서 함수 f(x) = x<sup>2</sup> − 2x + 2 의 최솟값은?',
-          f: ['graph', { g: { x: [-.6, 3.6], y: [0, 6], uy: 26, c: [{ k: 'poly', c: [2, -2, 1], thin: 1, dash: 1 }, { k: 'poly', c: [2, -2, 1], d: [2, 3] }], p: [[2, 2, 1, ''], [3, 5, 1, ''], [1, 1, 0, '']], d: [[2, 0, 2, 2], [3, 0, 3, 5]] } }],
-          bad: '이차함수의 최솟값은 꼭짓점에서 생긴다. f(x) = (x − 1)<sup>2</sup> + 1 이므로 최솟값은 f(1) = 1 이다.', good: 'x = 1 은 구간 [2, 3] 밖에 있다. 구간 안에서 그래프는 올라가기만 하므로 최솟값은 f(2) = 2, 최댓값은 f(3) = 5 다.',
-          t: ['꼭짓점의 x좌표가 구간 안에 있는지부터 본다. 밖에 있으면 양 끝의 값만 견준다.'] }
+        { k: 'rule', h: '최대·최소 정리', f: C2MM,
+          box: ['함수 f(x) 가 <span class="nbu">닫힌구간 [a, b] 에서</span> 연속이면', 'f(x) 는 이 구간에서 반드시 최댓값과 최솟값을 갖는다.'],
+          ex: ['f(x) = ' + X2 + ' − 2x + 2 는 닫힌구간 [−1, 2] 에서 연속이다.', '최댓값 f(−1) = 5, 최솟값 f(1) = 1 을 갖는다.'],
+          t: ['조건은 둘이다. 구간이 <em>닫힌구간</em>일 것, 그 구간에서 <em>연속</em>일 것.', '정리는 있다는 것만 알려 준다. 어디에서 생기는지는 직접 찾는다. 구간의 끝점에서 생길 수도 있고, 그래프가 오르내림을 바꾸는 곳에서 생길 수도 있다.'] },
+        { k: 'see', h: '조건이 하나라도 빠지면', f: C2MB, ctl: { k: 'tabs', o: ['둘 다 갖춤', '열린구간', '끊긴 함수'], v: 0 },
+          cap: function (v) { return ['닫힌구간 [0, 2] 에서 연속인 y = x. 최댓값 2, 최솟값 0 이 있다.', '열린구간 (0, 2) 에서 y = x. 2 와 0 에 한없이 가까워지지만 닿지 않는다. 최댓값도 최솟값도 없다.', '닫힌구간 [0, 2] 에서 정의되었지만 x = 1 에서 끊겼다. 2 에 한없이 가까워지지만 닿지 않아 최댓값이 없다. 최솟값은 0 이다.'][v]; },
+          t: ['조건이 빠지면 최댓값이나 최솟값이 <em>없을 수도 있다</em>. 반드시 없다는 뜻은 아니다. 셋째 그래프에는 최솟값이 있다.'] },
+        { k: 'walk', h: '꼭짓점과 양 끝을 견준다', q: '닫힌구간 [−1, 4] 에서 함수 f(x) = ' + X2 + ' − 2x + 4 의 최댓값과 최솟값의 합은?',
+          steps: [['f(x) = (x − 1)<sup>2</sup> + 3 이다. 꼭짓점의 x좌표 1 은 구간 안에 있다.', '완전제곱식으로 고쳐 꼭짓점을 찾는다.'], ['꼭짓점과 양 끝의 함숫값은 f(1) = 3, f(−1) = 7, f(4) = 12', 'f(−1) = 1 + 2 + 4 = 7, f(4) = 16 − 8 + 4 = 12'], ['최댓값은 12, 최솟값은 3 이다. 합은 15', '아래로 볼록하므로 꼭짓점에서 최소이고, 꼭짓점에서 더 먼 끝에서 최대다.', C2MV1]], a: '15' },
+        { k: 'walk', h: '위로 볼록할 때', q: '닫힌구간 [0, 3] 에서 함수 f(x) = −' + X2 + ' + 4x + 1 의 최댓값과 최솟값의 합은?',
+          steps: [['f(x) = −(x − 2)<sup>2</sup> + 5 이다. 꼭짓점의 x좌표 2 는 구간 안에 있다.', '−(' + X2 + ' − 4x + 4) + 4 + 1 로 묶는다.'], ['꼭짓점과 양 끝의 함숫값은 f(2) = 5, f(0) = 1, f(3) = 4', 'f(3) = −9 + 12 + 1 = 4'], ['최댓값은 5, 최솟값은 1 이다. 합은 6', '위로 볼록하므로 꼭짓점에서 최대이고, 꼭짓점에서 더 먼 끝에서 최소다.', C2MV2]], a: '6' },
+        { k: 'walk', h: '한쪽으로만 가는 함수', q: '주어진 닫힌구간에서 다음 함수의 최댓값과 최솟값을 구하시오.<br>' + NO('(1)') + NB('f(x) = ' + fr('6', 'x + 2')) + ' &nbsp;' + NB('[1, 4]') + '<br>' + NO('(2)') + NB('f(x) = ' + rt('2x + 1')) + ' &nbsp;' + NB('[0, 4]'),
+          steps: [[NO('(1)') + NB('닫힌구간 [1, 4] 에서') + ' 분모가 0 이 되지 않으므로 연속이다.', '분모가 0 이 되는 x = −2 는 구간 밖에 있다.'], ['x 가 커질수록 분모가 커져 함숫값은 작아진다. 최댓값은 f(1) = 2, 최솟값은 f(4) = 1', '그래프가 내려가기만 하므로 왼쪽 끝에서 최대, 오른쪽 끝에서 최소다.', C2MR(0)], [NO('(2)') + NB('닫힌구간 [0, 4] 에서') + ' 근호 안 2x + 1 이 양수이므로 연속이다.', ''], ['x 가 커질수록 함숫값도 커진다. 최댓값은 f(4) = 3, 최솟값은 f(0) = 1', '그래프가 올라가기만 하므로 오른쪽 끝에서 최대다.', C2MR(1)]], a: NO('(1)') + '최댓값 2, 최솟값 1<br>' + NO('(2)') + '최댓값 3, 최솟값 1' },
+        { k: 'walk', h: '최댓값이 주어졌을 때', q: '닫힌구간 [−1, 2] 에서 함수 f(x) = ' + X2 + ' − 2x + k 의 최댓값이 7 일 때, 이 구간에서 f(x) 의 최솟값은? <span class="nbu">(단, k 는 상수이다.)</span>',
+          steps: [['f(x) = (x − 1)<sup>2</sup> + k − 1 이다. 꼭짓점의 x좌표 1 은 구간 안에 있다.', '아래로 볼록하므로 x = 1 에서 최솟값을 갖는다.'], ['양 끝 가운데 꼭짓점에서 더 먼 x = −1 에서 최대다. f(−1) = 1 + 2 + k = 3 + k', '−1 은 1 에서 2 만큼, 2 는 1 만큼 떨어져 있다.'], ['3 + k = 7 이므로 k = 4', ''], ['최솟값은 f(1) = 1 − 2 + 4 = 3', '', C2MK]], a: '3' },
+        { k: 'trap', h: '꼭짓점이 구간 밖에 있을 때', q: '닫힌구간 [2, 3] 에서 함수 f(x) = ' + X2 + ' − 2x + 2 의 최솟값은?', f: C2MT,
+          bad: '아래로 볼록한 이차함수의 최솟값은 꼭짓점에서 생긴다. f(x) = (x − 1)<sup>2</sup> + 1 이므로 최솟값은 f(1) = 1 이다.', good: 'x = 1 은 닫힌구간 [2, 3] 밖에 있다. 구간 안에서 그래프는 올라가기만 하므로 최솟값은 f(2) = 2, 최댓값은 f(3) = 5 다.',
+          t: ['꼭짓점의 x좌표가 구간 안에 있는지부터 본다. 밖에 있으면 양 끝의 함숫값만 견준다.'] }
       ] },
-    { id: 'ivt', n: '사잇값 정리', s: '건너뛰지 않으면 사이의 값을 모두 지난다', ty: ['ivt'], chk: ['C2.ivt'],
-      gist: { f: ['graph', { g: C2ZERO, ov: C2ZOV }], t: ['닫힌구간 [a, b] 에서 연속이고 양 끝의 함숫값 f(a), f(b) 의 부호가 다르면 그 사이에 f(c) = 0 인 c, 곧 실근이 적어도 하나 있다. 그래프가 올라가기만 하거나 내려가기만 하면 실근은 하나뿐이다.'] },
+    // ── 10. 사잇값 정리 ──
+    { id: 'ivt', n: '사잇값 정리', s: '건너뛰지 않으면 사이의 값을 모두 지난다', ty: [], chk: [],
+      gist: { f: C2IV, box: ['함수 f(x) 가 닫힌구간 [a, b] 에서 연속이고 f(a) ≠ f(b) 이면', 'f(a) 와 f(b) 사이의 임의의 값 k 에 대하여', 'f(c) = k 인 c 가 열린구간 (a, b) 에 적어도 하나 존재한다.'],
+        t: ['끊긴 데가 없으면 높이 f(a) 에서 f(b) 로 가는 동안 그 사이의 높이를 빠짐없이 지난다.'] },
       cards: [
-        { k: 'hook', h: '건너뛰며 자라지 않는다',
-          f: ['graph', { g: { x: [-.9, 5], y: [0, 3.8], uy: 36, nt: 1, grid: 0, c: [{ k: 'f', f: C2GROW, d: [1, 4.5] }], d: [[1, 0, 1, 1], [4.5, 0, 4.5, 3], [0, 1, 1, 1], [0, 3, 4.5, 3], [0, 2, 2.75, 2], [2.75, 0, 2.75, 2]], p: [[1, 1, 1, ''], [4.5, 3, 1, ''], [2.75, 2, 1, '']] },
-            ov: function (PX, PY) { return mt(PX(0) - 6, PY(1) + 4, '150', { z: 13, a: 'e' }) + mt(PX(0) - 6, PY(2) + 4, '160', { z: 13, a: 'e', c: RED, b: 1 }) + mt(PX(0) - 6, PY(3) + 4, '170', { z: 13, a: 'e' }) + tx(PX(1), PY(0) + 16, '입학한 날', { z: 12 }) + tx(PX(4.5), PY(0) + 16, '오늘', { z: 12 }) + tx(PX(2.75), PY(0) + 16, '이날', { z: 12, c: RED }); } }],
+        { k: 'hook', h: '건너뛰며 자라지 않는다', f: C2KEY,
           t: ['입학한 날 키가 150 <span class="up">cm</span> 였고 오늘은 170 <span class="up">cm</span> 다. 그렇다면 그 사이 어느 날엔가 키가 정확히 160 <span class="up">cm</span> 였던 순간이 있다.', '키는 건너뛰며 자라지 않기 때문이다. 150 에서 170 으로 가려면 그 사이의 모든 값을 한 번은 지나야 한다.', '끊기지 않는 함수는 두 값 사이의 값을 빠짐없이 지난다. 이것이 <b>사잇값 정리</b>다.'] },
         { k: 'see', h: '어디에 그어도 만난다',
-          t0: ['f(x) = x<sup>2</sup> 은 닫힌구간 [1, 2] 에서 연속이고 f(1) = 1, f(2) = 4 다. 1 과 4 사이의 높이 k 에 가로선을 그어 본다.'],
-          f: function (v) { var k = 1.5 + .5 * v, c = Math.sqrt(k), ks = ['1.5', '2', '2.5', '3'][v]; return ['graph', { g: { x: [0, 2.7], y: [0, 4.6], uy: 34, nt: 1, grid: 0, xt: [[1, '1'], [2, '2']], yt: [[1, '1'], [4, '4']], c: [{ k: 'poly', c: [0, 0, 1], d: [1, 2] }, { k: 'seg', p: [0, k, 2.6, k], col: 1, thin: 1 }], d: [[1, 0, 1, 1], [2, 0, 2, 4], [0, 1, 1, 1], [0, 4, 2, 4], [c, 0, c, k]], p: [[1, 1, 1, ''], [2, 4, 1, ''], [c, k, 1, '']] },
-            ov: function (PX, PY) { return mt(PX(2.3), PY(k) - 6, 'y = ' + ks, { z: 13, c: RED }) + mt(PX(c), PY(0) + 15, 'c', { z: 14, c: RED }); } }]; },
-          ctl: { k: 'step', min: 0, max: 3, v: 1, dn: '◀ k 를 작게', up: 'k 를 크게 ▶' },
-          cap: function (v) { var k = ['1.5', '2', '2.5', '3'][v]; return 'k = ' + k + ' 일 때 직선 y = ' + k + ' 는 그래프와 만난다. f(c) = ' + k + ' 인 c 가 1 과 2 사이에 있다.'; },
+          t0: ['f(x) = ' + X2 + ' 은 닫힌구간 [1, 2] 에서 연속이고 f(1) = 1, f(2) = 4 다. 1 과 4 사이의 높이 k 에 가로선을 그어 본다.'],
+          f: C2LVL, ctl: { k: 'step', min: 0, max: 3, v: 1, dn: '◀ k 를 작게', up: 'k 를 크게 ▶' },
+          cap: function (v) { var k = ['1.5', '2', '2.5', '3'][v]; return '직선 y = ' + k + (v === 3 ? ' 은' : ' ' + ['는', '는', '는'][v]) + ' 그래프와 만난다. f(c) = ' + k + ' 인 c 가 1 과 2 사이에 있다.'; },
           t: ['가로선을 1 과 4 사이 어디에 그어도 그래프와 만난다. 그래프가 끊기지 않고 높이 1 에서 4 까지 올라가기 때문이다.'] },
-        { k: 'rule', h: '사잇값 정리', f: C2IVT,
+        { k: 'rule', h: '사잇값 정리', f: C2IV,
           box: ['함수 f(x) 가 <span class="nbu">닫힌구간 [a, b] 에서</span> 연속이고 f(a) ≠ f(b) 이면', 'f(a) 와 f(b) 사이의 임의의 값 k 에 대하여', 'f(c) = k 인 c 가 <span class="nbu">열린구간 (a, b) 에</span> 적어도 하나 존재한다.'],
-          ex: ['f(x) = x<sup>2</sup> 은 닫힌구간 [1, 2] 에서 연속이고 f(1) = 1, f(2) = 4 다.', '1 과 4 사이의 값 2 에 대하여 f(c) = 2 인 c 가 열린구간 (1, 2) 에 있다. c = ' + rt('2') + ' 다.'],
-          t: ['“적어도 하나”다. 그래프가 오르내리면 같은 높이를 여러 번 지날 수도 있다.', '끊긴 데가 있으면 성립하지 않는다. 건너뛴 높이가 있을 수 있기 때문이다.'] },
-        { k: 'see', h: '0 을 건너는 그래프', f: ['graph', { g: C2ZERO, ov: C2ZOV }],
-          box: ['f(x) 가 <span class="nbu">닫힌구간 [a, b] 에서</span> 연속이고 f(a)f(b) &lt; 0 이면', '방정식 f(x) = 0 은 <span class="nbu">열린구간 (a, b) 에서</span> 적어도 하나의 실근을 가진다.'],
-          t: ['f(a) 와 f(b) 의 부호가 다르면 0 이 두 값 사이에 있다. 사잇값 정리에서 k 를 0 으로 놓은 것이다.', '물 아래에서 출발해 물 위에 도착했다면 수면을 한 번은 지났다. x축이 그 수면이다.'] },
-        { k: 'walk', h: '실근이 있음을 보이기', q: '방정식 x<sup>3</sup> + x − 3 = 0 이 열린구간 (1, 2) 에서 적어도 하나의 실근을 가짐을 보이시오.',
-          steps: [['f(x) = x<sup>3</sup> + x − 3 이라 하면 f(x) 는 닫힌구간 [1, 2] 에서 연속이다.', '다항함수는 모든 실수에서 연속이다. 사잇값 정리를 쓰려면 이 말을 먼저 적는다.'], ['f(1) = 1 + 1 − 3 = −1, f(2) = 8 + 2 − 3 = 7', ''], ['f(1)f(2) &lt; 0 이므로 f(c) = 0 인 c 가 열린구간 (1, 2) 에 적어도 하나 존재한다.', '음수에서 양수로 가려면 0 을 건너야 한다.']], a: 'f(1) = −1, f(2) = 7 로 부호가 다르므로 실근이 있다.' },
-        { k: 'walk', h: '실근이 오직 하나일 조건', q: '방정식 x<sup>3</sup> + 3x − k = 0 이 열린구간 (1, 3) 에서 오직 하나의 실근을 갖도록 하는 정수 k 의 개수는?',
-          steps: [['f(x) = x<sup>3</sup> + 3x − k 라 하면 f(x) 는 연속함수이고, x 의 값이 커지면 f(x) 의 값도 커진다.', 'x<sup>3</sup> 과 3x 가 모두 커지기 때문이다. 올라가기만 하는 그래프는 x축을 많아야 한 번 지난다.'], ['구간 안에서 x축을 지나려면 f(1) &lt; 0 &lt; f(3) 이어야 한다.', '왼쪽 끝에서는 x축 아래, 오른쪽 끝에서는 x축 위에 있어야 한다.'], ['<span class="nbu">f(1) = 1 + 3 − k =</span> <span class="nbu">4 − k &lt; 0 에서</span> <span class="nbu">k &gt; 4</span>', ''], ['<span class="nbu">f(3) = 27 + 9 − k =</span> <span class="nbu">36 − k &gt; 0 에서</span> <span class="nbu">k &lt; 36</span>', ''], ['4 &lt; k &lt; 36 인 정수는 5 부터 35 까지 31개', '35 − 5 + 1 = 31']], a: '31' },
-        { k: 'trap', h: '부호가 같으면 실근이 없다?',
-          t0: ['연속함수 y = f(x) 의 그래프가 아래와 같다. f(1) 과 f(3) 은 모두 양수다.'],
-          f: ['graph', { g: { x: [0, 4], y: [-1.4, 2.6], uy: 34, nt: 1, grid: 0, xt: [[1, '1'], [3, '3']], c: [{ k: 'f', f: function (x) { return 2 * (x - 1.5) * (x - 2.5); }, d: [1, 3] }], d: [[1, 0, 1, 1.5], [3, 0, 3, 1.5]], p: [[1, 1.5, 1, ''], [3, 1.5, 1, ''], [1.5, 0, 1, ''], [2.5, 0, 1, '']] } }],
+          ex: ['f(x) = ' + X2 + ' 은 닫힌구간 [1, 2] 에서 연속이고 f(1) = 1, f(2) = 4 다.', '1 과 4 사이의 값 2 에 대하여 f(c) = 2 인 c 가 열린구간 (1, 2) 에 있다. c = ' + rt('2') + ' 다.'],
+          t: ['조건은 <em>닫힌구간에서 연속</em>이고, 결론의 c 는 <em>열린구간</em>에 있다. k 가 f(a) 도 f(b) 도 아니므로 c 는 끝점이 아니다.'] },
+        { k: 'see', h: '적어도 하나', f: C2MANY, ctl: { k: 'tabs', o: ['1번 지난다', '3번 지난다'], v: 0 },
+          cap: function (v) { return v ? '그래프가 오르내리면 높이 k 를 여러 번 지날 수 있다. f(c) = k 인 c 가 3개다.' : '그래프가 올라가기만 하면 높이 k 를 1번 지난다. f(c) = k 인 c 가 1개다.'; },
+          t: ['사잇값 정리는 c 가 <em>있다</em>는 것만 알려 준다. 몇 개인지, 어디에 있는지는 알려 주지 않는다.'] },
+        { k: 'walk', h: 'c 가 있음을 보이기', q: '함수 f(x) = ' + X2 + ' − 2x 에 대하여 f(c) = 5 인 c 가 열린구간 (2, 4) 에 적어도 하나 존재함을 보이시오.',
+          steps: [['f(x) 는 다항함수이므로 닫힌구간 [2, 4] 에서 연속이다.', '정리를 쓰려면 조건부터 확인한다.'], ['f(2) = 4 − 4 = 0, f(4) = 16 − 8 = 8 이므로 f(2) ≠ f(4)', '5 는 0 과 8 사이에 있다.'], ['사잇값 정리에 의하여 f(c) = 5 인 c 가 열린구간 (2, 4) 에 적어도 하나 존재한다.', '직선 y = 5 가 그래프와 만난다.', C2IV5]], a: '연속이고 f(2) &lt; 5 &lt; f(4) 이므로 존재한다.' },
+        { k: 'trap', h: '끊겨 있으면 건너뛴다', q: '함수 f(x) = ' + NB(cases([['x', '(0 ≤ x &lt; 1)'], ['x + 2', '(1 ≤ x ≤ 2)']]) + ' 에서') + ' f(0) = 0, f(2) = 4 이다. f(c) = 2 인 c 가 열린구간 (0, 2) 에 존재하는가?', f: C2SKP,
+          bad: '2 는 f(0) = 0 과 f(2) = 4 사이의 값이다. 사잇값 정리에 의하여 f(c) = 2 인 c 가 존재한다.', good: 'f(x) 는 x = 1 에서 끊겨 있어 사잇값 정리를 쓸 수 없다. 함숫값이 1 보다 작은 곳에서 3 이상으로 건너뛰므로 f(c) = 2 인 c 는 없다.',
+          t: ['정리를 쓰기 전에 <em>닫힌구간에서 연속인지</em>를 먼저 확인한다.'] }
+      ] },
+    // ── 11. 방정식의 실근 ──
+    { id: 'root', n: '사잇값 정리와 실근', s: '부호가 바뀌면 그 사이에 0 이 있다', ty: ['ivt'], chk: ['C2.ivt'],
+      gist: { f: C2ZC, box: ['함수 f(x) 가 닫힌구간 [a, b] 에서 연속이고 f(a)f(b) &lt; 0 이면', '방정식 f(x) = 0 은 열린구간 (a, b) 에서 적어도 하나의 실근을 갖는다.'],
+        t: ['양 끝의 부호가 다르면 0 이 두 함숫값 사이에 있다. 사잇값 정리에서 k = 0 인 경우다.', '부호가 다르고, x 의 값이 커질 때 f(x) 의 값도 늘 커지면 그래프가 x축을 한 번만 지나므로 실근은 오직 하나다.'] },
+      cards: [
+        { k: 'see', h: '0 을 건너는 그래프', f: C2ZC, cap: 'f(a) 는 음수, f(b) 는 양수다. 끊긴 데가 없으니 그 사이에서 x축을 지난다.',
+          t: ['물 아래에서 출발해 물 위에 도착했다면 수면을 한 번은 지났다. x축이 그 수면이다.', 'f(a) 와 f(b) 의 부호가 다르면 0 은 두 값 사이에 있다. 사잇값 정리에서 k 를 0 으로 놓으면 f(c) = 0 인 c, 곧 방정식 f(x) = 0 의 실근이 있다.'] },
+        { k: 'rule', h: '실근이 있을 조건', f: C2ZC,
+          box: ['함수 f(x) 가 <span class="nbu">닫힌구간 [a, b] 에서</span> 연속이고 f(a)f(b) &lt; 0 이면', '방정식 f(x) = 0 은 <span class="nbu">열린구간 (a, b) 에서</span> 적어도 하나의 실근을 갖는다.'],
+          ex: ['f(x) = ' + X2 + ' − 2 는 닫힌구간 [1, 2] 에서 연속이고 f(1) = −1, f(2) = 2 다.', 'f(1)f(2) &lt; 0 이므로 ' + X2 + ' − 2 = 0 은 열린구간 (1, 2) 에서 실근을 갖는다. 그 실근은 ' + rt('2') + ' 다.'],
+          t: ['f(a)f(b) &lt; 0 은 두 값의 <em>부호가 서로 다르다</em>는 말이다. 하나는 양수, 하나는 음수라야 곱이 음수가 된다.'] },
+        { k: 'walk', h: '실근이 있음을 보이기', q: '방정식 ' + X3 + ' + x − 3 = 0 이 열린구간 (1, 2) 에서 적어도 하나의 실근을 가짐을 보이시오.',
+          steps: [['f(x) = ' + X3 + ' + x − 3 이라 하면 f(x) 는 닫힌구간 [1, 2] 에서 연속이다.', '다항함수는 모든 실수에서 연속이다. 사잇값 정리를 쓰려면 이 말을 먼저 적는다.'], ['f(1) = 1 + 1 − 3 = −1 &lt; 0, f(2) = 8 + 2 − 3 = 7 &gt; 0', '양 끝의 함숫값의 부호가 다르다.'], ['사잇값 정리에 의하여 f(c) = 0 인 c 가 열린구간 (1, 2) 에 적어도 하나 존재한다. 따라서 주어진 방정식은 실근을 갖는다.', '음수에서 양수로 가려면 0 을 건너야 한다.', C2R1]], a: 'f(1) = −1, f(2) = 7 로 부호가 다르므로 실근이 있다.' },
+        { k: 'see', h: '부호를 표로 적어 실근 찾기', f: C2R3(), cap: 'f(x) = ' + X3 + ' − 3x + 1 의 함숫값과 부호',
+          t: ['f(x) = ' + X3 + ' − 3x + 1 은 다항함수라 모든 실수에서 연속이다. 부호가 바뀌는 곳은 −2 와 −1 사이, 0 과 1 사이, 1 과 2 사이다.', '이 세 구간에 실근이 적어도 하나씩 있고, 삼차방정식의 서로 다른 실근은 많아야 3개다. 그래서 실근은 모두 3개이고 각 구간에 하나씩 있다.'] },
+        { k: 'walk', h: '함숫값만 주어졌을 때', q: '실수 전체의 집합에서 연속인 함수 f(x) 가 f(0) = 1, f(1) = −2, f(2) = 3, f(3) = −1 일 때, 방정식 f(x) = 0 은 닫힌구간 [0, 3] 에서 적어도 몇 개의 실근을 갖는가?', f: C2PT(0),
+          steps: [['f(0)f(1) &lt; 0 이므로 열린구간 (0, 1) 에 실근이 적어도 하나 있다.', '양수 1 에서 음수 −2 로 간다.'], ['f(1)f(2) &lt; 0, f(2)f(3) &lt; 0 이므로 열린구간 (1, 2) 와 (2, 3) 에도 적어도 하나씩 있다.', '부호가 음, 양, 음으로 바뀐다.'], ['세 구간은 겹치지 않으므로 실근은 적어도 3개다.', '네 점을 잇는 연속인 그래프의 한 예다. 어떻게 이어도 x축을 적어도 3번 지난다.', C2PT(1)]], a: '3개' },
+        { k: 'walk', h: '실근이 오직 하나일 조건', q: '방정식 ' + X3 + ' + 3x − k = 0 이 열린구간 (1, 2) 에서 오직 하나의 실근을 갖도록 하는 정수 k 의 개수는?',
+          steps: [['f(x) = ' + X3 + ' + 3x − k 라 하면 f(x) 는 연속함수이고, x 의 값이 커지면 f(x) 의 값도 커진다.', X3 + ' 과 3x 가 모두 커지기 때문이다. 올라가기만 하는 그래프는 x축을 많아야 한 번 지난다.'], ['열린구간 (1, 2) 에서 x축을 지나려면 f(1) &lt; 0 &lt; f(2) 이어야 한다.', '왼쪽 끝에서는 x축 아래, 오른쪽 끝에서는 x축 위에 있어야 한다.'], [NB('f(1) = 1 + 3 − k =') + ' ' + NB('4 − k &lt; 0 에서') + ' ' + NB('k &gt; 4'), ''], [NB('f(2) = 8 + 6 − k =') + ' ' + NB('14 − k &gt; 0 에서') + ' ' + NB('k &lt; 14'), '곡선 y = ' + X3 + ' + 3x 와 직선 y = k 가 1 &lt; x &lt; 2 에서 만날 조건과 같다. 양 끝의 빈 점은 1 과 2 를 뺀다는 표시다.', C2RK], ['4 &lt; k &lt; 14 인 정수는 5 부터 13 까지 9개', '13 − 5 + 1 = 9']], a: '9' },
+        { k: 'walk', h: '방정식 f(x) = x', q: '실수 전체의 집합에서 연속인 함수 f(x) 가 f(1) = 3, f(4) = 2 일 때, 방정식 f(x) = x 가 열린구간 (1, 4) 에서 적어도 하나의 실근을 가짐을 보이시오.',
+          steps: [['g(x) = f(x) − x 라 하면 f(x) = x 는 g(x) = 0 과 같은 방정식이다.', '한쪽으로 모아 0 과 견주는 꼴로 바꾼다.'], ['f(x) 와 x 가 모두 연속이므로 g(x) 도 닫힌구간 [1, 4] 에서 연속이다.', '연속인 함수끼리 뺀 함수다.'], ['g(1) = 3 − 1 = 2 &gt; 0, g(4) = 2 − 4 = −2 &lt; 0', '부호가 서로 다르다.'], ['사잇값 정리에 의하여 g(c) = 0, 곧 f(c) = c 인 c 가 열린구간 (1, 4) 에 적어도 하나 존재한다.', 'y = f(x) 의 그래프는 x = 1 에서 직선 y = x 의 위, x = 4 에서 아래에 있다. 그 사이에서 만난다.', C2FX]], a: 'g(1) = 2, g(4) = −2 로 부호가 다르므로 실근이 있다.' },
+        { k: 'see', h: '반씩 나누어 좁히기',
+          t0: ['f(x) = ' + X3 + ' + x − 1 은 f(0) = −1, f(1) = 1 이므로 0 과 1 사이에 실근이 있다. 가운데 값의 부호를 보며 구간을 반씩 줄여 본다.'],
+          f: C2BI, ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ 앞으로', up: '반으로 나누기 ▶' },
+          cap: function (v) { return ['f(0) = −1, f(1) = 1. 실근은 0 과 1 사이에 있다.', '가운데 값 f(0.5) = −0.375 는 음수다. 실근은 0.5 와 1 사이에 있다.', '가운데 값 f(0.75) = 0.171875 는 양수다. 실근은 0.5 와 0.75 사이에 있다.', '가운데 값 f(0.625) = −0.130859375 는 음수다. 실근은 0.625 와 0.75 사이에 있다.'][v]; },
+          t: ['부호가 다른 두 끝을 남기면 실근은 언제나 그 안에 있다. 되풀이할수록 실근이 있는 구간이 반씩 좁아진다. 정확한 값을 몰라도 어디쯤인지 원하는 만큼 자세히 알 수 있다.'] },
+        { k: 'trap', h: '부호가 같으면 실근이 없다?', f: C2SGN,
+          t0: ['닫힌구간 [1, 3] 에서 연속인 함수 y = f(x) 의 그래프가 아래와 같다. f(1) 과 f(3) 은 모두 양수다.'],
           bad: 'f(1) 과 f(3) 이 모두 양수다. 그러니 1 과 3 사이에 방정식 f(x) = 0 의 실근은 없다.', good: '부호가 같을 때 사잇값 정리는 아무것도 알려 주지 않는다. 그림처럼 내려갔다 올라오며 x축을 2번 지날 수도 있다.',
-          t: ['정리가 말해 주는 것은 “부호가 다르면 있다” 하나뿐이다. “부호가 같으면 없다”는 말은 정리에 없다.'] }
+          t: ['정리가 말해 주는 것은 “부호가 다르면 있다” 하나뿐이다. “부호가 같으면 없다”는 말은 정리에 없다.'] },
+        { k: 'trap', h: '부호가 다르면 언제나 있다?', q: '함수 f(x) = ' + fr('1', 'x') + ' 에서 f(−1) = −1, f(1) = 1 이다. 방정식 ' + NB(fr('1', 'x') + ' = 0 은') + ' −1 과 1 사이에서 실근을 갖는가?', f: C2RV,
+          bad: 'f(−1) 은 음수, f(1) 은 양수로 부호가 다르다. 사잇값 정리에 의하여 −1 과 1 사이에 실근이 있다.', good: 'f(x) 는 x = 0 에서 정의되지 않아 닫힌구간 [−1, 1] 에서 연속이 아니다. 사잇값 정리를 쓸 수 없다. ' + fr('1', 'x') + ' 의 값은 0 이 되지 않으므로 실근은 없다.',
+          t: ['부호를 보기 전에 <em>그 닫힌구간에서 연속인지</em>부터 확인한다.'] }
       ] }
   ]);
+  })();
 
   // ══════════ 미적분Ⅰ · 미분계수와 도함수 ══════════
   (function () {
@@ -597,12 +1505,12 @@
   };
   /* y = x² − 2x 에서 x 의 값이 −1 에서 2 까지 변할 때: 두 점을 지나는 직선은 내려간다. par: 1 이면 그 직선과 평행한 접선(접점의 x 좌표 1/2)도 그린다 */
   var C3DOWN = function (par) {
-    var c = [{ k: 'poly', c: [0, -2, 1] }, { k: 'poly', c: [2, -1], col: 1, thin: 1 }], p = [[-1, 3, 1, 'A', 10, -5], [2, 0, 1, 'B', 10, -6]], d = [[-1, 0, -1, 3], [0, 3, -1, 3]], xt = [[-1, '−1'], [2, '2']];
+    var c = [{ k: 'poly', c: [0, -2, 1] }, { k: 'poly', c: [2, -1], col: 1, thin: 1 }], p = [[-1, 3, 1, 'A', 10, -5], [2, 0, 1, 'B', 15, -3]], d = [[-1, 0, -1, 3], [0, 3, -1, 3]], xt = [[-1, '−1'], [2, '2']];
     if (par) { c.push({ k: 'poly', c: [-.25, -1], col: 1 }); p.push([.5, -.75, 1, '']); d.push([.5, 0, .5, -.75]); xt.push([.5, '1/2']); }
-    return ['graph', { g: { x: [-2, 4], y: [-1.2, 3.2], nt: 1, xt: xt, yt: [[3, '3']], c: c, d: d, p: p },
+    return ['graph', { g: { x: [-2, 4], y: [-1.2, 3.2], nt: 1, xt: xt, yt: par ? [[3, '3']] : [], c: c, d: d, p: p },
       ov: function (PX, PY) {
         return (par ? tx(PX(3.45), PY(1.05), '두 직선은', { z: 12.5, c: RED }) + tx(PX(3.45), PY(1.05) + 16, '평행하다', { z: 12.5, c: RED }) :
-          ln(PX(-1), PY(3), PX(2), PY(3), BLU, 2) + ln(PX(2), PY(3), PX(2), PY(0), RED, 2) + mt(PX(.5), PY(3) - 6, '+3', { z: 14, c: BLU, b: 1 }) + mt(PX(2) + 8, PY(1.5) + 5, '−3', { z: 14, c: RED, b: 1, a: 's' })) +
+          ln(PX(-1), PY(3), PX(2), PY(3), BLU, 2) + ln(PX(2), PY(3), PX(2), PY(0), RED, 2) + mt(PX(1), PY(3) - 6, '+3', { z: 14, c: BLU, b: 1 }) + mt(PX(2) - 6, PY(1.5) + 5, '−3', { z: 14, c: RED, b: 1, a: 'e' }) + mt(PX(0) + 5, PY(3) + 14, '3', { z: 11, a: 's' })) +
           mt(PX(-1.92), PY(-.85), 'y = x^2 − 2x', { z: 14, a: 's' });
       } }];
   };
@@ -726,7 +1634,206 @@
   var C3BAD2 = ['tbl', { cn: 'x', cols: ['0', '1', '2'], lw: 92, cw: 60, rows: [{ n: '4x^3 + 4x', v: ['0', '8', '40'] }, { n: '2(x^2 + 1)', v: ['2', '4', '10'] }] }];
   /* f(x) = x² 에서 {f(2 − h) − f(2)}/h 의 값 */
   var C3NEG = ['ptab', { top: ['0.1', '0.01', '0.001'], bot: ['−3.9', '−3.99', '−3.999'], tl: 'h', bl: '값', lw: 56, cw: 72, hl: -1 }];
-  var X2 = 'x<sup>2</sup>', X3 = 'x<sup>3</sup>', X4 = 'x<sup>4</sup>', H2 = 'h<sup>2</sup>', H3 = 'h<sup>3</sup>', MT = '<span class="tx"> m</span>';
+
+  // ════════ 미분계수와 도함수 (C3) · 더한 그림 ════════
+  var D3U = function (x) { return x * x + 2 * x; }, D3C = function (x) { return x * x * x; };
+  /* y = x² 위의 두 점 A(a, a²), B(a + 2, (a + 2)²) */
+  var D3AVR = C3LET({ F: C3SQ, X: [-3, 6], Y: [-1.6, 17.5], uy: 9, dom: [-3, 4.2], p: 2, q: 4, pl: 'a', ql: 'a + 2', fpl: 'a^2', fql: '(a + 2)^2', dxl: '2', dyl: '4a + 4', names: ['A', 'B'], line: 1, cn: [-2.9, 10.6, 'y = x^2', 's'] });
+  /* 미분계수의 뜻: a + Δx 를 a 로 보내면 두 점을 지나는 직선은 초록 직선으로 간다 */
+  var D3DEF = (function () {
+    var a = 1, b = 2.9, fa = C3F(a), fb = C3F(b), m = (fb - fa) / (b - a), t = .6 * a;
+    return G({ x: [-1.3, 4.6], y: [-.5, 3.6], uy: 38, xt: [], yt: [], c: [FN(C3F, { d: [-.4, 3.25] }), PL([fa - m * a, m], { col: 1, thin: 1, d: [.2, 3.35] })], d: [[a, 0, a, fa], [b, 0, b, fb]], p: [] },
+      function (PX, PY) {
+        return ln(PX(-.7), PY(fa - 1.7 * t), PX(4.5), PY(fa + 3.5 * t), GRN, 2) + ci(PX(a), PY(fa), 4, BLU) + ci(PX(b), PY(fb), 4, BLU) + mt(PX(a), PY(0) + 16, 'a', { z: 14 }) + mt(PX(b), PY(0) + 16, 'a + Δx', { z: 14 }) +
+          Ago(PX, PY, C3F, 2.72, 1.75, -13, -11) + Lb(PX, PY, 4.65, 1.6, [['k', '기울기'], ' f′(a)'], GRN, 'e') + Lb(PX, PY, 2.25, 3.3, 'y = f(x)', BLU, 'e');
+      });
+  })();
+  var D3W1 = C3LET({ F: D3U, X: [-2.7, 3.1], Y: [-1.5, 7], uy: 20, dom: [-2.7, 1.85], p: 1, q: 1.62, pl: '1', ql: '1 + h', fpl: '3', fql: 'f(1 + h)', dxl: 'h', dyl: 'h^2 + 4h', dz: 13, line: 1, cn: [-2.65, 2.5, 'y = x^2 + 2x', 's'] });
+  /* y = x³ 과 점 (1, 1) 을 지나는 기울기 3 의 직선 */
+  var D3CU1 = G({ x: [-2, 2.6], y: [-2.2, 3.6], uy: 30, xt: tk(1), yt: tk(1), c: [PL([0, 0, 0, 1]), PL([-2, 3], { col: 1 })], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [[1, 1, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, -1.95, -1.05, 'y = x^3', BLU, 's', -4) + Tb(PX, PY, 1.42, 1.75, '기울기 3'); });
+  /* 접선의 방향과 f′(a) 의 부호. v 0: 올라간다, 1: 수평, 2: 내려간다 */
+  var D3SGN = function (v) {
+    var f = function (x) { return 3.1 - .42 * (x - 2.1) * (x - 2.1); }, a = [.8, 2.1, 3.4][v], m = [1.092, 0, -1.092][v], fa = f(a);
+    return G({ x: [-.8, 5.2], y: [-.6, 3.9], uy: 38, xt: [], yt: [], c: [FN(f, { d: [-.3, 4.5] }), PL([fa - m * a, m], { col: 1 })], d: [[a, 0, a, fa]], p: [[a, fa, 1, '']] },
+      function (PX, PY) { return mt(PX(a), PY(0) + 16, 'a', { z: 14 }) + Lb(PX, PY, [1.2, 2.35, 1.2][v], 1.25, 'y = f(x)', BLU, 's') + (v === 0 ? Lb(PX, PY, 2.45, 3.55, 'f′(a) > 0', RED, 's') : v === 1 ? Lb(PX, PY, 3.4, 3.1, 'f′(a) = 0', RED, 's', 0, -8) : Lb(PX, PY, 5.35, 2.55, 'f′(a) < 0', RED, 'e')); });
+  };
+  /* 높이와 기울기: 점 A(2, 1) 에서의 접선이 점 B(3, 3) 을 지난다 */
+  var D3HS = ['graph', { g: { x: [-3, 4], y: [-2.5, 4.4], c: [{ k: 'poly', c: [-1, 0, .5] }, { k: 'poly', c: [-3, 2], col: 1, thin: 1 }], p: [[2, 1, 1, 'A', 9, 12], [3, 3, 1, 'B', 9, 12]], t: [[1.05, -1.75, 'l', 's']] } }];
+  /* 왼쪽에서 잰 기울기(초록)와 오른쪽에서 잰 기울기(빨강) */
+  var D3LRS = (function () {
+    var a = 1.9, l = .6, r = 3.1, fa = C3F(a), ml = (fa - C3F(l)) / (a - l), mr = (C3F(r) - fa) / (r - a);
+    return G({ x: [-1.3, 4.6], y: [-.5, 3.7], uy: 38, xt: [], yt: [], c: [FN(C3F, { d: [-.5, 3.25] })], d: [[a, 0, a, fa]], p: [] },
+      function (PX, PY) {
+        var sg = function (m, x0, x1, c) { return ln(PX(x0), PY(fa + m * (x0 - a)), PX(x1), PY(fa + m * (x1 - a)), c, 1.8); };
+        return sg(ml, -.1, 2.9, GRN) + sg(mr, 1.25, 3.3, RED) + ci(PX(a), PY(fa), 4, BLU) + ci(PX(l), PY(C3F(l)), 4, GRN) + ci(PX(r), PY(C3F(r)), 4, RED) + mt(PX(a), PY(0) + 16, 'a', { z: 14 }) +
+          Tb(PX, PY, .15, 3.3, '오른쪽에서', RED) + Tb(PX, PY, .15, 2.85, '잰 기울기', RED) + Tb(PX, PY, 3.05, 2.2, '왼쪽에서', GRN) + Tb(PX, PY, 3.05, 1.75, '잰 기울기', GRN) + Lb(PX, PY, 2.35, .75, 'y = f(x)', BLU, 's');
+      });
+  })();
+  /* 함수 · 연속인 함수 · 미분가능한 함수의 포함 관계. v 0: 미분가능, 1: 연속만, 2: 불연속 자리를 칠한다 */
+  F.c3venn = function (o) {
+    var v = o.v || 0, s = rc(8, 6, 284, 118, v === 2 ? K.fRED : 'none', INK, 1.4, 8) + rc(98, 16, 186, 100, v === 1 ? K.fAMB : PAPER, INK, 1.4, 8) + rc(178, 42, 98, 66, v === 0 ? K.fGRN : PAPER, INK, 1.4, 8);
+    s += tx(18, 25, '함수', { z: 12.5, a: 's' }) + tx(53, 72, '끊긴 곳이', { z: 12, c: v === 2 ? RED : INK }) + tx(53, 88, '있는 함수', { z: 12, c: v === 2 ? RED : INK }) + tx(108, 34, '연속인 함수', { z: 12.5, a: 's' }) + mt(138, 80, 'y = |x|', { z: 14, c: v === 1 ? RED : INK }) +
+      tx(227, 60, '미분가능한 함수', { z: 12 }) + mt(227, 80, 'y = x^2', { z: 14, c: v === 0 ? RED : INK }) + mt(227, 99, 'y = x^3', { z: 14 });
+    return svg(130, s);
+  };
+  var D3VN = function (v) {
+    var c = [[PL([0, 0, 1])], [SG([-3, 3, 0, 0, 3, 3])], [SG([-3, .8, 1, .8]), SG([1, 2, 3, 2])]][v];
+    return G({ x: [-3, 3], y: [-.5, 2.8], uy: 30, xt: v === 2 ? tk(1) : [], yt: [], c: c, d: v === 2 ? [[1, 0, 1, 2]] : [], p: v === 2 ? [[1, .8, 0, ''], [1, 2, 1, '']] : [[0, 0, 1, '']] },
+      function (PX, PY) { return v === 2 ? Tb(PX, PY, -2.6, 1.6, '끊긴 곳이 있다') : Lb(PX, PY, v ? 1.1 : 1.35, v ? .5 : 1.1, v ? 'y = |x|' : 'y = x^2', BLU, 's', v ? 6 : 4); });
+  };
+  /* 확대해 보기: 왼쪽 y = |x| 의 x = 0, 오른쪽 y = x² 의 x = 1/2. v 0: 1배, 1: 4배, 2: 16배 */
+  F.c3zoom = function (o) {
+    var k = [1, 4, 16][o.v || 0], s = '', S = 118, Y0 = 26, box = function (X0, name, fun, cx, cy, tan) {
+      var pt = '', i, u, w, px, py, r = rc(X0, Y0, S, S, PAPER, GRY, 1.2, 4);
+      if (tan) r += ln(X0, Y0 + S, X0 + S, Y0, RED, 1.4, '5 3');
+      for (i = 0; i <= 60; i++) { u = cx + (i / 30 - 1) / k; w = (fun(u) - cy) * k; if (w > 1 || w < -1) continue; px = X0 + S / 2 + (u - cx) * k * S / 2; py = Y0 + S / 2 - w * S / 2; pt += (pt ? 'L' : 'M') + r1(px) + ' ' + r1(py); }
+      return r + pa(pt, 'none', BLU, 2.4) + ci(X0 + S / 2, Y0 + S / 2, 3.8, INK) + mt(X0 + S / 2, 17, name, { z: 14, c: BLU, b: 1 });
+    };
+    s += box(16, 'y = |x|', Math.abs, 0, 0, 0) + box(166, 'y = x^2', function (x) { return x * x; }, .5, .25, 1);
+    s += mt(75, Y0 + S + 25, 'x = 0', { z: 14, a: 'e' }) + tx(81, Y0 + S + 25, '인 점', { z: 12.5, a: 's' }) + mt(212, Y0 + S + 25, 'x =', { z: 14, a: 'e' }) + K.fr(222, Y0 + S + 21, '1', '2', { z: 13.5 }) + tx(231, Y0 + S + 25, '인 점', { z: 12.5, a: 's' });
+    return svg(Y0 + S + 40, s);
+  };
+  /* −1 < x < 4 에서 정의된 함수: x = 1, 3 에서 끊기고 x = 2 에서 꺾인다 */
+  var D3CNT = G({ x: [-1.6, 4.8], y: [-.6, 3.6], uy: 38, xt: tk(-1, 1, 2, 3, 4), yt: tk(1, 2, 3), c: [PL([2, 0, -1], { d: [-1, 1] }), SG([1, 2, 2, 3, 3, 1]), SG([3, 1, 4, 0])], d: [[1, 0, 1, 2], [2, 0, 2, 3], [3, 0, 3, 2], [0, 3, 2, 3], [0, 1, 1, 1]], p: [[-1, 1, 0, ''], [1, 1, 0, ''], [1, 2, 1, ''], [3, 1, 0, ''], [3, 2, 1, ''], [4, 0, 0, '']] },
+    function (PX, PY) { return Lb(PX, PY, 2.75, 2.95, 'y = f(x)', BLU, 's'); });
+  /* y = |x − 1|(x − 1): x = 1 에서 매끄럽게 이어진다 */
+  var D3AG = G({ x: [-1.2, 3.4], y: [-3, 3], uy: 28, xt: tk(1), yt: [], c: [FN(function (x) { return Math.abs(x - 1) * (x - 1); })], p: [[1, 0, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, 1.35, -.95, 'y = |x − 1|(x − 1)', BLU, 's') + Tb(PX, PY, 1, .55, '기울기 0', RED, 'm', -4, 0); });
+  var D3XAX = G({ x: [-2.4, 2.4], y: [-3, 3], uy: 28, xt: [], yt: [], c: [FN(function (x) { return x * Math.abs(x); })], p: [[0, 0, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, 1.45, 1.25, 'y = x^2', BLU, 's') + Lb(PX, PY, 1.45, .5, '(x ≥ 0)', BLU, 's') + Lb(PX, PY, -1.5, -.85, 'y = −x^2', BLU, 'e') + Lb(PX, PY, -1.5, -1.6, '(x < 0)', BLU, 'e'); });
+  /* 도함수의 첫 카드: x = 1, 2, 3 에서의 접선 */
+  var D3HK = ['stack', [G({ x: [-1.4, 4.6], y: [-.8, 10.2], uy: 14, xt: tk(1, 2, 3), yt: [], c: [PL([0, 0, 1], { d: [-1.4, 3.18] }), SG([.5, 0, 1.75, 2.5], { col: 1 }), SG([1.45, 1.8, 2.6, 6.4], { col: 1 }), SG([2.45, 5.7, 3.2, 10.2], { col: 1 })], d: [[1, 0, 1, 1], [2, 0, 2, 4], [3, 0, 3, 9]], p: [[1, 1, 1, ''], [2, 4, 1, ''], [3, 9, 1, '']] },
+    function (PX, PY) { return Tb(PX, PY, .12, 2.9, '기울기 2') + Tb(PX, PY, 1.72, 5.1, '기울기 4', RED, 'e') + Tb(PX, PY, 2.75, 9.2, '기울기 6', RED, 'e') + Lb(PX, PY, -1.3, 3.4, 'y = x^2', BLU, 's'); }), C3FA]];
+  /* 위: 곡선 y = x² 과 접선, 아래: 같은 x좌표에 접선의 기울기를 높이로 찍은 점. v: x = −1, 0, 1, 2 */
+  var D3TW = function (v) {
+    var a = [-1, 0, 1, 2][v], m = 2 * a, X = [-2.6, 3.4], al = a < 0 ? '−1' : String(a);
+    return ['stack', [G({ x: X, y: [-.7, 4.6], uy: 23, xt: a ? [[a, al]] : [], yt: [], c: [PL([0, 0, 1]), PL([-a * a, m], { col: 1 })], d: a ? [[a, 0, a, a * a]] : [], p: [[a, a * a, 1, '']] },
+        function (PX, PY) { return Lb(PX, PY, -2.55, .75, 'y = x^2', BLU, 's') + Tb(PX, PY, 3.4, 1.5, '기울기 ' + (m < 0 ? '−' + (-m) : m), RED, 'e'); }),
+      G({ x: X, y: [-2.9, 4.9], uy: 16, xt: a ? [[a, al]] : [], yt: a ? [[m, m < 0 ? '−2' : String(m)]] : [], c: [PL([0, 2], { thin: 1 })], d: a ? [[a, 0, a, m], [0, m, a, m]] : [], p: [[-1, -2, 1, ''], [0, 0, 1, ''], [1, 2, 1, ''], [2, 4, 1, '']] },
+        function (PX, PY) { return ci(PX(a), PY(m), 5, RED) + Lb(PX, PY, .95, -2.2, 'y = f′(x)', BLU, 's'); })]];
+  };
+  var D3DFX = C3LET({ p: .8, q: 2.5, pl: 'x', ql: 'x + h', fpl: 'f(x)', fql: 'f(x + h)', dxl: 'h', dyl: 'f(x + h) − f(x)', dz: 13, line: 1 });
+  /* 접선 하나를 그린 곡선: 다항식 c, 접점의 x좌표 a, 접선의 기울기 m */
+  var D3T = function (X, Y, uy, c, a, m, xt, yt, ov, cd) {
+    var fa = c.reduce(function (s, k, i) { return s + k * Math.pow(a, i); }, 0);
+    return G({ x: X, y: Y, uy: uy, xt: xt, yt: yt, c: [PL(c, cd ? { d: cd } : {}), PL([fa - m * a, m], { col: 1 })], d: [[a, 0, a, fa], [0, fa, a, fa]], p: [[a, fa, 1, '']] }, ov);
+  };
+  var D3W3 = D3T([-1.2, 5], [-2.8, 4.4], 24, [0, -3, 1], 3, 3, tk(3), [], function (PX, PY) { return Lb(PX, PY, .35, 3.1, 'y = x^2 − 3x', BLU, 's') + Tb(PX, PY, 3.95, 1.9, '기울기 3'); });
+  /* y = xⁿ 의 x = 1 인 점에서의 접선의 기울기는 n */
+  var D3PO = function (v) {
+    var n = v + 1, c = [0, 0, 0, 0, 0]; c[n] = 1; c = c.slice(0, n + 1);
+    return G({ x: [-1.9, 2.7], y: [-1.5, 3.6], uy: 28, xt: tk(1), yt: tk(1), c: [PL(c)].concat(v ? [PL([1 - n, n], { col: 1 })] : []), d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [[1, 1, 1, '']] },
+      function (PX, PY) { return Tb(PX, PY, v ? 1.55 : 1.7, v ? 1.35 : 1.05, '기울기 ' + n) + Lb(PX, PY, -1.85, v === 1 ? 1.1 : v === 3 ? 1.1 : -.55, 'y = x' + (n > 1 ? '^' + n : ''), BLU, 's', v === 2 ? -2 : v === 0 ? -2 : -4, v === 1 ? 22 : v === 3 ? 22 : 0); });
+  };
+  var D3POW = function (v) { return ['stack', [D3PO(v), C3POW(v)]]; };
+  var D3PN = C3LET({ F: D3C, X: [-.95, 2.55], Y: [-.5, 3.3], uy: 44, dom: [-.75, 1.47], p: .9, q: 1.36, pl: 'x', ql: 'x + h', fpl: 'x^3', fql: '(x + h)^3', dxl: 'h', dyl: '(x + h)^3 − x^3', dz: 13, line: 1, cn: [1.62, 3, 'y = x^3', 's'] });
+  /* 더한 함수의 기울기: x², 3x, x² + 3x 의 x = 1 인 점에서의 접선 */
+  var D3SU = function (v) {
+    var c = [[0, 0, 1], [0, 3], [0, 3, 1]][v], m = [2, 3, 5][v], fa = [1, 3, 4][v];
+    return ['stack', [G({ x: [-3.4, 3], y: [-2.6, 7.2], uy: 15, xt: tk(1), yt: [[fa, String(fa)]], c: [PL(c)].concat(v === 1 ? [] : [PL([fa - m, m], { col: 1 })]), d: [[1, 0, 1, fa], [0, fa, 1, fa]], p: [[1, fa, 1, '']] },
+      function (PX, PY) { return Tb(PX, PY, 1.45, [1, 2.9, 4.1][v], '기울기 ' + m, RED, 's', [4, 0, 0][v]) + Lb(PX, PY, -3.35, [1.6, 1.2, 3.4][v], ['y = x^2', 'y = 3x', 'y = x^2 + 3x'][v], BLU, 's'); }), C3SUM]];
+  };
+  /* 실수배 · 합 · 차의 미분법: x = 1 에서의 기울기 */
+  var D3LIN = function (v) {
+    var T = { thin: 1 }, R = { col: 1 };
+    if (v === 0) return G({ x: [-2.6, 3.2], y: [-1, 5.4], uy: 28, xt: tk(1), yt: [], c: [PL([0, 0, 1], { thin: 1, d: [-2.1, 2.1] }), PL([0, 0, 3], { d: [-1.22, 1.22] }), PL([-3, 6], R)], d: [[1, 0, 1, 3]], p: [[1, 3, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, -1.72, 4.75, 'y = x^2', INK, 'e') + Lb(PX, PY, -1.55, 4.75, 'y = 3x^2', BLU, 's') + Tb(PX, PY, 1.5, 4.95, '기울기 6'); });
+    if (v === 1) return G({ x: [-2.7, 3.2], y: [-1.2, 5], uy: 28, xt: tk(1), yt: [], c: [PL([0, 0, 1], { thin: 1, d: [-2.14, 2.14] }), PL([0, 1], { thin: 1, d: [-.9, 3.1] }), PL([0, 1, 1], { d: [-2.68, 1.7] }), PL([-1, 3], R)], d: [[1, 0, 1, 2]], p: [[1, 2, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, -1.72, 3.6, 'y = x^2', INK, 's') + Lb(PX, PY, -2.65, -.9, 'y = x^2 + x', BLU, 's') + Tb(PX, PY, 2.3, 4.3, '기울기 3') + Lb(PX, PY, 2.45, 1.45, 'y = x', INK, 's'); });
+    return G({ x: [-2.2, 4.3], y: [-1.4, 5], uy: 28, xt: tk(1), yt: [], c: [PL([0, 0, 1], { thin: 1, d: [-2.14, 2.14] }), PL([0, 1], { thin: 1, d: [-1.1, 3.6] }), PL([0, -1, 1], { d: [-1.7, 2.7] }), SG([-.3, -1.3, 2.3, 1.3], R)], d: [], p: [[1, 0, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, 1.85, 4.2, 'y = x^2', INK, 'e') + Lb(PX, PY, 2.88, 4.4, 'y = x^2 − x', BLU, 's') + Lb(PX, PY, 3.3, 2.45, 'y = x', INK, 's') + Tb(PX, PY, 2.45, 1, '기울기 1'); });
+  };
+  var D3R3 = D3T([-2.4, 3.2], [-2.3, 4.6], 25, [1, -3, 0, 1], 2, 9, tk(2), tk(3), function (PX, PY) { return Lb(PX, PY, -.05, 3.6, 'y = x^3 − 3x + 1', BLU, 'e', -8) + Tb(PX, PY, 2.05, 1.6, '기울기 9', RED, 's', 6); });
+  var D3R4 = D3T([-2, 4.2], [-.8, 5], 30, [1, -1, 1], 2, 3, tk(2), tk(3), function (PX, PY) { return Lb(PX, PY, -1.95, 1.9, 'y = x^2 − x + 1', BLU, 's', -14, 32) + Tb(PX, PY, 2.25, 1.9, '기울기 3', RED, 's', 8); });
+  /* y = x³ + 2x²: x = 1, −1 인 점에서의 접선 */
+  var D3U1 = G({ x: [-2.7, 2.3], y: [-1.2, 4.6], uy: 30, xt: tk(-1, 1), yt: tk(3), c: [PL([0, 0, 2, 1]), PL([-4, 7], { col: 1 }), PL([0, -1], { col: 1, d: [-2.4, .9] })], d: [[-1, 0, -1, 1], [1, 0, 1, 3], [0, 3, 1, 3]], p: [[1, 3, 1, ''], [-1, 1, 1, '']] },
+    function (PX, PY) { return Tb(PX, PY, 1.2, 2.2, '기울기 7') + Tb(PX, PY, -1.55, 2.05, '기울기 −1', RED, 'm', 8, -6) + Lb(PX, PY, 0, 3.95, 'y = x^3 + 2x^2', BLU, 'e', -9, 0); });
+  /* 이차함수의 평균변화율과 같은 기울기의 접선은 구간의 한가운데. v: [−1, 2], [0, 2], [−2, 0] */
+  var D3MID = function (v) {
+    var i = [[-1, 2], [0, 2], [-2, 0]][v], a = i[0], b = i[1], m = a + b, c = m / 2, lb = function (n) { return n < 0 ? '−' + (-n) : String(n); };
+    return G({ x: [-3, 3.2], y: [-1.3, 4.5], uy: 30, xt: [[a, lb(a)], [b, lb(b)], [c, v ? lb(c) : '1/2']].filter(function (t) { return t[0]; }), yt: [], c: [PL([0, 0, 1]), PL([a * a - m * a, m], { col: 1, thin: 1 }), PL([-c * c, m], { col: 1 })], d: [[a, 0, a, a * a], [b, 0, b, b * b], [c, 0, c, c * c]], p: [[a, a * a, 1, 'A', v === 0 ? -9 : v === 1 ? -10 : -11, v === 1 ? -6 : 2], [b, b * b, 1, 'B', v === 2 ? 10 : 11, v === 2 ? -6 : 3], [c, c * c, 1, '']] },
+      function (PX, PY) { return Lb(PX, PY, v === 2 ? 1.5 : -2.95, v === 2 ? 1.6 : 2.6, 'y = x^2', BLU, 's', v === 2 ? 4 : 2); });
+  };
+  /* x < 1 에서 y = x³ + 3x, x ≥ 1 에서 y = 3x² + 1: 점 (1, 4) 에서 매끄럽게 이어진다 */
+  var D3J3 = G({ x: [-1.8, 2.8], y: [-3.1, 8], uy: 15, xt: tk(1), yt: tk(4), c: [PL([0, 3, 0, 1], { d: [-.82, 1] }), PL([1, 0, 3], { d: [1, 1.52], col: 1 })], d: [[1, 0, 1, 4], [0, 4, 1, 4]], p: [[1, 4, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, -1.75, 1.6, 'y = x^3 + 3x', BLU, 's') + Lb(PX, PY, 1.42, 6, 'y = 3x^2 + 1', RED, 's', 4); });
+  var D3ID = G({ x: [-2, 4.8], y: [-.7, 5], uy: 30, xt: tk(1), yt: tk(1), c: [PL([2, -2, 1])], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [[1, 1, 1, '']] }, function (PX, PY) { return Lb(PX, PY, 2.25, 1.45, 'y = x^2 − 2x + 2', BLU, 's'); });
+  /* y = x⁵ 의 x = 1 인 점에서의 접선은 기울기 5 (빨강). 기울기 6 인 직선(회색 점선)은 접선이 아니다 */
+  var D3X5 = ['stack', [G({ x: [-1.6, 2.3], y: [-1.7, 3.3], uy: 30, xt: tk(1), yt: tk(1), c: [PL([0, 0, 0, 0, 0, 1]), PL([-4, 5], { col: 1 })], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [[1, 1, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, -1.5, -.85, 'y = x^5', BLU, 's', -4) + Tb(PX, PY, 1.3, 1.75, '기울기 5'); }), C3MIS]];
+  /* 곱의 미분법의 모양: 가로만 변한 만큼 + 세로만 변한 만큼 */
+  F.c3rule = function () {
+    var s = '', one = function (X0, k) {
+      var w = 74, h = 54, Y0 = 92, r = rc(X0, Y0 - h, w, h, K.fBLU, BLU, 1.5);
+      r += k ? rc(X0, Y0 - h - 18, w, 18, K.fGRN, GRN, 1.5) : rc(X0 + w, Y0 - h, 18, h, K.fAMB, AMB, 1.5);
+      r += mt(X0 + w / 2, Y0 + 16, 'f(x)', { z: 13.5 }) + mt(X0 - 5, Y0 - h / 2 + 5, 'g(x)', { z: 13.5, a: 'e' });
+      return r + tx(X0 + w / 2, 14, k ? '세로만 변할 때' : '가로만 변할 때', { z: 12.5, c: k ? GRN : AMB }) + mt(X0 + w / 2, Y0 + 40, k ? 'f(x)g′(x)' : 'f′(x)g(x)', { z: 15, b: 1, c: k ? GRN : AMB });
+    };
+    s += one(42, 0) + one(196, 1) + mt(150, 132, '+', { z: 17, b: 1 });
+    return svg(142, s);
+  };
+  /* y = x³ − 3x − 2: x = −1, 1 인 점에서의 접선은 x축에 평행하다 */
+  var D3P1 = G({ x: [-2.7, 3], y: [-4.7, 2.5], uy: 24, xt: [[-1, '−1'], [1, '1', 1]], yt: [[-4, '−4']], c: [PL([-2, -3, 0, 1]), SG([-1.9, 0, -.1, 0], { col: 1 }), SG([.1, -4, 1.9, -4], { col: 1 })], d: [[1, 0, 1, -4], [0, -4, 1, -4]], p: [[-1, 0, 1, ''], [1, -4, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, -2.65, 1.35, ['y = x^3 − 3x − 2'], BLU, 's', 4) + Tb(PX, PY, -1, .4, '기울기 0', RED, 'm', 4, -2) + Tb(PX, PY, 1.95, -3.95, '기울기 0', RED, 's', 14, 4); });
+  /* y = (x² + 1)(2x − 3): x = 1 인 점에서의 접선 */
+  var D3P2 = D3T([-1.6, 3], [-5.4, 4.6], 17, [-3, 2, -3, 2], 1, 2, tk(1), [[-2, '−2']], function (PX, PY) { return Lb(PX, PY, .3, -4.5, 'y = (x^2 + 1)(2x − 3)', BLU, 's') + Tb(PX, PY, 2.1, -.95, '기울기 2', RED, 's', 4, 0); }, [-.55, 1.98]);
+  /* y = x³ 과 y = (2x − 1)³: 둘 다 점 (1, 1) 을 지난다. 접선의 기울기는 3 과 6 */
+  var D3PW = G({ x: [-.9, 2.7], y: [-1.5, 3.7], uy: 32, xt: tk(1), yt: tk(1), c: [PL([0, 0, 0, 1], { d: [-.9, 1.53] }), FN(function (x) { return Math.pow(2 * x - 1, 3); }, { d: [-.07, 1.27], col: 1 })], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [[1, 1, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, 1.42, 2.3, 'y = x^3', BLU, 's', 4) + Tb(PX, PY, 1.42, 1.75, '기울기 3', BLU, 's', 4) + Lb(PX, PY, 1.18, 3.35, 'y = (2x − 1)^3', RED, 'e', -4) + Tb(PX, PY, 1.18, 2.8, '기울기 6', RED, 'e', -12); });
+  /* y = (x − 2)(x + 1)(x − 1): x = 2 인 점에서의 접선 */
+  var D3P3 = G({ x: [-1.9, 3.5], y: [-2.6, 3.4], uy: 28, xt: tk(-1, 1, 2), yt: [], c: [PL([2, -1, -2, 1]), PL([-6, 3], { col: 1 })], p: [[-1, 0, 1, ''], [1, 0, 1, ''], [2, 0, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, .35, 2.75, 'y = f(x)', BLU, 's', 6) + Tb(PX, PY, 2.5, 1, '기울기 3', RED, 's', 4); });
+  /* y = (x² + 1)²: x = 1 인 점에서의 접선은 기울기 8. 기울기 4 인 직선(점선)은 접선이 아니다 */
+  var D3BAD = ['stack', [G({ x: [-2, 2.8], y: [-.9, 7.3], uy: 19, xt: tk(1), yt: tk(4), c: [PL([1, 0, 2, 0, 1]), PL([-4, 8], { col: 1 })], d: [[1, 0, 1, 4], [0, 4, 1, 4]], p: [[1, 4, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, -1.95, 2.1, 'y = (x^2 + 1)^2', BLU, 's', -4, 20) + Tb(PX, PY, 1.2, 4.2, '접선의 기울기 8', RED, 's', 4); }), C3BAD2]];
+  /* f(x) = x² 에서 x 의 값이 1 에서 1 + 2h 까지 변할 때 */
+  var D3TH = ['stack', [C3LET({ F: C3SQ, X: [-1.6, 3.4], Y: [-.5, 3.9], uy: 34, dom: [-1.5, 1.97], p: 1, q: 1.8, pl: '1', ql: '1 + 2h', fpl: '1', fql: '(1 + 2h)^2', dxl: '2h', dyl: '4h + 4h^2', dz: 13, line: 1, cn: [2.15, .45, 'y = x^2', 's'] }), C3TWOH]];
+  var D3PH = C3LET({ p: .8, q: 2.5, pl: 'a', ql: 'a + ph', fpl: 'f(a)', fql: 'f(a + ph)', dxl: 'ph', dyl: 'f(a + ph) − f(a)', dz: 13, line: 1 });
+  /* y = x² + x 위의 세 점: x좌표 1 − h, 1, 1 + 3h */
+  var D3WD = (function () {
+    var f = function (x) { return x * x + x; }, h = .4, P = [1 - h, 1, 1 + 3 * h];
+    return G({ x: [-1.6, 2.8], y: [-1, 7.7], uy: 19, xt: [], yt: tk(2), c: [FN(f, { d: [-1.6, 2.28] })], d: P.map(function (p) { return [p, 0, p, f(p)]; }).concat([[0, 2, 1, 2]]), p: P.map(function (p) { return [p, f(p), 1, '']; }) },
+      function (PX, PY) {
+        return ln(PX(1), PY(2), PX(2.2), PY(2), RED, 1.8) + ln(PX(2.2), PY(2), PX(2.2), PY(7.04), RED, 1.8) + mt(PX(.6), PY(0) + 16, '1 − h', { z: 13 }) + mt(PX(1) + 3, PY(0) + 16, '1', { z: 13 }) + mt(PX(2.2), PY(0) + 16, '1 + 3h', { z: 13 }) +
+          Lb(PX, PY, 1.6, 2, '3h', RED, 'm', 0, 15) + Lb(PX, PY, -1.55, 3.4, 'y = x^2 + x', BLU, 's');
+      });
+  })();
+  /* x좌표가 a − h, a + h 인 두 점을 지나는 직선과 x = a 인 점에서의 접선 */
+  var D3SH = (function () {
+    var a = 1.8, h = 1.15, m = .6 * a, fa = C3F(a), f1 = C3F(a - h), f2 = C3F(a + h);
+    return G({ x: [-1, 4.7], y: [-.5, 3.7], uy: 38, xt: [], yt: [], c: [FN(C3F, { d: [-.5, 3.2] }), PL([f1 - m * (a - h), m], { col: 1, thin: 1, d: [.1, 3.3] })], d: [[a - h, 0, a - h, f1], [a, 0, a, fa], [a + h, 0, a + h, f2]], p: [[a - h, f1, 1, ''], [a + h, f2, 1, '']] },
+      function (PX, PY) { return ln(PX(.75), PY(fa + m * (.75 - a)), PX(3.7), PY(fa + m * (3.7 - a)), GRN, 2) + ci(PX(a), PY(fa), 4, GRN) + mt(PX(a - h), PY(0) + 16, 'a − h', { z: 13.5 }) + mt(PX(a), PY(0) + 16, 'a', { z: 13.5 }) + mt(PX(a + h), PY(0) + 16, 'a + h', { z: 13.5 }) + Lb(PX, PY, 4.75, 2.35, [['k', '기울기'], ' f′(a)'], GRN, 'e') + Lb(PX, PY, 1.95, 3.05, 'y = f(x)', BLU, 'e'); });
+  })();
+  var D3X4 = D3T([-4.2, 4.2], [-3, 12.4], 11, [0, 3, 1], 2, 7, tk(2), tk(10), function (PX, PY) { return Lb(PX, PY, -4.15, 7.2, 'y = x^2 + 3x', BLU, 's') + Tb(PX, PY, 2.15, 7, '기울기 7', RED, 's', 4); });
+  /* 점 (2, 3) 을 지나고 그 점에서의 접선의 기울기가 4 인 곡선 */
+  var D3LP = G({ x: [-1.2, 4.4], y: [-1.4, 5.8], uy: 24, xt: tk(2), yt: tk(3), c: [FN(function (x) { return 3 + 4 * (x - 2) + .9 * (x - 2) * (x - 2); }), PL([-5, 4], { col: 1 })], d: [[2, 0, 2, 3], [0, 3, 2, 3]], p: [[2, 3, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, 2.45, 5.35, 'y = f(x)', BLU, 'e', -12) + Tb(PX, PY, 2.35, 3.3, '기울기 4', RED, 's', 4); });
+  var D3FN = D3T([-2.2, 2.8], [-2.8, 4.2], 25, [0, 1, 0, 1], 1, 4, tk(1), tk(2), function (PX, PY) { return Lb(PX, PY, -2.1, -1.5, 'y = x^3 + x', BLU, 's', -4) + Tb(PX, PY, 1.25, 1.9, '기울기 4', RED, 's', 4); });
+  /* f(x) = x² 에서 x 의 값이 2 에서 2 − h 로 변할 때: 왼쪽으로 h 만큼 */
+  var D3NG = ['stack', [G({ x: [-1.8, 3.8], y: [-.8, 5.1], uy: 24, xt: tk(2), yt: tk(4), c: [PL([0, 0, 1], { d: [-1.8, 2.22] })], d: [[2, 0, 2, 4], [1.2, 0, 1.2, 1.44], [0, 4, 2, 4]], p: [[2, 4, 1, ''], [1.2, 1.44, 1, '']] },
+    function (PX, PY) { return mt(PX(1.2) - 3, PY(0) + 16, '2 − h', { z: 13 }) + ar(PX(2), PY(4) - 11, PX(1.2), PY(4) - 11, RED, 2.2) + Lb(PX, PY, 1.6, 4, '−h', RED, 'm', 0, -17) + Lb(PX, PY, 2.2, 1.5, 'y = x^2', BLU, 's', 4); }), C3NEG]];
+  /* y = (x − 1)²(x + 2): x = 1 에서는 x축에 접하고 x = −2 에서는 지나간다. v 0: x = 1, 1: x = −2 */
+  var D3TC = function (v) {
+    return G({ x: [-2.8, 2.6], y: [-1.4, 4.7], uy: 28, xt: tk(-2, 1), yt: [], c: [PL([2, -3, 0, 1]), v ? PL([18, 9], { col: 1 }) : SG([-.1, 0, 2.1, 0], { col: 1 })], p: [[1, 0, 1, ''], [-2, 0, 1, '']] },
+      function (PX, PY) { return (v ? Tb(PX, PY, -1.75, .85, '기울기 9', RED, 's', 12) : Tb(PX, PY, 1.55, .35, '기울기 0')) + Lb(PX, PY, .15, -1.1, 'y = (x − 1)^2(x + 2)', BLU, 's'); });
+  };
+  /* x축에 접하는 곡선의 일반의 그림 */
+  var D3TA = G({ x: [-1, 4.6], y: [-1, 3.3], uy: 36, xt: [], yt: [], c: [FN(function (x) { return .55 * (x - 2.2) * (x - 2.2) * (1 + .12 * (x - 2.2)); }, { d: [-.3, 4.4] }), SG([1.1, 0, 3.3, 0], { col: 1 })], p: [[2.2, 0, 1, '']] },
+    function (PX, PY) { return mt(PX(2.2), PY(0) + 18, 'a', { z: 15 }) + Lb(PX, PY, 3.4, 2.9, 'y = f(x)', BLU, 'e', 4) + Lb(PX, PY, 4.65, -.75, 'f(a) = 0, f′(a) = 0', RED, 'e', 0, 4); });
+  var D3TQ = G({ x: [-1.9, 3.7], y: [-1.5, 4.7], uy: 28, xt: tk(-1, 2), yt: tk(4), c: [PL([4, 0, -3, 1]), SG([1.1, 0, 2.9, 0], { col: 1 })], p: [[2, 0, 1, ''], [-1, 0, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, .35, -1.2, 'y = x^3 − 3x^2 + 4', BLU, 's') + Tb(PX, PY, 2.55, .35, '기울기 0'); });
+  /* y = x¹⁰ − 4x + 5 와 x = 1 인 점에서의 접선 y = 6x − 4 */
+  var D3RM = G({ x: [-1.6, 2.4], y: [-1.6, 8.4], uy: 17, xt: tk(1), yt: tk(2), c: [FN(function (x) { return Math.pow(x, 10) - 4 * x + 5; }, { d: [-.8, 1.25] }), PL([-4, 6], { col: 1 })], d: [[1, 0, 1, 2], [0, 2, 1, 2]], p: [[1, 2, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, .12, 6.1, 'y = f(x)', BLU, 's') + Lb(PX, PY, 1.42, 3.7, 'y = 6x − 4', RED, 's', 4); });
+  var D3TN = G({ x: [-1.4, 5], y: [-.8, 5], uy: 29, xt: tk(1), yt: tk(2), c: [PL([3, -2, 1]), SG([-.4, 2, 2.4, 2], { col: 1 })], d: [[1, 0, 1, 2]], p: [[1, 2, 1, '']] },
+    function (PX, PY) { return Lb(PX, PY, 2.7, 3.2, 'y = x^2 − 2x + 3', BLU, 's') + Tb(PX, PY, 1.6, 1.45, '기울기 0', RED, 's'); });
+  /* 두 조각이 이어지는 자리의 일반의 그림: 값도 같고 기울기도 같다 */
+  var D3GL = G({ x: [-1, 4.6], y: [-.6, 3.6], uy: 38, xt: [], yt: [], c: [FN(function (x) { return .35 * x * x + .5; }, { d: [-.6, 2] }), PL([-.9, 1.4], { d: [2, 3.15], col: 1 })], d: [[2, 0, 2, 1.9]], p: [[2, 1.9, 1, '']] },
+    function (PX, PY) { return mt(PX(2), PY(0) + 16, 'a', { z: 14 }) + Tb(PX, PY, 2.3, 1.2, '값도 같고') + Tb(PX, PY, 2.3, .75, '기울기도 같다'); });
+
+  // ════════ 미분계수와 도함수 (C3) · 글 ════════
+  var X4 = 'x<sup>4</sup>', H2 = 'h<sup>2</sup>', H3 = 'h<sup>3</sup>', MT = '<span class="tx"> m</span>';
   var ZW = '\u200b';   // 너비 없는 틈: 긴 단추 이름이 좁은 화면에서 갈라질 자리
   var sq = function (s) { return s + '<sup>2</sup>'; };
   var DY = fr('Δy', 'Δx'), AVGAB = fr('f(b) − f(a)', 'b − a');
@@ -752,7 +1859,7 @@
               '0초에서 1초까지 시간은 1초, 거리는 1' + MT + ' 늘었다. 평균 빠르기는 ' + fr('1', '1') + ' = 1 이다. 두 점 A(0, 0), B(1, 1) 을 잇는 직선의 기울기와 같다.',
               '1초에서 2초까지 시간은 1초, 거리는 4 − 1 = 3' + MT + ' 늘었다. 평균 빠르기는 ' + fr('3', '1') + ' = 3 이다. 두 점 A(1, 1), B(2, 4) 를 잇는 직선의 기울기와 같다.'][v]);
           },
-          t: ['평균 빠르기는 “거리가 변한 양 ÷ 시간이 변한 양”이다. 그래프에서는 세로로 오른 만큼(빨강)을 가로로 간 만큼(파랑)으로 나눈 값, 곧 두 점을 잇는 직선의 <em>기울기</em>다.',
+          t: ['평균 빠르기는 “거리가 변한 양 ÷ 시간이 변한 양”이다. 그래프에서는 세로로 오른 ' + NB('만큼(빨강)을') + ' 가로로 간 ' + NB('만큼(파랑)으로') + ' 나눈 값, 곧 두 점을 잇는 직선의 <em>기울기</em>다.',
             '같은 공인데도 구간을 어디로 잡느냐에 따라 평균 빠르기가 2, 1, 3 으로 달라진다.'] },
         { k: 'word', h: '변한 양을 가리키는 말', f: C3AVG(0),
           rows: [['x 의 값이 변한 양 b − a', '<b>x 의 증분</b> Δx'], ['y 의 값이 변한 양 f(b) − f(a)', '<b>y 의 증분</b> Δy'], ['y 의 값이 변한 양을 x 의 값이 변한 양으로 나눈 값', '<b>평균변화율</b> ' + DY]],
@@ -775,6 +1882,11 @@
             [NB(sq('(2 + h)') + ' − 4 =') + ' ' + NB('4 + 4h + ' + H2 + ' − 4 =') + ' ' + NB('4h + ' + H2), sq('(2 + h)') + ' 을 전개하면 4 + 4h + ' + H2 + ' 이다.'],
             [DY + ' = ' + fr('4h + ' + H2, 'h') + ' = 4 + h', 'h ≠ 0 이므로 분자와 분모를 h 로 나눈다. 그림에서 가로로 h, 세로로 4h + ' + H2 + ' 만큼 변했다.', C3H2]], a: '4 + h',
           ask: ['이 결과를 써서, x 의 값이 2 에서 3 까지 변할 때의 평균변화율을 구하면?', 'h = 1 일 때이므로 4 + 1 = 5 다. 직접 구해도 ' + fr('9 − 4', '3 − 2') + ' = 5 로 같다.'] },
+        { k: 'walk', h: '평균변화율로 구간 찾기', q: '함수 f(x) = ' + X2 + ' 에서 x 의 값이 a 에서 a + 2 까지 변할 때의 평균변화율이 6 일 때, 상수 a 의 값을 구하시오.',
+          steps: [['Δx = (a + 2) − a = 2', 'x 의 값이 변한 양이다.'],
+            [NB('Δy = f(a + 2) − f(a) =') + ' ' + NB(sq('(a + 2)') + ' − ' + sq('a') + ' =') + ' ' + NB('4a + 4'), sq('(a + 2)') + ' = ' + sq('a') + ' + 4a + 4 이다.'],
+            [DY + ' = ' + fr('4a + 4', '2') + ' = 2a + 2', UP('평균변화율을 a 로 나타냈다. 그림에서 두 점 A, B 를 지나는 직선의 기울기다.'), D3AVR],
+            ['2a + 2 = 6 이므로 a = 2', '확인해 보면 x 의 값이 2 에서 4 까지 변할 때 ' + NB(fr('16 − 4', '4 − 2') + ' = 6 이다.')]], a: '2' },
         { k: 'trap', h: '빼는 순서가 뒤섞이는 실수', q: '함수 f(x) = ' + X2 + ' 에서 x 의 값이 −1 에서 2 까지 변할 때의 평균변화율은?', f: C3UP,
           bad: 'f(2) = 4, f(−1) = 1 이다. 분자는 4 − 1 = 3, 분모는 −1 − 2 = −3 이니 평균변화율은 ' + fr('3', '−3') + ' = −1 이다.',
           good: '분모도 분자와 같은 순서로 뺀다. 분자가 f(2) − f(−1) 이면 분모는 2 − (−1) 이다. 평균변화율은 ' + fr('4 − 1', '2 − (−1)') + ' = ' + fr('3', '3') + ' = 1 이다.',
@@ -783,7 +1895,7 @@
       ] },
     // ───────── 2. 미분계수 ─────────
     { id: 'dc', n: '미분계수', s: '구간을 한없이 줄인 그 순간의 변화율', ty: ['dfn'], chk: ['C3.dfn', 'C3.dfn'],
-      gist: { box: ['f′(a) = ' + lim('h→0', DQ('a'))],
+      gist: { f: D3DEF, box: ['극한값이 존재할 때', 'f′(a) = ' + lim('h→0', DQ('a'))],
         t: ['x 의 값이 a 에서 a + h 까지 변할 때의 평균변화율이 h → 0 일 때 <em>향하는 값</em>이 x = a 에서의 <b>미분계수</b> f′(a) 다. 구간을 한없이 줄인 그 순간의 변화율이다.',
           '예를 들어 f(x) = ' + X2 + ' + 2x 의 x = 1 에서의 미분계수는', [NB('f(1 + h) − f(1) =') + ' ' + NB('{' + sq('(1 + h)') + ' + 2(1 + h)} − 3 =') + ' ' + NB(H2 + ' + 4h'), 'f′(1) = ' + lim('h→0', fr(H2 + ' + 4h', 'h')) + ' = ' + NB(lim('h→0', '(h + 4)') + ' = 4')],
           '미분법을 배웠다면 f′(x) = 2x + 2 에 x = 1 을 넣어도 같은 값 4 가 나온다.'] },
@@ -805,9 +1917,9 @@
           t: [[NB('f(1 + h) − f(1) =') + ' ' + NB('(1 + 2h + ' + H2 + ') − 1 =') + ' ' + NB('2h + ' + H2), DQ('1') + ' = ' + fr('2h + ' + H2, 'h') + ' = 2 + h'],
             'h 가 0 에 한없이 가까워지면 2 + h 는 2 에 한없이 가까워진다. 극한 기호로 쓰면', [lim('h→0', DQ('1')) + ' = ' + NB(lim('h→0', '(2 + h)') + ' = 2')],
             'h → 0 은 h 가 0 이 아니면서 0 에 한없이 가까워진다는 뜻이다. h ≠ 0 이므로 분자와 분모를 h 로 나눌 수 있다.'] },
-        { k: 'word', h: '순간변화율 · 미분계수',
-          rows: [['구간을 한없이 줄일 때 평균변화율이 향하는 값', '<b>순간변화율</b> 또는 <b>미분계수</b>'], ['x = a 에서의 미분계수를 나타내는 기호', 'f′(a)'], ['그 값이 있다', 'x = a 에서 <b>미분가능</b>하다']],
-          box: ['f′(a) = ' + lim('Δx→0', fr('f(a + Δx) − f(a)', 'Δx')), 'Δx 대신 h 로 쓰면  f′(a) = ' + lim('h→0', DQ('a'))],
+        { k: 'word', h: '순간변화율 · 미분계수', f: D3DEF, cap: 'x좌표가 a + Δx 인 점을 x좌표가 a 인 점으로 보내면, 두 점을 지나는 붉은 직선이 초록 직선에 한없이 가까워진다.',
+          rows: [['구간을 한없이 줄일 때 평균변화율이 향하는 값', '<b>순간변화율</b> 또는 <b>미분계수</b>'], ['x = a 에서의 미분계수를 나타내는 기호', 'f′(a)'], ['그 극한값이 존재한다', 'x = a 에서 <b>미분가능</b>하다']],
+          box: ['극한값이 존재할 때', 'f′(a) = ' + lim('Δx→0', fr('f(a + Δx) − f(a)', 'Δx')), 'Δx 대신 h 로 쓰면  f′(a) = ' + lim('h→0', DQ('a'))],
           ex: ['f(x) = ' + X2 + ' 이면', 'f′(1) = ' + lim('h→0', DQ('1')) + ' = ' + NB(lim('h→0', '(2 + h)') + ' = 2')],
           t: ['f′(a) 는 “f 프라임 a”라고 읽는다.',
             '함수 y = f(x) 에서 x 의 값이 a 에서 a + Δx 까지 변할 때의 평균변화율의 극한값이 존재하면, 함수 f(x) 는 x = a 에서 <b>미분가능</b>하다고 한다. 이 극한값을 함수 f(x) 의 x = a 에서의 <b>순간변화율</b> 또는 <b>미분계수</b>라고 한다.',
@@ -817,11 +1929,11 @@
             ['f(1 + h) = ' + sq('(1 + h)') + ' + 2(1 + h)', 'x 자리에 1 + h 를 넣는다.'],
             [NB(sq('(1 + h)') + ' + 2(1 + h) =') + ' ' + NB('1 + 2h + ' + H2 + ' + 2 + 2h =') + ' ' + NB(H2 + ' + 4h + 3'), '전개해서 정리한다.'],
             [NB('f(1 + h) − f(1) =') + ' ' + NB('(' + H2 + ' + 4h + 3) − 3 =') + ' ' + NB(H2 + ' + 4h'), 'y 의 값이 변한 양이다.'],
-            [DQ('1') + ' = ' + fr(H2 + ' + 4h', 'h') + ' = h + 4', '평균변화율이다. h ≠ 0 이므로 분자와 분모를 h 로 나눈다.'],
+            [DQ('1') + ' = ' + fr(H2 + ' + 4h', 'h') + ' = h + 4', '평균변화율이다. h ≠ 0 이므로 분자와 분모를 h 로 나눈다. 그림에서 붉은 직선의 기울기다.', D3W1],
             ['f′(1) = ' + lim('h→0', '(h + 4)') + ' = 4', 'h 가 0 에 한없이 가까워질 때 h + 4 가 향하는 값이다. 표처럼 h 가 0.1, 0.01, 0.001 로 작아지면 h + 4 는 4 에 한없이 가까워진다.', C3D4]], a: '4' },
         { k: 'rule', h: '미분계수를 구하는 식의 두 가지 꼴', f: C3TWO, ctl: { k: 'tabs', o: ['a + h 라고 부를 때', 'x 라고 부를 때'], v: 0 },
           cap: function (v) { return v ? '같은 점의 x좌표를 x 라고 부르면 h = x − a 이고, h → 0 일 때 x → a 다. x좌표가 변한 양은 x − a, y좌표가 변한 양은 f(x) − f(a) 다.' : '가까이 있는 점의 x좌표를 a + h 라고 부르면 x좌표가 변한 양은 h, y좌표가 변한 양은 f(a + h) − f(a) 다.'; },
-          box: ['f′(a) = ' + lim('h→0', DQ('a')), 'f′(a) = ' + lim('x→a', DX('a'))],
+          box: ['함수 f(x) 가 x = a 에서 미분가능할 때', 'f′(a) = ' + lim('h→0', DQ('a')), 'f′(a) = ' + lim('x→a', DX('a'))],
           t: function (v) {
             return (v ? ['예를 들어 f(x) = ' + X2 + ' + 2x 일 때 f′(1) 을 둘째 꼴로 구하면',
                 [NB('f(x) − f(1) =') + ' ' + NB(X2 + ' + 2x − 3 =') + ' ' + NB('(x − 1)(x + 3)'), 'f′(1) = ' + lim('x→1', fr('(x − 1)(x + 3)', 'x − 1')) + ' = ' + NB(lim('x→1', '(x + 3)') + ' = 4')]]
@@ -829,6 +1941,11 @@
                 [NB('f(1 + h) − f(1) =') + ' ' + NB('{' + sq('(1 + h)') + ' + 2(1 + h)} − 3 =') + ' ' + NB(H2 + ' + 4h'), 'f′(1) = ' + lim('h→0', fr(H2 + ' + 4h', 'h')) + ' = ' + NB(lim('h→0', '(h + 4)') + ' = 4')]])
               .concat(['같은 점을 a + h 라고 부르느냐 x 라고 부르느냐의 차이일 뿐이라, 어느 꼴로 구해도 값은 4 로 같다. 분자가 인수분해되면 둘째 꼴이, 전개가 쉬우면 첫째 꼴이 편하다.']);
           } },
+        { k: 'walk', h: '인수분해로 미분계수 구하기', q: '함수 f(x) = ' + X3 + ' 에 대하여 f′(1) 의 값을 구하시오.',
+          steps: [['f′(1) = ' + lim('x→1', DX('1')) + ' = ' + lim('x→1', fr(X3 + ' − 1', 'x − 1')), 'x 를 1 로 보내는 꼴의 정의를 쓴다. f(1) = 1 이다.'],
+            [X3 + ' − 1 = (x − 1)(' + X2 + ' + x + 1)', NB('a<sup>3</sup> − b<sup>3</sup> =') + ' ' + NB('(a − b)(a<sup>2</sup> + ab + b<sup>2</sup>) 에') + ' a = x, b = 1 을 넣었다.'],
+            ['f′(1) = ' + NB(lim('x→1', '(' + X2 + ' + x + 1)') + ' =') + ' ' + NB('1 + 1 + 1 = 3'), 'x → 1 은 x ≠ 1 이라는 뜻이므로 x − 1 로 약분할 수 있다. 그림의 붉은 직선은 점 (1, 1) 을 지나고 기울기가 3 인 직선이다. 점 (1, 1) 가까이에서는 곡선과 거의 겹친다.', D3CU1]], a: '3',
+          ask: ['같은 방법으로 함수 f(x) = ' + X3 + ' 의 x = 2 에서의 미분계수를 구하면?', NB(X3 + ' − 8 =') + ' ' + NB('(x − 2)(' + X2 + ' + 2x + 4) 이므로') + ' f′(2) = ' + NB(lim('x→2', '(' + X2 + ' + 2x + 4)') + ' =') + ' ' + NB('4 + 4 + 4 = 12 다.')] },
         { k: 'trap', h: '아주 짧은 구간의 평균변화율이 곧 미분계수다?', q: '함수 f(x) = ' + X2 + ' 의 x = 1 에서의 미분계수는?', f: C3HTAB,
           cap: 'x 의 값이 1 에서 1 + h 까지 변할 때의 평균변화율은 ' + fr(sq('(1 + h)') + ' − 1', 'h') + ' = 2 + h 다.',
           bad: 'h 에 0.001 처럼 아주 작은 수를 넣으면 평균변화율이 2.001 이다. 그러니 미분계수는 2.001 쯤 되는 수다.',
@@ -838,7 +1955,7 @@
       ] },
     // ───────── 3. 접선의 기울기 ─────────
     { id: 'tan', n: '접선의 기울기', s: '미분계수를 그림으로 보면', ty: ['gtan'], chk: ['C3.gtan', 'C3.gtan'],
-      gist: { f: C3TANL({ slope: 1 }), box: [UP('곡선 y = f(x) 위의 점 P(a, f(a)) 에서의 접선의 기울기는 f′(a)')],
+      gist: { f: C3TANL({ slope: 1 }), box: ['함수 f(x) 가 x = a 에서 미분가능할 때', UP('곡선 y = f(x) 위의 점 P(a, f(a)) 에서의 접선의 기울기는 f′(a)')],
         t: ['미분계수 f′(a) 는 곡선 y = f(x) 위의 점 (a, f(a)) 에서의 <b>접선</b>의 기울기다.',
           '그래서 그래프에 접선이 그려져 있으면 곡선의 식을 몰라도 된다. 접선이 지나는 두 점의 좌표를 읽어 기울기를 구하면 그것이 미분계수다. 예를 들어 x좌표가 −1 인 점에서의 접선이 두 점 (−1, 2), (1, 4) 를 지나면', ['f′(−1) = ' + fr('4 − 2', '1 − (−1)') + ' = 1']] },
       cards: [
@@ -857,27 +1974,37 @@
             UP('그림에서 점선은 점 Q 가 움직일 때의 직선 PQ 이고, 굵은 선이 접선 l 이다.')] },
         { k: 'rule', h: '미분계수는 접선의 기울기다', f: C3TANL({ slope: 1 }),
           rows: [['곡선 위의 두 점을 지나는 직선의 기울기', '<b>평균변화율</b>'], ['곡선 위의 한 점에서의 접선의 기울기', '<b>미분계수</b>']],
-          box: [UP('곡선 y = f(x) 위의 점 P(a, f(a)) 에서의 접선의 기울기는 f′(a)')],
+          box: ['함수 f(x) 가 x = a 에서 미분가능할 때', UP('곡선 y = f(x) 위의 점 P(a, f(a)) 에서의 접선의 기울기는 f′(a)')],
           ex: ['f(x) = ' + X2 + ' 이면 f′(1) = ' + NB(lim('h→0', '(2 + h)') + ' = 2') + ' 이다.', '그러므로 곡선 y = ' + X2 + ' 위의 점 (1, 1) 에서의 접선의 기울기는 2 다.'],
-          t: ['함수 f(x) 가 x = a 에서 미분가능할 때, 미분계수 f′(a) 는 곡선 y = f(x) 위의 점 (a, f(a)) 에서의 접선의 기울기와 같다.',
-            '그래서 f′(a) 가 양수이면 그 점에서의 접선이 오른쪽 위로 올라가고, 음수이면 오른쪽 아래로 내려간다.'] },
+          t: ['두 점을 지나는 직선의 기울기가 평균변화율이고, 한 점을 다른 점으로 한없이 가까이 보내면 그 직선은 접선에 가까워진다. 그래서 평균변화율의 극한값인 미분계수는 <em>접선의 기울기</em>다.',
+            '평균변화율은 점 2개로 정해지고, 미분계수는 점 1개로 정해진다.'] },
+        { k: 'see', h: 'f′(a) 의 부호는 접선의 방향',
+          t0: ['f′(a) 는 곡선 y = f(x) 위의 점 (a, f(a)) 에서의 접선의 기울기다. 점을 옮겨 가며 접선이 어느 쪽으로 기우는지 본다.'],
+          f: D3SGN, ctl: { k: 'tabs', o: ['왼쪽 점', '꼭대기', '오른쪽 점'], v: 0 },
+          cap: function (v) { return ['접선이 오른쪽 위로 올라간다. 기울기가 양수이므로 f′(a) &gt; 0 이다.', '접선이 x축에 평행하다. 기울기가 0 이므로 f′(a) = 0 이다.', '접선이 오른쪽 아래로 내려간다. 기울기가 음수이므로 f′(a) &lt; 0 이다.'][v]; },
+          t: ['곡선의 식을 몰라도 그래프에서 접선의 방향만 보면 f′(a) 의 부호를 알 수 있다.'],
+          ask: ['함수 f(x) = ' + X2 + ' 에서 f′(−1) 의 부호는?', '곡선 y = ' + X2 + ' 위의 점 (−1, 1) 에서의 접선은 오른쪽 아래로 내려간다. 그래서 f′(−1) &lt; 0 이다.'] },
         { k: 'walk', h: '접선의 기울기 구하기', q: '곡선 y = ' + X2 + ' − 3 위의 점 (1, −2) 에서의 접선의 기울기를 구하시오.',
           steps: [['f(x) = ' + X2 + ' − 3 이라 하면 구하는 기울기는 f′(1) 이다.', '접선의 기울기는 접점의 x좌표에서의 미분계수다.'],
             [NB('f(1 + h) = ' + sq('(1 + h)') + ' − 3 =') + ' ' + NB(H2 + ' + 2h − 2'), sq('(1 + h)') + ' = 1 + 2h + ' + H2 + ' 이다.'],
             [NB('f(1 + h) − f(1) =') + ' ' + NB('(' + H2 + ' + 2h − 2) − (−2) =') + ' ' + NB(H2 + ' + 2h'), '점 (1, −2) 가 곡선 위의 점이므로 f(1) = −2 다.'],
             ['f′(1) = ' + lim('h→0', fr(H2 + ' + 2h', 'h')) + ' = ' + NB(lim('h→0', '(h + 2)') + ' = 2'), '분자와 분모를 h 로 나눈 뒤 극한을 구한다.', C3TAN1]], a: '2' },
-        { k: 'walk', h: '그래프에서 미분계수 읽기', q: UP('그림과 같이 곡선 y = f(x) 위의 점 A 에서의 접선 l 이 점 B 를 지난다. f′(−1) 의 값은?'), f: C3GT,
+        { k: 'walk', h: '그래프에서 미분계수 읽기', q: UP('미분가능한 함수 f(x) 에 대하여 그림과 같이 곡선 y = f(x) 위의 점 A 에서의 접선 l 이 점 B 를 지난다. f′(−1) 의 값은?'), f: C3GT,
           steps: [[UP('f′(−1) 은 x좌표가 −1 인 점 A 에서의 접선 l 의 기울기다.'), '미분계수는 접선의 기울기다. 곡선의 식을 몰라도 접선만 읽으면 된다.'],
             [UP('직선 l 은 두 점 A(−1, 2), B(1, 4) 를 지난다.'), '모눈에서 두 점의 좌표를 읽는다.'],
             ['f′(−1) = ' + fr('4 − 2', '1 − (−1)') + ' = ' + fr('2', '2') + ' = 1', '기울기는 y 의 값이 변한 양을 x 의 값이 변한 양으로 나눈 값이다.']], a: '1' },
         { k: 'see', h: '기울기로 크기 견주기',
-          t0: [UP('위로 볼록하게 올라가는 곡선 y = f(x) 위에 두 점 A(a, f(a)), B(b, f(b)) 가 있다. 세 값 f′(a), ') + AVGAB + ', f′(b) 의 크기를 그림에서 견준다.'],
+          t0: [UP('미분가능한 함수 f(x) 의 그래프가 그림과 같이 위로 볼록하게 올라간다. 그래프 위에 두 점 A(a, f(a)), B(b, f(b)) 가 있고 a &lt; b 다. 세 값 f′(a), ') + AVGAB + ', f′(b) 의 크기를 그림에서 견준다.'],
           f: C3CMP, ctl: { k: 'tabs', o: ['f′(a)', '평균' + ZW + '변화율', 'f′(b)', '모두'], v: 0 },
           cap: function (v) {
             return [UP('f′(a) 는 점 A 에서의 접선의 기울기다. 가파르게 올라간다.'), AVGAB + UP(' 는 두 점 A, B 를 지나는 직선의 기울기다.'), UP('f′(b) 는 점 B 에서의 접선의 기울기다. 완만하게 올라간다.'),
               UP('점 A 에서의 접선이 가장 가파르고 점 B 에서의 접선이 가장 완만하다. 그래서 ') + NB('f′(b) &lt; ' + AVGAB + ' &lt; f′(a)') + ' 이다.'][v];
           },
           t: ['식을 몰라도 그림에서 세 직선의 기울기를 견주면 크기를 알 수 있다. 순서를 외우지 말고, 접선과 두 점을 지나는 직선을 그려서 견준다.'] },
+        { k: 'trap', h: '높이를 기울기로 읽는 실수', q: UP('미분가능한 함수 f(x) 에 대하여 그림과 같이 곡선 y = f(x) 위의 점 A 에서의 접선 l 이 점 B 를 지난다. f′(2) 의 값은?'), f: D3HS,
+          bad: UP('x = 2 일 때 곡선 위의 점은 A(2, 1) 이다. 그 높이가 1 이니 f′(2) = 1 이다.'),
+          good: UP('점 A 의 높이 1 은 함숫값 f(2) 다. f′(2) 는 점 A 에서의 접선 l 의 기울기다. 직선 l 은 두 점 A(2, 1), B(3, 3) 을 지나므로 ') + NB('f′(2) = ' + fr('3 − 1', '3 − 2') + ' = 2 다.'),
+          t: ['f(a) 는 점의 <em>높이</em>, f′(a) 는 그 점에서의 접선의 <em>기울기</em>다. 그래프에서 읽을 때 보는 곳이 다르다. f(a) 는 점의 y좌표를 읽고, f′(a) 는 접선이 지나는 두 점을 읽는다.'] },
         { k: 'trap', h: '접선은 곡선과 한 점에서만 만난다?', q: '곡선 y = ' + X3 + ' − 3x 위의 점 (−1, 2) 에서의 접선은 이 곡선과 몇 개의 점에서 만나는가?', f: C3CUB,
           bad: '접선은 곡선에 한 점에서 닿는 직선이다. 그러니 만나는 점은 접점 1개뿐이다.',
           good: '이 접선은 직선 y = 2 다. 그림처럼 접점 (−1, 2) 말고도 점 (2, 2) 에서 곡선과 또 만난다. 만나는 점은 2개다.',
@@ -907,15 +2034,25 @@
           t: ['h &lt; 0 이면 |h| = −h 이므로 ' + fr('|h|', 'h') + ' = ' + fr('−h', 'h') + ' = −1 이고, h &gt; 0 이면 |h| = h 이므로 ' + fr('|h|', 'h') + ' = ' + fr('h', 'h') + ' = 1 이다.',
             [lim('h→0−', fr('|h|', 'h')) + ' = −1,  ' + lim('h→0+', fr('|h|', 'h')) + ' = 1'],
             '좌극한과 우극한이 다르므로 극한값 ' + lim('h→0', fr('f(h) − f(0)', 'h')) + ' 은 존재하지 않는다. 함수 f(x) = |x| 는 x = 0 에서 <b>미분가능하지 않다</b>.'] },
+        { k: 'word', h: '미분가능하다는 말', f: D3LRS, cap: '왼쪽 점과 오른쪽 점을 a 로 보내며 기울기를 잰다. 두 값이 같은 수로 모여야 f′(a) 가 정해진다.',
+          rows: [['x = a 에서 미분계수 f′(a) 가 존재한다', 'x = a 에서 <b>미분가능</b>하다'], ['어떤 열린구간에 속하는 모든 x 에서 미분가능하다', '그 <b>구간에서 미분가능</b>하다'], ['정의역에 속하는 모든 x 에서 미분가능하다', '<b>미분가능한 함수</b>']],
+          box: ['두 극한값', lim('x→a−', DX('a')) + ',  ' + lim('x→a+', DX('a')), '이 모두 존재하고 서로 같을 때, 함수 f(x) 는 x = a 에서 미분가능하다.'],
+          ex: ['f(x) = ' + X2 + ' 에서 a = 1 이면', NB(fr(X2 + ' − 1', 'x − 1') + ' = x + 1') + ' 이므로 두 극한값이 모두 2 다. x = 1 에서 미분가능하고 f′(1) = 2 다.'],
+          t: ['극한값은 좌극한과 우극한이 모두 존재하고 같을 때만 존재한다. 미분계수도 극한값이므로 <em>왼쪽에서 잰 기울기</em>와 <em>오른쪽에서 잰 기울기</em>가 같은 수로 모여야 한다.'] },
         { k: 'rule', h: '미분가능하면 연속이다', f: ['c3three'],
           box: ['함수 f(x) 가 x = a 에서 미분가능하면 f(x) 는 x = a 에서 연속이다.'],
           ex: ['f(x) = ' + X2 + ' 은 x = 1 에서 미분가능하다. 그러므로 x = 1 에서 연속이다.', 'f(x) = |x| 는 x = 0 에서 연속이지만 미분가능하지 않다.'],
           t: ['그림의 세 자리를 견주어 보자. 끊긴 곳에서는 연속도 아니고 미분가능하지도 않다. 꺾인 곳에서는 연속이지만 미분가능하지 않다. 매끄럽게 이어진 곳에서는 연속이고 미분가능하다.',
             '미분가능한 자리는 모두 연속이다. 그러나 그 역은 성립하지 않는다. 연속이어도 꺾인 곳에서는 미분가능하지 않다.'],
           ask: ['함수 f(x) = |x − 3| 이 미분가능하지 않은 x 의 값은?', 'x = 3 이다. 그래프가 x = 3 에서 꺾인다. 그 점에서 연속이기는 하다.'] },
+        { k: 'see', h: '연속인 함수와 미분가능한 함수',
+          f: function (v) { return ['stack', [['c3venn', { v: v }], D3VN(v)]]; }, ctl: { k: 'tabs', o: ['미분가능', '연속만', '불연속'], v: 0 },
+          cap: function (v) { return ['함수 y = ' + X2 + ' 의 그래프는 끊긴 곳도 꺾인 곳도 없다. 모든 실수 x 에서 미분가능하고, 그래서 연속이다.', '함수 y = |x| 의 그래프는 이어져 있지만 x = 0 에서 꺾인다. 연속인 함수이지만 x = 0 에서 미분가능하지 않다.', '이 함수의 그래프는 x = 1 에서 끊겨 있다. x = 1 에서 연속이 아니므로 미분가능하지도 않다.'][v]; },
+          t: ['미분가능한 함수는 모두 연속인 함수 안에 들어 있다. 그러나 연속인 함수가 모두 미분가능한 것은 아니다.',
+            '“미분가능하면 연속이다”가 참이므로 그 대우인 “연속이 아니면 미분가능하지 않다”도 참이다. 그래서 끊긴 곳에서는 기울기를 재 볼 것도 없이 미분가능하지 않다.'] },
         { k: 'walk', h: '왜 미분가능하면 연속인가', q: '함수 f(x) 가 x = a 에서 미분가능하면 x = a 에서 연속임을 보이시오.',
           steps: [['보일 것은 ' + lim('x→a', 'f(x)') + ' = f(a) 이다.', 'x = a 에서 연속이라는 것은 x = a 에서의 극한값과 함숫값이 같다는 뜻이다.'],
-            ['x ≠ a 일 때  f(x) − f(a) = ' + DX('a') + ' × (x − a)', 'x − a 로 나누고 다시 x − a 를 곱했다. 미분계수의 꼴을 만들기 위해서다.'],
+            ['x ≠ a 일 때  f(x) − f(a) = ' + DX('a') + ' × (x − a)', 'x − a 로 나누고 다시 x − a 를 곱했다. 미분계수의 꼴을 만들기 위해서다. 그림에서 세로로 변한 양은 기울기에 가로로 변한 양을 곱한 것과 같다.', C3TWO(1)],
             [NB(lim('x→a', '{f(x) − f(a)}') + ' =') + ' ' + NB('f′(a) × 0 = 0'), 'x → a 일 때 ' + DX('a') + ' 는 f′(a) 에, x − a 는 0 에 가까워진다. 미분가능하므로 f′(a) 는 정해진 수다.'],
             [lim('x→a', 'f(x)') + ' = f(a)', 'f(x) − f(a) 가 0 에 가까워지므로 f(x) 는 f(a) 에 가까워진다. 쉽게 말해 기울기가 정해진 수이면, 가로로 아주 조금 갈 때 세로로도 아주 조금만 변한다. 그래서 그래프가 그 자리에서 끊길 수 없다.']], a: '함수 f(x) 는 x = a 에서 연속이다.' },
         { k: 'walk', h: '연속이지만 미분가능하지 않음을 보이기', q: '함수 f(x) = |' + X2 + ' − 1| 은 x = 1 에서 연속이지만 미분가능하지 않음을 보이시오.', f: C3ABS2,
@@ -926,14 +2063,6 @@
             ['−1 &lt; x &lt; 1 이면 ' + X2 + ' − 1 &lt; 0 이므로 f(x) = −(' + X2 + ' − 1)', '절댓값 기호 안의 값이 음수이면 부호를 바꿔서 나온다.'],
             [lim('x→1−', DX('1')) + ' = ' + lim('x→1−', fr('−(' + X2 + ' − 1)', 'x − 1')) + ' = ' + NB(lim('x→1−', '{−(x + 1)}') + ' = −2'), '같은 인수분해로 약분하면 −(x + 1) 이 남는다.'],
             ['우극한 2 와 좌극한 −2 가 다르므로 f′(1) 은 존재하지 않는다.', '그래프에서 x = 1 인 점이 꺾여 있다. 오른쪽 선의 기울기는 2 를, 왼쪽 선의 기울기는 −2 를 향한다.']], a: 'x = 1 에서 연속이지만 미분가능하지 않다.' },
-        { k: 'walk', h: '매끄럽게 이어 붙이기', q: '함수 f(x) = ' + cases([[X2, '(x &lt; 1)'], ['ax + b', '(x ≥ 1)']]) + ' 가 x = 1 에서 미분가능할 때, 상수 a, b 의 값을 구하시오.',
-          steps: [['x = 1 에서 미분가능하면 x = 1 에서 연속이다.', '먼저 그래프가 이어져 있어야 한다.'],
-            [lim('x→1−', X2) + ' = 1,  ' + lim('x→1+', '(ax + b)') + ' = a + b,  f(1) = a + b', 'x = 1 에서의 좌극한, 우극한, 함숫값이다.'],
-            ['셋이 같아야 하므로 a + b = 1', ''],
-            [lim('x→1+', DX('1')) + ' = ' + lim('x→1+', fr('(ax + b) − (a + b)', 'x − 1')) + ' = ' + NB(lim('x→1+', fr('a(x − 1)', 'x − 1')) + ' = a'), 'x &gt; 1 에서는 f(x) = ax + b 다. 직선이라 기울기가 a 다.'],
-            [lim('x→1−', DX('1')) + ' = ' + lim('x→1−', fr(X2 + ' − 1', 'x − 1')) + ' = ' + NB(lim('x→1−', '(x + 1)') + ' = 2'), 'x &lt; 1 에서는 f(x) = ' + X2 + ' 이고, f(1) = a + b = 1 이다.'],
-            ['미분계수 f′(1) 이 존재하려면 두 값이 같아야 하므로 a = 2', ''],
-            ['a + b = 1 에 a = 2 를 넣으면 b = −1', '직선 y = 2x − 1 은 곡선 y = ' + X2 + ' 위의 점 (1, 1) 에서의 접선이다. 그래서 꺾이지 않고 매끄럽게 이어진다.', C3JOIN]], a: 'a = 2, b = −1' },
         { k: 'trap', h: '연속이면 미분가능하다?', q: '함수 f(x) = |x − 2| 는 x = 2 에서 미분가능한가?', f: C3ABS3,
           bad: '그래프가 x = 2 에서 끊기지 않고 이어져 있다. 연속이니까 미분가능하다.',
           good: '연속이라고 해서 미분가능한 것은 아니다. 그래프가 x = 2 에서 꺾여 있다. 왼쪽에서 잰 기울기는 −1, 오른쪽에서 잰 기울기는 1 로 서로 달라서 f′(2) 는 존재하지 않는다. 미분가능하지 않다.',
@@ -941,9 +2070,47 @@
             '실제로 구해 보면 x &gt; 2 일 때 |x − 2| = x − 2, x &lt; 2 일 때 |x − 2| = −(x − 2) 이므로', [lim('x→2+', fr('|x − 2|', 'x − 2')) + ' = 1,  ' + lim('x→2−', fr('|x − 2|', 'x − 2')) + ' = −1'],
             '두 값이 다르므로 f′(2) 는 존재하지 않는다. 미분가능한지 물으면 그래프가 이어져 있는지만 보지 말고, 그 점에서 꺾이지 않는지도 확인한다.'] }
       ] },
+    // ───────── 5. 미분가능한지 판단하기 ─────────
+    { id: 'dif', n: '미분가능한지 판단하기', s: '끊겼는지 보고, 꺾였는지 본다', ty: [], chk: ['C3.diffab'],
+      gist: { f: D3GL, box: ['x = a 에서 연속이고', '왼쪽에서 잰 기울기와 오른쪽에서 잰 기울기가 같을 때', '함수 f(x) 는 x = a 에서 미분가능하다.'],
+        t: ['그래프에서는 <em>끊긴 곳</em>과 <em>꺾인 곳</em>을 찾으면 된다. 그 두 곳에서 미분가능하지 않다.',
+          '예를 들어 f(x) = |x − 2| 는 x = 2 에서 이어져 있지만 왼쪽에서 잰 기울기는 −1, 오른쪽에서 잰 기울기는 1 이다. 그래서 x = 2 에서 미분가능하지 않다.'] },
+      cards: [
+        { k: 'see', h: '확대해 보면 보인다',
+          t0: ['꺾인 점과 매끄러운 점을 나란히 놓고 점점 크게 확대해 본다. 왼쪽은 y = |x| 위의 원점, 오른쪽은 y = ' + X2 + ' 위의 x좌표가 ' + NB(fr('1', '2') + ' 인') + ' 점이다.'],
+          f: function (v) { return ['c3zoom', { v: v }]; }, ctl: { k: 'step', min: 0, max: 2, v: 0, dn: '◀ 작게', up: '더 크게 ▶' },
+          cap: function (v) { return ['확대하지 않은 모습이다. 오른쪽 곡선은 붉은 직선에서 금방 벌어진다.', '4배로 확대했다. 오른쪽 곡선이 붉은 직선에 가까워졌다. 왼쪽은 그대로 꺾여 있다.', '16배로 확대했다. 오른쪽 곡선은 붉은 직선과 거의 겹친다. 왼쪽은 여전히 꺾여 있다.'][v]; },
+          t: ['미분가능한 점은 확대할수록 곧은 직선처럼 보인다. 그 직선이 접선이다. 오른쪽 그림의 붉은 직선은 기울기가 1 이고, 이것이 y = ' + X2 + ' 의 x = ' + fr('1', '2') + ' 에서의 미분계수다.',
+            '꺾인 점은 아무리 확대해도 꺾인 모양 그대로다. 직선 하나로 모이지 않으므로 기울기를 하나로 정할 수 없다.'] },
+        { k: 'walk', h: '그래프를 보고 세기', q: '−1 &lt; x &lt; 4 에서 정의된 함수 y = f(x) 의 그래프가 그림과 같다. f(x) 가 불연속인 x 의 값의 개수를 m, 미분가능하지 않은 x 의 값의 개수를 n 이라 할 때, m + n 의 값은?', f: D3CNT,
+          steps: [['x = 1 과 x = 3 에서 그래프가 끊겨 있으므로 m = 2', 'x = 1 에서는 좌극한 1 과 우극한 2 가 다르다. x = 3 에서는 극한값 1 과 함숫값 2 가 다르다.'],
+            ['x = 1, x = 3 에서는 미분가능하지 않다.', '연속이 아니면 미분가능하지 않다. 끊긴 곳은 기울기를 재지 않아도 함께 센다.'],
+            ['x = 2 에서도 미분가능하지 않다.', '이어져 있지만 꺾여 있다. 왼쪽에서 잰 기울기는 1, 오른쪽에서 잰 기울기는 −2 다.'],
+            ['x = 0 에서는 미분가능하다.', '꼭대기라도 매끄럽게 넘어가면 접선이 하나로 정해진다. 이 점에서의 접선은 x축에 평행하다.'],
+            ['n = 3 이므로 m + n = 2 + 3 = 5', '']], a: '5' },
+        { k: 'walk', h: '매끄럽게 이어 붙이기', q: '함수 f(x) = ' + NB(cases([[X2, '(x &lt; 1)'], ['ax + b', '(x ≥ 1)']]) + ' 가') + ' x = 1 에서 미분가능할 때, 상수 a, b 의 값을 구하시오.',
+          steps: [['x = 1 에서 미분가능하면 x = 1 에서 연속이다.', '먼저 그래프가 이어져 있어야 한다.'],
+            [lim('x→1−', X2) + ' = 1,  ' + lim('x→1+', '(ax + b)') + ' = a + b,  f(1) = a + b', 'x = 1 에서의 좌극한, 우극한, 함숫값이다.'],
+            ['셋이 같아야 하므로 a + b = 1', ''],
+            [lim('x→1+', DX('1')) + ' = ' + lim('x→1+', fr('(ax + b) − (a + b)', 'x − 1')) + ' = ' + NB(lim('x→1+', fr('a(x − 1)', 'x − 1')) + ' = a'), 'x &gt; 1 에서는 f(x) = ax + b 다. 직선이라 기울기가 a 다.'],
+            [lim('x→1−', DX('1')) + ' = ' + lim('x→1−', fr(X2 + ' − 1', 'x − 1')) + ' = ' + NB(lim('x→1−', '(x + 1)') + ' = 2'), 'x &lt; 1 에서는 f(x) = ' + X2 + ' 이고, f(1) = a + b = 1 이다.'],
+            ['미분계수 f′(1) 이 존재하려면 두 값이 같아야 하므로 a = 2', ''],
+            ['a + b = 1 에 a = 2 를 넣으면 b = −1', '직선 y = 2x − 1 은 곡선 y = ' + X2 + ' 위의 점 (1, 1) 에서의 접선이다. 그래서 꺾이지 않고 매끄럽게 이어진다.', C3JOIN]], a: 'a = 2, b = −1' },
+        { k: 'walk', h: '절댓값을 곱한 함수', q: '함수 f(x) = |x − 1|(x + a) 가 x = 1 에서 미분가능할 때, 상수 a 의 값을 구하시오.',
+          steps: [['f(1) = 0', '|1 − 1| = 0 이므로 a 의 값에 상관없이 0 이다.'],
+            [NB(lim('x→1+', DX('1')) + ' =') + ' ' + NB(lim('x→1+', fr('(x − 1)(x + a)', 'x − 1')) + ' =') + ' ' + NB('1 + a'), 'x &gt; 1 이면 |x − 1| = x − 1 이다. 약분하면 x + a 가 남는다.'],
+            [NB(lim('x→1−', DX('1')) + ' =') + ' ' + NB(lim('x→1−', fr('−(x − 1)(x + a)', 'x − 1')) + ' =') + ' ' + NB('−(1 + a)'), 'x &lt; 1 이면 |x − 1| = −(x − 1) 이다. 약분하면 −(x + a) 가 남는다.'],
+            ['1 + a = −(1 + a) 이므로 a = −1', '두 값이 같아야 f′(1) 이 존재한다. 이때 f(x) = |x − 1|(x − 1) 이고, x = 1 에서 기울기 0 으로 매끄럽게 이어진다.', D3AG]], a: '−1',
+          ask: ['다항함수 g(x) 에 대하여 함수 |x − a|g(x) 가 x = a 에서 미분가능할 조건은?', '같은 방법으로 우극한은 g(a), 좌극한은 −g(a) 다. 둘이 같아야 하므로 g(a) = 0 이다.'] },
+        { k: 'trap', h: '절댓값 기호가 있으면 꺾인다?', q: '함수 f(x) = x|x| 는 x = 0 에서 미분가능한가?',
+          bad: 'y = |x| 의 그래프가 x = 0 에서 꺾여 있다. 여기에 x 를 곱해도 절댓값 기호는 그대로 있으니 x = 0 에서 미분가능하지 않다.',
+          good: '절댓값 기호만 보고 정하지 말고 직접 재 본다. f(0) = 0 이고 ' + NB('f(h) = h|h| 이므로') + ' ' + NB(fr('f(h) − f(0)', 'h') + ' = ' + fr('h|h|', 'h') + ' = |h| 다.') + ' h → 0 일 때 |h| → 0 이므로 f′(0) = 0 이다. x = 0 에서 <em>미분가능하다</em>.',
+          f: D3XAX,
+          t: ['x ≥ 0 이면 f(x) = ' + X2 + ', x &lt; 0 이면 f(x) = −' + X2 + ' 이다. 두 곡선이 모두 원점에서 x축에 닿아 있어서 꺾이지 않고 이어진다.'] }
+      ] },
     // ───────── 5. 도함수 ─────────
     { id: 'der', n: '도함수', s: '미분계수를 알려 주는 함수', ty: [], chk: ['C3.dfn'],
-      gist: { box: ['f′(x) = ' + lim('h→0', fr('f(x + h) − f(x)', 'h'))],
+      gist: { f: D3DFX, box: ['미분가능한 함수 f(x) 에 대하여', 'f′(x) = ' + lim('h→0', fr('f(x + h) − f(x)', 'h'))],
         t: ['x 의 값마다 그 자리의 미분계수 f′(x) 를 대응시킨 함수가 <b>도함수</b>다. 도함수를 구하는 것을 “미분한다”고 한다.',
           '도함수를 한 번 구해 두면 미분계수는 x 의 값을 넣기만 하면 된다. 예를 들어 f(x) = ' + X2 + ' 이면 f′(x) = 2x 이므로 f′(1) = 2, f′(3) = 6 이다.'] },
       cards: [
@@ -951,8 +2118,8 @@
           t0: ['비탈을 굴러 내려가는 공이 x초 동안 ' + X2 + MT + ' 를 간다. f(x) = ' + X2 + ' 이고, 1초인 순간의 빠르기는 x = 1 에서의 미분계수 f′(1) 이다.',
             '2초인 순간, 3초인 순간의 빠르기도 알고 싶다. 그때마다 극한을 새로 계산해야 할까? 수 대신 문자 a 를 넣어 한 번만 계산해 본다.',
             ['f(a + h) − f(a) = ' + sq('(a + h)') + ' − ' + sq('a') + ' = 2ah + ' + H2, 'f′(a) = ' + lim('h→0', fr('2ah + ' + H2, 'h')) + ' = ' + NB(lim('h→0', '(2a + h)') + ' = 2a')]],
-          f: C3FA,
-          t: ['a 에 어떤 수를 넣든 f′(a) = 2a 다. 표처럼 1초인 순간의 빠르기는 2, 2초인 순간은 4, 3초인 순간은 6 이다.',
+          f: D3HK,
+          t: ['a 에 어떤 수를 넣든 f′(a) = 2a 다. 그림과 표처럼 1초인 순간의 빠르기는 2, 2초인 순간은 4, 3초인 순간은 6 이다.',
             '시각을 넣으면 그 순간의 빠르기가 나오는 <em>속도계</em>가 하나 생긴 셈이다.'] },
         { k: 'see', h: '미분계수를 모으면 함수가 된다',
           t0: ['곡선 y = ' + X2 + ' 위의 점마다 접선을 긋고, 그 기울기를 표에 모은다. 접선의 기울기는 그 점에서의 미분계수다.'],
@@ -960,9 +2127,15 @@
           cap: function (v) { return ['x = −1 인 점에서의 접선의 기울기는 −2 다.', 'x = 0 인 점에서의 접선의 기울기는 0 이다.', 'x = 1 인 점에서의 접선의 기울기는 2 다.', 'x = 2 인 점에서의 접선의 기울기는 4 다.'][v]; },
           t: ['x 의 값 하나에 기울기가 하나씩 정해진다. 이렇게 x 의 값에 그 자리의 미분계수를 대응시키면 새로운 함수가 된다.',
             '표에서 기울기는 언제나 x 의 값의 2배다. x = a 에서의 미분계수가 f′(a) = ' + NB(lim('h→0', '(2a + h)') + ' = 2a') + ' 이기 때문이다. 그래서 이 새 함수는 f′(x) = 2x 다.'] },
-        { k: 'word', h: '도함수 · 미분한다',
+        { k: 'see', h: '기울기를 높이로 옮겨 찍으면',
+          t0: ['위 그림은 곡선 y = ' + X2 + ' 과 그 접선이다. 아래 그림에는 x좌표가 같은 곳에 <em>접선의 기울기를 높이로</em> 하는 점을 찍는다.'],
+          f: D3TW, ctl: { k: 'tabs', o: ['x = −1', 'x = 0', 'x = 1', 'x = 2'], v: 0 },
+          cap: function (v) { return ['x = −1 인 점에서의 접선의 기울기가 −2 이므로 아래 그림에 점 (−1, −2) 를 찍는다.', 'x = 0 인 점에서의 접선의 기울기가 0 이므로 아래 그림에 점 (0, 0) 을 찍는다.', 'x = 1 인 점에서의 접선의 기울기가 2 이므로 아래 그림에 점 (1, 2) 를 찍는다.', 'x = 2 인 점에서의 접선의 기울기가 4 이므로 아래 그림에 점 (2, 4) 를 찍는다.'][v]; },
+          t: ['이렇게 찍은 점을 모두 이으면 직선 y = 2x 가 된다. 이것이 함수 y = f′(x) 의 그래프다.',
+            '위 곡선의 접선이 내려가는 곳에서는 아래 그래프가 x축보다 아래에 있고, 올라가는 곳에서는 x축보다 위에 있다.'] },
+        { k: 'word', h: '도함수 · 미분한다', f: D3DFX, cap: 'x좌표가 x, x + h 인 두 점을 지나는 직선의 기울기가 h → 0 일 때 향하는 값이 f′(x) 다.',
           rows: [['x 의 값을 넣으면 그 자리의 미분계수가 나오는 함수', '<b>도함수</b> f′(x)'], ['도함수를 구하는 것', 'x 에 대하여 <b>미분한다</b>'], ['도함수를 구하는 계산법', '<b>미분법</b>']],
-          box: ['f′(x) = ' + lim('h→0', fr('f(x + h) − f(x)', 'h'))],
+          box: ['미분가능한 함수 f(x) 의 도함수는', 'f′(x) = ' + lim('h→0', fr('f(x + h) − f(x)', 'h'))],
           ex: ['f(x) = ' + X2 + ' 의 도함수는 f′(x) = 2x', 'x = 3 에서의 미분계수는 f′(3) = 2 × 3 = 6'],
           t: ['미분계수 f′(a) 를 구하는 식에서 수 a 자리에 문자 x 를 쓴 것이 도함수의 정의다. h 대신 Δx 를 써도 같다.',
             '함수 y = f(x) 의 도함수를 나타내는 기호는 여러 가지다.', ['f′(x),   y′,   ' + fr('dy', 'dx') + ',   ' + fr('d', 'dx') + ' f(x)'],
@@ -973,7 +2146,7 @@
             [NB('f(x + h) − f(x) =') + ' ' + NB('2xh + ' + H2 + ' − 3h'), 'f(x) = ' + X2 + ' − 3x 를 빼면 ' + X2 + ' 과 −3x 가 없어진다.'],
             [fr('f(x + h) − f(x)', 'h') + ' = ' + fr('2xh + ' + H2 + ' − 3h', 'h') + ' = 2x + h − 3', 'h ≠ 0 이므로 분자와 분모를 h 로 나눈다.'],
             ['f′(x) = ' + lim('h→0', '(2x + h − 3)') + ' = 2x − 3', 'h 가 0 에 한없이 가까워지면 h 만 사라진다. x 는 그대로 둔다.'],
-            ['f′(3) = 2 × 3 − 3 = 3', '도함수의 식에 x = 3 을 넣는다.']], a: 'f′(x) = 2x − 3,  f′(3) = 3' },
+            ['f′(3) = 2 × 3 − 3 = 3', '도함수의 식에 x = 3 을 넣는다. 곡선 y = ' + X2 + ' − 3x 위의 점 (3, 0) 에서의 접선의 기울기다.', D3W3]], a: 'f′(x) = 2x − 3,  f′(3) = 3' },
         { k: 'trap', h: '먼저 넣고 미분하는 실수', q: '함수 f(x) = ' + X2 + ' 에 대하여 f′(2) 의 값은?', f: C3DER(3, 1),
           bad: 'f(2) = 4 다. 4 는 변하지 않는 수이니 변화율이 0 이다. 그래서 f′(2) = 0 이다.',
           good: 'f′(2) 는 “f(2) 를 미분한 것”이 아니라 “도함수 f′(x) 에 x = 2 를 넣은 값”이다. f′(x) = 2x 이므로 f′(2) = 2 × 2 = 4 다.',
@@ -982,54 +2155,62 @@
       ] },
     // ───────── 6. 미분법 ─────────
     { id: 'rule', n: '미분법', s: '극한 없이 도함수를 구하는 규칙', ty: ['dv', 'dcoef', 'lin'], chk: ['C3.dv', 'C3.dcoef'],
-      gist: { box: ['(x<sup>n</sup>)′ = nx<sup>n−1</sup>,   (c)′ = 0', '{kf(x)}′ = kf′(x)', '{f(x) ± g(x)}′ = f′(x) ± g′(x)'],
+      gist: { f: D3PO(2), box: [NB('n 은 2 이상의 정수,') + ' ' + NB('c, k 는 상수이고') + ' ' + NB('f(x), g(x) 가 미분가능할 때'), '(x<sup>n</sup>)′ = nx<sup>n−1</sup>,   (x)′ = 1,   (c)′ = 0', '{kf(x)}′ = kf′(x)', '{f(x) ± g(x)}′ = f′(x) ± g′(x)'],
         t: ['다항함수는 항마다 따로 미분한다. 지수를 앞으로 내려 곱하고 지수를 1 줄인다. 상수항은 0 이 된다.',
           '예를 들어 f(x) = ' + X3 + ' − 3x + 1 이면 f′(x) = 3' + X2 + ' − 3 이고, f′(2) = 3 × ' + sq('2') + ' − 3 = 9 다.'] },
       gk: {
-        dcoef: { box: ['(x<sup>n</sup>)′ = nx<sup>n−1</sup>,   (c)′ = 0'],
+        dcoef: { f: D3R4, box: [NB('n 은 2 이상의 정수,') + ' ' + NB('c 는 상수일 때'), '(x<sup>n</sup>)′ = nx<sup>n−1</sup>,   (x)′ = 1,   (c)′ = 0'],
           t: ['먼저 도함수를 구하고, 주어진 x 의 값을 넣어 식을 세운다. 문자 a 는 수처럼 다룬다. (ax)′ = a 다.',
-            '예를 들어 f(x) = ' + X2 + ' + ax + 1 이고 f′(2) = 3 이면 f′(x) = 2x + a 이므로', ['f′(2) = 4 + a = 3,   a = −1']] },
-        lin: { box: ['{kf(x)}′ = kf′(x)', '{f(x) ± g(x)}′ = f′(x) ± g′(x)'],
-          t: ['실수배는 수를 그대로 두고 미분하고, 합과 차는 따로따로 미분한다. 미분계수도 같은 꼴로 계산한다.',
+            '예를 들어 f(x) = ' + X2 + ' + ax + 1 이고 f′(2) = 3 이면 f′(x) = 2x + a 이므로', ['f′(2) = 4 + a = 3,   a = −1'], '그림은 a = −1 일 때의 그래프다. x = 2 인 점에서의 접선의 기울기가 3 이다.'] },
+        lin: { f: D3LIN(1), box: ['두 함수 f(x), g(x) 가 미분가능하고 k 가 상수일 때', '{kf(x)}′ = kf′(x)', '{f(x) ± g(x)}′ = f′(x) ± g′(x)'],
+          t: ['실수배는 수를 그대로 두고 미분하고, 합과 차는 따로따로 미분한다. 미분계수도 같은 꼴로 계산한다. 그림에서 x = 1 일 때 ' + X2 + ' 의 기울기 2 와 x 의 기울기 1 을 더한 3 이 ' + X2 + ' + x 의 기울기다.',
             '예를 들어 f′(2) = 4, g′(2) = −2 이고 h(x) = 3f(x) + g(x) 이면 h′(x) = 3f′(x) + g′(x) 이므로', [NB('h′(2) =') + ' ' + NB('3 × 4 + (−2) = 10')]] }
       },
       cards: [
         { k: 'see', h: '거듭제곱을 미분하면',
           t0: ['네 함수 x, ' + X2 + ', ' + X3 + ', ' + X4 + ' 을 도함수의 정의 f′(x) = ' + lim('h→0', fr('f(x + h) − f(x)', 'h')) + ' 로 하나씩 미분해서 표에 모은다.'],
-          f: C3POW, ctl: { k: 'tabs', o: ['x', X2, X3, X4], v: 1 },
+          f: D3POW, ctl: { k: 'tabs', o: ['x', X2, X3, X4], v: 1 },
           cap: function (v) {
             return ['y = x 이면 ' + fr('(x + h) − x', 'h') + ' = ' + fr('h', 'h') + ' = 1 이므로 y′ = 1 이다.',
               'y = ' + X2 + ' 이면 ' + fr(sq('(x + h)') + ' − ' + X2, 'h') + ' = ' + fr('2xh + ' + H2, 'h') + ' = ' + NB('2x + h 이고,') + ' h → 0 일 때 2x 에 가까워진다. y′ = 2x 다.',
               'y = ' + X3 + ' 이면 ' + NB('(x + h)<sup>3</sup> =') + ' ' + NB(X3 + ' + 3' + X2 + 'h + 3x' + H2 + ' + ' + H3) + ' 이므로 ' + NB(fr('(x + h)<sup>3</sup> − ' + X3, 'h') + ' =') + ' ' + NB('3' + X2 + ' + 3xh + ' + H2) + ' 이고, h → 0 일 때 3' + X2 + ' 에 가까워진다. y′ = 3' + X2 + ' 이다.',
               'y = ' + X4 + ' 이면 ' + NB('(x + h)<sup>4</sup> =') + ' ' + NB(X4 + ' + 4' + X3 + 'h + 6' + X2 + H2 + ' + 4x' + H3 + ' + h<sup>4</sup>') + ' 이므로 ' + NB(fr('(x + h)<sup>4</sup> − ' + X4, 'h') + ' =') + ' ' + NB('4' + X3 + ' + 6' + X2 + 'h + 4x' + H2 + ' + ' + H3) + ' 이고, h → 0 일 때 4' + X3 + ' 에 가까워진다. y′ = 4' + X3 + ' 이다.'][v];
           },
-          t: ['표에서 규칙이 보인다. 지수가 앞으로 내려와 곱해지고, 지수는 1 작아진다.'] },
+          t: ['표에서 규칙이 보인다. 지수가 앞으로 내려와 곱해지고, 지수는 1 작아진다.', '그래프는 모두 점 (1, 1) 을 지난다. 그 점에서의 접선의 기울기는 차례로 1, 2, 3, 4 로 지수와 같다.'] },
         { k: 'rule', h: 'x 의 거듭제곱과 상수의 미분', f: C3FLAT,
           box: ['y = x<sup>n</sup> 이면  y′ = nx<sup>n−1</sup>  ' + NB('(n 은 2 이상의 정수)'), 'y = x 이면  y′ = 1', 'y = c 이면  y′ = 0  ' + NB('(c 는 상수)')],
           ex: ['(x<sup>5</sup>)′ = 5' + X4, '(x<sup>10</sup>)′ = 10x<sup>9</sup>', '(16)′ = 0'],
           t: ['상수함수 y = c 의 그래프는 x축에 평행한 직선이다. 어디서나 기울기가 0 이므로 y′ = 0 이다.', '직선 y = x 는 어디서나 기울기가 1 이므로 y′ = 1 이다.'] },
+        { k: 'walk', h: '왜 지수가 앞으로 내려오나', q: '함수 f(x) = ' + X3 + ' 에 대하여 f′(x) = 3' + X2 + ' 임을 도함수의 정의로 보이시오.',
+          steps: [['f′(x) = ' + lim('h→0', fr('(x + h)<sup>3</sup> − ' + X3, 'h')), '도함수의 정의에 넣는다. 그림에서 두 점을 지나는 직선의 기울기가 h → 0 일 때 향하는 값이다.', D3PN],
+            [NB('(x + h)<sup>3</sup> − ' + X3 + ' =') + ' ' + NB('h{' + sq('(x + h)') + ' + (x + h)x + ' + X2 + '}'), NB('a<sup>3</sup> − b<sup>3</sup> =') + ' ' + NB('(a − b)(a<sup>2</sup> + ab + b<sup>2</sup>) 에') + ' a = x + h, b = x 를 넣었다. a − b = h 다.'],
+            ['f′(x) = ' + lim('h→0', '{' + sq('(x + h)') + ' + (x + h)x + ' + X2 + '}'), 'h ≠ 0 이므로 h 로 약분한다. 중괄호 안에는 항이 3개 있다.'],
+            ['f′(x) = ' + NB(X2 + ' + ' + X2 + ' + ' + X2 + ' = 3' + X2), 'h → 0 이면 세 항이 모두 ' + X2 + ' 에 가까워진다. ' + X2 + ' 이 3개라서 3' + X2 + ' 이다.']], a: 'f′(x) = 3' + X2,
+          ask: ['n 이 2 이상의 정수일 때 (x<sup>n</sup>)′ = nx<sup>n−1</sup> 인 까닭은?', '같은 방법으로 인수분해하면 (x + h)<sup>n</sup> − x<sup>n</sup> 은 h 와 항 n개의 합의 곱이 된다. h 로 약분하고 h → 0 으로 보내면 n개의 항이 모두 x<sup>n−1</sup> 에 가까워지므로 합은 nx<sup>n−1</sup> 이다.'] },
         { k: 'see', h: '더한 함수를 미분하면',
           t0: ['세 함수 ' + X2 + ', 3x, ' + X2 + ' + 3x 에서 x 의 값이 1 에서 1 + h 까지 변할 때의 평균변화율을 구해 나란히 놓는다.',
             [fr(sq('(1 + h)') + ' − 1', 'h') + ' = 2 + h,   ' + fr('3(1 + h) − 3', 'h') + ' = 3', fr('{' + sq('(1 + h)') + ' + 3(1 + h)} − 4', 'h') + ' = ' + fr('5h + ' + H2, 'h') + ' = 5 + h']],
-          f: C3SUM,
-          t: ['어느 h 에서나 셋째 줄은 첫째 줄과 둘째 줄의 합이다. h = 0.1 이면 2.1 + 3 = 5.1 이다. 그래서 향하는 값도 2 + 3 = 5 다.',
+          f: D3SU, ctl: { k: 'tabs', o: [X2, '3x', X2 + ' + 3x'], v: 0 },
+          cap: function (v) { return ['곡선 y = ' + X2 + ' 위의 점 (1, 1) 에서의 접선의 기울기는 2 다.', '직선 y = 3x 의 기울기는 어디서나 3 이다.', '곡선 y = ' + X2 + ' + 3x 위의 점 (1, 4) 에서의 접선의 기울기는 2 + 3 = 5 다.'][v]; },
+          t: ['표의 어느 h 에서나 셋째 줄은 첫째 줄과 둘째 줄의 합이다. h = 0.1 이면 2.1 + 3 = 5.1 이다. 그래서 향하는 값도 2 + 3 = 5 다.',
             '더한 함수의 변화율은 각각의 변화율을 더한 것과 같다. 그리고 3x 의 변화율 3 은 x 의 변화율 1 의 3배다.'] },
-        { k: 'rule', h: '실수배 · 합 · 차의 미분법',
-          box: ['{kf(x)}′ = kf′(x)  (k 는 실수)', '{f(x) + g(x)}′ = f′(x) + g′(x)', '{f(x) − g(x)}′ = f′(x) − g′(x)'],
+        { k: 'rule', h: '실수배 · 합 · 차의 미분법', f: D3LIN, ctl: { k: 'tabs', o: ['실수배', '합', '차'], v: 0 },
+          cap: function (v) { return ['x = 1 인 점에서의 접선의 기울기가 y = ' + X2 + ' 은 2, y = 3' + X2 + ' 은 그 3배인 6 이다.', 'x = 1 인 점에서의 접선의 기울기가 y = ' + X2 + ' 은 2, y = x 는 1, y = ' + X2 + ' + x 는 그 합인 3 이다.', 'x = 1 인 점에서의 접선의 기울기가 y = ' + X2 + ' 은 2, y = x 는 1, y = ' + X2 + ' − x 는 그 차인 1 이다.'][v]; },
+          box: ['두 함수 f(x), g(x) 가 미분가능할 때', '{kf(x)}′ = kf′(x)  ' + NB('(k 는 상수)'), '{f(x) + g(x)}′ = f′(x) + g′(x)', '{f(x) − g(x)}′ = f′(x) − g′(x)'],
           ex: ['(3' + X2 + ')′ = 3 × 2x = 6x', '(' + X3 + ' + ' + X2 + ')′ = 3' + X2 + ' + 2x', '(' + X3 + ' − 5x)′ = 3' + X2 + ' − 5'],
-          t: ['두 함수 f(x), g(x) 가 미분가능할 때 성립한다. 실수배는 수를 그대로 두고 미분하고, 합과 차는 항마다 따로 미분한다.', '셋 이상의 함수를 더하거나 뺀 경우에도 같은 방법으로 항마다 미분한다.'],
-          ask: ['f′(2) = 4, g′(2) = −2 일 때, 함수 h(x) = 3f(x) + g(x) 의 x = 2 에서의 미분계수는?', 'h′(x) = 3f′(x) + g′(x) 이므로 h′(2) = 3 × 4 + (−2) = 10 이다.'] },
+          t: ['실수배는 수를 그대로 두고 미분하고, 합과 차는 항마다 따로 미분한다. 도함수도 극한값이므로 극한의 실수배, 합, 차의 성질이 그대로 옮겨 온 것이다.', '셋 이상의 함수를 더하거나 뺀 경우에도 같은 방법으로 항마다 미분한다. 다항함수는 모든 실수 x 에서 미분가능하므로 언제나 이렇게 미분할 수 있다.'],
+          ask: ['미분가능한 두 함수 f(x), g(x) 에 대하여 f′(2) = 4, g′(2) = −2 일 때, 함수 h(x) = 3f(x) + g(x) 의 x = 2 에서의 미분계수는?', 'h′(x) = 3f′(x) + g′(x) 이므로 h′(2) = 3 × 4 + (−2) = 10 이다.'] },
         { k: 'walk', h: '다항함수 미분하기', q: '함수 f(x) = ' + X3 + ' − 3x + 1 에 대하여 f′(2) 의 값을 구하시오.',
           steps: [['f′(x) = (' + X3 + ')′ − (3x)′ + (1)′', '합과 차는 항마다 따로 미분한다.'],
             ['(' + X3 + ')′ = 3' + X2, '지수 3 을 앞으로 내려 곱하고 지수를 1 줄인다.'],
             ['(3x)′ = 3 × (x)′ = 3 × 1 = 3', '실수배는 수 3 을 그대로 두고 x 만 미분한다.'],
             ['(1)′ = 0', '상수는 미분하면 0 이다.'],
             ['f′(x) = 3' + X2 + ' − 3', ''],
-            ['f′(2) = 3 × ' + sq('2') + ' − 3 = 12 − 3 = 9', '도함수의 식에 x = 2 를 넣는다.']], a: '9' },
+            ['f′(2) = 3 × ' + sq('2') + ' − 3 = 12 − 3 = 9', '도함수의 식에 x = 2 를 넣는다. 곡선 위의 점 (2, 3) 에서의 접선의 기울기다.', D3R3]], a: '9' },
         { k: 'walk', h: '미분계수로 계수 정하기', q: '함수 f(x) = ' + X2 + ' + ax + 1 에 대하여 f′(2) = 3 일 때, 상수 a 의 값을 구하시오.',
           steps: [['f′(x) = 2x + a', '(' + X2 + ')′ = 2x, (ax)′ = a × 1 = a, (1)′ = 0 이다. 문자 a 는 수처럼 다룬다.'],
             ['f′(2) = 2 × 2 + a = 4 + a', '도함수의 식에 x = 2 를 넣는다.'],
-            ['4 + a = 3 이므로 a = −1', 'f′(2) = 3 이라는 조건을 쓴다.']], a: '−1' },
+            ['4 + a = 3 이므로 a = −1', 'f′(2) = 3 이라는 조건을 쓴다. 곡선 y = ' + X2 + ' − x + 1 위의 점 (2, 3) 에서의 접선의 기울기가 3 이다.', D3R4]], a: '−1' },
         { k: 'trap', h: '상수항을 그대로 남기는 실수', q: '함수 y = ' + X2 + ' + 2 를 미분하면?', f: C3SHIFT,
           bad: X2 + ' 을 미분하면 2x 이고, 뒤의 2 는 그대로 둔다. y′ = 2x + 2 다.',
           good: '상수 2 도 미분해야 한다. (2)′ = 0 이므로 y′ = 2x + 0 = 2x 다.',
@@ -1038,9 +2219,9 @@
       ] },
     // ───────── 7. 도함수로 조건 풀기 ─────────
     { id: 'use', n: '도함수로 조건 풀기', s: '미분계수 조건을 식으로 옮긴다', ty: ['coef', 'avgeq', 'diffab'], chk: ['C3.coef', 'C3.avgeq'],
-      gist: { t: ['미분계수가 조건으로 주어지면 먼저 도함수를 구하고, 조건의 x 의 값을 넣어 식을 세운다. 식이 2개이면 연립해서 푼다.',
+      gist: { f: D3U1, t: ['미분계수가 조건으로 주어지면 먼저 도함수를 구하고, 조건의 x 의 값을 넣어 식을 세운다. 식이 2개이면 연립해서 푼다.',
         '예를 들어 f(x) = ' + X3 + ' + a' + X2 + ' + bx 이면 f′(x) = 3' + X2 + ' + 2ax + b 다. f′(1) = 7, f′(−1) = −1 이면', ['3 + 2a + b = 7', '3 − 2a + b = −1'],
-        '두 식을 더하면 6 + 2b = 6 이므로 b = 0 이고, 이때 a = 2 다. 그러면 f(1) = 1 + a + b = 3 이다.'] },
+        '두 식을 더하면 6 + 2b = 6 이므로 b = 0 이고, 이때 a = 2 다. 그러면 f(1) = 1 + a + b = 3 이다. 그림은 이 함수 y = ' + X3 + ' + 2' + X2 + ' 의 그래프다.'] },
       gk: {
         avgeq: { f: C3DOWN(1),
           t: ['평균변화율은 두 점을 지나는 직선의 기울기, 미분계수는 접선의 기울기다. 둘이 같다는 것은 접선이 그 직선과 <em>평행하다</em>는 뜻이다.',
@@ -1054,23 +2235,45 @@
         { k: 'walk', h: '조건 2개로 계수 2개 정하기', q: '두 상수 a, b 에 대하여 함수 f(x) = ' + X3 + ' + a' + X2 + ' + bx 가 f′(1) = 7, f′(−1) = −1 을 만족시킬 때, f(1) 의 값을 구하시오.',
           steps: [['f′(x) = 3' + X2 + ' + 2ax + b', '항마다 미분한다. (a' + X2 + ')′ = a × 2x = 2ax, (bx)′ = b 다.'],
             ['f′(1) = 3 + 2a + b = 7 이므로 2a + b = 4', '도함수의 식에 x = 1 을 넣는다.'],
-            ['f′(−1) = 3 − 2a + b = −1 이므로 −2a + b = −4', 'x = −1 을 넣는다. 3 × ' + sq('(−1)') + ' = 3, 2a × (−1) = −2a 다.'],
+            [NB('f′(−1) =') + ' ' + NB('3 − 2a + b = −1 이므로') + ' ' + NB('−2a + b = −4'), 'x = −1 을 넣는다. 3 × ' + sq('(−1)') + ' = 3, 2a × (−1) = −2a 다.'],
             ['두 식을 더하면 2b = 0 이므로 b = 0', '2a 와 −2a 가 없어진다.'],
             ['2a + b = 4 에 b = 0 을 넣으면 a = 2', ''],
-            ['f(x) = ' + X3 + ' + 2' + X2 + ' 이므로 f(1) = 1 + 2 = 3', '구한 a, b 를 f(x) 에 넣고 x = 1 을 넣는다.']], a: '3' },
+            ['f(x) = ' + X3 + ' + 2' + X2 + ' 이므로 f(1) = 1 + 2 = 3', '구한 a, b 를 f(x) 에 넣고 x = 1 을 넣는다. 그래프에서 x좌표가 1, −1 인 점에서의 접선의 기울기가 7, −1 이다.', D3U1]], a: '3' },
         { k: 'walk', h: '평균변화율과 미분계수가 같아지는 곳', q: '함수 f(x) = ' + X2 + ' − 2x 에서 x 의 값이 −1 에서 2 까지 변할 때의 평균변화율과 x = c 에서의 미분계수가 같을 때, 상수 c 의 값을 구하시오.',
           steps: [['f(−1) = 1 + 2 = 3,  f(2) = 4 − 4 = 0', '구간의 양 끝에서 함숫값을 구한다.'],
             ['평균변화율은 ' + fr('f(2) − f(−1)', '2 − (−1)') + ' = ' + fr('0 − 3', '3') + ' = −1', ''],
             ['f′(x) = 2x − 2 이므로 f′(c) = 2c − 2', '미분법으로 도함수를 구하고 x = c 를 넣는다.'],
             ['2c − 2 = −1 이므로 c = ' + fr('1', '2'), UP('그림에서 x좌표가 ') + fr('1', '2') + UP(' 인 점에서의 접선은 두 점 A, B 를 지나는 직선과 평행하다. 기울기가 −1 로 같기 때문이다.'), C3DOWN(1)]], a: fr('1', '2') },
-        { k: 'walk', h: '미분가능하도록 상수 정하기', q: '함수 f(x) = ' + cases([[X2 + ' + 2x', '(x &lt; 1)'], ['ax + b', '(x ≥ 1)']]) + ' 가 x = 1 에서 미분가능할 때, ab 의 값을 구하시오.',
+        { k: 'see', h: '이차함수에서는 구간의 한가운데',
+          t0: ['함수 f(x) = ' + X2 + UP(' 에서 구간의 양 끝을 나타내는 두 점 A, B 를 지나는 직선과, 그 직선에 평행한 접선을 그린다. 접점의 x좌표가 어디인지 본다.')],
+          f: D3MID, ctl: { k: 'tabs', o: ['−1 에서 2', '0 에서 2', '−2 에서 0'], v: 0 },
+          cap: function (v) {
+            return ['평균변화율은 ' + NB(fr('4 − 1', '2 − (−1)') + ' = 1 이고,') + ' f′(c) = 2c = 1 에서 ' + NB('c = ' + fr('1', '2') + ' 이다.') + ' −1 과 2 의 한가운데다.',
+              '평균변화율은 ' + NB(fr('4 − 0', '2 − 0') + ' = 2 이고,') + ' f′(c) = 2c = 2 에서 c = 1 이다. 0 과 2 의 한가운데다.',
+              '평균변화율은 ' + NB(fr('0 − 4', '0 − (−2)') + ' = −2 이고,') + ' f′(c) = 2c = −2 에서 c = −1 이다. −2 와 0 의 한가운데다.'][v];
+          },
+          t: ['이차함수 f(x) = p' + X2 + ' + qx + r ' + NB('(p ≠ 0)') + ' 에서 x 의 값이 a 에서 b 까지 변할 때의 평균변화율은 p(a + b) + q 이고, f′(c) = 2pc + q 다. 둘이 같으면', ['c = ' + fr('a + b', '2')],
+            '이차함수일 때만 쓸 수 있다. 삼차함수에서는 한가운데가 아닐 수 있으므로 두 값을 각각 구해 식을 세운다.'] },
+        { k: 'walk', h: '미분가능하도록 상수 정하기', q: '함수 f(x) = ' + NB(cases([[X2 + ' + 2x', '(x &lt; 1)'], ['ax + b', '(x ≥ 1)']]) + ' 가') + ' x = 1 에서 미분가능할 때, ab 의 값을 구하시오.',
           steps: [['x = 1 에서 연속이어야 하므로 1 + 2 = a + b', '미분가능하면 연속이다. x = 1 을 두 식에 넣은 값이 같아야 한다.'],
             [lim('x→1−', DX('1')) + ' = ' + lim('x→1−', fr(X2 + ' + 2x − 3', 'x − 1')) + ' = ' + NB(lim('x→1−', '(x + 3)') + ' = 4'), 'x &lt; 1 에서 f(x) = ' + X2 + ' + 2x 이고 f(1) = a + b = 3 이다. ' + X2 + ' + 2x − 3 = (x − 1)(x + 3) 으로 인수분해한다.'],
             [lim('x→1+', DX('1')) + ' = ' + lim('x→1+', fr('(ax + b) − (a + b)', 'x − 1')) + ' = a', 'x &gt; 1 에서 f(x) = ax + b 다. 분자는 a(x − 1) 이다.'],
             ['f′(1) 이 존재하려면 두 값이 같아야 하므로 a = 4', '왼쪽 식을 미분한 2x + 2 에 x = 1 을 넣어도 4 가 나온다. 양쪽 식을 각각 미분해 x = 1 을 넣은 값을 맞추면 빠르다.'],
             ['a + b = 3 에 a = 4 를 넣으면 b = −1', ''],
             ['ab = 4 × (−1) = −4', '직선 y = 4x − 1 이 곡선 y = ' + X2 + ' + 2x 에 점 (1, 3) 에서 매끄럽게 이어진다.', C3JOIN2]], a: '−4' },
-        { k: 'trap', h: '기울기만 맞으면 미분가능하다?', q: '함수 f(x) = ' + cases([[X2, '(x &lt; 1)'], ['2x + 1', '(x ≥ 1)']]) + ' 은 x = 1 에서 미분가능한가?', f: C3JUMP,
+        { k: 'walk', h: '양쪽이 모두 곡선일 때', q: '함수 f(x) = ' + NB(cases([[X3 + ' + ax', '(x &lt; 1)'], ['b' + X2 + ' + 1', '(x ≥ 1)']]) + ' 이') + ' 실수 전체의 집합에서 미분가능할 때, 상수 a, b 의 값을 구하시오.',
+          steps: [['x = 1 에서 연속이어야 하므로 1 + a = b + 1', 'x &lt; 1, x &gt; 1 에서는 다항함수라 미분가능하다. x = 1 에서만 따지면 된다. 미분가능하면 연속이므로 연속부터 맞춘다.'],
+            [NB('x &lt; 1 에서 f′(x) = 3' + X2 + ' + a,') + ' ' + NB('x &gt; 1 에서 f′(x) = 2bx'), '두 식을 각각 미분한다. x = 1 에서 이어져 있으면 여기에 x = 1 을 넣은 값이 양쪽에서 잰 기울기다.'],
+            ['x = 1 에서 두 값이 같아야 하므로 3 + a = 2b', ''],
+            ['a = b 이므로 3 + b = 2b, b = 3, a = 3', '1 + a = b + 1 을 정리하면 a = b 다.'],
+            ['x = 1 에서 양쪽의 값은 4, 양쪽의 기울기는 6 이다.', '1 + 3 = 3 + 1 = 4 이고 3 + 3 = 2 × 3 = 6 이다. 두 곡선이 점 (1, 4) 에서 매끄럽게 이어진다.', D3J3]], a: 'a = 3, b = 3' },
+        { k: 'walk', h: 'f(x) 와 f′(x) 가 함께 있는 식', q: '다항함수 f(x) 가 모든 실수 x 에 대하여 ' + NB('f(x) + xf′(x) =') + ' ' + NB('3' + X2 + ' − 4x + 2 를') + ' 만족시킬 때, f(x) 를 구하시오.',
+          steps: [['f(x) 의 최고차항을 cx<sup>n</sup> 이라 하자. ' + NB('(c ≠ 0, n 은 자연수)'), 'f(x) 가 상수함수이면 좌변도 상수가 되어 우변과 같을 수 없다. 그래서 차수는 1 이상이다.'],
+            ['f(x) + xf′(x) 의 최고차항은 c(n + 1)x<sup>n</sup>', 'xf′(x) 의 최고차항은 x × cnx<sup>n−1</sup> = cnx<sup>n</sup> 이다. cx<sup>n</sup> 과 더하면 c(n + 1)x<sup>n</sup> 이다.'],
+            ['우변의 최고차항 3' + X2 + ' 과 같으므로 n = 2, c = 1', 'n = 2 이면 c × 3 = 3 이다. 차수부터 정하고 계수를 견준다.'],
+            [NB('f(x) = ' + X2 + ' + px + q 라 하면') + ' ' + NB('f(x) + xf′(x) =') + ' ' + NB('3' + X2 + ' + 2px + q'), 'f′(x) = 2x + p 이므로 xf′(x) = 2' + X2 + ' + px 다.'],
+            ['2p = −4, q = 2 이므로 p = −2, q = 2', '모든 실수 x 에 대하여 성립하므로 양변의 계수가 서로 같다. 구한 함수의 그래프는 그림과 같다.', D3ID]], a: 'f(x) = ' + X2 + ' − 2x + 2' },
+        { k: 'trap', h: '기울기만 맞으면 미분가능하다?', q: '함수 f(x) = ' + NB(cases([[X2, '(x &lt; 1)'], ['2x + 1', '(x ≥ 1)']]) + ' 은') + ' x = 1 에서 미분가능한가?', f: C3JUMP,
           bad: 'x &lt; 1 에서 (' + X2 + ')′ = 2x 이고 x = 1 을 넣으면 2 다. x &gt; 1 에서 (2x + 1)′ = 2 다. 양쪽의 기울기가 2 로 같으니 미분가능하다.',
           good: '먼저 연속인지 본다. x → 1− 일 때 f(x) → 1 인데 f(1) = 3 이다. x = 1 에서 그래프가 끊겨 있으므로 연속이 아니다. 연속이 아니면 미분가능하지 않다.',
           t: ['양쪽 식을 각각 미분해 기울기를 맞추는 방법은 그래프가 이어져 있을 때만 쓸 수 있다. 미분가능한지 확인하는 차례는 언제나 <em>먼저 연속, 그다음 기울기</em>다.',
@@ -1078,7 +2281,7 @@
       ] },
     // ───────── 8. 곱의 미분법 ─────────
     { id: 'prod', n: '곱의 미분법', s: '한쪽씩 번갈아 미분해서 더한다', ty: ['prod', 'gprod'], chk: ['C3.prod', 'C3.gprod'],
-      gist: { box: ['{f(x)g(x)}′ = f′(x)g(x) + f(x)g′(x)'],
+      gist: { f: ['c3rule'], box: ['두 함수 f(x), g(x) 가 미분가능할 때', '{f(x)g(x)}′ = f′(x)g(x) + f(x)g′(x)'],
         t: ['곱은 따로 미분해서 곱하면 안 된다. <em>앞의 것만 미분한 것</em>과 <em>뒤의 것만 미분한 것</em>을 더한다.',
           '예를 들어 f(x) = (' + X2 + ' + 1)(2x − 3) 이면', [NB('f′(x) =') + ' ' + NB('2x(2x − 3) + (' + X2 + ' + 1) × 2')], '전개하지 않고 x = 1 을 바로 넣으면', [NB('f′(1) =') + ' ' + NB('2 × (−1) + 2 × 2 = 2')]] },
       gk: {
@@ -1091,56 +2294,102 @@
           t0: ['합 f(x) + g(x) 는 따로 미분해서 더하면 된다. 그러면 곱 f(x)g(x) 도 따로 미분해서 곱하면 될까? ' + X2 + ' × ' + X3 + ' 으로 확인해 본다.',
             X2 + ' × ' + X3 + ' 은 보통 x<sup>5</sup> 으로 정리해서 쓴다. 여기서는 답을 미리 알 수 있는 곱으로 확인하려고 일부러 곱의 꼴로 두었다.',
             [X2 + ' × ' + X3 + ' = x<sup>5</sup> 이므로  (' + X2 + ' × ' + X3 + ')′ = (x<sup>5</sup>)′ = 5' + X4, '따로 미분해서 곱하면  (' + X2 + ')′ × (' + X3 + ')′ = 2x × 3' + X2 + ' = 6' + X3]],
-          f: C3MIS,
-          t: ['5' + X4 + ' 과 6' + X3 + ' 은 서로 다른 함수다. 표처럼 x = 1 만 넣어 봐도 5 와 6 으로 다르다.', '곱에는 다른 규칙이 필요하다.'] },
+          f: D3X5,
+          t: ['5' + X4 + ' 과 6' + X3 + ' 은 서로 다른 함수다. 표처럼 x = 1 만 넣어 봐도 5 와 6 으로 다르다. 그래프에서 점 (1, 1) 에서의 접선의 기울기는 5 다.', '곱에는 다른 규칙이 필요하다.'] },
         { k: 'see', h: '직사각형의 넓이로 보면', f: ['c3rect'],
-          t0: ['가로가 f(x), 세로가 g(x) 인 직사각형의 넓이는 f(x)g(x) 다. x 의 값이 h 만큼 변해 가로가 f(x + h), 세로가 g(x + h) 가 되면, 넓이는 그림의 두 띠만큼 늘어난다.'],
+          t0: ['가로가 f(x), 세로가 g(x) 인 직사각형의 넓이는 f(x)g(x) 다. x 의 값이 h 만큼 변해 가로가 f(x + h), 세로가 g(x + h) 가 되면, 넓이는 그림의 두 띠만큼 변한다. 그림은 두 변이 모두 길어지는 경우다.'],
           t: [['<span style="margin-right:.4em">①</span>오른쪽 띠  {f(x + h) − f(x)} × g(x + h)', '<span style="margin-right:.4em">②</span>위쪽 띠  f(x) × {g(x + h) − g(x)}'],
-            '늘어난 넓이 ① + ② 를 h 로 나누고 h → 0 으로 보낸다.',
+            '전개해 보면 f(x + h)g(x + h) − f(x)g(x) 는 ①과 ②의 합과 같다. 그래서 길이가 아니라 함숫값으로 보면 값이 줄어들거나 음수일 때에도 성립한다. 이 합을 h 로 나누고 h → 0 으로 보낸다.',
             [NB(fr('f(x + h) − f(x)', 'h') + ' × g(x + h) →') + ' ' + NB('f′(x)g(x)'), NB('f(x) × ' + fr('g(x + h) − g(x)', 'h') + ' →') + ' ' + NB('f(x)g′(x)')],
             '미분가능한 함수는 연속이므로 h → 0 일 때 g(x + h) → g(x) 다. 그래서 넓이 f(x)g(x) 의 변화율은 f′(x)g(x) + f(x)g′(x) 다. 한쪽이 변하는 동안 다른 쪽은 그대로 곱해져 있다.'] },
-        { k: 'rule', h: '곱의 미분법',
-          box: ['{f(x)g(x)}′ = f′(x)g(x) + f(x)g′(x)'],
+        { k: 'rule', h: '곱의 미분법', f: ['c3rule'], cap: '직사각형의 넓이 f(x)g(x) 가 변하는 빠르기는 가로만 변할 때와 세로만 변할 때의 합이다.',
+          box: ['두 함수 f(x), g(x) 가 미분가능할 때', '{f(x)g(x)}′ = f′(x)g(x) + f(x)g′(x)'],
           ex: [NB('(' + X2 + ' × ' + X3 + ')′ =') + ' ' + NB('2x × ' + X3 + ' + ' + X2 + ' × 3' + X2 + ' =') + ' ' + NB('2' + X4 + ' + 3' + X4 + ' = 5' + X4), NB('{(x + 1)(' + X2 + ' + 2)}′ =') + ' ' + NB('1 × (' + X2 + ' + 2) + (x + 1) × 2x =') + ' ' + NB('3' + X2 + ' + 2x + 2')],
-          t: ['두 함수 f(x), g(x) 가 미분가능할 때 성립한다. 쉽게 말하면 이렇다.', ['(앞 × 뒤)′ = (앞)′ × 뒤 + 앞 × (뒤)′'],
+          t: ['쉽게 말하면 이렇다.', ['(앞 × 뒤)′ = (앞)′ × 뒤 + 앞 × (뒤)′'],
             '첫째 예는 규칙이 맞는지 확인하려고 일부러 곱의 꼴로 둔 것이다. ' + X2 + ' × ' + X3 + ' = x<sup>5</sup> 을 바로 미분한 5' + X4 + ' 과 같은 결과가 나왔다.'] },
-        { k: 'walk', h: '곱의 꼴 미분하기', q: '함수 y = (2x + 3)(' + X2 + ' − 3x + 4) 를 미분하시오.',
-          steps: [[NB('y′ = (2x + 3)′(' + X2 + ' − 3x + 4) +') + ' ' + NB('(2x + 3)(' + X2 + ' − 3x + 4)′'), '앞의 것만 미분한 것과 뒤의 것만 미분한 것을 더한다.'],
-            ['(2x + 3)′ = 2,  (' + X2 + ' − 3x + 4)′ = 2x − 3', '각각을 항마다 미분한다.'],
-            [NB('y′ = 2(' + X2 + ' − 3x + 4) +') + ' ' + NB('(2x + 3)(2x − 3)'), ''],
-            [NB('2(' + X2 + ' − 3x + 4) = 2' + X2 + ' − 6x + 8,') + ' ' + NB('(2x + 3)(2x − 3) = 4' + X2 + ' − 9'), '전개한다.'],
-            [NB('y′ = 2' + X2 + ' − 6x + 8 + 4' + X2 + ' − 9 =') + ' ' + NB('6' + X2 + ' − 6x − 1'), '먼저 전개한 뒤 미분해도 같다. y = 2' + X3 + ' − 3' + X2 + ' − x + 12 이므로 y′ = 6' + X2 + ' − 6x − 1 이다.']], a: 'y′ = 6' + X2 + ' − 6x − 1' },
+        { k: 'walk', h: '곱의 꼴 미분하기', q: '함수 y = (x + 1)(' + X2 + ' − x − 2) 를 미분하시오.',
+          steps: [[NB('y′ = (x + 1)′(' + X2 + ' − x − 2) +') + ' ' + NB('(x + 1)(' + X2 + ' − x − 2)′'), '앞의 것만 미분한 것과 뒤의 것만 미분한 것을 더한다.'],
+            ['(x + 1)′ = 1,  (' + X2 + ' − x − 2)′ = 2x − 1', '각각을 항마다 미분한다.'],
+            [NB('y′ = (' + X2 + ' − x − 2) +') + ' ' + NB('(x + 1)(2x − 1)'), ''],
+            [NB('y′ = ' + X2 + ' − x − 2 + 2' + X2 + ' + x − 1 =') + ' ' + NB('3' + X2 + ' − 3'), '먼저 전개한 뒤 미분해도 같다. y = ' + X3 + ' − 3x − 2 이므로 y′ = 3' + X2 + ' − 3 이다.'],
+            ['y′ = 3(x + 1)(x − 1)', '인수분해해 두면 y′ = 0 이 되는 x 의 값 −1 과 1 이 바로 보인다. 그래프에서 그 두 점에서의 접선은 x축에 평행하다.', D3P1]], a: 'y′ = 3' + X2 + ' − 3' },
         { k: 'walk', h: '곱의 꼴에서 미분계수 구하기', q: '함수 f(x) = (' + X2 + ' + 1)(2x − 3) 에 대하여 f′(1) 의 값을 구하시오.',
           steps: [['(' + X2 + ' + 1)′ = 2x,  (2x − 3)′ = 2', '앞의 것과 뒤의 것을 각각 미분해 둔다.'],
             [NB('f′(x) = 2x(2x − 3) +') + ' ' + NB('(' + X2 + ' + 1) × 2'), '곱의 미분법에 넣는다.'],
             [NB('f′(1) =') + ' ' + NB('2 × 1 × (2 − 3) + (1 + 1) × 2'), '전개하지 않고 x = 1 을 바로 넣는다.'],
-            ['f′(1) = −2 + 4 = 2', '']], a: '2' },
-        { k: 'walk', h: '그래프에서 읽은 값으로 곱의 미분', q: UP('그림과 같이 곡선 y = f(x) 위의 점 A 에서의 접선 l 이 점 B 를 지난다. 함수 g(x) = xf(x) 에 대하여 g′(2) 의 값은?'), f: C3GP,
+            ['f′(1) = −2 + 4 = 2', '곡선 y = f(x) 위의 점 (1, −2) 에서의 접선의 기울기다.', D3P2]], a: '2' },
+        { k: 'walk', h: '그래프에서 읽은 값으로 곱의 미분', q: UP('미분가능한 함수 f(x) 에 대하여 그림과 같이 곡선 y = f(x) 위의 점 A 에서의 접선 l 이 점 B 를 지난다. 함수 g(x) = xf(x) 에 대하여 g′(2) 의 값은?'), f: C3GP,
           steps: [[NB('g′(x) = (x)′f(x) + xf′(x) =') + ' ' + NB('f(x) + xf′(x)'), '곱의 미분법이다. (x)′ = 1 이다.'],
             ['g′(2) = f(2) + 2f′(2)', 'x = 2 를 넣는다. f(2) 와 f′(2) 를 그림에서 읽으면 된다.'],
             ['f(2) = 2', UP('점 A(2, 2) 가 곡선 y = f(x) 위에 있다.')],
             ['f′(2) = ' + fr('0 − 2', '4 − 2') + ' = −1', UP('f′(2) 는 점 A 에서의 접선 l 의 기울기다. 직선 l 은 두 점 A(2, 2), B(4, 0) 을 지난다.')],
             ['g′(2) = 2 + 2 × (−1) = 0', '']], a: '0' },
-        { k: 'trap', h: '제곱을 미분하는 실수', q: '함수 y = ' + sq('(' + X2 + ' + 1)') + ' 을 미분하면?', f: C3BAD2,
-          cap: '바른 도함수 4' + X3 + ' + 4x 와 잘못 구한 식 2(' + X2 + ' + 1) 의 값은 다르다.',
+        { k: 'rule', h: '식의 거듭제곱 미분하기', f: D3PW, cap: '두 곡선은 모두 점 (1, 1) 을 지난다. 그 점에서의 접선의 기울기는 3 과 6 이다.',
+          box: ['함수 f(x) 가 미분가능하고 n 이 2 이상의 정수일 때', NB('[{f(x)}<sup>n</sup>]′ =') + ' ' + NB('n{f(x)}<sup>n−1</sup>f′(x)')],
+          ex: [NB('{(2x − 1)<sup>3</sup>}′ =') + ' ' + NB('3' + sq('(2x − 1)') + ' × 2 =') + ' ' + NB('6' + sq('(2x − 1)'))],
+          t: ['{f(x)}<sup>2</sup> 은 f(x) × f(x) 다. 곱의 미분법으로 미분하면', [NB('f′(x)f(x) + f(x)f′(x) =') + ' ' + NB('2f(x)f′(x)')], '{f(x)}<sup>3</sup> 은 {f(x)}<sup>2</sup> × f(x) 이므로 한 번 더 쓰면', [NB('2f(x)f′(x) × f(x) + {f(x)}<sup>2</sup> × f′(x) =') + ' ' + NB('3{f(x)}<sup>2</sup>f′(x)')],
+            '그림에서 y = (2x − 1)<sup>3</sup> 은 괄호 안의 값이 x 보다 2배 빠르게 변한다. 그래서 y = ' + X3 + ' 의 기울기 3 에 (2x − 1)′ = 2 를 한 번 더 곱한 6 이 된다.'],
+          ask: ['함수 y = ' + sq('(3x + 1)') + ' 을 미분하면?', NB('y′ = 2(3x + 1) × 3 =') + ' ' + NB('6(3x + 1) 이다.')] },
+        { k: 'walk', h: '세 함수의 곱', q: '함수 ' + NB('f(x) =') + ' ' + NB('(x − 2)(x + 1)(x − 1) 에') + ' 대하여 f′(2) 의 값을 구하시오.',
+          steps: [[NB('f′(x) = (x + 1)(x − 1) +') + ' ' + NB('(x − 2)(x − 1) +') + ' ' + NB('(x − 2)(x + 1)'), '셋 중 하나씩만 미분하고 나머지는 그대로 곱해서 더한다. x − 2, x + 1, x − 1 을 미분하면 모두 1 이다.'],
+            ['f′(2) = 3 × 1 + 0 + 0 = 3', 'x = 2 를 넣으면 x − 2 가 남아 있는 항은 0 이 된다. 한 항만 계산하면 된다.', D3P3]], a: '3',
+          ask: ['왜 하나씩만 미분해서 더할까?', '세 함수 f(x), g(x), h(x) 가 미분가능할 때 곱의 미분법을 2번 쓰면 ' + NB('{f(x)g(x)h(x)}′ =') + ' ' + NB('f′(x)g(x)h(x) +') + ' ' + NB('f(x)g′(x)h(x) +') + ' ' + NB('f(x)g(x)h′(x) 다.')] },
+        { k: 'trap', h: '제곱을 미분하는 실수', q: '함수 y = ' + sq('(' + X2 + ' + 1)') + ' 을 미분하면?', f: D3BAD,
+          cap: '바른 도함수 4' + X3 + ' + 4x 와 잘못 구한 식 2(' + X2 + ' + 1) 의 값은 다르다. x = 1 인 점에서의 접선의 기울기는 8 이다.',
           bad: '(' + X2 + ')′ = 2x 처럼 지수 2 를 앞으로 내리면 된다. y′ = 2(' + X2 + ' + 1) 이다.',
           good: '(x<sup>n</sup>)′ = nx<sup>n−1</sup> 은 x 의 거듭제곱일 때만 ' + NB('쓸 수 있다.') + ' ' + GL(sq('(' + X2 + ' + 1)') + ' 은') + ' ' + GL('(' + X2 + ' + 1)(' + X2 + ' + 1) 이므로') + ' 곱의 미분법을 쓴다. ' + NB('y′ =') + ' ' + GL('2x(' + X2 + ' + 1) + (' + X2 + ' + 1) × 2x =') + ' ' + NB('4x(' + X2 + ' + 1) 이다.'),
           t: ['전개해서 확인해 보자. y = ' + X4 + ' + 2' + X2 + ' + 1 이므로 y′ = 4' + X3 + ' + 4x 다. 4x(' + X2 + ' + 1) 을 ' + NB('전개한 것과 같다.'),
-            '괄호 안이 x 하나가 아닐 때는 지수만 내리면 ' + NB('안 된다.') + ' 전개하거나 곱의 미분법을 쓴다.'] }
+            '괄호 안이 x 하나가 아닐 때는 지수만 내리면 ' + NB('안 된다.') + ' 전개하거나 곱의 미분법을 쓰고, 지수를 내릴 때는 괄호 안을 미분한 2x 를 한 번 더 곱한다.'] }
+      ] },
+    // ───────── 10. 나누어떨어짐과 미분 ─────────
+    { id: 'div', n: '나누어떨어짐과 미분', s: 'x축에 닿는 곳에서는 기울기도 0', ty: [], chk: [],
+      gist: { f: D3TA, box: ['다항식 f(x) 가 ' + sq('(x − a)') + ' 으로 나누어떨어질 때', 'f(a) = 0,   f′(a) = 0', '거꾸로 f(a) = 0, f′(a) = 0 이면 나누어떨어진다.'],
+        t: ['그래프로 보면 y = f(x) 의 그래프가 x = a 인 점에서 x축에 <em>접한다</em>는 뜻이다.',
+          '예를 들어 f(x) = ' + X3 + ' − 3x + 2 는 f(1) = 0 이고, f′(x) = 3' + X2 + ' − 3 에서 f′(1) = 0 이다. 그래서 ' + sq('(x − 1)') + ' 으로 나누어떨어진다. 실제로 f(x) = ' + sq('(x − 1)') + '(x + 2) 다.'] },
+      cards: [
+        { k: 'see', h: '닿는 곳과 지나가는 곳',
+          t0: ['함수 f(x) = ' + sq('(x − 1)') + '(x + 2) 의 그래프는 x축과 두 점에서 만난다. 두 점에서의 접선을 견준다.'],
+          f: D3TC, ctl: { k: 'tabs', o: ['x = 1', 'x = −2'], v: 0 },
+          cap: function (v) { return v ? 'x = −2 에서는 그래프가 x축을 지나간다. f(−2) = 0 이지만 접선의 기울기는 9 다.' : 'x = 1 에서는 그래프가 x축에 닿았다가 되돌아간다. f(1) = 0 이고 접선이 x축이므로 f′(1) = 0 이다.'; },
+          t: ['f(x) = ' + X3 + ' − 3x + 2 이므로 f′(x) = 3' + X2 + ' − 3 이다. f′(1) = 0, f′(−2) = 12 − 3 = 9 로 그림과 맞다.',
+            '식에서는 x − 1 이 2번, x + 2 가 1번 곱해져 있다. <em>2번 곱해진 인수</em>가 있는 곳에서 그래프가 x축에 접한다.'] },
+        { k: 'rule', h: sq('(x − a)') + ' 으로 나누어떨어질 조건', f: D3TA,
+          box: ['다항식 f(x) 가 ' + sq('(x − a)') + ' 으로 나누어떨어지면', 'f(a) = 0,   f′(a) = 0', '거꾸로 f(a) = 0, f′(a) = 0 이면 다항식 f(x) 는 ' + sq('(x − a)') + ' 으로 나누어떨어진다.'],
+          ex: ['f(x) = ' + X3 + ' − 3x + 2 는 f(1) = 0, f′(1) = 0 이다.', '그래서 ' + sq('(x − 1)') + ' 으로 나누어떨어진다.'],
+          t: ['x − a 로 나누어떨어질 조건은 f(a) = 0 하나다. ' + sq('(x − a)') + ' 으로 나누어떨어지려면 f′(a) = 0 이라는 조건이 하나 더 붙는다.'] },
+        { k: 'walk', h: '왜 두 조건이 필요한가', q: '다항식 f(x) 가 ' + sq('(x − a)') + ' 으로 나누어떨어질 조건이 f(a) = 0, f′(a) = 0 임을 보이시오.',
+          steps: [[NB('f(x) = ' + sq('(x − a)') + '<i>Q</i>(x) + px + q'), '이차식으로 나누었으므로 나머지는 일차 이하의 식이다. 몫을 <i>Q</i>(x), 나머지를 px + q 라 했다.'],
+            [NB('f′(x) = 2(x − a)<i>Q</i>(x) +') + ' ' + NB(sq('(x − a)') + '<i>Q</i>′(x) + p'), '양변을 미분한다. ' + sq('(x − a)') + '<i>Q</i>(x) 에는 곱의 미분법을 쓴다. ' + sq('(x − a)') + ' 을 미분하면 2(x − a) 다.'],
+            ['f(a) = pa + q,  f′(a) = p', 'x = a 를 넣으면 x − a 가 있는 항은 모두 0 이 된다.'],
+            [NB('나누어떨어진다는 것은') + ' ' + NB('p = 0, q = 0 이라는 뜻이다.'), 'p = 0, q = 0 이면 f(a) = 0, f′(a) = 0 이다. 거꾸로 f(a) = 0, f′(a) = 0 이면 p = 0 이고 q = −pa = 0 이다.', D3TA]], a: 'f(a) = 0, f′(a) = 0' },
+        { k: 'walk', h: '나누어떨어지도록 상수 정하기', q: '다항식 ' + X3 + ' + a' + X2 + ' + b 가 ' + sq('(x − 2)') + ' 으로 나누어떨어질 때, 상수 a, b 의 값을 구하시오.',
+          steps: [['f(x) = ' + X3 + ' + a' + X2 + ' + b 라 하면 f′(x) = 3' + X2 + ' + 2ax', ''],
+            ['f′(2) = 12 + 4a = 0 이므로 a = −3', '문자가 하나만 남는 식부터 푼다.'],
+            ['f(2) = 8 + 4a + b = 0 에 a = −3 을 넣으면 b = 4', '8 − 12 + b = 0 이다.'],
+            [NB('f(x) = ' + X3 + ' − 3' + X2 + ' + 4 =') + ' ' + NB(sq('(x − 2)') + '(x + 1)'), '전개해 보면 맞다. 그래프는 x = 2 인 점에서 x축에 접한다.', D3TQ]], a: 'a = −3, b = 4' },
+        { k: 'walk', h: '나머지 구하기', q: '다항식 x<sup>10</sup> − 4x + 5 를 ' + sq('(x − 1)') + ' 으로 나누었을 때의 나머지를 구하시오.',
+          steps: [[NB('f(x) = x<sup>10</sup> − 4x + 5 =') + ' ' + NB(sq('(x − 1)') + '<i>Q</i>(x) + px + q'), '이차식으로 나누었으므로 나머지를 px + q 로 놓는다. <i>Q</i>(x) 는 몫이다.'],
+            ['f′(x) = 10x<sup>9</sup> − 4 이고 f′(1) = p 이므로 p = 6', '오른쪽 식을 미분하고 x = 1 을 넣으면 x − 1 이 있는 항은 0 이 되고 p 만 남는다. f′(1) = 10 − 4 = 6 이다.'],
+            ['f(1) = p + q = 2 이므로 q = −4', 'f(1) = 1 − 4 + 5 = 2 다.'],
+            ['나머지는 6x − 4', '직선 y = 6x − 4 는 곡선 y = f(x) 위의 점 (1, 2) 에서의 접선이기도 하다. 점 (1, 2) 를 지나고 기울기가 f′(1) = 6 이기 때문이다.', D3RM]], a: '6x − 4' },
+        { k: 'trap', h: 'f′(a) = 0 이면 나누어떨어진다?', q: '다항식 f(x) = ' + X2 + ' − 2x + 3 은 ' + sq('(x − 1)') + ' 으로 나누어떨어지는가?', f: D3TN,
+          bad: 'f′(x) = 2x − 2 에서 f′(1) = 0 이다. 그러니 ' + sq('(x − 1)') + ' 으로 나누어떨어진다.',
+          good: 'f(1) = 1 − 2 + 3 = 2 로 0 이 아니다. 두 조건 f(1) = 0, f′(1) = 0 이 모두 맞아야 하므로 나누어떨어지지 않는다. 실제로 f(x) = ' + sq('(x − 1)') + ' + 2 라서 나머지가 2 다.',
+          t: ['그림에서 x = 1 인 점에서의 접선은 x축에 평행하지만 x축보다 2 만큼 위에 있다. 기울기가 0 이어도 높이가 0 이 아니면 x축에 접하지 않는다.'] }
       ] },
     // ───────── 9. 미분계수로 구하는 극한 ─────────
     { id: 'lim', n: '미분계수로 구하는 극한', s: '식을 정의의 모양으로 맞춘다', ty: ['hlim', 'xlim', 'limprod'], chk: ['C3.hlim', 'C3.xlim'],
-      gist: { box: ['함수 f(x) 가 x = a 에서 미분가능할 때', lim('h→0', fr('f(a + ph) − f(a)', 'h')) + ' = pf′(a)'],
+      gist: { f: D3PH, box: ['p ≠ 0 이고 함수 f(x) 가 x = a 에서 미분가능할 때', lim('h→0', fr('f(a + ph) − f(a)', 'h')) + ' = pf′(a)'],
         t: ['분모가 x 의 값이 변한 양과 똑같을 때만 미분계수의 정의 그대로다. 다르면 분모를 변한 양에 맞추고, 맞추느라 나눈 수를 다시 곱해 준다.',
           '분자가 f(1 + 3h) − f(1 − h) 처럼 양쪽으로 벌어져 있으면 f(1) 을 빼고 더해 둘로 나눈다.', [NB('{f(1 + 3h) − f(1)} −') + ' ' + NB('{f(1 − h) − f(1)}')],
           '각각을 h 로 나누어 극한을 구하면 앞의 것은 3f′(1), 뒤의 것은 −f′(1) 이다. 그래서 극한값은 ' + GL('3f′(1) − {−f′(1)} = 4f′(1) 이다.') + ' 예를 들어 f(x) = ' + X2 + ' + x 이면 f′(x) = 2x + 1 에서 f′(1) = 3 이므로 값은 4 × 3 = 12 다.',
           '이 방법은 f′(a) 가 존재할 때만, 곧 ' + NB('함수 f(x) 가') + ' x = a 에서 미분가능할 때만 ' + NB('쓸 수 있다.') + ' 다항함수는 ' + NB('모든 실수 x 에서') + ' 미분가능하다. f(x) = |x| 는 x = 0 에서 미분가능하지 않으므로 ' + NB('그 점에서는') + ' ' + NB('이 방법을 쓸 수 없다.')] },
       gk: {
-        xlim: { box: ['함수 f(x) 가 x = a 에서 미분가능할 때', lim('x→a', DX('a')) + ' = f′(a)'],
+        xlim: { f: D3X4, box: ['함수 f(x) 가 x = a 에서 미분가능할 때', lim('x→a', DX('a')) + ' = f′(a)'],
           t: ['분모를 인수분해해서 정의의 꼴 ' + GL(DX('a') + ' 를') + ' 떼어 내고, 남은 식에는 x = a 를 넣는다.',
             '예를 들어 f(x) = ' + X2 + ' + 3x 일 때 ' + X2 + ' − 4 = (x − 2)(x + 2) 이므로', [lim('x→2', fr('f(x) − f(2)', X2 + ' − 4')) + ' = ' + NB('f′(2) × ' + fr('1', '2 + 2'))],
-            'f′(x) = 2x + 3 에서 f′(2) = 7 이므로 값은 7 × ' + fr('1', '4') + ' = ' + fr('7', '4') + ' 이다.'] },
-        limprod: { box: ['다항함수 f(x) 에 대하여', lim('x→a', fr('f(x) − k', 'x − a')) + ' = m 이면  f(a) = k,  f′(a) = m'],
+            'f′(x) = 2x + 3 에서 f′(2) = 7 이므로 값은 7 × ' + fr('1', '4') + ' = ' + fr('7', '4') + ' 이다. 그림의 접선의 기울기 7 이 f′(2) 다.'] },
+        limprod: { f: D3LP, box: ['다항함수 f(x) 에 대하여', lim('x→a', fr('f(x) − k', 'x − a')) + ' = m 이면  f(a) = k,  f′(a) = m'],
           t: ['x → a 일 때 분모가 0 에 가까워지는데 극한값이 있으면 분자도 0 에 가까워진다. 다항함수는 연속이므로 f(a) = k 이고, 그러면 주어진 식은 f′(a) 의 정의 그대로다.',
             '예를 들어 ' + lim('x→2', fr('f(x) − 3', 'x − 2')) + ' = 4 이면 f(2) = 3, f′(2) = 4 다. g(x) = (' + X2 + ' + 1)f(x) 이면 g′(x) = 2xf(x) + (' + X2 + ' + 1)f′(x) 이므로', [NB('g′(2) =') + ' ' + NB('4 × 3 + 5 × 4 = 32')]] }
       },
@@ -1151,12 +2400,12 @@
             '이런 극한도 식의 모양을 정의에 맞추면 f′(1) 로 나타낼 수 있다.'] },
         { k: 'see', h: '2h 로 나눌 때와 h 로 나눌 때',
           t0: ['f(x) = ' + X2 + ' 으로 직접 확인한다. 이 함수는 f′(1) = 2 다. 분자 f(1 + 2h) − f(1) = ' + sq('(1 + 2h)') + ' − 1 = 4h + 4' + H2 + ' 을 2h 로 나눈 값과 h 로 나눈 값을 견준다.'],
-          f: C3TWOH,
+          f: D3TH,
           t: ['x 의 값이 변한 양 2h 로 나누면 정의 그대로라서 f′(1) = 2 에 가까워진다. h 로 나누면 그 2배인 4 에 가까워진다.',
             [fr('f(1 + 2h) − f(1)', 'h') + ' = ' + fr('f(1 + 2h) − f(1)', '2h') + ' × 2'], '분모를 2h 로 맞추고, 그 대신 2 를 곱해 준 것이다. 그래서 극한값은 f′(1) × 2 = 4 다.'] },
-        { k: 'rule', h: '분모를 x 의 값이 변한 양에 맞춘다',
+        { k: 'rule', h: '분모를 x 의 값이 변한 양에 맞춘다', f: D3PH,
           t0: ['분자가 f(a + ph) − f(a) 이면 x 의 값이 변한 양은 ph 다. 분모를 ph 로 맞추고 그 대신 p 를 곱한다. h → 0 이면 ph → 0 이다.'],
-          box: ['함수 f(x) 가 x = a 에서 미분가능할 때', NB(lim('h→0', fr('f(a + ph) − f(a)', 'h')) + ' =') + ' ' + NB(lim('h→0', fr('f(a + ph) − f(a)', 'ph')) + ' × p =') + ' ' + NB('pf′(a)')],
+          box: ['p ≠ 0 이고 함수 f(x) 가 x = a 에서 미분가능할 때', NB(lim('h→0', fr('f(a + ph) − f(a)', 'h')) + ' =') + ' ' + NB(lim('h→0', fr('f(a + ph) − f(a)', 'ph')) + ' × p =') + ' ' + NB('pf′(a)')],
           ex: ['미분가능한 함수 f(x) 에 대하여 f′(1) = 3 일 때', lim('h→0', fr('f(1 + 2h) − f(1)', 'h')) + ' = 2f′(1) = 6', NB(lim('h→0', fr('f(1 − h) − f(1)', 'h')) + ' =') + ' ' + NB('(−1) × f′(1) = −3')],
           t: ['p 는 0 이 아닌 실수이고 음수여도 된다. 분자가 f(1 − h) − f(1) 이면 x 의 값이 변한 양은 −h 이므로 p = −1 이다.',
             '둘째 꼴도 마찬가지다. ' + GL(lim('x→a', DX('a')) + ' 처럼') + ' 분모가 x − a 그대로일 때만 f′(a) 다. 분모가 다르면 x − a 를 떼어 내고 남은 식을 ' + NB('따로 계산한다.'),
@@ -1167,23 +2416,36 @@
             [NB(lim('h→0', fr('f(1 − h) − f(1)', 'h')) + ' =') + ' ' + NB(lim('h→0', fr('f(1 − h) − f(1)', '−h')) + ' × (−1) =') + ' ' + NB('−f′(1)'), 'x 의 값이 변한 양은 −h 다. 분모를 −h 로 맞추고 −1 을 곱한다.'],
             [NB('(주어진 식) = 3f′(1) + f′(1) =') + ' ' + NB('4f′(1)'), '앞의 것 3f′(1) 에서 뒤의 것 −f′(1) 을 뺀다. −f′(1) 을 빼는 것은 f′(1) 을 더하는 것과 같다.'],
             ['f′(x) = 2x + 1 이므로 f′(1) = 3', '미분법으로 도함수를 구한다.'],
-            ['4f′(1) = 4 × 3 = 12', '']], a: '12' },
+            ['4f′(1) = 4 × 3 = 12', '그림에서 x좌표가 1 − h, 1 + 3h 인 두 점 사이의 가로 거리는 4h 인데 h 로 나누었다. 그래서 기울기의 4배가 나온다.', D3WD]], a: '12',
+          ask: ['함수 f(x) 가 x = a 에서 미분가능하고 p, q 가 상수일 때 ' + lim('h→0', fr('f(a + ph) − f(a + qh)', 'h')) + ' 의 값은?', '분자에 f(a) 를 빼고 더해 둘로 나누면 pf′(a) − qf′(a) = (p − q)f′(a) 다. p = 3, q = −1 이면 4f′(a) 다.'] },
+        { k: 'see', h: '양쪽으로 h 씩 벌어진 두 점', f: D3SH,
+          t0: ['함수 f(x) 가 x = a 에서 미분가능할 때, 곡선 y = f(x) 위에서 x좌표가 a − h, a + h 인 두 점을 이은 직선을 본다. ' + NB('(h ≠ 0)')],
+          box: ['함수 f(x) 가 x = a 에서 미분가능할 때', lim('h→0', fr('f(a + h) − f(a − h)', '2h')) + ' = f′(a)', lim('h→0', fr('f(a + h) − f(a − h)', 'h')) + ' = 2f′(a)'],
+          t: ['두 점의 x좌표의 차는 2h 다. 2h 로 나누면 붉은 직선의 기울기이고, h → 0 일 때 접선의 기울기 f′(a) 에 가까워진다. h 로 나누면 그 2배다.',
+            '그림의 곡선은 이차함수의 그래프라서 붉은 직선과 접선이 정확히 평행하다. 다른 곡선에서는 h 가 0 에 가까워질수록 평행에 가까워진다.'] },
         { k: 'walk', h: '분모가 x − a 가 아닐 때', q: '함수 f(x) = ' + X2 + ' + 3x 에 대하여 ' + lim('x→2', fr('f(x) − f(2)', X2 + ' − 4')) + ' 의 값을 구하시오.',
           steps: [[X2 + ' − 4 = (x − 2)(x + 2)', '분모를 인수분해한다. 정의의 꼴 ' + GL(DX('2') + ' 를') + ' 만들기 위해서다.'],
             [NB(fr('f(x) − f(2)', X2 + ' − 4') + ' =') + ' ' + NB(DX('2') + ' × ' + fr('1', 'x + 2')), '분모의 x − 2 는 정의의 꼴에 주고, x + 2 는 따로 떼어 낸다.'],
             ['x → 2 일 때  ' + DX('2') + ' → f′(2),  ' + fr('1', 'x + 2') + ' → ' + fr('1', '4'), 'f(x) 는 다항함수이므로 x = 2 에서 미분가능하다. 앞의 것은 미분계수의 정의 그대로이고, 뒤의 것은 x = 2 를 넣으면 된다.'],
             ['f′(x) = 2x + 3 이므로 f′(2) = 7', '미분법으로 도함수를 구한다.'],
-            ['(주어진 식) = 7 × ' + fr('1', '4') + ' = ' + fr('7', '4'), '']], a: fr('7', '4') },
+            ['(주어진 식) = 7 × ' + fr('1', '4') + ' = ' + fr('7', '4'), '그림에서 점 (2, 10) 에서의 접선의 기울기가 f′(2) = 7 이다.', D3X4]], a: fr('7', '4'),
+          ask: ['a ≠ 0 이고 함수 f(x) 가 x = a 에서 미분가능할 때 ' + lim('x→a', fr('f(x) − f(a)', X2 + ' − ' + sq('a'))) + ' 의 값은?', X2 + ' − ' + sq('a') + ' = (x − a)(x + a) 이므로 f′(a) × ' + fr('1', '2a') + ' 이다.'] },
         { k: 'walk', h: '극한에서 f(a) 와 f′(a) 읽기', q: '다항함수 f(x) 가 ' + GL(lim('x→2', fr('f(x) − 3', 'x − 2')) + ' = 4 를') + ' 만족시킨다. 함수 ' + GL('g(x) = (' + X2 + ' + 1)f(x) 에') + ' 대하여 g′(2) 의 값을 구하시오.',
           steps: [['x → 2 일 때 (분모) → 0 이고 극한값이 존재하므로 (분자) → 0', '분모가 0 에 가까워지는데 분자가 0 에 가까워지지 않으면 극한값이 있을 수 없다.'],
             [NB(lim('x→2', '{f(x) − 3}') + ' =') + ' ' + NB('f(2) − 3 = 0 이므로') + ' ' + NB('f(2) = 3'), '다항함수는 연속이므로 x → 2 일 때 f(x) → f(2) 다.'],
-            [lim('x→2', DX('2')) + ' = 4 이므로 f′(2) = 4', '3 자리에 f(2) 를 쓰면 주어진 식이 미분계수의 정의 그대로다.'],
+            [lim('x→2', DX('2')) + ' = 4 이므로 f′(2) = 4', '3 자리에 f(2) 를 쓰면 주어진 식이 미분계수의 정의 그대로다. 곡선 y = f(x) 는 점 (2, 3) 을 지나고, 그 점에서의 접선의 기울기가 4 다.', D3LP],
             ['g′(x) = 2xf(x) + (' + X2 + ' + 1)f′(x)', '곱의 미분법이다. (' + X2 + ' + 1)′ = 2x 다.'],
             [NB('g′(2) = 2 × 2 × 3 + (4 + 1) × 4 =') + ' ' + NB('12 + 20 = 32'), 'x = 2, f(2) = 3, f′(2) = 4 를 넣는다.']], a: '32' },
-        { k: 'trap', h: '부호를 빠뜨리는 실수', q: '함수 f(x) = ' + X2 + ' 에 대하여 ' + lim('h→0', fr('f(2 − h) − f(2)', 'h')) + ' 의 값은?', f: C3NEG,
-          cap: 'h 에 수를 넣어 ' + fr('f(2 − h) − f(2)', 'h') + ' 의 값을 구한 표다. 예를 들어 h = 0.1 이면 ' + fr(sq('1.9') + ' − 4', '0.1') + ' = ' + GL(fr('−0.39', '0.1') + ' = −3.9 다.'),
+        { k: 'walk', h: '극한 하나로 상수 2개 정하기', q: '함수 f(x) = ' + X3 + ' + ax + b 에 대하여 ' + GL(lim('x→1', fr('f(x) − 2', 'x − 1')) + ' = 4 일') + ' 때, 상수 a, b 의 값을 구하시오.',
+          steps: [['x → 1 일 때 (분모) → 0 이고 극한값이 존재하므로 (분자) → 0', '분모가 0 에 가까워지는데 분자가 0 에 가까워지지 않으면 극한값이 있을 수 없다.'],
+            ['f(1) = 2', '다항함수 f(x) 는 x = 1 에서 연속이므로 x → 1 일 때 f(x) → f(1) 이다. 그래서 f(1) − 2 = 0 이다.'],
+            [lim('x→1', DX('1')) + ' = 4 이므로 f′(1) = 4', '2 자리에 f(1) 을 쓰면 미분계수의 정의 그대로다. 극한 하나에서 f(1) 과 f′(1) 을 모두 얻었다.'],
+            ['f′(x) = 3' + X2 + ' + a 이므로 3 + a = 4, a = 1', ''],
+            ['f(1) = 1 + a + b = 2 이므로 b = 0', '1 + 1 + b = 2 다. 곡선 y = ' + X3 + ' + x 위의 점 (1, 2) 에서의 접선의 기울기가 4 다.', D3FN]], a: 'a = 1, b = 0' },
+        { k: 'trap', h: '부호를 빠뜨리는 실수', q: '함수 f(x) = ' + X2 + ' 에 대하여 ' + lim('h→0', fr('f(2 − h) − f(2)', 'h')) + ' 의 값은?', f: D3NG,
+          cap: '표는 h 에 수를 넣어 ' + fr('f(2 − h) − f(2)', 'h') + ' 의 값을 구한 것이다. 예를 들어 h = 0.1 이면 ' + fr(sq('1.9') + ' − 4', '0.1') + ' = ' + GL(fr('−0.39', '0.1') + ' = −3.9 다.'),
           bad: '미분계수의 정의와 같은 모양이다. f′(x) = 2x 에서 f′(2) = 4 이므로 ' + NB('답은 4 다.'),
-          good: '분자에서 x 의 값이 변한 양은 ' + GL('(2 − h) − 2 = −h 인데') + ' 분모는 h 다. 분모를 −h 로 맞추고 −1 을 곱하면 ' + lim('h→0', fr('f(2 − h) − f(2)', '−h')) + ' × (−1) = ' + GL('−f′(2) = −4 다.'),
+          good: '그림처럼 x 의 값은 2 에서 왼쪽으로 움직인다. 분자에서 x 의 값이 변한 양은 ' + GL('(2 − h) − 2 = −h 인데') + ' 분모는 h 다. 분모를 −h 로 맞추고 −1 을 곱하면 ' + lim('h→0', fr('f(2 − h) − f(2)', '−h')) + ' × (−1) = ' + GL('−f′(2) = −4 다.'),
           t: ['표의 값 −3.9, −3.99, −3.999 는 −4 에 한없이 가까워진다. 4 가 아니다.', '정의의 모양인지 볼 때는 분자에서 x 의 값이 변한 양을 먼저 구하고, 분모가 그것과 부호까지 똑같은지 확인한다.'] },
         { k: 'trap', h: '미분가능하지 않아도 쓸 수 있다?', q: '함수 f(x) = |x| 에 대하여 ' + GL(lim('h→0', fr('f(h) − f(−h)', 'h')) + ' 의 값은?'), f: C3SYM,
           cap: '두 점 (−h, f(−h)), (h, f(h)) 는 높이가 같다. 예를 들어 h = 0.5 이면 ' + NB('f(0.5) − f(−0.5) =') + ' ' + NB('0.5 − 0.5 = 0 이다.'),
@@ -1197,5 +2459,6 @@
       ] }
   ];
   L.add('C3', C3T);
+  })();
   })();
 })();
