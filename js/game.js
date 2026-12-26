@@ -340,15 +340,16 @@
     for (i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.slice(i, i + 8192));
     return decodeURIComponent(escape(bin));
   }
-  /* 저장 칸 셋(0~2)과 '불러오기 전의 기록'(3, 이 기기에만 둔다). S 안에 두지 않는다: 대사 한 줄마다 하는 저장이 무거워지지 않게.
-     이 기기에는 열쇠 하나(skey + ':sv')에 서명해서 두고, 서버에는 저장 글의 끝에 "sv" 로 붙여 올린다. 받을 때는 칸마다 나중에 저장한 쪽을 남긴다. */
-  var SLOT = [null, null, null, null];
+  /* 저장 칸 셋(0~2)과 '불러오기 전의 기록'(3), 자동 저장 기록 셋(4~6, 새것이 앞). 3~6 은 이 기기에만 둔다. S 안에 두지 않는다: 대사 한 줄마다 하는 저장이 무거워지지 않게.
+     이 기기에는 열쇠 하나(skey + ':sv')에 서명해서 두고, 서버에는 저장 글의 끝에 "sv" 로 저장 칸 셋만 붙여 올린다. 받을 때는 칸마다 나중에 저장한 쪽을 남긴다. */
+  var SVN = 7, SLOT = svNone();
+  function svNone() { return [null, null, null, null, null, null, null]; }
   function svKey() { return skey() + ':sv'; }
   function svInt(v, lo, hi) { v = Math.floor(+v); return v >= lo ? Math.min(hi, v) : lo; }
   function svSane(a) {
-    var out = [null, null, null, null], i, s;
+    var out = svNone(), i, s;
     if (!Array.isArray(a)) return out;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < SVN; i++) {
       s = a[i];
       if (!s || typeof s !== 'object' || !Array.isArray(s.z) || !s.z.length || s.z.length > 500) continue;
       if (!s.z.every(function (p) { return typeof p === 'string' && p.length > 0 && p.length <= 400 && !/[^A-Za-z0-9_-]/.test(p); })) continue;
@@ -356,13 +357,20 @@
     }
     return out;
   }
-  function svMerge(a, b) { return [0, 1, 2, 3].map(function (i) { var x = a && a[i], y = b && b[i]; return x && y ? (y.t > x.t ? y : x) : (x || y || null); }); }
-  function svLoad() { SLOT = [null, null, null, null]; try { var t = localStorage.getItem(svKey()), o = t ? unpack(t) : null; if (o) SLOT = svSane(o); } catch (e) { } }
+  function svMerge(a, b) {
+    var out = [0, 1, 2, 3].map(function (i) { var x = a && a[i], y = b && b[i]; return x && y ? (y.t > x.t ? y : x) : (x || y || null); });
+    /* 자동 저장 기록(4~6)은 자리가 아니라 때로 견준다: 두 쪽의 것을 모아(같은 것은 한 번만) 새것부터 셋을 남긴다. */
+    var au = [], seen = {};
+    [a, b].forEach(function (s) { for (var i = 4; s && i < SVN; i++) if (s[i]) { var k = s[i].t + ':' + s[i].z.length + ':' + s[i].z[0].slice(0, 32); if (!seen[k]) { seen[k] = 1; au.push(s[i]); } } });
+    au.sort(function (x, y) { return y.t - x.t; });
+    return out.concat([au[0] || null, au[1] || null, au[2] || null]);
+  }
+  function svLoad() { SLOT = svNone(); try { var t = localStorage.getItem(svKey()), o = t ? unpack(t) : null; if (o) SLOT = svMerge(svSane(o), null); } catch (e) { } }
   /* 같은 기기에서 창을 둘 열어 둔 때: 다른 창이 저장한 칸을 지우지 않게, 칸을 고치기 전에 이 기기에 저장된 칸과 합친다. */
   function svSync() { try { var t = localStorage.getItem(svKey()), o = t ? unpack(t) : null; if (o) SLOT = svMerge(SLOT, svSane(o)); } catch (e) { } }
   function svStore() { try { if (SLOT.some(Boolean)) localStorage.setItem(svKey(), pack(JSON.stringify(SLOT))); else localStorage.removeItem(svKey()); return true; } catch (e) { return false; } }
   /* 저장 글 안에 들어 있던 저장 칸(서버에서 받은 글, 예전 판이 쓴 글)을 이 기기의 칸에 합친다. */
-  function svTake(o) { var a = o && o._sv; if (!a || !a.some(Boolean)) return; var was = JSON.stringify(SLOT); SLOT = svMerge(SLOT, a); if (JSON.stringify(SLOT) !== was) { svStore(); var tl = document.getElementById('tl'); if (tl) tl.disabled = false; } }
+  function svTake(o) { var a = o && o._sv; a = a && [a[0], a[1], a[2]]; if (!a || !a.some(Boolean)) return; var was = JSON.stringify(SLOT); SLOT = svMerge(SLOT, a); if (JSON.stringify(SLOT) !== was) { svStore(); var tl = document.getElementById('tl'); if (tl) tl.disabled = false; } }
   function svMeta() { return { t: Date.now(), c: S.ch, n: S.node, e: S.cleared ? 1 : 0, k: S.chalk, x: lvl(), a: S.av || '', m: S.name || '' }; }
   /* 지금의 저장을 칸 하나로 만든다. 줄인 글을 되풀어 원래 글과 같은지 본 뒤에만 담는다. */
   function svMake() {
@@ -385,6 +393,31 @@
     return t.length < 399000 ? t : d;
   }
   function svFits(a) { return JSON.stringify(S).length + JSON.stringify([a[0], a[1], a[2]]).length + 8 < 390000; }
+  /* 자동 저장 기록: 학교 화면에 들어올 때, 이야기의 자리가 바뀌었거나 마지막 기록에서 30분이 지났으면 지금의 진행을 한 장 남긴다(새것이 앞, 셋까지).
+     진행을 지우기 직전에도 한 장 남긴다. 방금 불러온 자리에서는 남기지 않는다(불러온 것이 곧 기록이다). 이 기기에만 둔다. */
+  var AUTO = { k: null, p: null, t: 0 }, AUTO_GAP = 1800000;
+  function svPos(s) { return s.a + ':' + s.c + ':' + s.n + ':' + s.e; }
+  /* 돌려주는 값: 1 = 새로 남겼다, 2 = 맨 위의 기록과 같아서 그대로 두었다, 0 = 남기지 못했다. */
+  function svAuto() {
+    if (!S || !S.av) return 0;
+    var s = svMake(); if (!s) return 0;
+    svSync(); var top = SLOT[4]; if (top && top.z.length === s.z.length && top.z.join('') === s.z.join('')) return 2;
+    /* 기기의 시계가 뒤로 간 때: 지금보다 나중으로 찍힌 기록이 맨 위에 눌러앉지 않게 뺀다. */
+    var old = [SLOT[4], SLOT[5], SLOT[6]].filter(function (x) { return x && x.t <= s.t; }), was = SLOT, nx = SLOT.slice(0, 4).concat([s, old[0] || null, old[1] || null]);
+    SLOT = nx; if (!svStore()) { SLOT = was; return 0; }
+    return 1;
+  }
+  function svAutoHub() {
+    if (!S || !S.av || S.pro) return;
+    var k = skey(); if (AUTO.k !== k) AUTO = { k: k, p: null, t: 0 };
+    var now = svMeta(), p = svPos(now), top = SLOT[4];
+    var moved = AUTO.p === null ? !(top && svPos(top) === p) : AUTO.p !== p;   // 이 창에서 처음 들어온 때는 맨 위의 기록과 견준다
+    AUTO.p = p;
+    if (!moved && top && now.t - Math.max(AUTO.t, top.t) < AUTO_GAP) return;
+    if (svAuto()) AUTO.t = now.t;
+  }
+  /* 진행을 지우기 전에 묻는 창에 붙이는 한 문장: 무엇이 남는가. (지우는 순간에 지금을 자동 저장 기록에 한 장 남긴다) */
+  function svLeft() { var m = SLOT[0] || SLOT[1] || SLOT[2], a = SLOT[4] || (S && S.av); return m && a ? ' 저장 칸과 자동 저장 기록은 남습니다.' : m ? ' 저장 칸에 담아 둔 기록은 남습니다.' : a ? ' 자동 저장 기록은 남습니다.' : ''; }
   /* i 번 칸에 지금을 저장한다. */
   function svSave(i) {
     var s = svMake(); if (!s) return false;
@@ -403,6 +436,7 @@
     /* 출석은 실제 날짜의 일이라 되돌리지 않는다. 그 기록이 오늘 출석 분필을 받기 전의 것이면 그만큼 채운다. */
     var got = !cur || o.streak.last === cur.streak.last; if (cur) o.streak = { last: cur.streak.last, n: cur.streak.n };
     S = o; if (!got && cur.streak.last) addChalk(5 + Math.min(cur.streak.n, 7) * 2);
+    AUTO = { k: skey(), p: svPos(svMeta()), t: Date.now() };
     SLOT = nx; svStore(); LJ = { k: null, j: null }; save(); cloudLater(true); warm();
     return true;
   }
@@ -1746,6 +1780,8 @@
     if (S.bmv) { S.bmv = 0; save(); setTimeout(function () { modal('<div class="gatem"><h2>인연 점수의 기준이 바뀌었습니다</h2><p style="line-height:1.7;margin:8px 0 4px">한 사람의 이야기를 마쳤을 때 50~60점이 되도록, 인연이 오르는 양을 줄였습니다. 지금까지 쌓은 점수도 새 기준에 맞춰 옮겼습니다.</p><p style="line-height:1.7;margin:0">받은 물건, 본 장면, 가진 옷은 그대로입니다.</p></div><button class="btn y" id="bmok" data-esc="1" style="width:100%;margin-top:14px">확인</button>', function (m) { $('#bmok', m).onclick = function () { m.remove(); }; }); }, 500); }
     $('#hcl').onclick = $('#himg').onclick = function () { SND.sfx('tap'); closet(heroId); };
     el.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); ({ free: freePage, tower: towerStart, wrong: wrongPage, people: peoplePage, stats: statsPage, opt: optPage, closet: function () { closet(); }, rival: rivalPage, concept: conceptPage, kice: kicePage, fit: function () { fitRun(); }, rush: rushPage, ex: exPage, save: savePage })[b.dataset.t](); }; });
+    /* 자동 저장 기록: 이 화면에서 정해지는 것(옷장 칸 표시 등)까지 끝난 뒤의 모습을 남긴다. 실패해도 학교 화면은 그대로 뜬다. */
+    try { svAutoHub(); } catch (e) { if (DEV) console.error(e); }
   }
   /* 진행 줄: 같은 종류가 이어진 단계끼리 묶어 이름표(대화 · 전투 · 라이벌)를 하나씩 단다 */
   function trackHtml(L, at) {
@@ -3808,7 +3844,7 @@
     if ($('#o8')) $('#o8').onclick = function () { nameForm(S.av, nameOf(S.av), function (n) { if (n && n !== defName(S.av)) S.name = n; else delete S.name; save(); toast('이름을 바꿨습니다'); optPage(); }, false); };
     $('#o4').onclick = function () { var t = btoa(unescape(encodeURIComponent(pack(JSON.stringify(S, function (k, v) { return k === 'rs' ? undefined : v; }))))); var ta = $('#code'); ta.style.display = ''; ta.value = t; ta.select(); try { navigator.clipboard.writeText(t).then(function () { toast('복사했다'); }, function () { toast('위 칸의 글을 직접 복사하세요'); }); } catch (e) { toast('위 칸의 글을 직접 복사하세요'); } };
     $('#o5').onclick = function () { var ta = $('#code'); if (ta.style.display === 'none') { ta.style.display = ''; ta.value = ''; ta.placeholder = '저장 코드를 붙여 넣고 다시 누르세요'; return; } try { if (ta.value.length > 400000) throw 0; var o = sane(unpack(decodeURIComponent(escape(atob(ta.value.trim())))), true); if (!o || !o.v || !o.av) throw 0; if (S && S.av) { var u0 = svMake(); if (u0) { SLOT[3] = u0; svStore(); } } S = o; save(); toast('불러왔다'); hub(); } catch (e) { toast('저장 코드가 올바르지 않다'); } };
-    $('#o6').onclick = function () { modal('<h2>정말 지울까요?</h2><p style="word-break:keep-all">이야기 진행, 분필, 기록이 모두 사라집니다.' + (SLOT[0] || SLOT[1] || SLOT[2] ? ' 저장 칸에 담아 둔 기록은 남습니다.' : '') + '</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">지우기</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); save(); cloudPush(false, true); title(); }; }); };
+    $('#o6').onclick = function () { modal('<h2>정말 지울까요?</h2><p style="word-break:keep-all">이야기 진행, 분필, 기록이 모두 사라집니다.' + svLeft() + '</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">지우기</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); svAuto(); S = fresh(); save(); cloudPush(false, true); title(); }; }); };
     if ($('#oa1')) $('#oa1').onclick = function () { save(); if (CS.tm) { clearTimeout(CS.tm); CS.tm = null; } var b = $('#oa1'); b.disabled = true; b.textContent = '저장하는 중…'; cloudPush(false).then(function (ok) { toast(ok ? '서버에 저장했습니다' : '서버에 저장하지 못했습니다'); if ($('#oa1')) optPage(); }); };
     if ($('#oa2')) $('#oa2').onclick = pwForm;
     if ($('#oa3')) $('#oa3').onclick = logoutAsk;
@@ -3837,12 +3873,19 @@
       if (!s) return '<div class="svc emp"><span class="svn">' + (i + 1) + '</span><div class="svi"><b>비어 있다</b></div>' + (ld ? '' : '<button class="btn y" data-sv="' + i + '">여기에 저장</button>') + '</div>';
       return '<div class="svc"><span class="svn">' + (i + 1) + '</span>' + svFace(s) + '<div class="svi">' + svTitle(s) + svBar(s) + '<span class="svl">' + svStat(s, other(s)) + '<span class="svt">' + svWhen(s.t) + '</span></span></div><div class="svb">' + (ld ? '' : '<button class="btn" data-sv="' + i + '">덮어쓰기</button>') + '<button class="btn y" data-ld="' + i + '">불러오기</button></div></div>';
     };
+    /* 자동 저장 기록(새것부터). 저장 단추는 없다: 게임이 스스로 남긴다. */
+    var au = [4, 5, 6].filter(function (i) { return SLOT[i]; });
+    var acard = function (i) {
+      var s = SLOT[i];
+      return '<div class="svc auto">' + svFace(s) + '<div class="svi">' + svTitle(s) + svBar(s) + '<span class="svl">' + svStat(s, other(s)) + '<span class="svt">' + svWhen(s.t) + '</span></span></div><button class="btn y" data-ld="' + i + '">불러오기</button></div>';
+    };
     var el = page(ld ? '불러오기' : '저장 · 불러오기', '<div class="svp">' + (cur ? '<div class="svnow"><span>지금</span>' + svFace(cur) + '<div class="svi">' + svTitle(cur) + svStat(cur, false) + '</div></div>' : '') + [0, 1, 2].map(card).join('') +
-      (u ? '<div class="svc undo">' + svFace(u) + '<div class="svi"><span class="svt">불러오기 전의 기록</span>' + svTitle(u) + '<span class="svt">' + svWhen(u.t) + '</span></div><button class="btn" data-ld="3">되돌리기</button></div>' : '') + '</div>', ld ? title : null);
+      (u ? '<div class="svc undo">' + svFace(u) + '<div class="svi"><span class="svt">불러오기 전의 기록</span>' + svTitle(u) + '<span class="svt">' + svWhen(u.t) + '</span></div><button class="btn" data-ld="3">되돌리기</button></div>' : '') +
+      (au.length ? '<div class="svh">자동 저장</div>' + au.map(acard).join('') : '') + '</div>', ld ? title : null);
     var ask = function (h, p, yes, go) {
       modal('<h2>' + h + '</h2><p style="line-height:1.7;word-break:keep-all">' + p + '</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn y" id="yy">' + yes + '</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); go(); }; });
     };
-    var what = function (s) { return svWhen(s.t) + '에 저장한 「' + esc(svWhere(s)) + '」 기록'; };
+    var what = function (s, auto) { return svWhen(s.t) + (auto ? '에 자동 저장된 「' : '에 저장한 「') + esc(svWhere(s)) + '」 기록'; };
     var put = function (i) { if (svSave(i)) { SND.sfx('ok'); toast((i + 1) + '번 칸에 저장했습니다'); } else { SND.sfx('bad'); toast('저장하지 못했습니다'); } savePage(); };
     el.querySelectorAll('[data-sv]').forEach(function (b) {
       b.onclick = function () {
@@ -3853,12 +3896,13 @@
     });
     el.querySelectorAll('[data-ld]').forEach(function (b) {
       b.onclick = function () {
-        var i = +b.dataset.ld, s = SLOT[i]; if (!s) return; SND.sfx('tap');
-        ask(i === 3 ? '되돌릴까요?' : (i + 1) + '번 칸을 불러올까요?', i === 3 ? '불러오기 전의 「' + esc(svWhere(s)) + '」 진행으로 돌아갑니다.' + (cur ? ' 지금 진행과 서로 바뀝니다.' : '') : what(s) + (cur ? '으로 돌아갑니다. 지금 진행은 「불러오기 전의 기록」에 한 번 남습니다.' : '으로 시작합니다.'), i === 3 ? '되돌리기' : '불러오기', function () {
-          if (!svOpen(i)) { SND.sfx('bad'); toast('이 칸은 불러올 수 없습니다'); savePage(ld); return; }
+        var i = +b.dataset.ld, s = SLOT[i], auto = i > 3; if (!s) return; SND.sfx('tap');
+        ask(i === 3 ? '되돌릴까요?' : auto ? '이 기록을 불러올까요?' : (i + 1) + '번 칸을 불러올까요?', i === 3 ? '불러오기 전의 「' + esc(svWhere(s)) + '」 진행으로 돌아갑니다.' + (cur ? ' 지금 진행과 서로 바뀝니다.' : '') : what(s, auto) + (cur ? '으로 돌아갑니다. 지금 진행은 「불러오기 전의 기록」에 한 번 남습니다.' : '으로 시작합니다.'), i === 3 ? '되돌리기' : '불러오기', function () {
+          /* 묻는 사이에 그 자리의 기록이 바뀌었으면(다른 창이 새 기록을 남겼다) 불러오지 않고 다시 보여 준다 */
+          if (SLOT[i] !== s || !svOpen(i)) { SND.sfx('bad'); toast(auto ? '이 기록은 불러올 수 없습니다' : '이 칸은 불러올 수 없습니다'); savePage(ld); return; }
           if (ld) sndApply();
           if (ld && S.pro) prologue(); else hub();
-          toast(i === 3 ? '불러오기 전으로 되돌렸습니다' : (i + 1) + '번 칸을 불러왔습니다');
+          toast(i === 3 ? '불러오기 전으로 되돌렸습니다' : auto ? '자동 저장 기록을 불러왔습니다' : (i + 1) + '번 칸을 불러왔습니다');
         });
       };
     });
@@ -3969,7 +4013,7 @@
       if ($('#tl')) $('#tl').onclick = function () { SND.unlock(); SND.sfx('tap'); savePage(true); };
       $('#tn').onclick = function () {
         SND.unlock();
-        if (has) modal('<h2>새로 시작할까요?</h2><p>지금까지의 진행이 지워집니다.</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">새로 시작</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); S = fresh(); pick(); }; });
+        if (has) modal('<h2>새로 시작할까요?</h2><p style="word-break:keep-all">지금까지의 진행이 지워집니다.' + svLeft() + '</p><div class="row" style="margin-top:12px"><button class="btn" id="nn">취소</button><button class="btn r" id="yy">새로 시작</button></div>', function (m) { $('#nn', m).onclick = function () { m.remove(); }; $('#yy', m).onclick = function () { m.remove(); svAuto(); S = fresh(); pick(); }; });
         else { S = S || fresh(); pick(); }
       };
     }
@@ -4116,5 +4160,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function (id, u) { if (id || u) freeGo(id, u); else freePage(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, learn: function (u, ti, ci) { if (ti != null) learnTopic(u, ti, ci || 0); else if (u) conceptUnit(u); else conceptPage(); }, learnCheck: function (u, ti) { learnCheck(u, ti); }, gate: function () { return [gateNeed(), gateHave(), gateUnit()]; }, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait, bg: SV.bg || '' } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, slots: { get: function () { return SLOT; }, set: function (a) { SLOT = svSane(a); svStore(); }, save: function (i) { return svSave(i); }, open: function (i) { return svOpen(i); }, zip: zip, unzip: unzip, join: function (d) { return svJoin(d); }, body: function () { return cloudBody(); }, page: function () { savePage(); } }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function (id, u) { if (id || u) freeGo(id, u); else freePage(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, learn: function (u, ti, ci) { if (ti != null) learnTopic(u, ti, ci || 0); else if (u) conceptUnit(u); else conceptPage(); }, learnCheck: function (u, ti) { learnCheck(u, ti); }, gate: function () { return [gateNeed(), gateHave(), gateUnit()]; }, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait, bg: SV.bg || '' } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, slots: { get: function () { return SLOT; }, set: function (a) { SLOT = svSane(a); svStore(); }, save: function (i) { return svSave(i); }, open: function (i) { return svOpen(i); }, zip: zip, unzip: unzip, join: function (d) { return svJoin(d); }, body: function () { return cloudBody(); }, page: function () { savePage(); }, auto: function () { return svAuto(); }, autoHub: function () { svAutoHub(); }, autoState: function (v) { if (v) { if ('p' in v) AUTO.p = v.p; if ('t' in v) AUTO.t = v.t; if ('k' in v) AUTO.k = v.k; if ('gap' in v) AUTO_GAP = v.gap; } return { k: AUTO.k, p: AUTO.p, t: AUTO.t, gap: AUTO_GAP }; } }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
