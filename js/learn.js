@@ -4,7 +4,7 @@
 //          gk: { 유형 열쇠: 그 유형의 문제를 풀다 여는 창에만 쓰는 요약 } }  요약 = { t0: [그림 앞의 글], f: 그림, box: [식], t: [글] }
 //   카드 { k: 종류(hook 상황 · see 그림 · word 말 바꾸기 · rule 정리 · walk 따라 풀기 · trap 자주 틀리는 곳), h: 제목,
 //          t0: [그림 앞의 글], f: [그림 이름, 값] 또는 값(v)을 받아 그것을 돌려주는 함수, ctl: 조작(step 단추 · tabs 고르기 · slide 밀기), cap: 그림 아래 한 줄(문자열 또는 함수),
-//          rows: [[쉬운 말, 교과서 말]], box: [식], bad·good: 틀린 풀이와 바른 풀이, t: [글], q·steps·a: 문제와 한 줄씩 여는 풀이 [[줄, 까닭]] 와 답, ask: [물음, 답] }
+//          rows: [[쉬운 말, 교과서 말]], box: [식], ex: [상자 아래에 붙이는 숫자 예], bad·good: 틀린 풀이와 바른 풀이, t: [글], q·steps·a: 문제와 한 줄씩 여는 풀이 [[줄, 까닭, 그 줄에 붙이는 그림]] 와 답, ask: [물음, 답] }
 // 글은 개념 노트와 같은 표기(<i>·<sup>·<sub>·빗금 분수)로 쓰고 tex.js 가 조판한다. 그림 속 글자는 SVG 라서 여기의 mt()·fr() 로 쓴다.
 (function () {
   'use strict';
@@ -42,6 +42,16 @@
   function ef(x, y, lhs, a, b, o) { o = o || {}; var z = o.z || 14, w = Math.max(tw(a, z), tw(b, z)) + 6; return mt(x, y, lhs, { a: 'e', z: z, c: o.c }) + fr(x + 5 + w / 2, y - 5, a, b, { z: z, c: o.c }); }
   /* 값 한 칸: '1/2' 처럼 빗금이 있으면 세로 분수로 */
   function val(x, y, s, o) { o = o || {}; s = String(s); var m = /^(−?)([^\/]+)\/([^\/]+)$/.exec(s), z = o.z || 14; if (!m) return mt(x, y, s, o); var w = Math.max(tw(m[2], z - 1), tw(m[3], z - 1)) + 6; return (m[1] ? mt(x - w / 2 - 5, y, '−', { z: z, c: o.c }) : '') + fr(x + (m[1] ? 3 : 0), y - 4, m[2], m[3], { z: z - 1, c: o.c, b: o.b }); }
+  /* 거듭제곱근 ⁿ√body: (x, y) 는 글자 밑줄의 기준점, o.a 는 맞춤(s 왼쪽 · m 가운데 · e 오른쪽), o.neg 이면 앞에 − 를 붙인다. n 이 빈 글이면 제곱근 */
+  function radw(n, body, z, neg) { z = z || 15; return (neg ? tw('−', z) + 1 : 0) + (n ? Math.max(0, tw(n, z * .62) - z * .06) : 0) + z * .5 + 2 + tw(body, z) + 2; }
+  function rad(x, y, n, body, o) {
+    o = o || {}; var z = o.z || 15, c = o.c || INK, w = radw(n, body, z, o.neg), x0 = o.a === 's' ? x : o.a === 'e' ? x - w : x - w / 2, s = '', top = y - z * (/\^/.test(body) ? 1.12 : .9), bw = tw(body, z), x1;
+    if (o.neg) { s += mt(x0, y, '−', { z: z, c: c, a: 's', b: o.b }); x0 += tw('−', z) + 1; }
+    x1 = x0 + (n ? Math.max(0, tw(n, z * .62) - z * .06) : 0);
+    if (n) s += mt(x1 + z * .1, y - z * .5, n, { z: r1(z * .62), c: c, a: 'e' });
+    s += pa('M' + r1(x1) + ' ' + r1(y - z * .34) + 'l' + r1(z * .1) + ' ' + r1(-z * .06) + 'L' + r1(x1 + z * .27) + ' ' + r1(y + z * .1) + 'L' + r1(x1 + z * .5) + ' ' + r1(top) + 'H' + r1(x1 + z * .5 + 2 + bw + 1), 'none', c, 1.2);
+    return s + mt(x1 + z * .5 + 2 + bw / 2, y, body, { z: z, c: c, b: o.b });
+  }
   /* 화살표 */
   function head(x, y, ang, c, sz) { sz = sz || 6; var a1 = ang + 2.6, a2 = ang - 2.6; return '<path d="M' + r1(x) + ' ' + r1(y) + 'L' + r1(x + sz * Math.cos(a1)) + ' ' + r1(y + sz * Math.sin(a1)) + 'L' + r1(x + sz * Math.cos(a2)) + ' ' + r1(y + sz * Math.sin(a2)) + 'z" fill="' + (c || INK) + '"/>'; }
   function ar(x1, y1, x2, y2, c, w, d) { var ang = Math.atan2(y2 - y1, x2 - x1); return ln(x1, y1, x2 - 3 * Math.cos(ang), y2 - 3 * Math.sin(ang), c, w || 1.6, d) + head(x2, y2, ang, c, 6.5); }
@@ -79,6 +89,46 @@
     return svg(H + (hasFr(o.bot) ? 2 : 0), s);
   };
 
+  /* 여러 줄 표: 머리 줄(cols) 아래에 줄을 여럿 놓는다. 값이 어떻게 달라지는지 수로 보일 때 쓴다.
+     o = { cols: [머리 칸], cn: 머리 줄 이름, to: 머리 줄 끝에 붙이는 값(화살표 뒤), rows: [{ n: 줄 이름(한글이면 우리말 글씨, 'a/b' 면 세로 분수), v: [값], to: 끝에 붙이는 값, hl: 1 이면 강조, hc: 강조할 한 칸의 번호, sep: 1 이면 위를 조금 띄움 }], hc: 머리 줄에서 강조할 칸,
+           grp: [{ n: 묶음 이름, a: 첫 줄, b: 끝 줄 }], eq: [왼쪽, 분자, 분모] 표 위에 쓰는 식(분모가 없으면 한 줄 식), lw: 이름 칸 너비, gw: 묶음 이름 칸 너비, cw: 값 칸 너비, ch: 줄 높이, z: 글자 크기, tw: 끝 칸 너비 } */
+  F.tbl = function (o) {
+    var n = o.cols.length, W = 300, gw = o.grp ? (o.gw || 34) : 0, tail = (o.to !== undefined || o.rows.some(function (R) { return R.to !== undefined; })) ? (o.tw || 46) : 0, L = gw + (o.lw === undefined ? 50 : o.lw);
+    var cw = Math.min(o.cw || 60, (W - L - tail - 6) / n), x0 = L + ((W - L - tail - 6) - cw * n) / 2, ch = o.ch || 26, gap = 4, z = o.z || 14, y = 8, s = '', ys = [];
+    var han = function (t) { return /[가-힣]/.test(String(t)); };
+    var nm = function (t, yy, c) { t = String(t); return han(t) ? tx(L - 6, yy, t, { a: 'e', z: 12.5, c: c }) : /\//.test(t) ? val(L - 8 - Math.max(tw(t.split('/')[0], 13), tw(t.split('/')[1], 13)) / 2, yy, t, { z: 14, c: c }) : mt(L - 6, yy, t, { a: 'e', z: 15, c: c }); };
+    var line = function (name, vals, to, yy, fill, on, c, hc) {
+      var k, r = name !== undefined && name !== '' ? nm(name, yy + ch / 2 + 5, c) : '', xe = x0 + cw * n;
+      for (k = 0; k < n; k++) { var on1 = on || hc === k; r += rc(x0 + cw * k + 2, yy, cw - 4, ch, on1 ? fAMB : fill, on1 ? AMB : 'none', 1.4, 4) + (han(vals[k]) ? tx(x0 + cw * k + cw / 2, yy + ch / 2 + 4.5, vals[k], { z: 12.5, n: !on1 }) : val(x0 + cw * k + cw / 2, yy + ch / 2 + 5, vals[k], { z: z, b: on1 })); }
+      if (to !== undefined) r += ar(xe + 3, yy + ch / 2, xe + 17, yy + ch / 2, RED, 1.4) + (han(to) ? tx(xe + 21, yy + ch / 2 + 4.5, to, { z: 12, c: RED, a: 's' }) : val(xe + 20 + (tail - 20) / 2, yy + ch / 2 + 5, to, { z: z + 1, c: RED, b: 1 }));
+      return r;
+    };
+    if (o.eq) {
+      if (o.eq[2]) { var lw0 = o.eq[0] ? tw(o.eq[0], 15) + 5 : 0, fw = Math.max(tw(o.eq[1], 15), tw(o.eq[2], 15)) + 6, xs = 150 - (lw0 + fw) / 2; s += (o.eq[0] ? mt(xs + lw0 - 5, y + 23, o.eq[0], { a: 'e', z: 15 }) : '') + fr(xs + lw0 + fw / 2, y + 18, o.eq[1], o.eq[2], { z: 15 }); y += 46; }
+      else { s += mt(150, y + 16, o.eq[0], { z: 15 }); y += 28; }
+    }
+    s += line(o.cn, o.cols, o.to, y, fRED, 0, RED, o.hc); y += ch + gap + 2;
+    o.rows.forEach(function (R) { if (R.sep) y += 5; ys.push(y); s += line(R.n, R.v, R.to, y, fBLU, R.hl, R.c || BLU, R.hc); y += ch + gap; });
+    (o.grp || []).forEach(function (G) { var ya = ys[G.a], yb = ys[G.b] + ch; s += ln(gw - 1, ya + 3, gw - 1, yb - 3, GRY, 1.6) + tx(gw - 7, (ya + yb) / 2 + 4.5, G.n, { a: 'e', z: 12, c: INK }); });
+    return svg(y + 2, s);
+  };
+  /* 양쪽에서 다가가는 표: 왼쪽 묶음과 오른쪽 묶음을 나란히 놓고 위에서부터 (v + 1)줄을 보인다. 줄을 다 보인 다음 걸음에서 향하는 값을 밝힌다.
+     o = { hx: 'x', hy: 'f(x)', L: { t: 묶음 이름, x: [넣는 수], y: [값], to: [x 가 향하는 수, 값이 향하는 수] }, R: 같은 꼴, to: 두 묶음이 같을 때 } */
+  F.near = function (o, v) {
+    var m = o.L.x.length, show = v === undefined ? m : Math.min(m, v + 1), done = v === undefined || v >= m, cw = 66, ch = 22, s = '', k;
+    [o.L, o.R].forEach(function (B, bi) {
+      var bx = bi ? 156 : 12, y = 22, to = B.to || o.to;
+      s += tx(bx + cw, 14, B.t, { z: 12.5, c: bi ? RED : BLU });
+      s += rc(bx + 1, y, cw - 2, ch, fRED, 'none', 0, 4) + rc(bx + cw + 1, y, cw - 2, ch, fRED, 'none', 0, 4) + mt(bx + cw / 2, y + 16, o.hx || 'x', { z: 14 }) + mt(bx + cw * 1.5, y + 16, o.hy || 'f(x)', { z: 14 });
+      for (k = 0; k < m; k++) { y += ch + 3; s += rc(bx + 1, y, cw - 2, ch, fGRY, 'none', 0, 4) + rc(bx + cw + 1, y, cw - 2, ch, fBLU, 'none', 0, 4) + (k < show ? mt(bx + cw / 2, y + 16, B.x[k], { z: 14 }) + mt(bx + cw * 1.5, y + 16, B.y[k], { z: 14 }) : ''); }
+      y += ch + 2; s += ar(bx + cw / 2, y, bx + cw / 2, y + 12, GRY, 1.3) + ar(bx + cw * 1.5, y, bx + cw * 1.5, y + 12, done ? RED : GRY, 1.3); y += 15;
+      s += rc(bx + 1, y, cw - 2, ch, 'none', GRY, 1, 4) + rc(bx + cw + 1, y, cw - 2, ch, done ? fAMB : 'none', done ? AMB : GRY, done ? 1.6 : 1, 4) + mt(bx + cw / 2, y + 16, to[0], { z: 14 }) + mt(bx + cw * 1.5, y + 16.5, done ? to[1] : '?', { z: 15, b: done, c: done ? RED : GRY });
+    });
+    return svg(22 + (ch + 3) * m + ch + 2 + 15 + ch + 6, s);
+  };
+  /* 그림 여럿을 위아래로 쌓는다: o = [[그림 이름, 값], …] */
+  F.stack = function (o, v) { return o.map(function (f) { return F[f[0]] ? F[f[0]](f[1] || {}, v) : ''; }).join(''); };
+
   // ── 카드 ──
   var U = {}, KN = { hook: '상황', see: '그림', word: '말 바꾸기', rule: '정리', walk: '따라 풀기', trap: '자주 틀리는 곳' };
   // 닫는 따옴표·낫표에 바로 붙은 말(“…없다”는, 「제자리」뿐이다)이 줄 첫머리로 떨어지지 않게, 그 사이에 줄을 못 바꾸는 이음표(U+2060)를 넣는다
@@ -107,9 +157,10 @@
     if (c.cap) h += '<div class="lc-cap">' + capOf(c, v) + '</div>';
     if (c.rows) h += '<div class="lc-rows"><div class="lr-hd"><span>쉬운 말</span><span>교과서 말</span></div>' + c.rows.map(function (r) { return '<div><span>' + HX(r[0]) + '</span><span>' + HX(r[1]) + '</span></div>'; }).join('') + '</div>';
     if (c.box) h += boxHtml(c.box);
+    if (c.ex) h += '<div class="lc-ex">' + c.ex.map(function (x, i) { return '<div>' + (i ? '' : '<span class="lx-k">예</span>') + HX(x) + '</div>'; }).join('') + '</div>';
     if (c.bad) h += '<div class="lc-bad"><span class="lb-k">이렇게 생각하기 쉽다</span><div>' + HX(c.bad) + '</div></div><div class="lc-good"><span class="lb-k">바르게 보면</span><div>' + HX(c.good) + '</div></div>';
     if (c.t) h += paras(c.t);
-    if (c.steps) h += '<ol class="lc-steps">' + c.steps.map(function (s) { return '<li hidden><div class="ls">' + HX(s[0]) + '</div>' + (s[1] ? '<div class="lw">' + HX(s[1]) + '</div>' : '') + '</li>'; }).join('') + '</ol>' + (c.a ? '<div class="lc-a" hidden><b>답</b> ' + HX(c.a) + '</div>' : '');
+    if (c.steps) h += '<ol class="lc-steps">' + c.steps.map(function (s) { return '<li hidden><div class="ls">' + HX(s[0]) + '</div>' + (s[1] ? '<div class="lw">' + HX(s[1]) + '</div>' : '') + (s[2] ? '<div class="ls-fig">' + figOf({ f: s[2] }, 0) + '</div>' : '') + '</li>'; }).join('') + '</ol>' + (c.a ? '<div class="lc-a" hidden><b>답</b> ' + HX(c.a) + '</div>' : '');
     if (c.ask) h += '<div class="lc-ask"><div class="lq">' + HX(c.ask[0]) + '</div><button class="btn" data-ask="1">답 보기</button><div class="la" hidden>' + HX(c.ask[1]) + '</div></div>';
     return h + '</div>';
   }
@@ -160,5 +211,5 @@
     up: function (s) { return String(s).replace(/[A-Z]+/g, function (m) { return '<span class="up">' + m + '</span>'; }); }
   };
   window.LEARN = { U: U, F: F, M: M, add: add, card: card, wire: wire, topicOf: topicOf, gist: gist, kinds: KN,
-    K: { ln: ln, rc: rc, ci: ci, pa: pa, tx: tx, mt: mt, fr: fr, ef: ef, val: val, ar: ar, cv: cv, head: head, svg: svg, man: man, tw: tw, r1: r1, hx: HX, INK: INK, BLU: BLU, RED: RED, GRN: GRN, AMB: AMB, GRY: GRY, fBLU: fBLU, fRED: fRED, fGRN: fGRN, fAMB: fAMB, fGRY: fGRY } };
+    K: { ln: ln, rc: rc, ci: ci, pa: pa, tx: tx, mt: mt, fr: fr, ef: ef, val: val, rad: rad, radw: radw, ar: ar, cv: cv, head: head, svg: svg, man: man, tw: tw, r1: r1, hx: HX, INK: INK, BLU: BLU, RED: RED, GRN: GRN, AMB: AMB, GRY: GRY, fBLU: fBLU, fRED: fRED, fGRN: fGRN, fAMB: fAMB, fGRY: fGRY } };
 })();
