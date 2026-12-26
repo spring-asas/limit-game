@@ -170,7 +170,7 @@
         else if (j < n && typeof items[j] !== 'string' && items[j].tag === 'i') { arg = sub([items[j]]); j++; }
         put('\\sqrt' + (idx ? '[' + idx + ']' : '') + '{' + arg + '}'); if (/\\d?frac/.test(arg)) tall(); i = j; continue;
       }
-      if (c === '∫') { put('\\int ', false); big = true; ints++; i++; continue; }
+      if (c === '∫') { put('\\int ', false); tall(); big = true; ints++; i++; continue; }
       if (c === 'Σ') { var bnd = items[i + 1]; if (bnd && typeof bnd !== 'string' && (bnd.tag === 'sub' || bnd.tag === 'sup')) { put('\\sum ', false); big = true; } else put('\\Sigma ', false); i++; continue; }   // 위아래 끝이 없는 Σ(「기호 Σ 를」)는 글자 크기로 쓴다
       if (OPEN[c]) {
         /* "t (t ≥ 0)" 처럼 띄어 쓴 괄호(조건)는 함숫값 f(x) 와 달리 띄어 놓는다. log₂ (x − 1), sin (π − θ) 와 거듭제곱이 붙는 인수 ₆C₅ (½)⁵ 는 그대로 붙인다 */

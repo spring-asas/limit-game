@@ -296,24 +296,28 @@ window.CONCEPTS = {
   },
   C5: {
     key: [
-      '<b>부정적분</b> ∫x<sup>n</sup> dx = x<sup>n+1</sup>/(n + 1) + C. 미분의 거꾸로.',
-      '<b>정적분</b> ∫<sub>a</sub><sup>b</sup> f(x) dx = F(b) − F(a) (F 는 f 의 한 부정적분)',
-      '<b>성질</b> ∫<sub>a</sub><sup>a</sup> = 0, ∫<sub>a</sub><sup>b</sup> = −∫<sub>b</sub><sup>a</sup>, ∫<sub>a</sub><sup>c</sup> + ∫<sub>c</sub><sup>b</sup> = ∫<sub>a</sub><sup>b</sup>',
-      '<b>대칭 구간</b> ∫<sub>−a</sub><sup>a</sup> 에서 홀수 차수 항은 0, 짝수 차수 항은 2∫<sub>0</sub><sup>a</sup>',
-      '<b>정적분으로 정의된 함수</b> d/dx ∫<sub>a</sub><sup>x</sup> f(t) dt = f(x). x = a 를 넣으면 0.'
+      '<b>부정적분</b> 함수 F(x) 의 도함수가 f(x) 일 때, 곧 F′(x) = f(x) 일 때 F(x) 를 f(x) 의 부정적분이라 한다. <span class="nbu">∫f(x) dx = F(x) + C</span> <span class="nbu">(C 는 적분상수)</span>',
+      '<b>x<sup>n</sup> 의 부정적분</b> n 이 양의 정수일 때 <span class="nbu">∫x<sup>n</sup> dx = <span class="fr"><span>1</span><span>n + 1</span></span>x<sup>n + 1</sup> + C,</span> <span class="nbu">∫1 dx = x + C</span> <span class="nbu">(C 는 적분상수)</span>',
+      '<b>실수배, 합, 차</b> 두 함수 f(x), g(x) 의 부정적분이 존재할 때 <span class="nbu">∫kf(x) dx = k∫f(x) dx</span> <span class="nbu">(k 는 0 이 아닌 실수),</span> <span class="nbu">∫{f(x) + g(x)} dx =</span> <span class="nbu">∫f(x) dx + ∫g(x) dx.</span> 차도 같은 방법으로 나눈다.',
+      '<b>정적분</b> 닫힌구간 [a, b] 에서 연속인 함수 f(x) 의 그래프와 x축 및 두 직선 x = a, x = b 로 둘러싸인 도형에서 f(x) ≥ 0 인 부분의 넓이를 <i>S</i><sub>1</sub>, f(x) ≤ 0 인 부분의 넓이를 <i>S</i><sub>2</sub> 라 할 때 <span class="nbu"><span class="int">∫<small class="ub">b</small><small class="lb">a</small></span>f(x) dx = <i>S</i><sub>1</sub> − <i>S</i><sub>2</sub></span>',
+      '<b>아래끝과 위끝</b> <span class="nbu"><span class="int">∫<small class="ub">a</small><small class="lb">a</small></span>f(x) dx = 0,</span> <span class="nbu"><span class="int">∫<small class="ub">b</small><small class="lb">a</small></span>f(x) dx = −<span class="int">∫<small class="ub">a</small><small class="lb">b</small></span>f(x) dx</span>',
+      '<b>적분과 미분의 관계</b> 함수 f(x) 가 닫힌구간 [a, b] 에서 연속일 때 <span class="nbu"><span class="fr"><span>d</span><span>dx</span></span><span class="int">∫<small class="ub">x</small><small class="lb">a</small></span>f(t) dt = f(x)</span> <span class="nbu">(단, a &lt; x &lt; b)</span>',
+      '<b>부정적분과 정적분의 관계</b> 닫힌구간 [a, b] 에서 연속인 함수 f(x) 의 한 부정적분을 F(x) 라 할 때 <span class="nbu"><span class="int">∫<small class="ub">b</small><small class="lb">a</small></span>f(x) dx = [F(x)]<sub>a</sub><sup>b</sup> =</span> <span class="nbu">F(b) − F(a)</span>',
+      '<b>나누어진 구간</b> 함수 f(x) 가 세 실수 a, b, c 를 포함하는 닫힌구간에서 연속일 때 <span class="nbu"><span class="int">∫<small class="ub">c</small><small class="lb">a</small></span>f(x) dx + <span class="int">∫<small class="ub">b</small><small class="lb">c</small></span>f(x) dx =</span> <span class="nbu"><span class="int">∫<small class="ub">b</small><small class="lb">a</small></span>f(x) dx</span>',
+      '<b>대칭인 함수</b> 함수 f(x) 가 닫힌구간 [−a, a] 에서 연속일 때, f(−x) = f(x) 이면 <span class="nbu"><span class="int">∫<small class="ub">a</small><small class="lb">−a</small></span>f(x) dx = 2<span class="int">∫<small class="ub">a</small><small class="lb">0</small></span>f(x) dx</span>, f(−x) = −f(x) 이면 <span class="nbu"><span class="int">∫<small class="ub">a</small><small class="lb">−a</small></span>f(x) dx = 0</span>'
     ],
     types: {
-      gint: { n: '그래프에서 넓이로 정적분 읽기', how: ['x축 위쪽 부분의 넓이는 그대로 더한다.', 'x축 아래쪽 부분의 넓이는 뺀다.', '삼각형이나 사다리꼴로 나누어 넓이를 구한다.'] },
-      def: { n: '정적분의 계산', how: ['항마다 부정적분을 구한다.', '위끝을 넣은 값에서 아래끝을 넣은 값을 뺀다.'] },
-      cubic: { n: '다항함수의 정적분', how: ['∫x<sup>n</sup> dx = x<sup>n+1</sup>/(n + 1) 로 부정적분 F(x) 를 구한다.', 'F(위끝) − F(아래끝)'] },
-      sym: { n: '대칭 구간의 정적분', how: ['구간이 −a 부터 a 인지 확인한다.', '홀수 차수 항(x, x<sup>3</sup>)은 0 이므로 지운다.', '짝수 차수 항과 상수항만 0 부터 a 까지 적분해 두 배 한다.'] },
-      Fdef: { n: '정적분으로 정의된 함수', how: ['x 에 아래끝을 넣으면 좌변이 0. 우변 = 0 으로 상수 a 를 구한다.', '양변을 x 로 미분하면 좌변은 f(x).', 'f(x) 에 값을 대입한다.'] },
-      fromd: { n: '도함수에서 함수 구하기', how: ['f′(x) 를 적분한다. 적분상수 C 를 빠뜨리지 않는다.', '주어진 함숫값을 넣어 C 를 정한다.', '구한 f(x) 에 대입한다.'] },
-      Fp: { n: '위끝이 x 인 정적분의 미분', how: ['정적분의 위끝이 x 이고 아래끝이 상수일 때,', 'x 로 미분하면 적분하던 식의 t 자리에 x 를 넣은 것이 나온다.', '직접 적분하지 않아도 된다.'] },
-      absint: { n: '절댓값이 든 정적분', how: ['절댓값 안이 0 이 되는 x 를 찾는다.', '그 점에서 구간을 둘로 나누고 절댓값 기호를 푼다.', '두 정적분을 각각 계산해 더한다.'] },
-      join: { n: '적분 구간 잇기', how: ['적분하는 함수가 같은지 확인한다.', '끝이 맞닿은 구간은 하나로 잇는다. 빼는 경우는 겹치는 부분을 떼어 낸다.', '합친 정적분 하나만 계산한다.'] },
-      intlim: { n: '정적분이 든 극한', how: ['f(t) 의 한 부정적분을 F(t) 로 놓는다.', '정적분을 F 의 차로 쓰면 미분계수의 정의 꼴이 된다.', 'F′(a) = f(a) 이므로 f(a) 만 계산한다.'] },
-      fconst: { n: '정적분이 든 등식', how: ['아래끝·위끝이 모두 상수인 정적분은 상수다. k 로 놓는다.', 'f(x) 를 k 가 든 식으로 쓰고 같은 구간에서 다시 적분한다.', 'k 에 대한 방정식을 풀어 f(x) 를 정한다.'] }
+      gint: { n: '그래프에서 넓이로 정적분 읽기', how: ['그래프가 x축과 만나는 점을 찾아 x축 위쪽 부분과 아래쪽 부분으로 나눈다.', '삼각형이나 사다리꼴로 나누어 각 부분의 넓이를 구한다.', 'x축 위쪽 부분의 넓이에서 아래쪽 부분의 넓이를 뺀다.'] },
+      def: { n: '정적분의 계산', how: ['다항함수는 연속이므로 부정적분으로 구할 수 있다. 부정적분을 하나 구해 대괄호에 넣는다. 적분상수는 쓰지 않는다.', '위끝을 넣은 값에서 아래끝을 넣은 값을 뺀다. <span class="nbu">[F(x)]<sub>a</sub><sup>b</sup> = F(b) − F(a)</span>'] },
+      cubic: { n: '다항함수의 정적분', how: ['항마다 적분한다. n 이 양의 정수일 때 <span class="nbu">∫x<sup>n</sup> dx = <span class="fr"><span>1</span><span>n + 1</span></span>x<sup>n + 1</sup> + C</span> <span class="nbu">(C 는 적분상수)</span>', '부정적분을 하나 대괄호에 넣고, 위끝을 넣은 값에서 아래끝을 넣은 값을 뺀다.', '아래끝을 넣은 값은 통째로 괄호에 넣어 뺀다.'] },
+      sym: { n: '대칭 구간의 정적분', how: ['적분 구간이 [−a, a] 꼴인지 확인한다.', '홀수 차수의 항은 그래프가 원점에 대하여 대칭이라 정적분이 0 이다. 지운다.', '짝수 차수의 항과 상수항은 그래프가 y축에 대하여 대칭이다. 0 에서 a 까지 적분해 2배 한다.'] },
+      Fdef: { n: '정적분으로 정의된 함수', how: ['양변의 x 에 아래끝을 넣는다. 아래끝과 위끝이 같은 정적분은 0 이므로 상수 a 의 값이 나온다.', '양변을 x 에 대하여 미분한다. 다항함수 f(x) 는 연속이므로 왼쪽은 f(x) 가 된다.', '구한 f(x) 에 값을 넣는다.'] },
+      fromd: { n: '도함수에서 함수 구하기', how: ['도함수 f′(x) 를 적분하면 f(x) 가 된다. 적분상수 C 를 꼭 붙인다.', '주어진 함숫값을 넣어 C 의 값을 구한다.', '구한 f(x) 에 값을 넣는다.'] },
+      Fp: { n: '위끝이 x 인 정적분의 미분', how: ['아래끝이 상수이고 위끝이 x 인지 확인한다. 적분하는 함수는 다항함수라 연속이다.', 'x 에 대하여 미분하면 적분하던 식의 t 자리에 x 를 넣은 것이 된다. 적분할 필요가 없다.', 'F′(x) 에 주어진 x 의 값을 넣는다.'] },
+      absint: { n: '절댓값이 든 정적분', how: ['절댓값 기호 안의 식이 0 이 되는 x 의 값을 찾는다.', '그 값에서 적분 구간을 나누고 절댓값 기호를 없앤다. 안의 식이 음수인 구간에서는 부호를 바꾼다.', '나눈 구간마다 적분해서 더한다.'] },
+      join: { n: '적분 구간 잇기', how: ['적분하는 함수가 같은지 확인한다.', '더하는 경우, 앞의 위끝과 뒤의 아래끝이 같으면 하나로 잇는다. <span class="nbu"><span class="int">∫<small class="ub">c</small><small class="lb">a</small></span>f(x) dx + <span class="int">∫<small class="ub">b</small><small class="lb">c</small></span>f(x) dx =</span> <span class="nbu"><span class="int">∫<small class="ub">b</small><small class="lb">a</small></span>f(x) dx</span>', '빼는 경우, 아래끝과 위끝을 바꾸면 부호가 바뀌므로 더하기로 고쳐서 잇는다.', '하나로 정리한 정적분을 계산한다.'] },
+      intlim: { n: '정적분이 든 극한', how: ['다항함수 f(t) 의 한 부정적분을 F(t) 라 한다. 곧 F′(t) = f(t) 다.', '정적분을 F(t) 의 함숫값의 차로 쓰면 미분계수의 정의가 보인다. <span class="nbu">lim<sub>h→0</sub> <span class="fr"><span>F(a + h) − F(a)</span><span>h</span></span> = F′(a)</span>', 'F′(a) = f(a) 이므로 f(x) 에 x = a 를 넣는다.'], note: '<span class="nbu">lim<sub>x→a</sub> <span class="fr"><span>F(x) − F(a)</span><span>x − a</span></span> 도</span> F′(a) 다.' },
+      fconst: { n: '정적분이 든 등식', how: ['아래끝과 위끝이 모두 상수인 정적분은 하나의 수다. k 로 놓는다.', 'f(x) 를 k 가 든 식으로 나타내고, 그 식을 정적분에 다시 넣는다.', 'k 에 대한 방정식을 풀어 f(x) 를 정하고 값을 넣는다.'] }
     }
   },
   C6: {

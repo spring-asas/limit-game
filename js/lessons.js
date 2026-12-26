@@ -3635,5 +3635,978 @@
       ] }
   ]);
   })();
+
+  // ══════════ 미적분Ⅰ · 부정적분과 정적분 ══════════
+  (function () {
+  // ════════ 부정적분과 정적분 (C5) · 그림 ════════
+  var P0 = function (x, y) { return [x, y, 1, '']; }, O0 = function (x, y) { return [x, y, 0, '']; };
+  var sgn = function (n) { return n < 0 ? '−' + (-n) : String(n); };
+  var ST = function () { return ['stack', Array.prototype.slice.call(arguments)]; };
+  /* 넓이: 곡선 f 와 곡선 g(없으면 x축) 사이를 a 에서 b 까지 칠한다. 양수인 곳은 파랑, 음수인 곳은 K.fRED 를 넘긴다 */
+  var AR = function (PX, PY, f, a, b, c, g) {
+    var n = 48, i, x, d = '';
+    for (i = 0; i <= n; i++) { x = a + (b - a) * i / n; d += (i ? 'L' : 'M') + r1(PX(x)) + ' ' + r1(PY(f(x))); }
+    for (i = n; i >= 0; i--) { x = a + (b - a) * i / n; d += 'L' + r1(PX(x)) + ' ' + r1(PY(g ? g(x) : 0)); }
+    return pa(d + 'Z', c || K.fBLU);
+  };
+  /* 구간의 끝에 세우는 세로선 */
+  var ED = function (PX, PY, f, xs, c) { return xs.map(function (x) { return Math.abs(f(x)) > 1e-9 ? ln(PX(x), PY(0), PX(x), PY(f(x)), c || BLU, 1.7) : ''; }).join(''); };
+  /* 넓이 속에 쓰는 값('9/2' 는 세로 분수) */
+  var Nv = function (PX, PY, x, y, s, c) { return val(PX(x), PY(y) + 5, s, { z: 15, c: c || BLU, b: 1 }); };
+  /* 대문자 함수 이름이 든 이름표(기울임): (x, y) 는 눈금 좌표 */
+  var Fi = function (PX, PY, x, y, s, c, a, dx, dy) { return mt(PX(x) + (dx || 0), PY(y) + (dy || 0), s, { z: 13.5, c: c || BLU, a: a || 's', b: 1, it: 1 }); };
+  /* 짧은 접선 조각: 점 (a, b) 를 지나고 기울기가 m, 화면에서 반길이 r */
+  var TS = function (PX, PY, a, b, m, r, c, w) { var ux = PX(1) - PX(0), uy = PY(0) - PY(1), dx = ux, dy = -m * uy, d = Math.sqrt(dx * dx + dy * dy); return ln(PX(a) - dx / d * r, PY(b) - dy / d * r, PX(a) + dx / d * r, PY(b) + dy / d * r, c || RED, w || 2.2); };
+  /* 축 아래 · 축 왼쪽의 눈금 글자 */
+  var Ax = function (PX, PY, x, s, c, dx) { return mt(PX(x) + (dx || 0), PY(0) + 16, s, { z: 14, c: c || INK }); };
+  var Ay = function (PX, PY, y, s, c) { return mt(PX(0) - 5, PY(y) + 4.5, s, { z: 14, a: 'e', c: c || INK }); };
+  /* 양쪽 화살촉이 달린 세로 치수 */
+  var DV = function (X, y1, y2, c) { return ln(X, y1, X, y2, c || RED, 1.8) + K.head(X, y1, y1 < y2 ? -Math.PI / 2 : Math.PI / 2, c || RED, 6.5) + K.head(X, y2, y1 < y2 ? Math.PI / 2 : -Math.PI / 2, c || RED, 6.5); };
+  /* x축 아래에 나란한 화살표: 아래끝에서 위끝으로 */
+  var DR = function (PX, PY, a, b, c, dy) { var y = PY(0) + (dy || 22); return ci(PX(a), y, 3, c || GRN) + ar(PX(a), y, PX(b), y, c || GRN, 2); };
+  /* 작은 그래프: 왼쪽 위 (X, Y), 너비 w, 높이 h, 범위 xr · yr, 곡선 [함수, 색, 굵기, 점선] */
+  var MN = function (X, Y, w, h, xr, yr, cs) {
+    var px = function (x) { return X + (x - xr[0]) / (xr[1] - xr[0]) * w; }, py = function (y) { return Y + (yr[1] - y) / (yr[1] - yr[0]) * h; }, s = ln(X, py(0), X + w, py(0), GRY, 1) + ln(px(0), Y, px(0), Y + h, GRY, 1);
+    cs.forEach(function (c) { var d = '', pen = 0, i, x, y; for (i = 0; i <= 80; i++) { x = xr[0] + (xr[1] - xr[0]) * i / 80; y = c[0](x); if (!isFinite(y) || y < yr[0] || y > yr[1]) { pen = 0; continue; } d += (pen ? 'L' : 'M') + r1(px(x)) + ' ' + r1(py(y)); pen = 1; } s += pa(d, 'none', c[1] || BLU, c[2] || 2, c[3]); });
+    return { s: s, px: px, py: py };
+  };
+  var f2x = function (x) { return 2 * x; }, f2x1 = function (x) { return 2 * x + 1; }, fx1 = function (x) { return x - 1; }, fSq = function (x) { return x * x; };
+
+  // ───── 0. 부정적분 ─────
+  /* 처음에 물이 0 L, 1 L, 3 L 든 통 셋에 똑같은 빠르기로 물을 받는다. v: 지난 시간 0~3분 */
+  F.c5tank = function (o) {
+    var x = o.v || 0, B = 172, u = 10, s = '';
+    [0, 1, 3].forEach(function (c, i) {
+      var X = 52 + 98 * i, h0 = c * u, h1 = x * x * u, w = 1.5 + x * 1.5;
+      s += rc(X - 30, 12, 34, 9, '#b9b4cc', INK, 1.1, 2) + rc(X - 3, 12, 11, 15, '#b9b4cc', INK, 1.1, 2) + rc(X - 24, 4, 12, 8, '#b9b4cc', INK, 1.1, 2);
+      if (x) s += rc(X + 2.5 - w / 2, 27, w, B - h0 - h1 - 27, 'rgba(58,110,190,.62)');
+      if (h0) s += rc(X - 31, B - h0, 62, h0, K.fAMB);
+      if (h1) s += rc(X - 31, B - h0 - h1, 62, h1, 'rgba(58,110,190,.36)');
+      s += pa('M' + (X - 32) + ' ' + (B - 126) + 'V' + B + 'H' + (X + 32) + 'V' + (B - 126), 'none', INK, 2);
+      s += mt(X, B + 19, ['x^2', 'x^2 + 1', 'x^2 + 3'][i], { z: 15, c: BLU, b: 1 }) + mt(X, B + 37, (x * x + c) + ' L', { z: 14, up: 1 });
+    });
+    return svg(216, s);
+  };
+  var D5TANK = function (v) { return ['c5tank', { v: v }]; };
+  /* y = x² + C 네 개와 x = −1, 0, 1 에서의 접선 */
+  var D5FAM = function (v) {
+    var a = v - 1, C = [-1, 0, 1, 2], nm = ['y = x^2 − 1', 'y = x^2', 'y = x^2 + 1', 'y = x^2 + 2'];
+    return G({ x: [-2.3, 3.9], y: [-1.7, 5.7], uy: 23, xt: a ? [[a, sgn(a)]] : [], yt: [], c: C.map(function (c) { return PL([c, 0, 1], { d: [-1.9, 1.9] }); }), d: a ? [[a, 0, a, 3]] : [], p: C.map(function (c) { return P0(a, a * a + c); }) },
+      function (PX, PY) { return C.map(function (c, i) { return TS(PX, PY, a, a * a + c, 2 * a, 22, RED, 2.4) + Lb(PX, PY, 2, 3.61 + c, nm[i], BLU, 's', 0, 4); }).join(''); });
+  };
+  /* 위: y = x³ + C, 아래: y = 3x² */
+  var D5DEF = ST(G({ x: [-1.7, 2.9], y: [-2.1, 3.4], uy: 21, xt: tk(1), yt: [], c: [-1, 0, 1].map(function (c) { return PL([c, 0, 0, 1], { d: [-1.2, 1.3] }); }), d: [[1, 0, 1, 2]], p: [P0(1, 0), P0(1, 1), P0(1, 2)] },
+    function (PX, PY) { return [-1, 0, 1].map(function (c) { return TS(PX, PY, 1, 1 + c, 3, 15, RED, 2.4) + Lb(PX, PY, 1.42, 2.2 + c, ['y = x^3 − 1', 'y = x^3', 'y = x^3 + 1'][c + 1], BLU, 's', 0, 4); }).join('') + tx(PX(-1.75), PY(2.6), '접선의 기울기 3', { z: 12.5, c: RED, a: 's' }); }),
+    G({ x: [-1.7, 2.9], y: [-.5, 4.3], uy: 18, xt: tk(1), yt: tk(3), c: [PL([0, 0, 3], { d: [-1.19, 1.19] })], d: [[1, 0, 1, 3], [0, 3, 1, 3]], p: [P0(1, 3)] },
+      function (PX, PY) { return Lb(PX, PY, 1.28, 3.9, 'y = 3x^2', BLU, 's') + ar(PX(2.05), PY(3.1), PX(2.05), PY(.8), GRN, 2) + ar(PX(2.45), PY(.8), PX(2.45), PY(3.1), RED, 2) + tx(PX(2.05) - 5, PY(1.75), '미분', { z: 12.5, c: GRN, a: 'e' }) + tx(PX(2.45) + 5, PY(1.75), '적분', { z: 12.5, c: RED, a: 's' }); }));
+  /* 두 부정적분의 차는 상수 */
+  var D5CC = (function () {
+    var f = function (x) { return .22 * x * x * x - .9 * x + 1.1; };
+    return G({ x: [-2.5, 3.9], y: [-.5, 4.6], uy: 32, xt: [], yt: [], c: [FN(f, { d: [-2.2, 2.5] }), FN(function (x) { return f(x) + 1.5; }, { d: [-2.2, 2.4], col: 1 })] },
+      function (PX, PY) { return [-1.6, .3, 1.3].map(function (x) { return DV(PX(x), PY(f(x)) - 2, PY(f(x) + 1.5) + 2, GRN) + mt(PX(x) + 6, PY(f(x) + .75) + 5, 'C', { z: 14, a: 's', c: GRN, b: 1, it: 1 }); }).join('') + Fi(PX, PY, 2.6, f(2.5), 'y = F(x)', BLU, 's', 0, 5) + Fi(PX, PY, 2.5, f(2.4) + 1.5, 'y = G(x)', RED, 's', 0, 5); });
+  })();
+  /* 위: y = x³ − 3x² + C(C = 0), 아래: y = 3x² − 6x */
+  var D5W0 = ST(G({ x: [-1.5, 3.9], y: [-4.5, 1.4], uy: 19, xt: tk(2), yt: [], c: [PL([0, 0, -3, 1])], d: [[2, 0, 2, -4]], p: [P0(0, 0), P0(2, -4)] },
+    function (PX, PY) { return TS(PX, PY, 0, 0, 0, 20) + TS(PX, PY, 2, -4, 0, 20) + Lb(PX, PY, 1.05, 1, 'y = x^3 − 3x^2', BLU, 's', 0, 0); }),
+    G({ x: [-1.5, 3.9], y: [-3.4, 4.2], uy: 14, xt: tk(2), yt: [], c: [PL([0, -6, 3], { col: 1 })], p: [P0(0, 0), P0(2, 0)] },
+      function (PX, PY) { return Lb(PX, PY, .35, 3.2, 'y = 3x^2 − 6x', RED, 's'); }));
+  /* 적분한 뒤 미분(v 0), 미분한 뒤 적분(v 1): 작은 그래프 셋 */
+  F.c5flow = function (o) {
+    var v = o.v || 0, w = 80, h = 86, Y = 8, X = [2, 110, 218], sq = function (x) { return x * x; }, s = '', T, i;
+    var A = [[sq, BLU, 2.2]], B = v ? [[f2x, GRN, 2.2]] : [-1, 0, 1].map(function (c) { return [function (x) { return x * x * x / 3 + c; }, RED, c ? 1.4 : 2.2]; }), C = v ? [-1, 0, 1].map(function (c) { return [function (x) { return x * x + c; }, BLU, c ? 1.4 : 2.2]; }) : A;
+    [A, B, C].forEach(function (c, k) { s += rc(X[k], Y, w, h, 'rgba(255,255,255,.35)', GRY, .8, 5) + MN(X[k] + 4, Y + 4, w - 8, h - 8, [-2, 2], [-2, 3], c).s; });
+    for (i = 0; i < 2; i++) { T = (i === 0) === (v === 0) ? '적분' : '미분'; s += ar(X[i] + w + 3, Y + h / 2, X[i + 1] - 3, Y + h / 2, T === '적분' ? RED : GRN, 2) + tx(X[i] + w + 14, Y + h / 2 - 8, T, { z: 12, c: T === '적분' ? RED : GRN }); }
+    s += mt(X[0] + w / 2, Y + h + 20, 'y = x^2', { z: 14, c: BLU, b: 1 });
+    s += v ? mt(X[1] + w / 2, Y + h + 20, 'y = 2x', { z: 14, c: GRN, b: 1 }) + mt(X[2] + w / 2, Y + h + 20, 'y = x^2 + C', { z: 14, c: BLU, b: 1, it: 1 }) : EX(X[1] + w / 2 - 5, Y + h + 22, ['y = ', ['f', '1', '3'], 'x^3 +'], { a: 'm', c: RED, z: 13.5 }) + mt(X[1] + w / 2 + 32, Y + h + 22, 'C', { z: 13.5, c: RED, b: 1, it: 1 }) + mt(X[2] + w / 2, Y + h + 20, 'y = x^2', { z: 14, c: BLU, b: 1 });
+    return svg(Y + h + 38, s);
+  };
+  var D5FLOW = function (v) { return ['c5flow', { v: v }]; };
+  /* y = x³ − 2x + 3 (점 (0, 3) 을 지난다) */
+  var D5W1 = G({ x: [-2.3, 3.2], y: [-1.7, 7.6], uy: 18, xt: tk(2), yt: [[7, '7']], c: [PL([0, -2, 0, 1], { thin: 1, dash: 1 }), PL([3, -2, 0, 1])], d: [[2, 0, 2, 7], [0, 7, 2, 7]], p: [P0(0, 3), P0(2, 7)] },
+    function (PX, PY) { return Lb(PX, PY, -.12, 2.9, '(0, 3)', INK, 'e', 0, 14) + Lb(PX, PY, -.2, 5.6, 'y = x^3 − 2x + 3', BLU, 'e') + Lb(PX, PY, 2.3, 4.2, 'y = x^3 − 2x', GRY, 's', 0, 12); });
+  /* y = x⁴ + C 는 모두 도함수가 4x³ */
+  var D5T0 = G({ x: [-1.8, 3], y: [-1.5, 3.7], uy: 32, xt: tk(1), yt: [], c: [-1, 0, 1].map(function (c) { return PL([c, 0, 0, 0, 1], { d: [-1.25, 1.25] }); }), d: [[1, 0, 1, 2]], p: [P0(1, 0), P0(1, 1), P0(1, 2)] },
+    function (PX, PY) { return [-1, 0, 1].map(function (c) { return TS(PX, PY, 1, 1 + c, 4, 20, RED, 2.4) + Lb(PX, PY, 1.35, 2.44 + c, ['y = x^4 − 1', 'y = x^4', 'y = x^4 + 1'][c + 1], BLU, 's', 0, 5); }).join(''); });
+
+  // ───── 1. 부정적분의 계산 ─────
+  /* 위: y = xⁿ⁺¹ ÷ (n + 1), 아래: y = xⁿ. v = n: 0~3 */
+  var D5N = function (v) {
+    var n = v, F1 = function (x) { return Math.pow(x, n + 1) / (n + 1); }, lb = [['y = x'], ['y = ', ['f', '1', '2'], 'x^2'], ['y = ', ['f', '1', '3'], 'x^3'], ['y = ', ['f', '1', '4'], 'x^4']][n];
+    return ST(G({ x: [-1.8, 3], y: [-1.5, 2.5], uy: 26, xt: tk(1), yt: [], c: [FN(F1, { d: [-1.7, [2.3, 2.15, 1.9, 1.75][n]] })], d: [[1, 0, 1, F1(1)]], p: [P0(1, F1(1))] },
+      function (PX, PY) { return TS(PX, PY, 1, F1(1), 1, 26, RED, 2.4) + EX(PX([2.35, 2.25, 2, 1.85][n]), PY(1.8), lb, { c: BLU }) + tx(PX(1.55), PY([.75, .55, .35, .3][n]), '기울기 1', { z: 12.5, c: RED, a: 's' }); }),
+      G({ x: [-1.8, 3], y: [-1.4, 2.3], uy: 26, xt: tk(1), yt: tk(1), c: [FN(function (x) { return Math.pow(x, n); }, { d: [-1.7, [2.6, 2.1, 1.48, 1.3][n]] })], d: n ? [[1, 0, 1, 1], [0, 1, 1, 1]] : [[1, 0, 1, 1]], p: [P0(1, 1)] },
+        function (PX, PY) { return Lb(PX, PY, [1.6, 2.15, 1.6, 1.42][n], [1.35, 1.75, 1.8, 1.8][n], ['y = 1', 'y = x', 'y = x^2', 'y = x^3'][n], BLU, 's'); }));
+  };
+  /* y = x⁴ 과 y = x⁴ ÷ 4 의 x = 1 에서의 기울기 */
+  var D5POW = G({ x: [-1.9, 3.1], y: [-.6, 3.8], uy: 36, xt: tk(1), yt: [], c: [PL([0, 0, 0, 0, 1], { col: 1, dash: 1 }), PL([0, 0, 0, 0, .25])], d: [[1, 0, 1, 1]], p: [P0(1, 1), P0(1, .25)] },
+    function (PX, PY) { return TS(PX, PY, 1, 1, 4, 26, RED, 2) + TS(PX, PY, 1, .25, 1, 28, BLU, 2.4) + tx(PX(1.07), PY(1.75), '기울기 4', { z: 12, c: RED, a: 'e' }) + tx(PX(1.7), PY(.62), '기울기 1', { z: 12.5, c: BLU, a: 's' }) + Lb(PX, PY, .1, 3.3, 'y = x^4', RED, 's', 6, 0) + EX(PX(2.02), PY(3.1), ['y = ', ['f', '1', '4'], 'x^4'], { c: BLU }); });
+  /* y = x² 과 y = 3x 를 더한 y = x² + 3x */
+  var D5SUM = G({ x: [-.7, 3.9], y: [-.8, 7.5], uy: 21, xt: tk(1), yt: tk(1, 3, 4), c: [PL([0, 0, 1], { d: [-.9, 2.15] }), PL([0, 3], { d: [-.3, 1.95] }), PL([0, 3, 1], { col: 1, d: [-.7, 1.62] })], d: [[1, 0, 1, 4], [0, 1, 1, 1], [0, 3, 1, 3], [0, 4, 1, 4]], p: [P0(1, 1), P0(1, 3), P0(1, 4)] },
+    function (PX, PY) { return Lb(PX, PY, 1.72, 7.1, 'y = x^2 + 3x', RED, 's') + Lb(PX, PY, 2.05, 5.5, 'y = 3x', BLU, 's') + Lb(PX, PY, 2.25, 4.2, 'y = x^2', BLU, 's'); });
+  /* 위: y = x³ − 2x² + 5x, 아래: y = 3x² − 4x + 5 */
+  var D5W3 = ST(G({ x: [-2.2, 2.6], y: [-4.6, 10.4], uy: 8, xt: tk(1), yt: tk(4), c: [PL([0, 5, -2, 1])], d: [[1, 0, 1, 4], [0, 4, 1, 4]], p: [P0(1, 4)] },
+    function (PX, PY) { return TS(PX, PY, 1, 4, 4, 24, RED, 2.4) + Lb(PX, PY, -.1, 6.6, 'y = x^3 − 2x^2 + 5x', BLU, 'e', 0, 0) + tx(PX(1.3), PY(3.4), '기울기 4', { z: 12.5, c: RED, a: 's' }); }),
+    G({ x: [-2.2, 2.6], y: [-1.2, 11], uy: 9, xt: tk(1), yt: tk(4), c: [PL([5, -4, 3], { col: 1 })], d: [[1, 0, 1, 4], [0, 4, 1, 4]], p: [P0(1, 4)] },
+      function (PX, PY) { return Lb(PX, PY, .1, 9.4, 'y = 3x^2 − 4x + 5', RED, 's', 4, 0); }));
+  /* 위: y = x³/3 − x² − 3x, 아래: y = (x + 1)(x − 3) */
+  var D5W4 = ST(G({ x: [-3, 5.6], y: [-9.6, 3.6], uy: 8.4, xt: tk(-1, 3), yt: [], c: [PL([0, -3, -1, 1 / 3])], d: [[-1, 0, -1, 5 / 3], [3, 0, 3, -9]], p: [P0(-1, 5 / 3), P0(3, -9)] },
+    function (PX, PY) { return TS(PX, PY, -1, 5 / 3, 0, 16) + TS(PX, PY, 3, -9, 0, 16) + EX(PX(.6), PY(1.9), ['y = ', ['f', '1', '3'], 'x^3 − x^2 − 3x'], { c: BLU }); }),
+    G({ x: [-3, 5.6], y: [-4.6, 6.4], uy: 9, xt: tk(-1, 3), yt: [], c: [PL([-3, -2, 1], { col: 1 })], p: [P0(-1, 0), P0(3, 0)] },
+      function (PX, PY) { return Lb(PX, PY, .25, 5, 'y = x^2 − 2x − 3', RED, 's'); }));
+  /* 두 곡선의 함숫값을 더하면 직선 y = x */
+  var D5W5 = (function () {
+    var f = function (x) { return x * x * x / (x * x + 1); }, g = function (x) { return x / (x * x + 1); };
+    return G({ x: [-.5, 4.4], y: [-.5, 3.3], uy: 44, xt: tk(2), yt: tk(2), c: [FN(f), FN(g), PL([0, 1], { col: 1 })], d: [[2, 0, 2, 2], [0, 2, 2, 2]], p: [P0(2, f(2)), P0(2, g(2)), P0(2, 2)] },
+      function (PX, PY) { return Lb(PX, PY, 2.75, 3.15, 'y = x', RED, 'e') + EX(PX(3.15), PY(2.35), ['y = ', ['f', 'x^3', 'x^2 + 1']], { c: BLU }) + EX(PX(3.15), PY(.72), ['y = ', ['f', 'x', 'x^2 + 1']], { c: BLU }); });
+  })();
+  /* 따로 적분해 곱한 답을 미분한 x³ + 3x² 과 처음 식 x² + 2x */
+  var D5T1 = G({ x: [-3.7, 2.4], y: [-1.7, 5.4], uy: 23, xt: [], yt: [], c: [PL([0, 0, 3, 1], { col: 1, dash: 1 }), PL([0, 2, 1])] },
+    function (PX, PY) { return Lb(PX, PY, -1.5, 4.6, 'y = x^3 + 3x^2', RED, 'e', -6, 0) + Lb(PX, PY, .8, 1, 'y = x^2 + 2x', BLU, 's', 0, 0); });
+
+  // ───── 2. 조건으로 함수 구하기 ─────
+  /* y = x² + C 와 점 (1, 3). v: C = −1, 0, 1, 2, 3 */
+  var D5C = function (v) {
+    var C = v - 1, on = C === 2;
+    return G({ x: [-2.3, 3.6], y: [-1.6, 5.8], uy: 23, xt: tk(1), yt: tk(3), c: [-1, 0, 1, 2, 3].filter(function (c) { return c !== C; }).map(function (c) { return PL([c, 0, 1], { thin: 1, dash: 1, d: [-1.9, 1.9] }); }).concat([PL([C, 0, 1], { col: 1, d: [-2.1, 2.1] })]), d: [[1, 0, 1, 3], [0, 3, 1, 3]], p: [P0(1, 3)] },
+      function (PX, PY) { return ci(PX(1), PY(3), 8, 'none', on ? RED : AMB, 2.2) + Lb(PX, PY, 2.05, 1.55, 'y = x^2' + (C ? (C < 0 ? ' − ' + (-C) : ' + ' + C) : ''), RED, 's') + tx(PX(2.1), PY(.8), on ? '점을 지난다' : '지나지 않는다', { z: 12, c: on ? RED : INK, a: 's' }); });
+  };
+  /* f′(x) = 4x, f(1) = 5 → y = 2x² + 3 */
+  var D5R1 = G({ x: [-2, 3.2], y: [-.8, 7], uy: 21, xt: tk(1), yt: tk(5), c: [PL([0, 0, 2], { thin: 1, dash: 1, d: [-1.62, 1.62] }), PL([3, 0, 2], { d: [-1.4, 1.4] })], d: [[1, 0, 1, 5], [0, 5, 1, 5]], p: [P0(1, 5)] },
+    function (PX, PY) { return Lb(PX, PY, 1.5, 6.5, 'y = 2x^2 + 3', BLU, 's') + Lb(PX, PY, 1.72, 4.7, 'y = 2x^2', GRY, 's') + ar(PX(-1), PY(2.2), PX(-1), PY(4.7), GRN, 2) + mt(PX(-1) + 6, PY(3.3) + 5, '3', { z: 14, c: GRN, a: 's', b: 1 }); });
+  /* 도함수 y = −2x + 3 / y = −x² + 3x + 1 */
+  var D5A1Q = G({ x: [-1.3, 4.6], y: [-2.6, 4.3], uy: 20, xt: [[1.5, '3/2']], yt: tk(3), c: [PL([3, -2], { col: 1 })], p: [P0(0, 3)] },
+    function (PX, PY) { return Lb(PX, PY, .75, 2.4, 'y = −2x + 3', RED, 's', 4, 0); });
+  var D5A1 = G({ x: [-1.3, 4.6], y: [-2.4, 3.9], uy: 25, xt: tk(2), yt: tk(3), c: [PL([1, 3, -1])], d: [[2, 0, 2, 3], [0, 3, 2, 3]], p: [P0(0, 1), P0(2, 3)] },
+    function (PX, PY) { return Lb(PX, PY, 2.65, 2.75, 'y = −x^2 + 3x + 1', BLU, 's', -6, 0) + Lb(PX, PY, -.17, 1.15, '(0, 1)', INK, 'e'); });
+  /* 접선의 기울기가 3x² − 4x 이고 점 (1, 2) 를 지나는 곡선 */
+  var D5A2Q = G({ x: [-1.3, 3.2], y: [-1.8, 5.4], uy: 20, xt: [[4 / 3, '4/3']], yt: [], c: [PL([0, -4, 3], { col: 1 })], p: [P0(0, 0)] },
+    function (PX, PY) { return Lb(PX, PY, .15, 4.6, 'y = 3x^2 − 4x', RED, 's', 4, 0); });
+  var D5A2 = G({ x: [-1.7, 3.3], y: [-2.4, 5], uy: 22, xt: tk(1), yt: tk(2), c: [PL([3, 0, -2, 1])], d: [[1, 0, 1, 2], [0, 2, 1, 2]], p: [P0(1, 2), P0(-1, 0)] },
+    function (PX, PY) { return TS(PX, PY, 1, 2, -1, 20, RED, 2.2) + Lb(PX, PY, 1.12, 2.45, '(1, 2)', INK, 's') + Lb(PX, PY, -1.08, .3, '(−1, 0)', INK, 'e') + Lb(PX, PY, .2, 4.4, 'y = x^3 − 2x^2 + 3', BLU, 's', 2, 0); });
+  /* 도함수의 그래프 f′(x) = 3x(x − 2) 와 함수 f(x) = x³ − 3x² + 4 */
+  var D5A3P = function () { return G({ x: [-1.5, 3.8], y: [-3.9, 4], uy: 15, xt: tk(1, 2), yt: tk(-3), c: [PL([0, -6, 3], { col: 1 })], d: [[1, 0, 1, -3], [0, -3, 1, -3]], p: [P0(0, 0), P0(2, 0), P0(1, -3)] },
+    function (PX, PY) { return Lb(PX, PY, .3, 3.1, 'y = f′(x)', RED, 's'); }); };
+  var D5A3Q = D5A3P();
+  var D5A3 = ST(G({ x: [-1.5, 3.8], y: [-.8, 5.2], uy: 20, xt: tk(2), yt: [], c: [PL([4, 0, -3, 1])], p: [P0(0, 4), P0(2, 0)] },
+    function (PX, PY) { return TS(PX, PY, 0, 4, 0, 20) + TS(PX, PY, 2, 0, 0, 20) + mt(PX(0) - 7, PY(4) - 6, '4', { z: 12, a: 'e' }) + Lb(PX, PY, .85, 3.7, 'y = x^3 − 3x^2 + 4', BLU, 's', 4, -4); }), D5A3P());
+  /* 구간마다 다른 도함수 */
+  var D5A4Q = G({ x: [-1.7, 4], y: [-2.9, 2.9], uy: 24, xt: tk(1), yt: tk(2, -2), c: [PL([0, 2], { col: 1, d: [-1.35, 1] }), PL([-2], { col: 1, d: [1, 3.8] })], d: [[1, 2, 1, -2], [0, 2, 1, 2], [0, -2, 1, -2]], p: [O0(1, 2), O0(1, -2)] },
+    function (PX, PY) { return Lb(PX, PY, 1.35, 1.6, 'y = f′(x)', RED, 's'); });
+  var D5A4 = G({ x: [-1.7, 4], y: [-2.7, 3.2], uy: 25, xt: tk(1, 3), yt: tk(2, -2), c: [PL([1, 0, 1], { d: [-1.45, 1] }), PL([4, -2], { d: [1, 3.3] })], d: [[1, 0, 1, 2], [0, 2, 1, 2], [3, 0, 3, -2], [0, -2, 3, -2]], p: [P0(0, 1), P0(1, 2), P0(3, -2)] },
+    function (PX, PY) { return Lb(PX, PY, 1.7, 1.35, 'y = f(x)', BLU, 's') + Lb(PX, PY, -.12, .95, '(0, 1)', INK, 'e', 0, 12); });
+  /* f′(x) = 2x, f(1) = 3 인 함수는 y = x² + 2 */
+  var D5T2 = G({ x: [-2, 3.2], y: [-.7, 5.6], uy: 26, xt: tk(1), yt: tk(2, 3), c: [PL([3, 0, 1], { col: 1, dash: 1, d: [-1.55, 1.55] }), PL([2, 0, 1], { d: [-1.75, 1.75] })], d: [[1, 0, 1, 3], [0, 3, 1, 3]], p: [P0(0, 2), P0(1, 3)] },
+    function (PX, PY) { return Lb(PX, PY, 1.15, 2.8, '(1, 3)', INK, 's', 2, 4) + Lb(PX, PY, 1.85, 4.6, 'y = x^2 + 2', BLU, 's') + Lb(PX, PY, 1.62, 5.4, 'y = x^2 + 3', RED, 's'); });
+
+  // ───── 3. 정적분의 뜻 ─────
+  /* 빠르기의 그래프와 받은 물의 양. v 0: 일정할 때, 1: 직사각형 4개, 2: 16개 */
+  var D5RF = function (t) { return 1 + 1.35 * t - .27 * t * t; };
+  var D5RATE = function (v) {
+    return G({ x: [-.5, 4.8], y: [-.5, 3.6], uy: 36, xn: ' ', yn: ' ', xt: tk(4), yt: v ? [] : tk(3), c: [v ? FN(D5RF, { d: [0, 4.6] }) : PL([3], { d: [0, 4.6] })], d: [] },
+      function (PX, PY) {
+        var s = '', n = [1, 4, 16][v], i, a, b, m, w = 4 / n;
+        if (!v) s = rc(PX(0), PY(3), PX(4) - PX(0), PY(0) - PY(3), K.fBLU, BLU, 1.5);
+        else for (i = 0; i < n; i++) { a = i * w; b = a + w; m = Math.min(D5RF(a), D5RF(b)); s += rc(PX(a), PY(m), PX(b) - PX(a), PY(0) - PY(m), K.fBLU, BLU, v > 1 ? .8 : 1.3); }
+        return s + tx(PX(0) + 6, PY(3.55), '1분에 들어오는 물의 양(L)', { z: 12.5, c: INK, a: 's' }) + tx(PX(4.95), PY(0) + 30, '시간(분)', { z: 12.5, c: INK, a: 'e' }) + (v ? '' : mt(PX(2), PY(1.5) + 5, '3 × 4 = 12', { z: 15, c: BLU, b: 1 }));
+      });
+  };
+  /* f(x) ≥ 0 인 곡선 아래의 넓이. v 0: 일반, 1: y = x + 1 */
+  var D5WV = function (x) { return 1.9 + .8 * Math.sin(1.15 * x - .4); };
+  var D5AREA = function (v) {
+    if (v) return G({ x: [-.9, 3.4], y: [-.6, 3.8], uy: 36, xt: tk(2), yt: tk(1, 3), c: [PL([1, 1])], d: [[0, 3, 2, 3]], p: [] },
+      function (PX, PY) { var f = function (x) { return x + 1; }; return AR(PX, PY, f, 0, 2) + ED(PX, PY, f, [0, 2]) + Lb(PX, PY, 2.35, 3.05, 'y = x + 1', BLU, 's', 2, 4) + Nv(PX, PY, 1.1, .85, '4', BLU); });
+    return G({ x: [-.6, 5], y: [-.6, 3.4], uy: 38, xt: [], yt: [], c: [FN(D5WV, { d: [.2, 4.7] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, D5WV, 1, 3.8) + ED(PX, PY, D5WV, [1, 3.8]) + Ax(PX, PY, 1, 'a') + Ax(PX, PY, 3.8, 'b') + Fi(PX, PY, 2.4, 1.05, 'S', BLU, 'm') + Lb(PX, PY, 3.45, 3.05, 'y = f(x)', BLU, 's'); });
+  };
+  /* 작은 삼각형(x = 0 과 1 사이, x축 아래)의 넓이 1/2 을 y축 왼쪽에 쓰고 가는 선으로 잇는다 */
+  var D5HF = function (PX, PY, x) { return ln(PX(x) + 9, PY(-.5), PX(.16), PY(-.42), RED, 1) + val(PX(x), PY(-.55) + 5, '1/2', { z: 15, c: RED, b: 1 }); };
+  /* 좁은 삼각형의 넓이를 밖에 쓰고 잇는 선: 이름표 자리 (x, y), 가리키는 점 (p, q) */
+  var D5LD = function (PX, PY, x, y, p, q, s, c) { return ln(PX(x) + (p > x ? 9 : -9), PY(y), PX(p), PY(q), c, 1) + val(PX(x), PY(y) + 5, s, { z: 15, c: c, b: 1 }); };
+  /* x축의 위와 아래에 걸친 곡선. v 0: 일반, 1: y = x − 1 */
+  var D5SG = function (x) { return .28 * (x - .4) * (x - 3) * (x - 5.3); };
+  var D5S12 = function (v) {
+    if (v) return G({ x: [-.9, 4], y: [-1.5, 2.8], uy: 36, xt: tk(1, 3), yt: tk(-1), c: [PL([-1, 1])], p: [] },
+      function (PX, PY) { return AR(PX, PY, fx1, 0, 1, K.fRED) + AR(PX, PY, fx1, 1, 3) + ED(PX, PY, fx1, [3]) + Lb(PX, PY, 2.2, 1.85, 'y = x − 1', BLU, 'e') + Nv(PX, PY, 2.35, .5, '2', BLU) + D5HF(PX, PY, -.68); });
+    return G({ x: [-.6, 5.6], y: [-1.9, 2.3], uy: 38, xt: [], yt: [], c: [FN(D5SG, { d: [.15, 5.5] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, D5SG, 1, 3) + AR(PX, PY, D5SG, 3, 4.8, K.fRED) + ED(PX, PY, D5SG, [1]) + ED(PX, PY, D5SG, [4.8], RED) + Ax(PX, PY, 1, 'a') + mt(PX(4.8), PY(0) - 7, 'b', { z: 14 }) + mt(PX(1.85), PY(.6) + 5, 'S_1', { z: 15, c: BLU, b: 1, it: 1 }) + mt(PX(4), PY(-.55) + 5, 'S_2', { z: 15, c: RED, b: 1, it: 1 }) + Lb(PX, PY, 2.35, 1.75, 'y = f(x)', BLU, 's', 2, 0); });
+  };
+  /* 아래끝과 위끝의 크기. v 0: 1 에서 3 까지, 1: 3 에서 1 까지, 2: 2 에서 2 까지 */
+  var D5REV = function (v) {
+    var f = function (x) { return x; };
+    return G({ x: [-.8, 4.2], y: [-1.1, 3.7], uy: 32, xt: v === 2 ? tk(2) : tk(1, 3), yt: [], c: [PL([0, 1])], p: v === 2 ? [P0(2, 2)] : [] },
+      function (PX, PY) { return (v === 2 ? ED(PX, PY, f, [2], RED) : AR(PX, PY, f, 1, 3, v ? K.fRED : K.fBLU) + ED(PX, PY, f, [1, 3], v ? RED : BLU) + DR(PX, PY, v ? 3 : 1, v ? 1 : 3, v ? RED : BLU, 25) + Nv(PX, PY, 2.15, .8, '4', v ? RED : BLU)) + Lb(PX, PY, 3.45, 2.75, 'y = x', BLU, 's', 4, 0); });
+  };
+  /* y = x − 1, [0, 4]. d: 1 이면 값까지 */
+  var D5V4 = function (d) {
+    return G({ x: [-1.1, 5], y: [-1.5, 3.7], uy: 31, xt: tk(1, 4), yt: tk(-1), c: [PL([-1, 1])], d: [[0, 3, 4, 3]], p: [] },
+      function (PX, PY) { return AR(PX, PY, fx1, 0, 1, K.fRED) + AR(PX, PY, fx1, 1, 4) + ED(PX, PY, fx1, [4]) + Lb(PX, PY, 2.35, 1.95, 'y = x − 1', BLU, 'e') + mt(PX(0) - 5, PY(3) + 4.5, '3', { z: 12.5, a: 'e' }) + (d ? val(PX(3), PY(.75) + 5, '9/2', { z: 15, c: BLU, b: 1 }) + D5HF(PX, PY, -.86) : mt(PX(3), PY(.75) + 5, 'S_1', { z: 15, c: BLU, b: 1, it: 1 }) + ln(PX(-.62), PY(-.5), PX(.16), PY(-.4), RED, 1) + mt(PX(-.86), PY(-.55) + 5, 'S_2', { z: 15, c: RED, b: 1, it: 1 })); });
+  };
+  var D5V4A = D5V4(0), D5V4B = D5V4(1);
+  /* y = √(4 − x²) 는 반원 */
+  var D5V5 = (function () {
+    var f = function (x) { return Math.sqrt(Math.max(0, 4 - x * x)); };
+    return G({ x: [-2.7, 2.9], y: [-.6, 2.5], uy: 42.8, xt: tk(-2, 2), yt: tk(2), c: [FN(f, { d: [-2, 2] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, -2, 2) + ln(PX(0), PY(0), PX(1.2), PY(1.6), RED, 1.6) + mt(PX(.72), PY(.7) + 2, '2', { z: 14, c: RED, a: 's', b: 1 }) + EX(PX(1.55), PY(1.75), ['y = ', ['r', '4 − x^2']], { c: BLU }); });
+  })();
+  /* 꺾은 선 (0, 2), (2, 2), (4, −2). d: 1 이면 칠하고 값까지 */
+  var D5V6 = function (d) {
+    var f = function (x) { return x < 2 ? 2 : 6 - 2 * x; };
+    return G({ x: [-.8, 5], y: [-2.6, 2.8], uy: 28, xt: tk(2, 3, 4), yt: tk(2, -2), c: [SG([0, 2, 2, 2, 4, -2])], d: [[2, 0, 2, 2], [4, 0, 4, -2], [0, -2, 4, -2]], p: [P0(0, 2), P0(2, 2), P0(4, -2)] },
+      function (PX, PY) { return (d ? AR(PX, PY, f, 0, 2) + AR(PX, PY, f, 2, 3) + AR(PX, PY, f, 3, 4, K.fRED) + Nv(PX, PY, 1, 1, '4', BLU) + Nv(PX, PY, 2.32, .52, '1', BLU) + Nv(PX, PY, 3.72, -.62, '1', RED) : '') + Lb(PX, PY, 2.35, 1.9, 'y = f(x)', BLU, 's', 4, 0); });
+  };
+  var D5V6A = D5V6(0), D5V6B = D5V6(1);
+  /* y = 2 − 2x, [0, 3]: 위의 넓이 1, 아래의 넓이 4 */
+  var D5T3 = (function () {
+    var f = function (x) { return 2 - 2 * x; };
+    return G({ x: [-.9, 4.2], y: [-4.6, 2.8], uy: 22, xt: tk(1), yt: tk(2, -4), c: [PL([2, -2])], d: [[0, -4, 3, -4]], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 1) + AR(PX, PY, f, 1, 3, K.fRED) + ED(PX, PY, f, [3], RED) + Nv(PX, PY, .3, .55, '1', BLU) + Nv(PX, PY, 2.45, -1.2, '4', RED) + mt(PX(3), PY(0) - 6, '3', { z: 12 }) + Lb(PX, PY, .75, 1.6, 'y = 2 − 2x', BLU, 's'); });
+  })();
+
+  // ───── 4. 적분과 미분의 관계 ─────
+  /* 위: y = t + 1 아래의 넓이 S(x), 아래: y = S(x). v = x: 0~3 */
+  var D5GROW = function (v) {
+    var x = v, f = function (t) { return t + 1; }, S = function (t) { return t * t / 2 + t; };
+    return ST(G({ x: [-.7, 4], y: [-.7, 4.6], uy: 20, xn: 't', xt: x ? tk(x) : [], yt: tk(1), c: [PL([1, 1], { d: [-.5, 3.6] })], p: x ? [P0(x, x + 1)] : [P0(0, 1)] },
+      function (PX, PY) { return (x ? AR(PX, PY, f, 0, x) + ED(PX, PY, f, [0, x]) + Fi(PX, PY, x * .56, x * .28 + .1, 'S(' + x + ')', BLU, 'm') : '') + Lb(PX, PY, 1.7, 3.6, 'y = t + 1', BLU, 'e', 0, 0); }),
+      G({ x: [-.7, 4], y: [-.8, 8.4], uy: 13, xt: x ? tk(x) : [], yt: x ? [[S(x), ['0', '3/2', '4', '15/2'][x]]] : [], c: [FN(S, { thin: 1, dash: 1, d: [0, 3.05] })].concat(x ? [FN(S, { col: 1, d: [0, x] })] : []), d: x ? [[x, 0, x, S(x)], [0, S(x), x, S(x)]] : [], p: [P0(x, S(x))] },
+        function (PX, PY) { return Fi(PX, PY, 3.15, 6.6, 'y = S(x)', RED, 's'); }));
+  };
+  /* 얇은 띠: v 0 → h = 1, 1 → 0.5, 2 → 0.1. 아래에 띠의 넓이를 h 로 나눈 값의 표 */
+  var D5STRIP = function (v) {
+    var h = [1, .5, .1][v], f = function (t) { return t + 1; };
+    return ST(G({ x: [-.6, 3], y: [-.6, 3.5], uy: 34, xn: 't', xt: tk(1), yt: tk(2), c: [PL([1, 1])], d: [[0, 2, 1, 2]], p: [P0(1, 2)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 1, K.fGRY) + AR(PX, PY, f, 1, 1 + h, K.fAMB) + ED(PX, PY, f, [1, 1 + h], AMB) + Fi(PX, PY, .5, .55, 'S(1)', INK, 'm') + mt(PX(1 + h) + (v === 2 ? 16 : 0), PY(0) + 16, '1 + h', { z: 13, c: AMB, b: 1 }) + Lb(PX, PY, 1.75, 3.05, 'y = t + 1', BLU, 'e', -4, 0); }),
+      ['tbl', { cols: ['1', '0.5', '0.1', '0.01'], cn: 'h', to: '0', rows: [{ n: ['넓이 ÷', 'h'], v: ['2.5', '2.25', '2.05', '2.005'], to: '2', hc: v }], hc: v, lw: 66, tw: 40 }]);
+  };
+  /* 띠의 넓이는 두 직사각형의 넓이 사이에 있다 */
+  var D5MM = (function () {
+    var f = function (t) { return .7 + .22 * t * t; }, a = 1, p = 2.6, q = 3.5;
+    return G({ x: [-.6, 5], y: [-.6, 3.9], uy: 36, xn: 't', xt: [], yt: [], c: [FN(f, { d: [.2, 3.8] })], d: [[0, f(p), p, f(p)], [0, f(q), q, f(q)]], p: [] },
+      function (PX, PY) {
+        return AR(PX, PY, f, a, p, K.fGRY) + rc(PX(p), PY(f(q)), PX(q) - PX(p), PY(0) - PY(f(q)), 'none', RED, 1.6) + AR(PX, PY, f, p, q, K.fAMB) + rc(PX(p), PY(f(p)), PX(q) - PX(p), PY(0) - PY(f(p)), 'none', BLU, 1.6) + ED(PX, PY, f, [a], INK) +
+          Ax(PX, PY, a, 'a') + Ax(PX, PY, p, 'x', INK, -2) + mt(PX(q) + 8, PY(0) + 16, 'x + Δx', { z: 13.5 }) + Ay(PX, PY, f(p), 'm', BLU) + mt(PX(0) - 5, PY(f(q)) + 4.5, 'M', { z: 14, a: 'e', c: RED, it: 1 }) + Fi(PX, PY, 1.85, .65, 'S(x)', INK, 'm') + Lb(PX, PY, 3.8, 3.2, 'y = f(t)', BLU, 's', 4, 0);
+      });
+  })();
+  /* 아래끝 a = 0, 1, 2 에 따라: 위 y = 2t, 아래 y = x² − a² */
+  var D5LOW = function (v) {
+    var a = v, nm = ['y = x^2', 'y = x^2 − 1', 'y = x^2 − 4'];
+    return ST(G({ x: [-.8, 4.7], y: [-.9, 7.2], uy: 13, xn: 't', xt: a ? tk(a, 3) : tk(3), yt: [], c: [PL([0, 2], { d: [-.3, 3.45] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f2x, a, 3) + ED(PX, PY, f2x, [a, 3]) + Lb(PX, PY, 2.5, 6.2, 'y = 2t', BLU, 'e') + Nv(PX, PY, 2.35, 1.7, String(9 - a * a), BLU); }),
+      G({ x: [-.8, 4.7], y: [-4.3, 9.6], uy: 9, xt: a ? tk(a, 3) : tk(3), yt: tk(9 - a * a), c: [0, 1, 2].filter(function (k) { return k !== a; }).map(function (k) { return PL([-k * k, 0, 1], { thin: 1, dash: 1, d: [0, 3.05] }); }).concat([PL([-a * a, 0, 1], { col: 1, d: [0, 3.05] })]), d: [[3, 0, 3, 9 - a * a], [0, 9 - a * a, 3, 9 - a * a]], p: [P0(a, 0), P0(3, 9 - a * a)] },
+        function (PX, PY) { return Lb(PX, PY, 3.2, 8.5 - a * a, nm[a], RED, 's', 2, 0); }));
+  };
+  /* y = x² − x − 5. d: 1 이면 점 (3, 1) */
+  var D5X1 = function (d) { return G({ x: [-2.7, 4.6], y: [-5.8, 4.2], uy: 16, xn: d ? 'x' : 't', xt: d ? tk(3) : tk(2), yt: d ? tk(1) : [], c: [PL([-5, -1, 1], { col: d })], d: d ? [[3, 0, 3, 1], [0, 1, 3, 1]] : [], p: d ? [P0(3, 1)] : [] },
+    function (PX, PY) { return Lb(PX, PY, .3, 3.3, d ? 'y = x^2 − x − 5' : 'y = t^2 − t − 5', d ? RED : BLU, 's', 2, 0); }); };
+  var D5X1A = D5X1(0), D5X1B = D5X1(1);
+  /* y = t² + 1 아래, x 에서 3 까지: x 가 커지면 줄어든다 */
+  var D5X2 = G({ x: [-1, 4], y: [-1, 10.6], uy: 14, xn: 't', xt: tk(3), yt: tk(1), c: [PL([1, 0, 1], { d: [-1, 3.07] })], p: [] },
+    function (PX, PY) { var f = function (x) { return x * x + 1; }; return AR(PX, PY, f, 1.3, 3) + ED(PX, PY, f, [1.3, 3]) + Ax(PX, PY, 1.3, 'x') + ar(PX(1.3) + 3, PY(1.35), PX(2.05), PY(1.35), RED, 2.2) + Lb(PX, PY, .3, 8, 'y = t^2 + 1', BLU, 's', 4, 0) + Fi(PX, PY, 2.45, 2.6, 'F(x)', BLU, 'm'); });
+  /* 두 끝이 모두 상수: y = 3t² + 1, [0, 2] */
+  var D5T4 = G({ x: [-1.1, 3.3], y: [-1.2, 13.6], uy: 11, xn: 't', xt: tk(2), yt: [], c: [PL([1, 0, 3], { d: [-1.1, 2.04] })], p: [] },
+    function (PX, PY) { var f = function (x) { return 3 * x * x + 1; }; return AR(PX, PY, f, 0, 2) + ED(PX, PY, f, [0, 2]) + Lb(PX, PY, .2, 9.4, 'y = 3t^2 + 1', BLU, 's', 4, 0); });
+
+  // ───── 5. 정적분의 계산 ─────
+  /* 위: 빠르기 y = 2t, 아래: 물의 양 y = t² + 1. 1 에서 3 까지 늘어난 양 8 */
+  var D5LATER = ST(G({ x: [-.6, 4.4], y: [-.9, 7.2], uy: 13, xn: 't', xt: tk(1, 3), yt: [], c: [PL([0, 2], { d: [0, 3.45] })], p: [] },
+    function (PX, PY) { return AR(PX, PY, f2x, 1, 3) + ED(PX, PY, f2x, [1, 3]) + Nv(PX, PY, 2.15, 1.7, '8', BLU) + Lb(PX, PY, 2.6, 6.1, 'y = 2t', BLU, 'e'); }),
+    G({ x: [-.6, 4.4], y: [-1, 11.4], uy: 10.5, xn: 't', xt: tk(1, 3), yt: tk(2, 10), c: [PL([1, 0, 1], { col: 1, d: [0, 3.15] })], d: [[1, 0, 1, 2], [3, 0, 3, 10], [0, 2, 3.55, 2], [0, 10, 3.55, 10]], p: [P0(1, 2), P0(3, 10)] },
+      function (PX, PY) { return DV(PX(3.45), PY(10) + 1, PY(2) - 1, BLU) + mt(PX(3.45) + 7, PY(6) + 5, '8', { z: 15, c: BLU, b: 1, a: 's' }) + Lb(PX, PY, 1.95, 7, 'y = t^2 + 1', RED, 'e', 4, 0); }));
+  /* 위: y = f(x) 아래의 넓이, 아래: y = F(x) 의 함숫값의 차 */
+  var D5FTC = (function () {
+    var f = function (x) { return 1.05 + .55 * Math.sin(x); }, Fx = function (x) { return 1.05 * x - .55 * Math.cos(x) + .35; }, a = 1, b = 3.5;
+    return ST(G({ x: [-.6, 5.7], y: [-.5, 2.3], uy: 38, xt: [], yt: [], c: [FN(f, { d: [.1, 4.4] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, a, b) + ED(PX, PY, f, [a, b]) + Ax(PX, PY, a, 'a') + Ax(PX, PY, b, 'b') + Lb(PX, PY, 3, 1.75, 'y = f(x)', BLU, 's', 0, 0); }),
+      G({ x: [-.6, 5.7], y: [-.6, 5.1], uy: 21, xt: [], yt: [], c: [FN(Fx, { col: 1, d: [.2, 3.9] })], d: [[a, 0, a, Fx(a)], [b, 0, b, Fx(b)], [0, Fx(a), 4.1, Fx(a)], [0, Fx(b), 4.1, Fx(b)]], p: [P0(a, Fx(a)), P0(b, Fx(b))] },
+        function (PX, PY) { return Ax(PX, PY, a, 'a') + Ax(PX, PY, b, 'b') + DV(PX(3.95), PY(Fx(b)) + 1, PY(Fx(a)) - 1, BLU) + Fi(PX, PY, 4.05, (Fx(a) + Fx(b)) / 2, 'F(b) − F(a)', BLU, 's', 1, 5).replace('font-size="13.5"', 'font-size="12"') + Fi(PX, PY, 1.95, 3.5, 'y = F(x)', RED, 'e', 0, 0); }));
+  })();
+  /* y = 3x + 1, [0, 2] */
+  var D5Z1 = G({ x: [-1, 3.3], y: [-.9, 7.9], uy: 18, xt: tk(2), yt: tk(1, 7), c: [PL([1, 3])], d: [[0, 7, 2, 7]], p: [] },
+    function (PX, PY) { var f = function (x) { return 3 * x + 1; }; return AR(PX, PY, f, 0, 2) + ED(PX, PY, f, [0, 2]) + Lb(PX, PY, 1.35, 6.1, 'y = 3x + 1', BLU, 'e'); });
+  /* y = 3x² − 2x + 1, [−1, 2] */
+  var D5Z2 = G({ x: [-1.5, 4.1], y: [-1.1, 10], uy: 15, xt: tk(-1, 2), yt: tk(1), c: [PL([1, -2, 3], { d: [-1.3, 2.05] })], p: [] },
+    function (PX, PY) { var f = function (x) { return 3 * x * x - 2 * x + 1; }; return AR(PX, PY, f, -1, 2) + ED(PX, PY, f, [-1, 2]) + Lb(PX, PY, 2.15, 7.4, 'y = 3x^2 − 2x + 1', BLU, 's'); });
+  /* y = x² + C 에서 x = 1 과 x = 2 의 함숫값의 차. v: C = 0, 1, 3 */
+  var D5CST = function (v) {
+    var c = [0, 1, 3][v];
+    return G({ x: [-1, 3.8], y: [-.9, 8.2], uy: 18.5, xt: tk(1, 2), yt: tk(1 + c, 4 + c), c: [0, 1, 3].filter(function (k) { return k !== c; }).map(function (k) { return PL([k, 0, 1], { thin: 1, dash: 1, d: [-1, 2.2] }); }).concat([PL([c, 0, 1], { col: 1, d: [-1, 2.2] })]), d: [[1, 0, 1, 1 + c], [2, 0, 2, 4 + c], [0, 1 + c, 2.6, 1 + c], [0, 4 + c, 2.6, 4 + c]], p: [P0(1, 1 + c), P0(2, 4 + c)] },
+      function (PX, PY) { return DV(PX(2.5), PY(4 + c) + 1, PY(1 + c) - 1, BLU) + mt(PX(2.5) + 7, PY(2.5 + c) + 5, '3', { z: 15, c: BLU, b: 1, a: 's' }) + Lb(PX, PY, 2.75, 1.1 + c * .1, c ? 'y = x^2 + ' + c : 'y = x^2', RED, 's', 2, v === 2 ? 0 : 0); });
+  };
+  /* y = 2x + 1, 2 에서 0 으로 */
+  var D5Z3 = G({ x: [-1, 3.3], y: [-1.3, 5.7], uy: 23, xt: tk(2), yt: tk(1, 5), c: [PL([1, 2])], d: [[0, 5, 2, 5]], p: [] },
+    function (PX, PY) { return AR(PX, PY, f2x1, 0, 2, K.fRED) + ED(PX, PY, f2x1, [0, 2], RED) + DR(PX, PY, 2, 0, RED, 25) + Lb(PX, PY, 1.35, 4.3, 'y = 2x + 1', BLU, 'e') + Nv(PX, PY, 1.15, 1.25, '6', RED); });
+  /* y = 2x − 3, [−1, 2]: 아래 25/4, 위 1/4 */
+  var D5T5 = G({ x: [-1.9, 3.3], y: [-5.6, 2.2], uy: 21, xt: tk(2), yt: tk(-3), c: [PL([-3, 2])], p: [] },
+    function (PX, PY) { var f = function (x) { return 2 * x - 3; }; return AR(PX, PY, f, -1, 1.5, K.fRED) + AR(PX, PY, f, 1.5, 2) + ED(PX, PY, f, [-1], RED) + ED(PX, PY, f, [2]) + mt(PX(-1), PY(0) - 6, '−1', { z: 12 }) + Lb(PX, PY, .85, -2.4, 'y = 2x − 3', BLU, 's', 0, 0); });
+  /* y = 2x − 1, [0, a]. d: 1 이면 a = 3 */
+  var D5Z4 = function (d) { return G({ x: [-1, 4.3], y: [-1.7, 5.9], uy: 21, xt: d ? tk(3) : [], yt: tk(-1), c: [PL([-1, 2])], p: [] },
+    function (PX, PY) { var f = function (x) { return 2 * x - 1; }; return AR(PX, PY, f, 0, .5, K.fRED) + AR(PX, PY, f, .5, 3) + ED(PX, PY, f, [3]) + (d ? '' : Ax(PX, PY, 3, 'a')) + Lb(PX, PY, 2.2, 4.1, 'y = 2x − 1', BLU, 'e'); }); };
+  var D5Z4A = D5Z4(0), D5Z4B = D5Z4(1);
+
+  // ───── 6. 정적분의 성질 ─────
+  /* y = x + 1 아래의 넓이 = y = 1 아래의 직사각형 + 그 위의 y = x 몫 */
+  var D5ADD = G({ x: [-1, 3.4], y: [-.7, 3.7], uy: 37, xt: tk(2), yt: tk(1), c: [PL([1, 1]), PL([1], { thin: 1, dash: 1 })], p: [] },
+    function (PX, PY) { var f = function (x) { return x + 1; }, g = function () { return 1; }; return AR(PX, PY, f, 0, 2, K.fBLU, g) + AR(PX, PY, g, 0, 2, K.fAMB) + ED(PX, PY, f, [0, 2]) + Nv(PX, PY, 1.42, 1.55, '2', BLU) + Nv(PX, PY, 1, .5, '2', AMB) + Lb(PX, PY, 1.35, 2.75, 'y = x + 1', BLU, 'e') + Lb(PX, PY, 2.35, 1.2, 'y = 1', BLU, 's'); });
+  /* y = (x + 2)² 과 y = (x − 2)² 사이, [0, 1] */
+  var D5DIF = G({ x: [-1.2, 3.1], y: [-1, 9.8], uy: 15.5, xt: tk(1), yt: [], c: [PL([4, 4, 1], { d: [-1.2, 1.12] }), PL([4, -4, 1], { col: 1, d: [-1.1, 3.1] })], p: [] },
+    function (PX, PY) { var f = function (x) { return (x + 2) * (x + 2); }, g = function (x) { return (x - 2) * (x - 2); }; return AR(PX, PY, f, 0, 1, K.fBLU, g) + ln(PX(1), PY(g(1)), PX(1), PY(f(1)), BLU, 1.7) + Lb(PX, PY, 1.25, 8.2, 'y = (x + 2)^2', BLU, 's') + Lb(PX, PY, 1.55, 2.6, 'y = (x − 2)^2', RED, 's', 4, 0); });
+  /* y = 2x + 1, [0, 3] 을 c 에서 나누기. v: c = 1, 2 */
+  var D5CUT = function (v) {
+    var c = v + 1;
+    return G({ x: [-1, 4.3], y: [-.9, 7.7], uy: 19, xt: tk(c, 3), yt: tk(1, 7), c: [PL([1, 2])], d: [[0, 7, 3, 7]], p: [] },
+      function (PX, PY) { return AR(PX, PY, f2x1, 0, c) + AR(PX, PY, f2x1, c, 3, K.fAMB) + ED(PX, PY, f2x1, [0, c]) + ED(PX, PY, f2x1, [3], AMB) + Nv(PX, PY, c * .58, .8 + c * .15, v ? '6' : '2', BLU) + Nv(PX, PY, (c + 3) / 2 + .05, 2.2 + v * .4, v ? '6' : '10', AMB) + Lb(PX, PY, 1.95, 5.6, 'y = 2x + 1', BLU, 'e'); });
+  };
+  /* 일반: a < c < b */
+  var D5CUTG = G({ x: [-.6, 5], y: [-.6, 3.3], uy: 38, xt: [], yt: [], c: [FN(D5WV, { d: [.2, 4.7] })], p: [] },
+    function (PX, PY) { return AR(PX, PY, D5WV, .8, 2.4) + AR(PX, PY, D5WV, 2.4, 4, K.fAMB) + ED(PX, PY, D5WV, [.8, 2.4]) + ED(PX, PY, D5WV, [4], AMB) + Ax(PX, PY, .8, 'a') + Ax(PX, PY, 2.4, 'c') + Ax(PX, PY, 4, 'b') + Lb(PX, PY, 3.4, 3.05, 'y = f(x)', BLU, 's'); });
+  /* c 가 구간 밖에 있을 때: y = 2x + 1. v 0: 0 에서 3, 1: 3 에서 2, 2: 0 에서 2 */
+  var D5OUT = function (v) {
+    var a = [0, 3, 0][v], b = [3, 2, 2][v], c = v === 1 ? RED : BLU;
+    return G({ x: [-1, 4.3], y: [-1.6, 7.7], uy: 18.5, xt: tk(2, 3), yt: tk(1), c: [PL([1, 2])], p: [] },
+      function (PX, PY) { return AR(PX, PY, f2x1, Math.min(a, b), Math.max(a, b), v === 1 ? K.fRED : K.fBLU) + ED(PX, PY, f2x1, [a, b], c) + DR(PX, PY, a, b, c, 25) + Nv(PX, PY, [1.8, 2.5, 1.2][v], [1.7, 2.4, 1.2][v], ['12', '6', '6'][v], c) + Lb(PX, PY, 1.95, 5.6, 'y = 2x + 1', BLU, 'e'); });
+  };
+  /* y = 3x² + 2x, [0, 1] 과 [1, 2] */
+  var D5P5 = G({ x: [-1.2, 3.1], y: [-1.6, 16.8], uy: 9.4, xt: tk(1, 2), yt: [], c: [PL([0, 2, 3], { d: [-1.2, 2.04] })], p: [] },
+    function (PX, PY) { var f = function (x) { return 3 * x * x + 2 * x; }; return AR(PX, PY, f, 0, 1) + AR(PX, PY, f, 1, 2, K.fAMB) + ED(PX, PY, f, [1]) + ED(PX, PY, f, [2], AMB) + Lb(PX, PY, 1.6, 13, 'y = 3x^2 + 2x', BLU, 'e'); });
+  /* y = 2x + 1, [−1, 3] 에서 [1, 3] 을 뺀다 */
+  var D5P6 = G({ x: [-2, 4.3], y: [-1.7, 7.6], uy: 18.5, xt: tk(-1, 1, 3), yt: [], c: [PL([1, 2])], p: [] },
+    function (PX, PY) { return AR(PX, PY, f2x1, -1, -.5, K.fRED) + AR(PX, PY, f2x1, -.5, 1) + AR(PX, PY, f2x1, 1, 3, K.fGRY) + ED(PX, PY, f2x1, [-1], RED) + ED(PX, PY, f2x1, [1]) + ED(PX, PY, f2x1, [3], GRY) + Lb(PX, PY, 1.95, 5.9, 'y = 2x + 1', BLU, 'e'); });
+  /* 넓이 6 과 3 으로 나누어진 곡선 아래. d: 1 이면 3 까지 */
+  var D5P7 = function (d) {
+    var f = function (x) { return 1.8057 + .3585 * Math.cos(.95 * x + .2); };   // −1 에서 2 까지 6, 2 에서 4 까지 3 이 되게 맞춘 곡선
+    return G({ x: [-1.9, 5.3], y: [-.7, 2.9], uy: 42, xt: tk(-1, 2, 4), yt: [], c: [FN(f, { d: [-1.6, 4.7] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, -1, 2) + AR(PX, PY, f, 2, 4, K.fAMB) + ED(PX, PY, f, [-1, 2]) + ED(PX, PY, f, [4], AMB) + Nv(PX, PY, .75, .85, '6', BLU) + Nv(PX, PY, 3, .65, d ? '3' : '?', AMB) + Lb(PX, PY, 2.1, 2.1, 'y = f(x)', BLU, 's'); });
+  };
+  var D5P7A = D5P7(0), D5P7B = D5P7(1);
+  /* y = x 와 y = x², [0, 2] */
+  var D5T6 = G({ x: [-.9, 3.4], y: [-.7, 4.6], uy: 31, xt: tk(2), yt: tk(2, 4), c: [PL([0, 0, 1]), PL([0, 1], { col: 1 })], d: [[0, 4, 2, 4], [0, 2, 2, 2]], p: [] },
+    function (PX, PY) { return AR(PX, PY, fSq, 0, 2) + ED(PX, PY, fSq, [2]) + Lb(PX, PY, 1.55, 3.35, 'y = x^2', BLU, 'e') + Lb(PX, PY, 2.75, 2.05, 'y = x', RED, 's', 4, 0); });
+
+  // ───── 7. 구간을 나누는 정적분 ─────
+  /* v 0: y = x − 1, 1: y = |x − 1|, [0, 3] */
+  var D5ABS = function (v) {
+    var f = v ? function (x) { return Math.abs(x - 1); } : fx1;
+    return G({ x: [-1.2, 4.2], y: [-1.6, 2.8], uy: 35, xt: tk(1, 3), yt: v ? tk(1, 2) : tk(-1, 2), c: [FN(f)].concat(v ? [PL([-1, 1], { thin: 1, dash: 1, d: [-1.5, 1] })] : []), d: [[0, 2, 3, 2]], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 1, v ? K.fBLU : K.fRED) + AR(PX, PY, f, 1, 3) + ED(PX, PY, f, v ? [0, 3] : [3]) + (v ? D5LD(PX, PY, -.75, .58, .25, .35, '1/2', BLU) : D5HF(PX, PY, -.75)) + Nv(PX, PY, 2.35, .55, '2', BLU) + Lb(PX, PY, 1.85, 1.35, v ? 'y = |x − 1|' : 'y = x − 1', BLU, 'e', 0, v ? -4 : 0); });
+  };
+  /* y = |x − 2|, [0, 3] */
+  var D5ABR = G({ x: [-1.2, 4.6], y: [-.7, 2.8], uy: 41, xt: tk(2, 3), yt: tk(1, 2), c: [FN(function (x) { return Math.abs(x - 2); })], d: [[0, 1, 3, 1]], p: [] },
+    function (PX, PY) { var f = function (x) { return Math.abs(x - 2); }; return AR(PX, PY, f, 0, 2) + AR(PX, PY, f, 2, 3, K.fAMB) + ED(PX, PY, f, [0]) + ED(PX, PY, f, [3], AMB) + Nv(PX, PY, .6, .55, '2', BLU) + D5LD(PX, PY, 3.65, .55, 2.8, .3, '1/2', AMB) + Lb(PX, PY, 1, 1.75, 'y = |x − 2|', BLU, 's', -14, 0); });
+  /* y = |x − 1|, [0, 4]. d: 1 이면 값까지 */
+  var D5AB2 = function (d) { return G({ x: [-1.2, 5], y: [-.7, 3.7], uy: 37, xt: tk(1, 4), yt: tk(1, 3), c: [FN(function (x) { return Math.abs(x - 1); })], d: [[0, 3, 4, 3]], p: [] },
+    function (PX, PY) { var f = function (x) { return Math.abs(x - 1); }; return AR(PX, PY, f, 0, 1) + AR(PX, PY, f, 1, 4, K.fAMB) + ED(PX, PY, f, [0]) + ED(PX, PY, f, [4], AMB) + (d ? D5LD(PX, PY, -.8, .56, .25, .32, '1/2', BLU) + val(PX(3), PY(.8) + 5, '9/2', { z: 15, c: AMB, b: 1 }) : '') + Lb(PX, PY, 2.6, 2.05, 'y = |x − 1|', BLU, 'e'); }); };
+  var D5AB2A = D5AB2(0), D5AB2B = D5AB2(1);
+  /* y = |x² − 1|, [0, 2]. d: 1 이면 값까지 */
+  var D5AB3 = function (d) { return G({ x: [-2.2, 3.4], y: [-.6, 3.3], uy: 44, xt: tk(-1, 1, 2), yt: tk(1, 3), c: [FN(function (x) { return Math.abs(x * x - 1); })], d: [[0, 3, 2, 3]], p: [] },
+    function (PX, PY) { var f = function (x) { return Math.abs(x * x - 1); }; return AR(PX, PY, f, 0, 1) + AR(PX, PY, f, 1, 2, K.fAMB) + ED(PX, PY, f, [0]) + ED(PX, PY, f, [2], AMB) + (d ? val(PX(.36), PY(.41) + 4, '2/3', { z: 12.5, c: BLU, b: 1 }) + val(PX(1.72), PY(.8) + 5, '4/3', { z: 14, c: AMB, b: 1 }) : '') + Lb(PX, PY, 2.2, 2.3, 'y = |x^2 − 1|', BLU, 's', 2, 0); }); };
+  var D5AB3A = D5AB3(0), D5AB3B = D5AB3(1);
+  /* x < 1 이면 2x, x ≥ 1 이면 3 − x */
+  var D5PW = (function () {
+    var f = function (x) { return x < 1 ? 2 * x : 3 - x; };
+    return G({ x: [-1, 4.3], y: [-1, 2.8], uy: 38, xt: tk(1, 3), yt: tk(2), c: [PL([0, 2], { d: [-.5, 1] }), PL([3, -1], { d: [1, 3.8] })], d: [[0, 2, 1, 2]], p: [P0(1, 2)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 1) + AR(PX, PY, f, 1, 3, K.fAMB) + ED(PX, PY, f, [1]) + Nv(PX, PY, .68, .5, '1', BLU) + Nv(PX, PY, 1.65, .62, '2', AMB) + Lb(PX, PY, 1.75, 1.6, 'y = f(x)', BLU, 's', 4, 0); });
+  })();
+  /* x < 1 이면 3x², x ≥ 1 이면 4x − 1. d: 1 이면 값까지 */
+  var D5PW2 = function (d) {
+    var f = function (x) { return x < 1 ? 3 * x * x : 4 * x - 1; };
+    return G({ x: [-1.3, 3.4], y: [-.9, 7.7], uy: 19, xt: tk(1, 2), yt: tk(3, 7), c: [PL([0, 0, 3], { d: [-1.3, 1] }), PL([-1, 4], { d: [1, 2.15] })], d: [[0, 3, 1, 3], [0, 7, 2, 7]], p: [P0(1, 3)] },
+      function (PX, PY) { return AR(PX, PY, f, 0, 1) + AR(PX, PY, f, 1, 2, K.fAMB) + ED(PX, PY, f, [1]) + ED(PX, PY, f, [2], AMB) + (d ? Nv(PX, PY, .75, .7, '1', BLU) + Nv(PX, PY, 1.52, 2, '5', AMB) : '') + Lb(PX, PY, 1.5, 5.6, 'y = f(x)', BLU, 'e'); });
+  };
+  var D5PW2A = D5PW2(0), D5PW2B = D5PW2(1);
+  /* y = |x − 1| 과 y = x − 1, [0, 2] */
+  var D5T7 = G({ x: [-1.2, 3.6], y: [-1.6, 2.4], uy: 38, xt: tk(1, 2), yt: tk(1, -1), c: [FN(function (x) { return Math.abs(x - 1); }), PL([-1, 1], { col: 1, dash: 1, d: [-.6, 1] })], d: [[0, 1, 2, 1]], p: [] },
+    function (PX, PY) { var f = function (x) { return Math.abs(x - 1); }; return AR(PX, PY, f, 0, 2) + AR(PX, PY, fx1, 0, 1, K.fRED) + ED(PX, PY, f, [0, 2]) + D5LD(PX, PY, -.68, .58, .25, .35, '1/2', BLU) + D5LD(PX, PY, 2.65, .58, 1.78, .35, '1/2', BLU) + Lb(PX, PY, .4, 1.8, 'y = |x − 1|', BLU, 's') + Lb(PX, PY, .5, -.95, 'y = x − 1', RED, 's'); });
+
+  // ───── 8. 대칭을 이용한 정적분 ─────
+  /* y = 3x² 은 y축에 대하여 대칭 */
+  var D5EV = G({ x: [-2, 2.6], y: [-.6, 3.9], uy: 34, xt: tk(-1, 1), yt: tk(3), c: [PL([0, 0, 3])], d: [[-1, 3, 1, 3]], p: [] },
+    function (PX, PY) { var f = function (x) { return 3 * x * x; }; return AR(PX, PY, f, -1, 0) + AR(PX, PY, f, 0, 1) + ED(PX, PY, f, [-1, 1]) + Nv(PX, PY, -.74, .5, '1', BLU) + Nv(PX, PY, .74, .5, '1', BLU) + Lb(PX, PY, 1.25, 3.3, 'y = 3x^2', BLU, 's'); });
+  /* y = 4x³ 은 원점에 대하여 대칭 */
+  var D5OD = G({ x: [-2, 2.6], y: [-4.3, 4.4], uy: 19.5, xt: tk(1), yt: tk(4, -4), c: [PL([0, 0, 0, 4], { d: [-1.03, 1.05] })], d: [[0, 4, 1, 4], [-1, -4, 0, -4]], p: [] },
+    function (PX, PY) { var f = function (x) { return 4 * x * x * x; }; return AR(PX, PY, f, -1, 0, K.fRED) + AR(PX, PY, f, 0, 1) + ED(PX, PY, f, [-1], RED) + ED(PX, PY, f, [1]) + mt(PX(-1), PY(0) - 7, '−1', { z: 12 }) + Nv(PX, PY, -.8, -.75, '1', RED) + Nv(PX, PY, .8, .75, '1', BLU) + Lb(PX, PY, 1.15, 3.6, 'y = 4x^3', BLU, 's'); });
+  /* 일반: v 0 이면 f(−x) = f(x), 1 이면 f(−x) = −f(x) */
+  var D5SYM = function (v, u) {
+    var f = v ? function (x) { return .85 * x - .1 * x * x * x; } : function (x) { return .9 + .22 * x * x; }, a = 2.1;
+    return G({ x: [-3.2, 3.6], y: v ? [-1.8, 2] : [-.5, 2.7], uy: u || (v ? 38 : 44), xt: [], yt: [], c: [FN(f, { d: [-2.7, 2.7] })], p: [] },
+      function (PX, PY) { return AR(PX, PY, f, -a, 0, v ? K.fRED : K.fBLU) + AR(PX, PY, f, 0, a) + ED(PX, PY, f, [-a], v ? RED : BLU) + ED(PX, PY, f, [a]) + (v ? mt(PX(-a), PY(0) - 7, '−a', { z: 14 }) : Ax(PX, PY, -a, '−a')) + Ax(PX, PY, a, 'a') + (v ? mt(PX(-1.35), PY(-.45) + 5, 'S', { z: 15, c: RED, b: 1, it: 1 }) : mt(PX(-1.15), PY(.5) + 5, 'S', { z: 15, c: BLU, b: 1, it: 1 })) + mt(PX(v ? 1.35 : 1.15), PY(v ? .45 : .5) + 5, 'S', { z: 15, c: BLU, b: 1, it: 1 }) + Lb(PX, PY, v ? 2.35 : 2.3, v ? 1.45 : 1.6, 'y = f(x)', BLU, 's', 4, 0); });
+  };
+  var D5SYMG = ST(D5SYM(0, 34), D5SYM(1, 32));   // 요약에 쓰는 두 경우 한 묶음
+  /* 차수가 짝수인 항(v 0)과 홀수인 항(v 1)의 그래프 */
+  var D5DEG = function (v) {
+    return v ? G({ x: [-2.1, 2.9], y: [-1.9, 2], uy: 40, xt: tk(1), yt: [], c: [PL([0, 1]), PL([0, 0, 0, 1], { col: 1 })], p: [P0(1, 1), P0(-1, -1)] },
+      function (PX, PY) { return Lb(PX, PY, 1.65, 1.35, 'y = x', BLU, 's', 4, 0) + Lb(PX, PY, 1.05, 1.75, 'y = x^3', RED, 'e', -2, 0) + mt(PX(-1), PY(0) - 7, '−1', { z: 12 }); }) :
+      G({ x: [-2.1, 2.9], y: [-.5, 3], uy: 44, xt: tk(-1, 1), yt: tk(1), c: [PL([1], { thin: 1 }), PL([0, 0, 1]), PL([0, 0, 0, 0, 1], { col: 1 })], p: [P0(1, 1), P0(-1, 1)] },
+        function (PX, PY) { return Lb(PX, PY, 1.68, 2.35, 'y = x^2', BLU, 's', 2, 0) + Lb(PX, PY, 1.1, 2.65, 'y = x^4', RED, 'e', 0, 0) + Lb(PX, PY, 2.1, 1.12, 'y = 1', BLU, 's'); });
+  };
+  /* y = 5x⁴ + 3x² (위) 과 y = −4x³ + x (아래), [−1, 1] */
+  var D5Q4 = ST(G({ x: [-1.9, 2.7], y: [-1, 8.8], uy: 11, xt: tk(-1, 1), yt: tk(8), c: [PL([0, 0, 3, 0, 5], { d: [-1.04, 1.04] })], d: [[-1, 8, 1, 8]], p: [] },
+    function (PX, PY) { var f = function (x) { return 5 * x * x * x * x + 3 * x * x; }; return AR(PX, PY, f, -1, 1) + ED(PX, PY, f, [-1, 1]) + Lb(PX, PY, 1.15, 5.4, 'y = 5x^4 + 3x^2', BLU, 's'); }),
+    G({ x: [-1.9, 2.7], y: [-3.6, 3.7], uy: 13.5, xt: [], yt: tk(3, -3), c: [PL([0, 1, 0, -4], { col: 1, d: [-1.06, 1.06] })], d: [[-1, 3, 0, 3], [0, -3, 1, -3]], p: [] },
+      function (PX, PY) { var f = function (x) { return x - 4 * x * x * x; }; return AR(PX, PY, f, -1, -.5) + AR(PX, PY, f, -.5, 0, K.fRED) + AR(PX, PY, f, 0, .5) + AR(PX, PY, f, .5, 1, K.fRED) + ED(PX, PY, f, [-1]) + ED(PX, PY, f, [1], RED) + mt(PX(-1), PY(0) + 16, '−1', { z: 12 }) + mt(PX(1), PY(0) - 6, '1', { z: 12 }) + Lb(PX, PY, .75, 2.1, 'y = −4x^3 + x', RED, 's'); }));
+  /* y = f(x) (y축 대칭, 0 에서 2 까지 3) 와 y = x f(x) (원점 대칭) */
+  var D5Q5Q = G({ x: [-2.9, 3.7], y: [-.6, 3.4], uy: 32, xt: tk(-2, 2), yt: [], c: [PL([1, 0, .375], { d: [-2.45, 2.45] })], p: [] },
+    function (PX, PY) { var f = function (x) { return 1 + .375 * x * x; }; return AR(PX, PY, f, 0, 2) + ED(PX, PY, f, [0, 2]) + Nv(PX, PY, 1.05, .6, '3', BLU) + Lb(PX, PY, 2.3, 2.3, 'y = f(x)', BLU, 's', 4, 0); });
+  var D5Q5 = ST(G({ x: [-2.9, 3.7], y: [-.6, 3.3], uy: 26, xt: tk(-2, 2), yt: [], c: [PL([1, 0, .375], { d: [-2.4, 2.4] })], p: [] },
+    function (PX, PY) { var f = function (x) { return 1 + .375 * x * x; }; return AR(PX, PY, f, -2, 2) + ED(PX, PY, f, [-2, 2]) + Nv(PX, PY, 1.05, .55, '3', BLU) + Nv(PX, PY, -1.05, .55, '3', BLU) + Lb(PX, PY, 2.3, 2.3, 'y = f(x)', BLU, 's', 4, 0); }),
+    G({ x: [-2.9, 3.7], y: [-5.3, 5.6], uy: 11.5, xt: tk(2), yt: [], c: [PL([0, 1, 0, .375], { col: 1, d: [-2.06, 2.06] })], p: [] },
+      function (PX, PY) { var f = function (x) { return x + .375 * x * x * x; }; return AR(PX, PY, f, -2, 0, K.fRED) + AR(PX, PY, f, 0, 2) + ED(PX, PY, f, [-2], RED) + ED(PX, PY, f, [2]) + mt(PX(-2), PY(0) - 6, '−2', { z: 12 }) + Lb(PX, PY, 2.15, 4, 'y = x f(x)', RED, 's', 2, 0); }));
+  /* y = (x − 2)², [1, 3](v 0) 과 y = x², [−1, 1](v 1) */
+  var D5SHIFT = function (v) {
+    var g = function (x) { return (x - 2) * (x - 2); };
+    return G({ x: [-1.9, 4.1], y: [-.6, 2.6], uy: 44, xt: v ? tk(-1, 1) : tk(1, 2, 3), yt: [], c: v ? [PL([4, -4, 1], { thin: 1, dash: 1, d: [.45, 3.55] }), PL([0, 0, 1], { d: [-1.55, 1.55] })] : [PL([4, -4, 1], { d: [.45, 3.55] })], p: [] },
+      function (PX, PY) { return (v ? AR(PX, PY, fSq, -1, 1) + ED(PX, PY, fSq, [-1, 1]) + ar(PX(2.35), PY(1.9), PX(1.62), PY(1.9), RED, 2.2) + Lb(PX, PY, -.12, 2.1, 'y = x^2', BLU, 'e', 0, 0) : AR(PX, PY, g, 1, 3) + ED(PX, PY, g, [1, 3]) + Lb(PX, PY, 1.5, 2.1, 'y = (x − 2)^2', BLU, 's', -8, 0)); });
+  };
+  /* y = x³, [−1, 2] */
+  var D5T8 = G({ x: [-2.1, 3.3], y: [-2.2, 8.9], uy: 15, xt: tk(1, 2), yt: tk(8), c: [PL([0, 0, 0, 1], { d: [-1.25, 2.05] })], d: [[0, 8, 2, 8]], p: [] },
+    function (PX, PY) { var f = function (x) { return x * x * x; }; return AR(PX, PY, f, -1, 0, K.fRED) + AR(PX, PY, f, 0, 1) + AR(PX, PY, f, 1, 2, K.fAMB) + ED(PX, PY, f, [-1], RED) + ED(PX, PY, f, [1]) + ED(PX, PY, f, [2], AMB) + mt(PX(-1), PY(0) - 7, '−1', { z: 12 }) + val(PX(1.72), PY(1.7) + 5, '15/4', { z: 14, c: AMB, b: 1 }) + Lb(PX, PY, 1.75, 6, 'y = x^3', BLU, 'e'); });
+
+  // ───── 9. 정적분으로 정의된 함수 ─────
+  /* 위: y = 3 − t, 아래: F(x) = (1 에서 x 까지의 정적분). v: x = 1~5 */
+  var D5FF = function (v) {
+    var x = v + 1, f = function (t) { return 3 - t; }, S = function (t) { return 3 * t - t * t / 2 - 2.5; };
+    return ST(G({ x: [-.5, 5.7], y: [-2.3, 3.3], uy: 21, xn: 't', xt: x === 1 || x > 3 ? tk(1) : tk(1, x), yt: tk(3), c: [PL([3, -1], { d: [-.3, 5.3] })], p: x === 1 ? [P0(1, 2)] : [] },
+      function (PX, PY) { return AR(PX, PY, f, 1, Math.min(3, Math.max(1, x))) + (x > 3 ? AR(PX, PY, f, 3, x, K.fRED) + ED(PX, PY, f, [x], RED) + mt(PX(x), PY(0) - 6, String(x), { z: 12 }) : '') + ED(PX, PY, f, x < 3 ? [1, x] : [1]) + Lb(PX, PY, 2, 1.7, 'y = 3 − t', BLU, 's', 0, 0); }),
+      G({ x: [-.5, 5.7], y: [-1.5, 2.7], uy: 25, xt: x === 1 ? tk(1) : tk(1, x), yt: x > 1 && x < 5 ? [[S(x), ['', '0', '3/2', '2', '3/2', '0'][x]]] : [], c: [FN(S, { thin: 1, dash: 1, d: [.4, 5.5] })].concat(x > 1 ? [FN(S, { col: 1, d: [1, x] })] : []), d: x > 1 && x < 5 ? [[x, 0, x, S(x)], [0, S(x), x, S(x)]] : [], p: [P0(1, 0)].concat(x > 1 ? [P0(x, S(x))] : []) },
+        function (PX, PY) { return Fi(PX, PY, 4.5, 1.75, 'y = F(x)', RED, 's'); }));
+  };
+  /* 위: y = 2x − 1, 아래: y = x² − x 는 점 (1, 0) 을 지난다 */
+  var D5FR = ST(G({ x: [-1.5, 3.4], y: [-1.6, 3.5], uy: 19, xt: tk(1), yt: tk(1, -1), c: [PL([-1, 2])], d: [[1, 0, 1, 1], [0, 1, 1, 1]], p: [P0(1, 1)] },
+    function (PX, PY) { return Lb(PX, PY, 2.2, 2.6, 'y = 2x − 1', BLU, 's', 4, 0); }),
+    G({ x: [-1.5, 3.4], y: [-.9, 3.8], uy: 23, xt: [], yt: [], c: [PL([0, -1, 1], { col: 1 })], p: [P0(1, 0)] },
+      function (PX, PY) { return ci(PX(1), PY(0), 8, 'none', RED, 2) + Lb(PX, PY, 1.15, 0, '(1, 0)', INK, 's', 2, 17) + Lb(PX, PY, 2.25, 2.4, 'y = x^2 − x', RED, 's', 4, 0); }));
+  /* y = x³ + 2x² − 3. 점 (1, 0) */
+  var D5F2 = G({ x: [-3, 3.1], y: [-4.2, 4.6], uy: 19, xt: [], yt: tk(-3), c: [PL([-3, 0, 2, 1], { col: 1 })], p: [P0(1, 0)] },
+    function (PX, PY) { return ci(PX(1), PY(0), 8, 'none', RED, 2) + Lb(PX, PY, 1.1, 0, '(1, 0)', INK, 's', 4, 18) + Lb(PX, PY, -.2, 3.4, 'y = x^3 + 2x^2 − 3', RED, 'e'); });
+  /* y = 3x² + 4x. 점 (1, 7) */
+  var D5F2B = G({ x: [-2.4, 3], y: [-2.2, 8.4], uy: 16, xt: tk(1), yt: tk(7), c: [PL([0, 4, 3])], d: [[1, 0, 1, 7], [0, 7, 1, 7]], p: [P0(1, 7)] },
+    function (PX, PY) { return Lb(PX, PY, 1.05, 4.6, 'y = 3x^2 + 4x', BLU, 's', 6, 0); });
+  /* y = x² − 4x + 3 은 x = 1, 3 에서 0 */
+  var D5F3 = G({ x: [-1.2, 5.6], y: [-1.6, 4.5], uy: 26, xt: [], yt: tk(3), c: [PL([3, -4, 1], { col: 1 })], p: [P0(1, 0), P0(3, 0)] },
+    function (PX, PY) { return ci(PX(1), PY(0), 8, 'none', RED, 2) + ci(PX(3), PY(0), 8, 'none', RED, 2) + mt(PX(1) - 13, PY(0) + 16, '1', { z: 12 }) + mt(PX(3) + 13, PY(0) + 16, '3', { z: 12 }) + Lb(PX, PY, .85, 3.8, 'y = x^2 − 4x + 3', RED, 's', -14, 0); });
+  /* 위: y = F(x) = x³ − 6x² + 9x, 아래: y = 3(x − 1)(x − 3) */
+  var D5F4P = function () { return G({ x: [-.9, 4.9], y: [-3.7, 6.4], uy: 11, xt: tk(1, 3), yt: [], c: [PL([9, -12, 3])], p: [P0(1, 0), P0(3, 0)] },
+    function (PX, PY) { return Lb(PX, PY, .55, 5, 'y = 3x^2 − 12x + 9', BLU, 's', 2, 0); }); };
+  var D5F4Q = D5F4P();
+  var D5F4 = ST(G({ x: [-.9, 4.9], y: [-1.4, 5.4], uy: 18, xt: tk(1, 3), yt: tk(4), c: [PL([0, 9, -6, 1], { col: 1 })], d: [[1, 0, 1, 4], [0, 4, 1, 4]], p: [P0(0, 0), P0(1, 4), P0(3, 0)] },
+    function (PX, PY) { return TS(PX, PY, 1, 4, 0, 18, BLU) + TS(PX, PY, 3, 0, 0, 18, BLU) + Fi(PX, PY, 1.75, 3.6, 'y = F(x)', RED, 's', 4, 0); }), D5F4P());
+  /* y = 6x + 2. 점 (1, 8) */
+  var D5F5 = G({ x: [-1.4, 3.2], y: [-2.4, 9.6], uy: 14, xt: tk(1), yt: tk(2, 8), c: [PL([2, 6])], d: [[1, 0, 1, 8], [0, 8, 1, 8]], p: [P0(1, 8)] },
+    function (PX, PY) { return Lb(PX, PY, 1.12, 5.6, 'y = 6x + 2', BLU, 's', 4, 0); });
+  /* y = x³ + x² (위 문제의 오른쪽 식) */
+  var D5F5Q = G({ x: [-1.8, 3], y: [-1.4, 5.4], uy: 24, xt: tk(1), yt: tk(2), c: [PL([0, 0, 1, 1], { col: 1 })], d: [[1, 0, 1, 2], [0, 2, 1, 2]], p: [P0(0, 0)] },
+    function (PX, PY) { return Lb(PX, PY, 1.35, 3.2, 'y = x^3 + x^2', RED, 's', 4, 0); });
+  /* y = x³ − x 는 점 (1, 0) 을 지나고 y = x³ + x 는 지나지 않는다 */
+  var D5T9 = G({ x: [-1.9, 3], y: [-2.1, 3.6], uy: 29, xt: [], yt: [], c: [PL([0, 1, 0, 1], { col: 1, dash: 1 }), PL([0, -1, 0, 1])], p: [P0(1, 0)] },
+    function (PX, PY) { return ci(PX(1), PY(0), 8, 'none', BLU, 2) + Lb(PX, PY, 1.1, 0, '(1, 0)', INK, 's', 4, 17) + Lb(PX, PY, 1.6, 2, 'y = x^3 − x', BLU, 's', 4, 0) + Lb(PX, PY, -.15, 2.9, 'y = x^3 + x', RED, 'e', 0, 0); });
+
+  // ───── 10. 정적분이 든 등식 ─────
+  /* y = 3x² + 2k, [0, 1]. v: k = 1, 0, −1 */
+  var D5K = function (v) {
+    var k = 1 - v, f = function (x) { return 3 * x * x + 2 * k; }, z = Math.sqrt(2 / 3);
+    return G({ x: [-1.5, 2.6], y: [-2.5, 5.4], uy: 21, xt: tk(1), yt: k ? tk(2 * k) : [], c: [FN(f)], p: [] },
+      function (PX, PY) { return (k < 0 ? AR(PX, PY, f, 0, z, K.fRED) + AR(PX, PY, f, z, 1) : AR(PX, PY, f, 0, 1)) + ED(PX, PY, f, k < 0 ? [1] : [0, 1]) + (k < 0 ? '' : Nv(PX, PY, [.5, .78][v], [1.2, .55][v], ['3', '1'][v], BLU)) + Lb(PX, PY, [1.05, 1.15, 1.25][v], [3.3, 2.6, 2][v], ['y = 3x^2 + 2', 'y = 3x^2', 'y = 3x^2 − 2'][v], BLU, 's', 6, 0); });
+  };
+  /* y = 2x − 4, [0, 2]: 아래의 넓이 4 */
+  var D5K1 = G({ x: [-1.2, 4.2], y: [-4.8, 2.4], uy: 23, xt: tk(2), yt: tk(-4), c: [PL([-4, 2])], p: [] },
+    function (PX, PY) { var f = function (x) { return 2 * x - 4; }; return AR(PX, PY, f, 0, 2, K.fRED) + ED(PX, PY, f, [0], RED) + Nv(PX, PY, .62, -1.35, '4', RED) + Lb(PX, PY, 1.35, -2.6, 'y = 2x − 4', BLU, 's', 4, 0); });
+  /* y = 3x² + 2x − 4. d: 1 이면 점 (2, 12) */
+  var D5K2 = G({ x: [-2.4, 4.7], y: [-5.2, 13], uy: 9.4, xt: tk(2), yt: tk(-4, 12), c: [PL([-4, 2, 3])], d: [[2, 0, 2, 12], [0, 12, 2, 12]], p: [P0(2, 12)] },
+    function (PX, PY) { return Lb(PX, PY, 2.05, 7.4, 'y = 3x^2 + 2x − 4', BLU, 's', 4, 0); });
+  /* y = 3x² + 4x − 2. 점 (1, 5) */
+  var D5K3 = G({ x: [-2.6, 3], y: [-3.9, 6.6], uy: 16, xt: tk(1), yt: tk(-2, 5), c: [PL([-2, 4, 3])], d: [[1, 0, 1, 5], [0, 5, 1, 5]], p: [P0(1, 5)] },
+    function (PX, PY) { return Lb(PX, PY, 1.05, 3, 'y = 3x^2 + 4x − 2', BLU, 's', 6, 0); });
+  /* y = 6x² + 4x, [0, 1]: 넓이 4. 점 (1, 10) */
+  var D5K4 = G({ x: [-1.5, 2.6], y: [-1.6, 11.4], uy: 13, xt: tk(1), yt: tk(10), c: [PL([0, 4, 6])], d: [[0, 10, 1, 10]], p: [P0(1, 10)] },
+    function (PX, PY) { var f = function (x) { return 6 * x * x + 4 * x; }; return AR(PX, PY, f, 0, 1) + ED(PX, PY, f, [1]) + Nv(PX, PY, .75, 1.7, '4', BLU) + Lb(PX, PY, 1.05, 5.4, 'y = 6x^2 + 4x', BLU, 's', 6, 0); });
+  /* y = 2x + k 는 k 가 무엇이어도 기울기가 2 */
+  var D5T10 = G({ x: [-1.2, 4.4], y: [-4.8, 5], uy: 17, xt: tk(2), yt: tk(-4), c: [PL([0, 2], { thin: 1, dash: 1 }), PL([-2, 2], { thin: 1, dash: 1 }), PL([-4, 2])], p: [] },
+    function (PX, PY) { return Lb(PX, PY, 3.2, 1.1, 'y = 2x − 4', BLU, 's', 4, 0) + tx(PX(2.5), PY(-1.6), '기울기 2', { z: 12.5, c: RED, a: 's' }) + TS(PX, PY, 1.5, -1, 2, 26, RED, 2.4); });
+
+  // ───── 11. 정적분과 극한 ─────
+  /* y = 3t² 의 띠를 넓이가 같은 직사각형으로. v: h = 1, 0.5, 0.1 */
+  var D5AV = function (v) {
+    var h = [1, .5, .1][v], m = 3 + 3 * h + h * h, f = function (t) { return 3 * t * t; };
+    return ST(G({ x: [-.6, 3], y: [-1, 12.6], uy: 10.5, xn: 't', xt: tk(1), yt: [[3, '3']], c: [PL([0, 0, 3], { d: [0, 2.04] })], d: [[0, 3, 1, 3]], p: [P0(1, 3)] },
+      function (PX, PY) { return AR(PX, PY, f, 1, 1 + h, K.fAMB) + ED(PX, PY, f, [1, 1 + h], AMB) + rc(PX(1), PY(m), PX(1 + h) - PX(1), PY(0) - PY(m), 'none', RED, 1.8) + mt(PX(1 + h) + (v === 2 ? 17 : v ? 10 : 0), PY(0) + 16, '1 + h', { z: 13, c: AMB, b: 1 }) + mt(PX(1 + h) + 7, PY(m) + 5, ['7', '4.75', '3.31'][v], { z: 14, c: RED, b: 1, a: 's' }) + Lb(PX, PY, 1.75, 10.6, 'y = 3t^2', BLU, 'e', -4, 0); }),
+      ['tbl', { cols: ['1', '0.5', '0.1', '0.01'], cn: 'h', to: '0', rows: [{ n: ['넓이 ÷', 'h'], v: ['7', '4.75', '3.31', '3.0301'], to: '3', hc: v }], hc: v, lw: 66, tw: 40 }]);
+  };
+  /* 일반: a 와 a + h 사이의 띠 */
+  var D5LR = (function () {
+    var f = function (t) { return .8 + .2 * t * t; }, a = 1.8, b = 2.5;
+    return G({ x: [-.6, 4.6], y: [-.6, 3.6], uy: 38, xn: 't', xt: [], yt: [], c: [FN(f, { d: [-.3, 3.6] })], d: [[0, f(a), a, f(a)]], p: [P0(a, f(a))] },
+      function (PX, PY) { return AR(PX, PY, f, a, b, K.fAMB) + ED(PX, PY, f, [a, b], AMB) + Ax(PX, PY, a, 'a', INK, -2) + mt(PX(b) + 10, PY(0) + 16, 'a + h', { z: 14 }) + Ay(PX, PY, f(a), 'f(a)') + Lb(PX, PY, 3.3, 2.75, 'y = f(t)', BLU, 's', 6, 0); });
+  })();
+  /* 띠 하나: 곡선 c, 자리 a, 너비 w, 값 fa, 이름 nm */
+  var D5BAND = function (o) {
+    return G({ x: o.x, y: o.y, uy: o.uy, xn: 't', xt: tk(o.a), yt: tk(o.fa), c: [PL(o.c, { d: o.d })], d: [[0, o.fa, o.a, o.fa]], p: [P0(o.a, o.fa)] },
+      function (PX, PY) { var f = function (t) { return o.c.reduce(function (s, k, i) { return s + k * Math.pow(t, i); }, 0); }; return AR(PX, PY, f, o.a, o.a + o.w, K.fAMB) + ED(PX, PY, f, [o.a, o.a + o.w], AMB) + mt(PX(o.a + o.w) + (o.dx || 0), PY(0) + 16, o.e, { z: 13, c: AMB, b: 1 }) + Lb(PX, PY, o.p[0], o.p[1], o.nm, BLU, o.p[2] || 's'); });
+  };
+  var D5L2 = D5BAND({ x: [-1.2, 4], y: [-.8, 6.6], uy: 22, a: 2, w: .5, fa: 3, c: [3, -2, 1], d: [-.9, 3.05], e: '2 + h', dx: 14, p: [2.55, 5.4, 'e'], nm: 'y = t^2 − 2t + 3' });
+  var D5L3 = D5BAND({ x: [-1.1, 2.7], y: [-1.6, 7.4], uy: 18, a: 1, w: .3, fa: 3, c: [0, 1, 0, 2], d: [-.8, 1.45], e: 'x', dx: 4, p: [1.1, 6, 'e'], nm: 'y = 2t^3 + t' });
+  var D5L4 = D5BAND({ x: [-1.2, 2.9], y: [-1.2, 11], uy: 13.5, a: 1, w: .6, fa: 4, c: [1, 0, 3], d: [-1.2, 1.8], e: '1 + 2h', dx: 10, p: [1.45, 9, 'e'], nm: 'y = 3t^2 + 1' });
+  var D5L5 = D5BAND({ x: [-1.7, 3.8], y: [-1.9, 21], uy: 7.4, a: 2, w: .3, fa: 12, c: [4, 0, 0, 1], d: [-1.7, 2.55], e: 'x', dx: 4, p: [2.15, 17.6, 'e'], nm: 'y = t^3 + 4' });
+  var D5T11 = D5BAND({ x: [-1.7, 4], y: [-1, 9.4], uy: 15.5, a: 2, w: .4, fa: 5, c: [1, 0, 1], d: [-1.7, 2.85], e: 'x', dx: 4, p: [2.4, 8, 'e'], nm: 'y = t^2 + 1' });
+
+  // ════════ 부정적분과 정적분 (C5) · 글 ════════
+  var X4 = 'x<sup>4</sup>', X5 = 'x<sup>5</sup>', X6 = 'x<sup>6</sup>', T2 = 't<sup>2</sup>', T3 = 't<sup>3</sup>', sq = function (s) { return s + '<sup>2</sup>'; }, cu = function (s) { return s + '<sup>3</sup>'; };
+  var TX = function (t) { return '<span class="tx">' + t + '</span>'; }, un = function (n, u, j) { return NB(n + TX('&nbsp;') + '<span class="up">' + u + '</span>' + (j || '')); };
+  var LT = ' &lt; ', GT = ' &gt; ', C1 = 'C<sub>1</sub>', C2 = 'C<sub>2</sub>', S1 = '<i>S</i><sub>1</sub>', S2 = '<i>S</i><sub>2</sub>';
+  /* IN(식) 부정적분 · DI(아래끝, 위끝, 식) 정적분 · EV(식, 아래끝, 위끝) 대괄호에 넣어 빼기 · FF(식) 큰 분수 · DD(식) d/dx */
+  var IN = function (b, d) { return '∫' + b + ' ' + (d || 'dx'); }, DI = function (a, b, body, d) { return M.intg(a, b, body, d); }, EV = function (F, a, b) { return '[' + F + ']<sub>' + a + '</sub><sup>' + b + '</sup>'; };
+  var DD = function (b) { return fr('d', 'dx') + b; }, HF = fr('1', '2'), TH = fr('1', '3'), QT = fr('1', '4'), CC = NB('(C 는 적분상수)');
+  var J = function () { return Array.prototype.map.call(arguments, function (s) { return NB(s); }).join(' '); };   // 등호 뒤에서만 줄이 바뀌게 토막 낸 식
+  /* 사다리꼴의 두 밑변의 길이: 두 수를 한 줄에 묶는다 */
+  var BT = function (a, b, j) { return '두 밑변의 길이가 ' + NB(a + ', ' + b + (j || ' 이고')); }, S_ = '<i>S</i>';
+  L.add('C5', [
+    // ───────── 1. 부정적분 ─────────
+    { id: 'anti', n: '부정적분', s: '미분하기 전의 함수를 거꾸로 찾는다', ty: [], chk: [],
+      gist: { f: D5FAM(2), box: ['F′(x) = f(x) 일 때', J(IN('f(x)') + ' =', 'F(x) + C') + ' ' + CC],
+        t: ['미분해서 f(x) 가 되는 함수를 f(x) 의 <em>부정적분</em>이라 한다.', '예를 들어 (' + X2 + ')′ = 2x 이므로', [IN('2x') + ' = ' + X2 + ' + C'], '상수는 미분하면 0 이라 ' + X2 + ' − 1, ' + X2 + ' + 1 의 도함수도 2x 다. 그래서 적분상수 C 를 붙여 모두 나타낸다.'] },
+      cards: [
+        { k: 'hook', h: '처음에 들어 있던 물', f: D5TANK, ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ 앞으로', up: '1분 뒤 ▶', lab: function (v) { return 'x = ' + v; } },
+          t0: ['통 3개에 똑같은 수도꼭지로 물을 받는다. 물을 받기 시작한 지 x분이 지난 순간, 물은 <em>1분에 ' + un('2x', 'L') + '</em> 의 빠르기로 들어온다. 통에는 처음에 물이 ' + un('0', 'L', ',') + ' ' + un('1', 'L', ',') + ' ' + un('3', 'L') + ' 들어 있었다.'],
+          cap: function (v) { return v ? v + '분이 지난 순간의 빠르기는 1분에 ' + un(String(2 * v), 'L', ' 다.') + ' 그동안 받은 물(푸른 부분)은 세 통 모두 ' + un(String(v * v), 'L', ' 다.') : '노란 부분이 처음에 들어 있던 물이다. 단추를 눌러 물을 받아 보자.'; },
+          t: ['x분이 지났을 때 통에 든 물의 양은 ' + un(X2, 'L', ',') + ' ' + un('(' + X2 + ' + 1)', 'L', ',') + ' ' + un('(' + X2 + ' + 3)', 'L', ' 로') + ' 서로 다르다. 그런데 x 에 대하여 미분하면 모두 2x 다. 물의 양의 순간변화율이 물이 들어오는 빠르기이기 때문이다.',
+            '빠르기 2x 만 알아서는 통에 든 물의 양이 하나로 정해지지 않는다. <em>처음에 들어 있던 물의 양</em>을 모르기 때문이다.', '이 주제에서는 도함수 2x 에서 거꾸로 처음 함수 ' + X2 + ', ' + X2 + ' + 1, ' + X2 + ' + 3 을 찾는다.'] },
+        { k: 'see', h: '미분하면 2x 가 되는 함수', f: D5FAM, ctl: { k: 'tabs', o: ['x = −1', 'x = 0', 'x = 1'], v: 0 },
+          t0: ['네 곡선 y = ' + X2 + ' − 1, y = ' + X2 + ', y = ' + X2 + ' + 1, y = ' + X2 + ' + 2 를 함께 그렸다. x좌표가 같은 점에서의 접선을 견주어 보자.'],
+          cap: function (v) { return ['x좌표가 −1 인 점에서의 접선의 기울기는 모두 −2 다.', 'x좌표가 0 인 점에서의 접선의 기울기는 모두 0 이다.', 'x좌표가 1 인 점에서의 접선의 기울기는 모두 2 다.'][v]; },
+          t: ['네 곡선은 y = ' + X2 + ' 을 위아래로 옮긴 것이다. 위아래로 옮겨도 x좌표가 같은 점에서의 접선은 서로 평행하므로 도함수가 같다.', ['(' + X2 + ' − 1)′ = 2x', '(' + X2 + ')′ = 2x', '(' + X2 + ' + 1)′ = 2x', '(' + X2 + ' + 2)′ = 2x'], '미분하면 2x 가 되는 함수는 하나가 아니라 끝없이 많고, 서로 <em>상수만큼</em> 다르다.'] },
+        { k: 'word', h: '부정적분과 적분상수', f: D5DEF, cap: '위는 y = ' + X3 + ' + 1, y = ' + X3 + ', y = ' + X3 + ' − 1 의 그래프, 아래는 도함수 y = 3' + X2 + ' 의 그래프다.',
+          t0: ['함수 F(x) 의 도함수가 f(x) 일 때, 곧 F′(x) = f(x) 일 때 F(x) 를 f(x) 의 <em>부정적분</em>이라 한다.'],
+          rh: ['기호', '뜻'], rows: [[IN('f(x)'), 'f(x) 의 부정적분. 인티그럴 에프엑스 디엑스라고도 읽는다'], ['C', '적분상수'], ['dx', 'x 에 대하여 적분한다는 표시']],
+          box: ['F′(x) = f(x) 일 때', J(IN('f(x)') + ' =', 'F(x) + C') + ' ' + CC],
+          ex: ['(' + X3 + ')′ = 3' + X2 + ' 이므로 ' + J(IN('3' + X2) + ' =', X3 + ' + C')],
+          t: ['f(x) 의 부정적분을 구하는 것을 <em>f(x) 를 적분한다</em>고 한다. 미분을 거꾸로 하는 셈이다.', '그림에서 x좌표가 1 인 점을 보자. 위의 세 곡선은 높이가 달라도 접선의 기울기가 모두 3 이고, 이 값이 아래 그래프의 함숫값 3 × ' + sq('1') + ' = 3 이다.'] },
+        { k: 'rule', h: '부정적분은 모두 F(x) + C 꼴이다', f: D5CC, cap: '두 곡선 사이의 세로 길이는 x 의 값이 무엇이든 C 로 같다.',
+          box: ['함수 f(x) 의 한 부정적분을 F(x) 라 하면', 'f(x) 의 부정적분은 모두', 'F(x) + C ' + NB('(C 는 상수)') + ' 꼴이다.'],
+          ex: [X2 + ' 은 2x 의 한 부정적분이다. 그래서 2x 의 부정적분은 모두 ' + X2 + ' + C 꼴이다.'],
+          t: ['F(x) 와 G(x) 가 모두 f(x) 의 부정적분이라 하자. F′(x) = f(x), G′(x) = f(x) 이므로', [J('{G(x) − F(x)}′ =', 'f(x) − f(x) =', '0')], '모든 실수 x 에서 도함수가 0 인 함수는 상수함수다. 그 상수를 C 라 하면', ['G(x) − F(x) = C', 'G(x) = F(x) + C'], '부정적분을 하나만 찾으면 나머지는 C 를 붙여 모두 나타낼 수 있다.'] },
+        { k: 'walk', h: '부정적분에서 처음 함수 찾기', q: '함수 f(x) 가 ' + J(IN('f(x)') + ' =', X3 + ' − 3' + X2 + ' + C') + ' 를 만족시킬 때, f(x) 를 구하시오. ' + CC,
+          steps: [['f(x) = (' + X3 + ' − 3' + X2 + ' + C)′', '부정적분을 미분하면 적분하기 전의 함수 f(x) 가 된다.'],
+            ['f(x) = 3' + X2 + ' − 6x', '상수 C 는 미분하면 0 이다.'],
+            ['그래프로 확인하면 위는 C = 0 일 때의 부정적분 ' + NB('y = ' + X3 + ' − 3' + X2) + ', 아래는 ' + NB('y = 3' + X2 + ' − 6x') + ' 다.', '위 곡선에서 접선의 기울기가 0 인 x = 0, x = 2 에서 아래 곡선이 x축과 만난다.', D5W0]], a: 'f(x) = 3' + X2 + ' − 6x' },
+        { k: 'rule', h: '적분하고 미분하면, 미분하고 적분하면', f: D5FLOW, ctl: { k: 'tabs', o: ['적분한 뒤 미분', '미분한 뒤 적분'], v: 0 },
+          cap: function (v) { return [NB('y = ' + X2 + ' 을') + ' 적분한 다음 미분했다. 처음 함수로 돌아온다.', NB('y = ' + X2 + ' 을') + ' 미분한 다음 적분했다. 상수만큼 다른 함수가 모두 나온다.'][v]; },
+          box: [NO('①') + NB('f(x) 의') + ' 부정적분이 존재할 때', NB(DD('{' + IN('f(x)') + '}') + ' = f(x)'), NO('②') + NB('f(x) 가') + ' 미분가능할 때', NB('∫{' + DD('f(x)') + '} dx = f(x) + C') + ' ' + CC],
+          t: function (v) { return v ? [X2 + ' 을 미분하면 2x 이고, 이것을 적분하면', [J(IN('2x') + ' =', X2 + ' + C')], '2x 만 보아서는 처음 함수의 상수항이 무엇이었는지 알 수 없다. 그래서 <em>C 가 붙는다</em>.'] :
+            [X2 + ' 을 적분하면 ' + TH + X3 + ' + C 이고, 이것을 미분하면', ['(' + TH + X3 + ' + C)′ = ' + X2], '적분상수는 미분하면 0 이 되어 사라진다. 그래서 <em>C 가 남지 않는다</em>.']; } },
+        { k: 'walk', h: '미분한 뒤 적분한 함수', q: '함수 ' + J('f(x) =', '∫{' + DD('(' + X3 + ' − 2x)') + '} dx') + ' 에 대하여 f(0) = 3 일 때, f(2) 의 값은?',
+          steps: [['f(x) = ' + X3 + ' − 2x + C', '미분한 뒤 적분하면 처음 식에 적분상수 C 가 붙는다.'],
+            ['f(0) = C = 3', 'x = 0 을 넣으면 C 만 남는다.'],
+            ['f(x) = ' + X3 + ' − 2x + 3', '점선은 y = ' + X3 + ' − 2x 의 그래프다. 위로 3 만큼 옮기면 점 (0, 3) 을 지난다.', D5W1],
+            [J('f(2) =', '8 − 4 + 3 =', '7'), 'x = 2 를 넣는다.']], a: '7' },
+        { k: 'trap', h: '적분상수를 빠뜨리는 실수', q: IN('4' + X3) + ' 를 구하시오.', f: D5T0, cap: '세 곡선 모두 x좌표가 1 인 점에서의 접선의 기울기가 4 다.',
+          bad: '(' + X4 + ')′ = 4' + X3 + ' 이므로 ' + NB(IN('4' + X3) + ' = ' + X4 + ' 이다.'), good: X4 + ' + 1 의 도함수도, ' + X4 + ' − 1 의 도함수도 4' + X3 + ' 이다. ' + J(IN('4' + X3) + ' =', X4 + ' + C') + ' ' + CC + ' 다.',
+          t: [X4 + ' 은 4' + X3 + ' 의 부정적분 가운데 하나일 뿐이다. ' + IN('4' + X3) + ' 는 부정적분을 모두 나타내는 기호이므로 <em>적분상수 C 를 꼭 붙인다</em>.', '구한 답은 미분해 보면 맞는지 알 수 있다. 적분하기 전의 식이 나오면 맞다.'] }
+      ] },
+    // ───────── 2. 부정적분의 계산 ─────────
+    { id: 'xn', n: '다항함수의 부정적분', s: '지수에 1을 더하고 그 수로 나눈다', ty: [], chk: [],
+      gist: { f: D5POW, box: ['n 이 양의 정수일 때', J(IN('x<sup>n</sup>') + ' =', fr('1', 'n + 1') + 'x<sup>n + 1</sup> + C'), J(IN('1') + ' =', 'x + C') + ' ' + CC],
+        t: ['지수에 1 을 더하고, 그 수로 나눈다. ' + X4 + ' 을 미분하면 4' + X3 + ' 이므로 ' + X3 + ' 을 적분할 때는 ' + X4 + ' 을 4 로 나눈다.', '항마다 따로 적분하고 적분상수는 마지막에 하나만 쓴다.', [J(IN('(3' + X2 + ' − 4x + 5)') + ' =', X3 + ' − 2' + X2 + ' + 5x + C')]] },
+      cards: [
+        { k: 'see', h: '미분해서 1, x, ' + X2 + ', ' + X3 + ' 이 되는 함수', f: D5N, ctl: { k: 'tabs', o: ['1', 'x', X2, X3], v: 0 },
+          t0: ['위 그래프의 접선의 기울기가 아래 그래프의 함숫값이 되는 함수를 하나씩 찾아보자.'],
+          cap: function (v) { return ['위는 y = x, 아래는 그 도함수 y = 1 의 그래프다.', '위는 y = ' + HF + X2 + ', 아래는 그 도함수 y = x 의 그래프다.', '위는 y = ' + TH + X3 + ', 아래는 그 도함수 y = ' + X2 + ' 의 그래프다.', '위는 y = ' + QT + X4 + ', 아래는 그 도함수 y = ' + X3 + ' 의 그래프다.'][v]; },
+          t: function (v) { return [['(x)′ = 1 이므로', [J(IN('1') + ' =', 'x + C')], '직선 y = x 의 기울기는 어디에서나 1 이다.'],
+            ['(' + X2 + ')′ = 2x 는 x 의 2배다. 그래서 ' + X2 + ' 을 2 로 나눈다.', ['(' + HF + X2 + ')′ = ' + HF + ' × 2x = x', J(IN('x') + ' =', HF + X2 + ' + C')]],
+            ['(' + X3 + ')′ = 3' + X2 + ' 은 ' + X2 + ' 의 3배다. 그래서 ' + X3 + ' 을 3 으로 나눈다.', ['(' + TH + X3 + ')′ = ' + TH + ' × 3' + X2 + ' = ' + X2, J(IN(X2) + ' =', TH + X3 + ' + C')]],
+            ['(' + X4 + ')′ = 4' + X3 + ' 은 ' + X3 + ' 의 4배다. 그래서 ' + X4 + ' 을 4 로 나눈다.', ['(' + QT + X4 + ')′ = ' + QT + ' × 4' + X3 + ' = ' + X3, J(IN(X3) + ' =', QT + X4 + ' + C')]]][v]; } },
+        { k: 'rule', h: 'x<sup>n</sup> 의 부정적분', f: D5POW, cap: 'x좌표가 1 인 점에서 y = ' + X4 + ' 의 접선의 기울기는 4, y = ' + QT + X4 + ' 의 접선의 기울기는 1 이다.',
+          box: ['n 이 양의 정수일 때', J(IN('x<sup>n</sup>') + ' =', fr('1', 'n + 1') + 'x<sup>n + 1</sup> + C'), J(IN('1') + ' =', 'x + C') + ' ' + CC],
+          ex: [J(IN(X3) + ' =', QT + X4 + ' + C'), J(IN(X5) + ' =', fr('1', '6') + X6 + ' + C')],
+          t: ['<em>지수에 1 을 더하고, 그 수로 나눈다.</em>', '그냥 ' + X4 + ' 으로 두면 도함수가 4' + X3 + ' 이라 기울기가 4배로 커진다. 4 로 나누면 도함수가 ' + X3 + ' 이 된다.', IN('1') + ' 는 간단히 ∫dx 로 쓰기도 한다.'] },
+        { k: 'rule', h: '실수배, 합, 차의 부정적분', f: D5SUM, cap: 'x = 1 에서 두 함숫값 1 과 3 을 더하면 4 다. 붉은 곡선은 푸른 곡선과 직선의 함숫값을 더한 것이다.',
+          box: ['두 함수 f(x), g(x) 의 부정적분이 존재할 때', J(IN('kf(x)') + ' =', 'k' + IN('f(x)')) + ' ' + NB('(k 는 0 이 아닌 실수)'), J(IN('{f(x) + g(x)}') + ' =', IN('f(x)') + ' + ' + IN('g(x)')), J(IN('{f(x) − g(x)}') + ' =', IN('f(x)') + ' − ' + IN('g(x)'))],
+          ex: [J(IN('(2x + 3)') + ' =', '2' + IN('x') + ' + 3' + IN('1') + ' =', X2 + ' + 3x + C')],
+          t: ['항마다 따로 적분해서 더하면 된다.', '항마다 적분상수가 나오지만 상수끼리 더한 것도 상수다. 그래서 <em>적분상수 C 는 마지막에 하나만</em> 쓴다.', '그림은 2x 의 부정적분 ' + X2 + ' 과 3 의 부정적분 3x 를 더해 2x + 3 의 부정적분 ' + X2 + ' + 3x 를 얻은 것이다.'] },
+        { k: 'walk', h: '항마다 적분하기', q: IN('(3' + X2 + ' − 4x + 5)') + ' 를 구하시오.',
+          steps: [[J(IN('(3' + X2 + ' − 4x + 5)') + ' =', '3' + IN(X2) + ' − 4' + IN('x') + ' + 5' + IN('1')), '항마다 나누고 계수를 앞으로 꺼낸다.'],
+            ['3 × ' + TH + X3 + ' − 4 × ' + HF + X2 + ' + 5x + C', '적분상수는 마지막에 하나만 쓴다.'],
+            [X3 + ' − 2' + X2 + ' + 5x + C', '미분하면 3' + X2 + ' − 4x + 5 가 되어 처음 식과 같다.'],
+            ['그래프로 확인하면 위는 C = 0 일 때의 부정적분, 아래는 ' + NB('y = 3' + X2 + ' − 4x + 5') + ' 다.', 'x좌표가 1 인 점에서 위 곡선의 접선의 기울기 4 와 아래 곡선의 함숫값 4 가 같다.', D5W3]], a: X3 + ' − 2' + X2 + ' + 5x + C ' + CC },
+        { k: 'walk', h: '전개한 다음 적분하기', q: IN('(x + 1)(x − 3)') + ' 를 구하시오.',
+          steps: [['(x + 1)(x − 3) = ' + X2 + ' − 2x − 3', '곱으로 된 식은 먼저 전개한다.'],
+            [J(IN('(' + X2 + ' − 2x − 3)') + ' =', TH + X3 + ' − ' + X2 + ' − 3x + C'), '항마다 적분한다.'],
+            ['그래프로 확인하면 위는 C = 0 일 때의 부정적분, 아래는 ' + NB('y = ' + X2 + ' − 2x − 3') + ' 이다.', '아래 곡선이 x축과 만나는 x = −1, x = 3 에서 위 곡선의 접선의 기울기가 0 이다.', D5W4]], a: TH + X3 + ' − ' + X2 + ' − 3x + C ' + CC },
+        { k: 'walk', h: '합쳐서 약분하기', q: IN(fr(X3, X2 + ' + 1')) + ' + ' + IN(fr('x', X2 + ' + 1')) + ' 를 구하시오.',
+          steps: [['∫(' + fr(X3, X2 + ' + 1') + ' + ' + fr('x', X2 + ' + 1') + ') dx', '두 부정적분의 합은 두 함수를 더한 함수의 부정적분이다.'],
+            [J(fr(X3 + ' + x', X2 + ' + 1') + ' =', fr('x(' + X2 + ' + 1)', X2 + ' + 1') + ' =', 'x'), '그림에서 두 곡선의 함숫값을 더하면 직선 y = x 가 된다.', D5W5],
+            [J(IN('x') + ' =', HF + X2 + ' + C'), '따로 적분하기 어려운 식도 합치면 간단해질 수 있다.']], a: HF + X2 + ' + C ' + CC },
+        { k: 'trap', h: '곱을 따로 적분하는 실수', q: IN('x(x + 2)') + ' 를 구하시오.', f: D5T1, cap: '푸른 곡선은 적분할 함수 y = ' + X2 + ' + 2x, 붉은 점선은 잘못 구한 답을 미분한 y = ' + X3 + ' + 3' + X2 + ' 이다.',
+          bad: 'x 를 적분하면 ' + HF + X2 + ', x + 2 를 적분하면 ' + HF + X2 + ' + 2x 이므로 둘을 곱해 ' + NB(QT + X4 + ' + ' + X3 + ' + C 다.'), good: NB('x(x + 2) = ' + X2 + ' + 2x 로') + ' 전개한 다음 적분한다. ' + J(IN('(' + X2 + ' + 2x)') + ' =', TH + X3 + ' + ' + X2 + ' + C') + ' 다.',
+          t: ['잘못 구한 답을 미분하면 ' + X3 + ' + 3' + X2 + ' 이 되어 ' + X2 + ' + 2x 와 다르다.', '합과 차는 나누어 적분할 수 있지만 <em>곱은 나누어 적분할 수 없다</em>. 먼저 전개한다.'] }
+      ] },
+    // ───────── 3. 조건으로 함수 구하기 ─────────
+    { id: 'fromd', n: '도함수에서 함수 구하기', s: '한 점의 값이 적분상수를 정한다', ty: ['fromd'], chk: ['C5.fromd'],
+      gist: { f: D5R1, box: ['f′(x) 와 함숫값 f(a) 가 주어졌을 때', NO('①') + NB('f(x) = ' + IN('f′(x)') + ' 를') + ' C 를 넣어 구한다.', NO('②') + NB('x = a 를') + ' 넣어 C 의 값을 구한다.'],
+        t: ['예를 들어 f′(x) = 4x, f(1) = 5 이면', ['f(x) = 2' + X2 + ' + C', NB('f(1) = 2 + C = 5 에서') + ' ' + NB('C = 3'), 'f(x) = 2' + X2 + ' + 3'], '주어진 값이 f(1) 이면 식 전체에 x = 1 을 넣는다. C 는 f(1) 의 값이 아니다.'] },
+      cards: [
+        { k: 'see', h: '한 점이 곡선을 고른다', f: D5C, ctl: { k: 'step', min: 0, max: 4, v: 0, dn: '◀ 내리기', up: '올리기 ▶', lab: function (v) { return 'C = ' + sgn(v - 1); } },
+          t0: ['f′(x) = 2x 인 함수는 f(x) = ' + X2 + ' + C 다. 이 가운데 그래프가 점 (1, 3) 을 지나는 것을 찾아보자.'],
+          cap: function (v) { var c = v - 1; return '곡선 y = ' + X2 + (c ? (c < 0 ? ' − ' + (-c) : ' + ' + c) : '') + [' 은', ' 은', ' 은', ' 는', ' 은'][v] + (v === 3 ? ' 점 (1, 3) 을 지난다.' : ' 점 (1, 3) 을 지나지 않는다.'); },
+          t: ['C 의 값에 따라 곡선이 위아래로 움직인다. 점 (1, 3) 을 지나는 곡선은 하나뿐이다.', '그려 보지 않아도 ' + NB('y = ' + X2 + ' + C 에') + ' x = 1, y = 3 을 넣으면 알 수 있다.', ['3 = ' + sq('1') + ' + C', 'C = 2'], '한 점에서의 함숫값을 알면 <em>적분상수가 하나로 정해진다</em>.'] },
+        { k: 'rule', h: '도함수와 한 점의 값으로 함수 구하기', f: D5R1, cap: '점선 y = 2' + X2 + ' 을 위로 3 만큼 옮기면 점 (1, 5) 를 지난다.',
+          box: ['f′(x) 와 함숫값 f(a) 가 주어졌을 때', NO('①') + NB('f(x) = ' + IN('f′(x)') + ' 를') + ' C 를 넣어 구한다.', NO('②') + NB('x = a 를') + ' 넣어 C 의 값을 구한다.'],
+          ex: ['f′(x) = 4x, f(1) = 5 이면 ' + J('f(x) =', '2' + X2 + ' + C'), NB('f(1) = 2 + C = 5 에서') + ' ' + NB('C = 3 이므로') + ' ' + NB('f(x) = 2' + X2 + ' + 3')],
+          t: ['② 에서는 ① 에서 구한 식 <em>전체</em>에 x = a 를 넣는다.', '그래프가 점 (a, b) 를 지난다는 말은 f(a) = b 와 같은 뜻이다.', '곡선 y = f(x) 위의 점 (x, f(x)) 에서의 접선의 기울기가 주어지면 그 식이 f′(x) 다.'] },
+        { k: 'walk', h: '함숫값이 주어진 경우', q: '함수 f(x) 에 대하여 f′(x) = −2x + 3, f(0) = 1 일 때, f(2) 의 값은?', f: D5A1Q, cap: '도함수 y = −2x + 3 의 그래프다.',
+          steps: [[J('f(x) =', IN('(−2x + 3)') + ' =', '−' + X2 + ' + 3x + C'), '도함수를 적분하면 f(x) 가 된다.'],
+            ['f(0) = C = 1', 'x = 0 에서의 함숫값이 C 를 정한다.'],
+            ['f(x) = −' + X2 + ' + 3x + 1', 'C 의 자리에 1 을 넣는다.'],
+            [J('f(2) =', '−4 + 6 + 1 =', '3'), '그림은 y = f(x) 의 그래프다. 점 (0, 1) 을 지난다.', D5A1]], a: '3' },
+        { k: 'walk', h: '접선의 기울기가 주어진 곡선', q: '점 (1, 2) 를 지나는 곡선 y = f(x) 위의 점 (x, f(x)) 에서의 접선의 기울기가 3' + X2 + ' − 4x 일 때, f(−1) 의 값은?', f: D5A2Q, cap: '접선의 기울기를 나타내는 y = 3' + X2 + ' − 4x 의 그래프다.',
+          steps: [['f′(x) = 3' + X2 + ' − 4x', '점 (x, f(x)) 에서의 접선의 기울기가 f′(x) 다.'],
+            [J('f(x) =', IN('(3' + X2 + ' − 4x)') + ' =', X3 + ' − 2' + X2 + ' + C'), '항마다 적분한다.'],
+            [NB('f(1) = 1 − 2 + C = 2 에서') + ' ' + NB('C = 3'), '곡선이 점 (1, 2) 를 지난다.'],
+            [J('f(−1) =', '−1 − 2 + 3 =', '0'), 'f(x) = ' + X3 + ' − 2' + X2 + ' + 3 이다. 점 (1, 2) 에서 그은 붉은 접선의 기울기는 3 − 4 = −1 이다.', D5A2]], a: '0' },
+        { k: 'walk', h: '도함수의 그래프에서 극솟값 구하기', q: '삼차함수 f(x) 의 도함수 y = f′(x) 의 그래프가 그림과 같다. f(x) 의 극댓값이 4 일 때, 극솟값은?', f: D5A3Q,
+          steps: [['f′(x) = ax(x − 2) 로 놓는다.', '삼차함수의 도함수는 이차함수이고, 그 그래프가 x축과 x = 0, x = 2 에서 만난다. a 는 0 이 아닌 상수다.'],
+            [NB('f′(1) = −a = −3 에서') + ' ' + NB('a = 3'), '그래프가 점 (1, −3) 을 지난다. f′(x) = 3' + X2 + ' − 6x 다.'],
+            [J('f(x) =', IN('(3' + X2 + ' − 6x)') + ' =', X3 + ' − 3' + X2 + ' + C'), '도함수를 적분한다.'],
+            ['f(0) = C = 4', 'x = 0 의 좌우에서 f′(x) 의 부호가 양에서 음으로 바뀌므로 f(x) 는 x = 0 에서 극대다. 극댓값이 f(0) 이다.'],
+            [J('f(2) =', '8 − 12 + 4 =', '0'), 'x = 2 의 좌우에서는 음에서 양으로 바뀌므로 극솟값은 f(2) 다.', D5A3]], a: '0' },
+        { k: 'walk', h: '구간마다 도함수가 다른 경우', q: '실수 전체의 집합에서 연속인 함수 f(x) 의 도함수가 ' + NB('f′(x) = ' + cases([['2x', '(x' + LT + '1)'], ['−2', '(x' + GT + '1)']])) + ' 이고 f(0) = 1 일 때, f(3) 의 값은?', f: D5A4Q, cap: 'y = f′(x) 의 그래프다. x = 1 에서 끊어져 있다.',
+          steps: [[NB('x' + LT + '1 일 때') + ' ' + NB('f(x) = ' + X2 + ' + ' + C1), '2x 를 적분한다.'],
+            [NB('f(0) = ' + C1 + ' = 1 이므로') + ' ' + NB('f(x) = ' + X2 + ' + 1'), '0 은 1 보다 작으므로 이 식에 넣는다.'],
+            [NB('x' + GT + '1 일 때') + ' ' + NB('f(x) = −2x + ' + C2), '−2 를 적분한다. 구간이 다르면 적분상수도 다르게 쓴다.'],
+            [NB('1 + 1 = −2 + ' + C2 + ' 에서') + ' ' + NB(C2 + ' = 4'), 'f(x) 가 x = 1 에서 연속이므로 x = 1 에서의 좌극한과 우극한이 같다.'],
+            [J('f(3) =', '−6 + 4 =', '−2'), '그림에서 곡선과 직선이 점 (1, 2) 에서 이어진다.', D5A4]], a: '−2' },
+        { k: 'trap', h: '함숫값을 그대로 C 로 쓰는 실수', q: 'f′(x) = 2x, f(1) = 3 일 때, f(x) 를 구하시오.', f: D5T2, cap: '푸른 곡선 y = ' + X2 + ' + 2 는 점 (1, 3) 을 지나고, 붉은 점선 y = ' + X2 + ' + 3 은 지나지 않는다.',
+          bad: 'f(x) = ' + X2 + ' + C 이고 f(1) = 3 이므로 C = 3 이다. ' + NB('f(x) = ' + X2 + ' + 3 이다.'), good: NB('f(1) = 1 + C = 3 이므로') + ' ' + NB('C = 2 다.') + ' ' + NB('f(x) = ' + X2 + ' + 2 다.'),
+          t: ['C 가 그대로 남는 것은 x = 0 을 넣었을 때다. f(0) = 0 + C = C 이기 때문이다.', '주어진 값이 f(1) 이면 <em>식 전체에 x = 1 을 넣어</em> C 를 구한다.'] }
+      ] },
+    // ───────── 4. 정적분의 뜻 ─────────
+    { id: 'area', n: '정적분의 뜻', s: 'x축 위의 넓이에서 아래의 넓이를 뺀다', ty: ['gint'], chk: ['C5.gint'],
+      gist: { f: D5S12(0), box: ['닫힌구간 [a, b] 에서 연속인 함수 f(x) 의 그래프와 x축 및 두 직선 x = a, x = b 로 둘러싸인 도형에서', NB('f(x) ≥ 0 인') + ' 부분의 넓이를 ' + S1 + ', ' + NB('f(x) ≤ 0 인') + ' 부분의 넓이를 ' + S2 + ' 라 할 때', J(DI('a', 'b', 'f(x)') + ' =', S1 + ' − ' + S2)],
+        t: ['그래프에서 구할 때는 x축 위의 넓이를 더하고 x축 아래의 넓이를 뺀다.', '삼각형, 사각형처럼 넓이를 아는 도형으로 나누어 구한다.'] },
+      cards: [
+        { k: 'hook', h: '받은 물의 양은 넓이로 보인다', f: D5RATE, ctl: { k: 'tabs', o: ['일정할 때', '변할 때', '더 가늘게'], v: 0 },
+          t0: ['물이 들어오는 빠르기의 그래프에서 4분 동안 받은 물의 양을 찾아보자.'],
+          cap: function (v) { return ['물이 1분에 ' + un('3', 'L', ' 씩') + ' 일정하게 들어왔다. 직사각형의 넓이 3 × 4 = 12 가 받은 물의 양 ' + un('12', 'L', ' 다.'), '시간을 1분씩 넷으로 나누었다. 직사각형 하나의 넓이가 1분 동안 받은 양에 가깝다.', '시간을 15초씩 16개로 나누었다. 빈틈이 줄어 곡선 아래의 도형과 거의 같아졌다.'][v]; },
+          t: function (v) { return [['(1분에 들어오는 양) × (시간) 은 가로가 시간, 세로가 빠르기인 <em>직사각형의 넓이</em>다.'], ['빠르기가 시간에 따라 변해도 짧은 시간 동안은 거의 일정하다.', '각 1분 동안 가장 느릴 때의 빠르기로 일정하게 들어온다고 보고 직사각형의 넓이를 모두 더하면 받은 양에 가까운 값이 된다. 곡선과 직사각형 사이의 빈틈만큼 실제보다 적다.'], ['잘게 나눌수록 직사각형의 넓이의 합은 <em>곡선 아래의 넓이</em>에 가까워진다. 빠르기가 변할 때도 받은 물의 양은 그래프와 가로축 사이의 넓이로 나타난다.', '이 넓이를 나타내는 값이 정적분이다.']][v]; } },
+        { k: 'word', h: '정적분', f: D5AREA, ctl: { k: 'tabs', o: ['정적분의 뜻', '숫자 예'], v: 0 },
+          cap: function (v) { return v ? '색칠한 도형은 ' + BT(1, 3) + ' 높이가 2 인 사다리꼴이다.' : '곡선 y = f(x) 와 x축 및 두 직선 x = a, x = b 로 둘러싸인 도형의 넓이가 <i>S</i> 다.'; },
+          t0: ['함수 f(x) 가 닫힌구간 [a, b] 에서 연속이고 ' + NB('f(x) ≥ 0 일 때,') + ' 곡선 y = f(x) 와 x축 및 두 직선 x = a, x = b 로 둘러싸인 도형의 넓이 <i>S</i> 를 f(x) 의 a 에서 b 까지의 <em>정적분</em>이라 한다.'],
+          rh: ['기호', '이름'], rows: [[DI('a', 'b', 'f(x)'), 'f(x) 의 a 에서 b 까지의 정적분'], ['a', '아래끝'], ['b', '위끝'], ['[a, b]', '적분 구간']],
+          ex: [DI('0', '2', '(x + 1)') + ' 는 ' + BT(1, 3) + ' 높이가 2 인 사다리꼴의 넓이이므로', J(DI('0', '2', '(x + 1)') + ' =', HF + ' × (1 + 3) × 2 =', '4')],
+          t: ['부정적분은 <em>함수</em>이고 정적분은 <em>하나의 수</em>다. 그래서 정적분에는 적분상수가 붙지 않는다.', '적분하는 변수의 글자를 바꾸어도 넓이는 그대로다.', [J(DI('a', 'b', 'f(x)') + ' =', DI('a', 'b', 'f(t)', 'dt'))]] },
+        { k: 'rule', h: 'x축 아래의 넓이는 뺀다', f: D5S12, ctl: { k: 'tabs', o: ['정적분의 뜻', '숫자 예'], v: 0 },
+          cap: function (v) { return v ? 'x축 위의 삼각형의 넓이는 2, 아래의 삼각형의 넓이는 ' + HF + ' 이다.' : '푸른 부분의 넓이가 ' + S1 + ', 붉은 부분의 넓이가 ' + S2 + ' 다.'; },
+          box: ['닫힌구간 [a, b] 에서 연속인 함수 f(x) 의 그래프와 x축 및 두 직선 x = a, x = b 로 둘러싸인 도형에서', NB('f(x) ≥ 0 인') + ' 부분의 넓이를 ' + S1 + ', ' + NB('f(x) ≤ 0 인') + ' 부분의 넓이를 ' + S2 + ' 라 할 때', J(DI('a', 'b', 'f(x)') + ' =', S1 + ' − ' + S2)],
+          ex: [J(DI('0', '3', '(x − 1)') + ' =', '2 − ' + HF + ' =', fr('3', '2'))],
+          t: ['물통으로 보면 f(x) ' + LT.trim() + ' 0 인 동안은 물이 빠져나간다. 들어온 양 ' + S1 + ' 에서 빠져나간 양 ' + S2 + ' 를 뺀 것이 <em>늘어난 양</em>이다.', '넓이 ' + S1 + ', ' + S2 + ' 는 0 이상이지만 정적분의 값은 음수일 수도 있다. ' + NB(S1 + LT + S2 + ' 이면') + ' 정적분은 음수다.'] },
+        { k: 'rule', h: '아래끝과 위끝의 크기', f: D5REV, ctl: { k: 'tabs', o: ['1 에서 3', '3 에서 1', '2 에서 2'], v: 0 },
+          cap: function (v) { return [J(DI('1', '3', 'x') + ' =', HF + ' × (1 + 3) × 2 =', '4'), J(DI('3', '1', 'x') + ' =', '−' + DI('1', '3', 'x') + ' =', '−4'), J(DI('2', '2', 'x') + ' =', '0') + ' 이다. 폭이 없으므로 넓이도 없다.'][v]; },
+          t0: ['함수 f(x) = x 의 정적분을 아래끝과 위끝을 바꾸어 가며 구해 보자.'],
+          box: ['두 수 a, b 를 포함하는 닫힌구간에서 연속인 함수 f(x) 에 대하여', NB('a = b 일 때') + ' ' + NB(DI('a', 'a', 'f(x)') + ' = 0'), NB('a' + GT + 'b 일 때') + ' ' + NB(DI('a', 'b', 'f(x)') + ' = −' + DI('b', 'a', 'f(x)'))],
+          ex: [J(DI('3', '1', 'x') + ' =', '−' + DI('1', '3', 'x') + ' =', '−4')],
+          t: ['시간을 거꾸로 돌리면 받던 물이 도로 빠져나간다. 그래서 <em>아래끝과 위끝을 바꾸면 부호가 바뀐다</em>.'] },
+        { k: 'walk', h: '넓이로 정적분 구하기', q: '정적분 ' + DI('0', '4', '(x − 1)') + ' 의 값을 구하시오.', f: D5V4A, cap: 'x축 위의 삼각형의 넓이를 ' + S1 + ', 아래의 삼각형의 넓이를 ' + S2 + ' 라 하자.',
+          steps: [['직선 y = x − 1 은 x축과 점 (1, 0) 에서 만난다.', '여기서 함숫값의 부호가 바뀐다.'],
+            [J(S1 + ' =', HF + ' × 3 × 3 =', fr('9', '2')), 'x = 1 에서 x = 4 까지 x축 위에 있는 삼각형이다. 밑변의 길이와 높이가 모두 3 이다.'],
+            [J(S2 + ' =', HF + ' × 1 × 1 =', HF), 'x = 0 에서 x = 1 까지 x축 아래에 있는 삼각형이다.'],
+            [J(DI('0', '4', '(x − 1)') + ' =', fr('9', '2') + ' − ' + HF + ' =', '4'), 'x축 위의 넓이에서 아래의 넓이를 뺀다.', D5V4B]], a: '4' },
+        { k: 'walk', h: '반원의 넓이로 구하기', q: '정적분 ' + DI('−2', '2', rt('4 − ' + X2)) + ' 의 값을 구하시오.',
+          steps: [[NB('y = ' + rt('4 − ' + X2) + ' 의') + ' 양변을 제곱하면 ' + NB(X2 + ' + y<sup>2</sup> = 4'), NB('y ≥ 0 이므로') + ' 중심이 원점이고 반지름의 길이가 2 인 원의 위쪽 반이다.', D5V5],
+            [J(HF + ' × π × ' + sq('2') + ' =', '2π'), NB(rt('4 − ' + X2) + ' ≥ 0 이므로') + ' 정적분의 값은 반원의 넓이와 같다.']], a: '2π' },
+        { k: 'walk', h: '꺾은선 그래프의 정적분', q: '닫힌구간 [0, 4] 에서 정의된 함수 y = f(x) 의 그래프가 그림과 같을 때, ' + DI('0', '4', 'f(x)') + ' 의 값은?', f: D5V6A,
+          steps: [['x = 3 에서 함숫값의 부호가 바뀐다.', '두 점 (2, 2), (4, −2) 를 잇는 선분이 x축과 만나는 점이 (3, 0) 이다.'],
+            ['x축 위의 넓이는 ' + J('2 × 2 + ' + HF + ' × 1 × 2 =', '5'), '한 변의 길이가 2 인 정사각형과, 밑변의 길이가 1 이고 높이가 2 인 직각삼각형이다.'],
+            ['x축 아래의 넓이는 ' + J(HF + ' × 1 × 2 =', '1'), 'x = 3 에서 x = 4 까지의 직각삼각형이다.'],
+            [J(DI('0', '4', 'f(x)') + ' =', '5 − 1 =', '4'), 'x축 위의 넓이에서 아래의 넓이를 뺀다.', D5V6B]], a: '4' },
+        { k: 'trap', h: '넓이와 정적분을 같게 보는 실수', q: '정적분 ' + DI('0', '3', '(2 − 2x)') + ' 의 값을 구하시오.', f: D5T3, cap: 'x축 위의 삼각형의 넓이는 1, 아래의 삼각형의 넓이는 4 다.',
+          bad: '색칠한 두 삼각형의 넓이를 더하면 되므로 1 + 4 = 5 다.', good: 'x축 아래에 있는 부분의 넓이는 빼야 한다. ' + J(DI('0', '3', '(2 − 2x)') + ' =', '1 − 4 =', '−3') + ' 이다.',
+          t: ['색칠한 부분의 넓이의 합은 5 가 맞지만 그것은 정적분의 값이 아니다. 정적분은 <em>x축 위의 넓이에서 아래의 넓이를 뺀 값</em>이다.', '적분 구간에서 늘 f(x) ≥ 0 일 때만 정적분의 값과 넓이가 같다.'] }
+      ] },
+    // ───────── 5. 적분과 미분의 관계 ─────────
+    { id: 'fx', n: '적분과 미분의 관계', s: '넓이를 미분하면 높이가 된다', ty: ['Fp'], chk: ['C5.Fp'],
+      gist: { f: D5MM, box: ['함수 f(x) 가 닫힌구간 [a, b] 에서 연속일 때', NB(DD(DI('a', 'x', 'f(t)', 'dt')) + ' = f(x)') + ' ' + NB('(단, a' + LT + 'x' + LT + 'b)')],
+        t: ['아래끝이 상수이고 위끝이 x 인 정적분을 미분하면, 적분하던 함수의 t 자리에 x 를 넣은 것이 된다.', '예를 들어', [NB('F(x) = ' + DI('0', 'x', '(' + T2 + ' − 4)', 'dt') + ' 이면') + ' ' + NB('F′(x) = ' + X2 + ' − 4')], '적분할 필요 없이 바로 구한다.'] },
+      cards: [
+        { k: 'see', h: '위끝을 움직이면 넓이가 함수가 된다', f: D5GROW, ctl: { k: 'step', min: 0, max: 3, v: 0, dn: '◀ 앞으로', up: '다음 ▶', lab: function (v) { return 'x = ' + v; } },
+          t0: ['직선 y = t + 1 과 t축 사이의 넓이를 0 에서 x 까지 구한 값을 <i>S</i>(x) 라 하자. x 를 0 에서 3 까지 움직여 보자.', [NB('<i>S</i>(x) = ' + DI('0', 'x', '(t + 1)', 'dt'))]],
+          cap: function (v) { return v ? BT(1, v + 1) + ' 높이가 ' + v + ' 인 사다리꼴이므로 ' + J('<i>S</i>(' + v + ') =', ['', fr('3', '2'), '4', fr('15', '2')][v]) + ['', ' 이다.', ' 다.', ' 다.'][v] : 'x = 0 이면 폭이 없으므로 <i>S</i>(0) = 0 이다. 단추를 눌러 넓이를 늘려 보자.'; },
+          t: ['위끝 x 가 정해질 때마다 넓이가 하나씩 정해진다. 그래서 정적분이 <em>x 의 함수</em>가 된다. 사다리꼴의 넓이로 식을 쓰면', [J('<i>S</i>(x) =', HF + ' × {1 + (x + 1)} × x =', HF + X2 + ' + x')], '이것을 미분하면', ['<i>S</i>′(x) = x + 1'], '처음 직선의 식 t + 1 에서 t 자리에 x 를 넣은 것과 같다.', '위끝은 x 로, 적분하는 변수는 t 로 <em>글자를 다르게</em> 쓴다.'] },
+        { k: 'see', h: '얇은 띠의 넓이를 폭으로 나누면', f: D5STRIP, ctl: { k: 'tabs', o: ['h = 1', 'h = 0.5', 'h = 0.1'], v: 0 },
+          t0: ['넓이 ' + NB('<i>S</i>(x) = ' + DI('0', 'x', '(t + 1)', 'dt') + ' 의') + ' x = 1 에서의 순간변화율을 그림으로 구해 보자. x 가 1 에서 1 + h 까지 늘어나면 넓이는 노란 띠만큼 늘어난다.'],
+          cap: function (v) { return ['띠의 폭이 1 이면 ' + NB('(넓이) ÷ h = 2.5 ÷ 1 = 2.5'), '띠의 폭이 0.5 이면 ' + NB('(넓이) ÷ h = 1.125 ÷ 0.5 = 2.25'), '띠의 폭이 0.1 이면 ' + NB('(넓이) ÷ h = 0.205 ÷ 0.1 = 2.05')][v]; },
+          t: ['띠가 얇아질수록 띠는 높이가 2 인 직사각형에 가까워진다. (띠의 넓이) ÷ (폭) 은 띠의 높이, 곧 x = 1 에서의 함숫값 1 + 1 = 2 에 가까워진다.', [J('<i>S</i>′(1) =', lim('h→0', fr('<i>S</i>(1 + h) − <i>S</i>(1)', 'h')) + ' =', '2')], '넓이의 순간변화율은 그 자리의 <em>높이</em>다.'] },
+        { k: 'rule', h: '적분과 미분의 관계', f: D5MM, cap: '노란 띠의 넓이는 푸른 테두리의 작은 직사각형의 넓이보다 크거나 같고, 붉은 테두리의 큰 직사각형의 넓이보다 작거나 같다.',
+          box: ['함수 f(x) 가 닫힌구간 [a, b] 에서 연속일 때', NB(DD(DI('a', 'x', 'f(t)', 'dt')) + ' = f(x)') + ' ' + NB('(단, a' + LT + 'x' + LT + 'b)')],
+          ex: [J(DD(DI('1', 'x', '(' + T2 + ' + 3t)', 'dt')) + ' =', X2 + ' + 3x')],
+          t: ['그림처럼 ' + NB('f(t) ≥ 0 이고') + ' ' + NB('Δx' + GT + '0 인') + ' 경우를 보자. 넓이 ' + NB('<i>S</i>(x) = ' + DI('a', 'x', 'f(t)', 'dt') + ' 가') + ' 늘어난 양을 Δ<i>S</i>, 닫힌구간 [x, x + Δx] 에서 f(t) 의 최솟값을 m, 최댓값을 <i>M</i> 이라 하면', ['mΔx ≤ Δ<i>S</i> ≤ <i>M</i>Δx', NB('m ≤ ' + fr('Δ<i>S</i>', 'Δx') + ' ≤ <i>M</i>')], 'f(x) 가 연속이므로 Δx 가 0 에 가까워지면 m 과 <i>M</i> 이 모두 f(x) 에 가까워진다. 그 사이에 있는 ' + fr('Δ<i>S</i>', 'Δx') + ' 도 f(x) 에 가까워진다.', ['<i>S</i>′(x) = f(x)'], 'Δx 가 음수일 때나 f(t) 가 음수가 되는 경우에도 같은 결과를 얻는다.'] },
+        { k: 'see', h: '아래끝이 달라도 도함수는 같다', f: D5LOW, ctl: { k: 'tabs', o: ['0 부터', '1 부터', '2 부터'], v: 0 },
+          t0: ['함수 y = 2t 를 아래끝을 0, 1, 2 로 바꾸어 가며 x 까지 적분했다. 아래 그림은 그 정적분을 x 의 함수로 나타낸 것이다.'],
+          cap: function (v) { return [J(DI('0', 'x', '2t', 'dt') + ' =', X2) + ' 이고 x = 3 일 때 9 다.', J(DI('1', 'x', '2t', 'dt') + ' =', X2 + ' − 1') + ' 이고 x = 3 일 때 8 이다.', J(DI('2', 'x', '2t', 'dt') + ' =', X2 + ' − 4') + ' 이고 x = 3 일 때 5 다.'][v]; },
+          t: ['아래끝을 바꾸면 값은 달라지지만 세 함수는 서로 상수만큼 다를 뿐이다. 그래서 미분하면 모두 2x 다.', '세 함수 ' + X2 + ', ' + X2 + ' − 1, ' + X2 + ' − 4 는 모두 2x 의 부정적분이다. 이처럼 <em>위끝이 x 인 정적분은 적분하던 함수의 한 부정적분</em>이다.'] },
+        { k: 'walk', h: '미분계수 구하기', q: '함수 ' + NB('F(x) = ' + DI('2', 'x', '(' + T2 + ' − t − 5)', 'dt') + ' 에') + ' 대하여 F′(3) 의 값은?', f: D5X1A, cap: '적분하던 함수 y = ' + T2 + ' − t − 5 의 그래프다.',
+          steps: [['F′(x) = ' + X2 + ' − x − 5', T2 + ' − t − 5 는 연속함수다. 위끝이 x 인 정적분을 미분하면 t 자리에 x 를 넣은 식이 된다. 아래끝 2 는 도함수에 영향을 주지 않는다.'],
+            [J('F′(3) =', '9 − 3 − 5 =', '1'), 'F′(x) 의 그래프에서 x = 3 일 때의 함숫값이다.', D5X1B]], a: '1' },
+        { k: 'walk', h: '아래끝이 x 인 정적분의 미분', q: '함수 ' + NB('F(x) = ' + DI('x', '3', '(' + T2 + ' + 1)', 'dt') + ' 에') + ' 대하여 F′(1) 의 값은?', f: D5X2, cap: 'x 가 커지면 색칠한 부분의 왼쪽 끝이 오른쪽으로 움직여 넓이가 줄어든다.',
+          steps: [['F(x) = −' + DI('3', 'x', '(' + T2 + ' + 1)', 'dt'), '아래끝과 위끝을 바꾸면 부호가 바뀐다. 이제 위끝이 x 다.'],
+            ['F′(x) = −(' + X2 + ' + 1)', '연속함수 ' + T2 + ' + 1 의 t 자리에 x 를 넣고 음의 부호는 그대로 둔다.'],
+            [J('F′(1) =', '−(1 + 1) =', '−2'), '넓이가 줄어들고 있으므로 음수가 나온다.']], a: '−2' },
+        { k: 'trap', h: '두 끝이 상수인 정적분', q: DD(DI('0', '2', '(3' + T2 + ' + 1)', 'dt')) + ' 를 구하시오.', f: D5T4, cap: '0 에서 2 까지의 넓이다. 두 끝이 모두 상수라 넓이가 변하지 않는다.',
+          bad: '적분하고 미분했으므로 t 자리에 x 를 넣어 ' + NB('3' + X2 + ' + 1 이다.'), good: DI('0', '2', '(3' + T2 + ' + 1)', 'dt') + ' 는 하나로 정해진 수다. 상수를 미분하면 0 이므로 답은 0 이다.',
+          t: ['미분해서 적분하던 함수가 나오는 것은 <em>위끝이 변수 x 일 때</em>다. 위끝과 아래끝이 모두 상수인 정적분은 상수이므로 미분하면 0 이다.'] }
+      ] },
+    // ───────── 6. 정적분의 계산 ─────────
+    { id: 'calc', n: '정적분의 계산', s: '부정적분에 위끝을 넣은 값에서 아래끝을 넣은 값을 뺀다', ty: ['def', 'cubic'], chk: ['C5.def', 'C5.cubic'],
+      gist: { f: D5FTC, box: ['닫힌구간 [a, b] 에서 연속인 함수 f(x) 의 한 부정적분을 F(x) 라 할 때', J(DI('a', 'b', 'f(x)') + ' =', EV('F(x)', 'a', 'b') + ' =', 'F(b) − F(a)')],
+        t: ['부정적분을 하나 구해 위끝을 넣은 값에서 아래끝을 넣은 값을 뺀다. 예를 들어', [J(DI('1', '2', '3' + X2) + ' =', EV(X3, '1', '2') + ' =', '8 − 1 =', '7')], '적분상수는 빼는 과정에서 지워지므로 쓰지 않는다.'] },
+      cards: [
+        { k: 'see', h: '늘어난 양은 나중 양에서 처음 양을 뺀 것', f: D5LATER, cap: '위에서는 넓이 8, 아래에서는 높이의 차 10 − 2 = 8 이다.',
+          t0: ['통에 물을 받는다. t분이 지난 순간 물은 1분에 ' + un('2t', 'L') + ' 의 빠르기로 들어오고, 통에 든 물의 양은 ' + un('(' + T2 + ' + 1)', 'L', ' 다.') + ' 1분에서 3분까지 늘어난 물의 양을 두 가지로 구해 보자.'],
+          rh: ['보는 곳', '구하는 방법'], rows: [['빠르기 2t', '1 에서 3 까지의 넓이 ' + NB(DI('1', '3', '2t', 'dt'))], ['물의 양 ' + T2 + ' + 1', '나중 양 10 에서 처음 양 2 를 뺀다']],
+          t: ['위 그림에서 넓이는 ' + BT(2, 6) + ' 높이가 2 인 사다리꼴의 넓이 ' + J(HF + ' × (2 + 6) × 2 =', '8') + ' 이다.', '아래 그림에서는 물의 양이 ' + un('2', 'L') + ' 에서 ' + un('10', 'L', ' 로') + ' 늘었으므로 늘어난 양이 10 − 2 = 8 이다.', '빠르기의 넓이를 직접 구하지 않아도 <em>물의 양의 차</em>로 구할 수 있다. 물의 양 ' + T2 + ' + 1 은 빠르기 2t 의 부정적분이다.'] },
+        { k: 'rule', h: '부정적분과 정적분의 관계', f: D5FTC, cap: '위 그림의 넓이가 아래 그림의 높이의 차 F(b) − F(a) 와 같다.',
+          box: ['닫힌구간 [a, b] 에서 연속인 함수 f(x) 의 한 부정적분을 F(x) 라 할 때', J(DI('a', 'b', 'f(x)') + ' =', EV('F(x)', 'a', 'b') + ' =', 'F(b) − F(a)')],
+          ex: [J(DI('1', '2', '3' + X2) + ' =', EV(X3, '1', '2') + ' =', sq('2').replace('2</sup>', '3</sup>') + ' − ' + sq('1').replace('2</sup>', '3</sup>') + ' =', '7')],
+          t: [NB('<i>S</i>(x) = ' + DI('a', 'x', 'f(t)', 'dt') + ' 라') + ' 하면 <i>S</i>′(x) = f(x) 이므로 <i>S</i>(x) 도 f(x) 의 부정적분이다. 그래서', ['<i>S</i>(x) = F(x) + C ' + NB('(C 는 상수)')], NB('<i>S</i>(a) = 0 이므로') + ' ' + NB('C = −F(a) 다.') + ' x = b 를 넣으면', [J('<i>S</i>(b) =', 'F(b) − F(a)')], '이 관계는 a, b 의 크기에 관계없이 성립한다. 다항함수는 모든 실수에서 연속이므로 늘 이렇게 구할 수 있다.'] },
+        { k: 'walk', h: '일차함수의 정적분', q: DI('0', '2', '(3x + 1)') + ' 의 값은?', f: D5Z1, cap: BT(1, 7) + ' 높이가 2 인 사다리꼴이다.',
+          steps: [[J(DI('0', '2', '(3x + 1)') + ' =', EV(fr('3', '2') + X2 + ' + x', '0', '2')), '부정적분을 하나 구해 대괄호에 넣는다. 적분상수는 쓰지 않는다.'],
+            [J('(6 + 2) − (0 + 0) =', '8'), '위끝 2 를 넣은 값에서 아래끝 0 을 넣은 값을 뺀다.'],
+            ['사다리꼴의 넓이로 확인하면 ' + J(HF + ' × (1 + 7) × 2 =', '8'), '구간 [0, 2] 에서 3x + 1 ' + GT.trim() + ' 0 이므로 넓이와 정적분의 값이 같다.']], a: '8' },
+        { k: 'walk', h: '이차함수의 정적분', q: DI('−1', '2', '(3' + X2 + ' − 2x + 1)') + ' 의 값은?', f: D5Z2, cap: '색칠한 도형은 삼각형이나 사각형이 아니지만 부정적분으로 넓이를 구할 수 있다.',
+          steps: [[J(DI('−1', '2', '(3' + X2 + ' − 2x + 1)') + ' =', EV(X3 + ' − ' + X2 + ' + x', '−1', '2')), '항마다 적분한다.'],
+            [J('(8 − 4 + 2) − (−1 − 1 − 1) =', '6 − (−3)'), '아래끝에 음수를 넣을 때는 괄호로 묶는다.'],
+            [J('6 − (−3) =', '9'), '뺄셈이 덧셈으로 바뀐다.']], a: '9' },
+        { k: 'see', h: '정적분에서는 적분상수가 지워진다', f: D5CST, ctl: { k: 'tabs', o: ['C = 0', 'C = 1', 'C = 3'], v: 0 },
+          t0: [DI('1', '2', '2x') + ' 를 2x 의 부정적분 ' + X2 + ' + C 로 구해 보자. C 를 바꾸면 값이 달라질까?'],
+          cap: function (v) { var c = [0, 1, 3][v]; return 'x = 2 와 x = 1 에서의 함숫값의 차는 ' + NB((4 + c) + ' − ' + (1 + c) + ' = 3 이다.'); },
+          t: ['C 가 커지면 두 함숫값이 똑같이 커지므로 차는 그대로다.', [J(EV(X2 + ' + C', '1', '2') + ' =', '(4 + C) − (1 + C) =', '3')], '그래서 정적분을 구할 때는 가장 간단한 <em>C = 0 인 부정적분</em>을 쓴다.'] },
+        { k: 'walk', h: '아래끝이 위끝보다 클 때', q: DI('2', '0', '(2x + 1)') + ' 의 값은?', f: D5Z3, cap: '화살표는 아래끝 2 에서 위끝 0 으로 향한다. 색칠한 부분의 넓이는 6 이다.',
+          steps: [[J(DI('2', '0', '(2x + 1)') + ' =', EV(X2 + ' + x', '2', '0')), '아래끝과 위끝의 크기에 관계없이 같은 방법으로 구한다.'],
+            [J('(0 + 0) − (4 + 2) =', '−6'), '위끝 0 을 넣은 값에서 아래끝 2 를 넣은 값을 뺀다.'],
+            [J('−' + DI('0', '2', '(2x + 1)') + ' =', '−6'), '아래끝과 위끝을 바꾸어 구해도 같다.']], a: '−6' },
+        { k: 'trap', h: '괄호를 빠뜨리는 실수', q: DI('−1', '2', '(2x − 3)') + ' 의 값은?', f: D5T5, cap: '붉은 부분의 넓이가 푸른 부분의 넓이보다 크므로 정적분의 값은 음수다.',
+          bad: EV(X2 + ' − 3x', '−1', '2') + ' 에서 ' + J('4 − 6 − 1 + 3 =', '0') + ' 이다.', good: '−1 을 넣은 값은 ' + NB(sq('(−1)') + ' − 3 × (−1) = 1 + 3') + ' 이다. ' + J('(4 − 6) − (1 + 3) =', '−2 − 4 =', '−6') + ' 이다.',
+          t: ['아래끝을 넣은 값은 <em>통째로 괄호에 넣어</em> 뺀다. 괄호가 없으면 뒤의 항의 부호가 바뀌지 않는다.', '그래프를 그려 보면 답의 부호가 맞는지 바로 알 수 있다.'] },
+        { k: 'walk', h: '위끝을 구하는 문제', q: DI('0', 'a', '(2x − 1)') + NB(' = 6') + ' 을 만족시키는 양수 a 의 값은?', f: D5Z4A, cap: '푸른 부분의 넓이에서 붉은 부분의 넓이를 뺀 값이 6 이 되는 a 를 찾는다.',
+          steps: [[J(EV(X2 + ' − x', '0', 'a') + ' =', sq('a') + ' − a'), '위끝 a 를 넣은 값에서 0 을 넣은 값을 뺀다.'],
+            [NB(sq('a') + ' − a = 6 에서') + ' ' + NB('(a − 3)(a + 2) = 0'), '이차방정식을 푼다.'],
+            ['a = 3', 'a 는 양수이므로 a = −2 는 버린다.', D5Z4B]], a: '3' }
+      ] },
+    // ───────── 7. 정적분의 성질 ─────────
+    { id: 'prop', n: '정적분의 성질', s: '구간이 이어지면 하나로 붙인다', ty: ['join'], chk: ['C5.join'],
+      gist: { f: D5CUTG, box: ['함수 f(x) 가 세 실수 a, b, c 를 포함하는 닫힌구간에서 연속일 때', J(DI('a', 'c', 'f(x)') + ' + ' + DI('c', 'b', 'f(x)') + ' =', DI('a', 'b', 'f(x)'))],
+        t: ['적분하는 함수가 같고, 앞의 위끝과 뒤의 아래끝이 같으면 하나로 이어 붙인다.', '빼는 경우에는 아래끝과 위끝을 바꾸어 더하기로 고친다. 예를 들어', [J(DI('−1', '3', '(2x + 1)') + ' − ' + DI('1', '3', '(2x + 1)') + ' =', DI('−1', '3', '(2x + 1)') + ' + ' + DI('3', '1', '(2x + 1)') + ' =', DI('−1', '1', '(2x + 1)'))]] },
+      cards: [
+        { k: 'rule', h: '실수배, 합, 차의 정적분', f: D5ADD, cap: '직선 y = x + 1 아래의 넓이 4 는 노란 직사각형의 넓이 2 와 푸른 삼각형의 넓이 2 의 합이다.',
+          box: ['두 함수 f(x), g(x) 가 닫힌구간 [a, b] 에서 연속일 때', J(DI('a', 'b', 'kf(x)') + ' =', 'k' + DI('a', 'b', 'f(x)')) + ' ' + NB('(k 는 실수)'), J(DI('a', 'b', '{f(x) + g(x)}') + ' =', DI('a', 'b', 'f(x)') + ' + ' + DI('a', 'b', 'g(x)')), J(DI('a', 'b', '{f(x) − g(x)}') + ' =', DI('a', 'b', 'f(x)') + ' − ' + DI('a', 'b', 'g(x)'))],
+          ex: [J(DI('0', '2', '(x + 1)') + ' =', DI('0', '2', 'x') + ' + ' + DI('0', '2', '1') + ' =', '2 + 2 =', '4')],
+          t: ['항마다 나누어 계산할 수 있고, 거꾸로 <em>적분 구간이 같은 두 정적분을 하나로 합칠 수도 있다</em>. 합치면 식이 간단해지는 경우가 많다.'] },
+        { k: 'walk', h: '적분 구간이 같으면 합친다', q: DI('0', '1', '(x + 2)<sup>2</sup>') + ' − ' + NB(DI('0', '1', '(x − 2)<sup>2</sup>') + ' 의') + ' 값은?', f: D5DIF, cap: '두 곡선 아래의 넓이의 차가 색칠한 부분의 넓이다.',
+          steps: [[DI('0', '1', '{(x + 2)<sup>2</sup> − (x − 2)<sup>2</sup>}'), '적분 구간이 [0, 1] 로 같으므로 하나로 합친다.'],
+            [J('(x + 2)<sup>2</sup> − (x − 2)<sup>2</sup> =', '(' + X2 + ' + 4x + 4) − (' + X2 + ' − 4x + 4) =', '8x'), '전개하면 ' + X2 + ' 과 4 가 지워진다.'],
+            [J(DI('0', '1', '8x') + ' =', EV('4' + X2, '0', '1') + ' =', '4'), '간단해진 식을 적분한다.']], a: '4' },
+        { k: 'see', h: '구간을 나누어도 넓이는 같다', f: D5CUT, ctl: { k: 'tabs', o: ['c = 1', 'c = 2'], v: 0 },
+          t0: ['직선 y = 2x + 1 과 x축 사이의 넓이를 0 에서 3 까지 구하면 12 다. 이 도형을 x = c 에서 잘라 두 조각으로 나누어 보자.'],
+          cap: function (v) { return v ? '왼쪽 조각의 넓이 6 과 오른쪽 조각의 넓이 6 을 더하면 12 다.' : '왼쪽 조각의 넓이 2 와 오른쪽 조각의 넓이 10 을 더하면 12 다.'; },
+          t: function (v) { var c = v ? '2' : '1'; return ['두 조각의 넓이를 정적분으로 쓰면', [J(DI('0', c, '(2x + 1)') + ' + ' + DI(c, '3', '(2x + 1)') + ' =', (v ? '6 + 6' : '2 + 10') + ' =', '12'), J(DI('0', '3', '(2x + 1)') + ' =', '12')], '어디서 자르든 두 조각을 이으면 처음 도형이 된다.']; } },
+        { k: 'rule', h: '나누어진 구간의 정적분', f: D5CUTG, cap: '푸른 부분의 넓이와 노란 부분의 넓이를 더하면 a 에서 b 까지의 넓이가 된다.',
+          box: ['함수 f(x) 가 세 실수 a, b, c 를 포함하는 닫힌구간에서 연속일 때', J(DI('a', 'c', 'f(x)') + ' + ' + DI('c', 'b', 'f(x)') + ' =', DI('a', 'b', 'f(x)'))],
+          ex: [J(DI('−1', '0', '3' + X2) + ' + ' + DI('0', '2', '3' + X2) + ' =', DI('−1', '2', '3' + X2)), J(EV(X3, '−1', '2') + ' =', '8 − (−1) =', '9')],
+          t: ['앞의 위끝과 뒤의 아래끝이 c 로 같고, <em>적분하는 함수가 같을 때</em> 이어 붙일 수 있다.', '이 성질은 a, b, c 의 크기에 관계없이 성립한다.'] },
+        { k: 'see', h: 'c 가 구간 밖에 있어도 된다', f: D5OUT, ctl: { k: 'tabs', o: ['0 에서 3', '3 에서 2', '0 에서 2'], v: 0 },
+          t0: ['c 가 a 와 b 사이에 없어도 성질은 그대로다. a = 0, c = 3, b = 2 일 때 직선 y = 2x + 1 로 확인해 보자.'],
+          cap: function (v) { return [NB(DI('0', '3', '(2x + 1)') + ' = 12 다.') + ' 2 를 지나쳐 3 까지 갔다.', NB(DI('3', '2', '(2x + 1)') + ' = −6 이다.') + ' 3 에서 2 로 되돌아온다.', NB(DI('0', '2', '(2x + 1)') + ' = 6 이다.') + ' 0 에서 2 까지 바로 갔다.'][v]; },
+          t: [[J(DI('0', '3', '(2x + 1)') + ' + ' + DI('3', '2', '(2x + 1)') + ' =', '12 − 6 =', '6'), J(DI('0', '2', '(2x + 1)') + ' =', '6')], '지나쳤다가 되돌아온 부분은 <em>부호가 반대라 서로 지워진다</em>.'] },
+        { k: 'walk', h: '이어지는 구간은 하나로', q: DI('0', '1', '(3' + X2 + ' + 2x)') + ' + ' + NB(DI('1', '2', '(3' + X2 + ' + 2x)') + ' 의') + ' 값은?', f: D5P5, cap: '푸른 부분과 노란 부분을 이으면 0 에서 2 까지다.',
+          steps: [[DI('0', '2', '(3' + X2 + ' + 2x)'), '적분하는 함수가 같고, 앞의 위끝과 뒤의 아래끝이 1 로 같다.'],
+            [J(EV(X3 + ' + ' + X2, '0', '2') + ' =', '8 + 4 =', '12'), '한 번만 계산하면 된다.']], a: '12' },
+        { k: 'walk', h: '빼는 경우', q: DI('−1', '3', '(2x + 1)') + ' − ' + NB(DI('1', '3', '(2x + 1)') + ' 의') + ' 값은?', f: D5P6, cap: '−1 에서 3 까지의 정적분에서 회색 부분을 빼면 −1 에서 1 까지의 정적분이 남는다.',
+          steps: [[J('−' + DI('1', '3', '(2x + 1)') + ' =', DI('3', '1', '(2x + 1)')), '아래끝과 위끝을 바꾸면 부호가 바뀐다. 빼기를 더하기로 고친다.'],
+            [J(DI('−1', '3', '(2x + 1)') + ' + ' + DI('3', '1', '(2x + 1)') + ' =', DI('−1', '1', '(2x + 1)')), '앞의 위끝과 뒤의 아래끝이 3 으로 같다.'],
+            [J(EV(X2 + ' + x', '−1', '1') + ' =', '(1 + 1) − (1 − 1) =', '2'), '−1 을 넣은 값은 괄호로 묶어 뺀다.']], a: '2' },
+        { k: 'walk', h: '함수의 식을 모를 때', q: '실수 전체의 집합에서 연속인 함수 f(x) 에 대하여 ' + NB(DI('−1', '2', 'f(x)') + ' = 6,') + ' ' + NB(DI('−1', '4', 'f(x)') + ' = 9 일 때,') + ' ' + DI('2', '4', 'f(x)') + ' 의 값은?', f: D5P7A, cap: 'f(x) ≥ 0 인 경우를 그린 것이다. 푸른 부분이 6, 전체가 9 다.',
+          steps: [[J(DI('−1', '2', 'f(x)') + ' + ' + DI('2', '4', 'f(x)') + ' =', DI('−1', '4', 'f(x)')), '앞의 위끝과 뒤의 아래끝이 2 로 같다.'],
+            [NB('6 + ' + DI('2', '4', 'f(x)') + ' = 9'), '주어진 값을 넣는다. f(x) 의 식을 몰라도 구할 수 있다.'],
+            [J(DI('2', '4', 'f(x)') + ' =', '3'), '전체에서 푸른 부분을 뺀 나머지다.', D5P7B]], a: '3' },
+        { k: 'trap', h: '곱을 나누어 적분하는 실수', q: DI('0', '2', X2) + ' 의 값은?', f: D5T6, cap: '색칠한 부분이 곡선 y = ' + X2 + ' 아래의 도형이다.',
+          bad: NB(DI('0', '2', 'x') + ' = 2 이므로') + ' ' + NB(X2 + ' = x × x 의') + ' 정적분은 2 × 2 = 4 다.', good: J(DI('0', '2', X2) + ' =', EV(TH + X3, '0', '2') + ' =', fr('8', '3')) + ' 이다.',
+          t: ['실수배, 합, 차는 나누어 계산할 수 있지만 <em>곱은 나누어 계산할 수 없다</em>. 곱해진 식은 먼저 전개한 다음 적분한다.', '두 정적분을 하나로 합칠 수 있는 것은 적분 구간이 같을 때, 또는 함수가 같고 구간이 이어질 때다.'] }
+      ] },
+    // ───────── 8. 구간을 나누는 정적분 ─────────
+    { id: 'absv', n: '구간을 나누는 정적분', s: '식이 바뀌는 곳에서 자른다', ty: ['absint'], chk: ['C5.absint'],
+      gist: { f: D5ABR, box: ['절댓값 기호가 든 함수의 정적분', NO('①') + '절댓값 기호 안의 식이 0 이 되는 x 의 값을 찾는다.', NO('②') + '그 값에서 적분 구간을 나누고 절댓값 기호를 없앤다.', NO('③') + '나눈 구간마다 적분해서 더한다.'],
+        t: [NB('|x − 2| 는') + ' x = 2 에서 식이 바뀐다. 그래서', [J(DI('0', '3', '|x − 2|') + ' =', DI('0', '2', '(−x + 2)') + ' + ' + DI('2', '3', '(x − 2)') + ' =', '2 + ' + HF + ' =', fr('5', '2'))]] },
+      cards: [
+        { k: 'see', h: '절댓값을 붙이면 꺾인다', f: D5ABS, ctl: { k: 'tabs', o: ['y = x − 1', 'y = |x − 1|'], v: 0 },
+          t0: ['y = x − 1 에 절댓값 기호를 붙이면 x축 아래에 있던 부분이 x축에 대하여 대칭이동되어 위로 올라온다. 0 에서 3 까지의 정적분을 견주어 보자.'],
+          cap: function (v) { return v ? 'x축 위의 두 삼각형의 넓이를 더한다. ' + NB(DI('0', '3', '|x − 1|') + ' = 2 + ' + HF + ' = ' + fr('5', '2')) : 'x축 아래의 삼각형의 넓이를 뺀다. ' + NB(DI('0', '3', '(x − 1)') + ' = 2 − ' + HF + ' = ' + fr('3', '2')); },
+          t: ['x 가 1 보다 작으면 x − 1 은 음수이므로 부호를 바꾸어 쓴다.', [NB('|x − 1| = ' + cases([['−x + 1', '(x' + LT + '1)'], ['x − 1', '(x ≥ 1)']]))], 'x = 1 의 왼쪽과 오른쪽에서 식이 다르다. 그래서 정적분을 구할 때 <em>x = 1 에서 구간을 나눈다</em>.'] },
+        { k: 'rule', h: '절댓값 기호가 든 함수의 정적분', f: D5ABR, cap: '푸른 삼각형의 넓이는 2, 노란 삼각형의 넓이는 ' + HF + ' 이다.',
+          box: ['절댓값 기호가 든 함수의 정적분', NO('①') + '절댓값 기호 안의 식이 0 이 되는 x 의 값을 찾는다.', NO('②') + '그 값에서 적분 구간을 나누고 절댓값 기호를 없앤다.', NO('③') + '나눈 구간마다 적분해서 더한다.'],
+          ex: [J(DI('0', '3', '|x − 2|') + ' =', DI('0', '2', '(−x + 2)') + ' + ' + DI('2', '3', '(x − 2)') + ' =', '2 + ' + HF + ' =', fr('5', '2'))],
+          t: [NB('y = |x − 2| 의') + ' 그래프는 x = 2 에서 꺾이지만 끊어지지 않고 이어져 있다. 연속함수이므로 구간을 나누어 적분한 값을 더하면 전체의 정적분이 된다.', [J(DI('0', '3', '|x − 2|') + ' =', DI('0', '2', '|x − 2|') + ' + ' + DI('2', '3', '|x − 2|'))]] },
+        { k: 'walk', h: '일차식에 절댓값이 있을 때', q: DI('0', '4', '|x − 1|') + ' 의 값은?', f: D5AB2A,
+          steps: [[NB('|x − 1| = ' + cases([['−x + 1', '(x' + LT + '1)'], ['x − 1', '(x ≥ 1)']])), NB('x − 1 = 0 인') + ' x = 1 에서 식이 바뀐다.'],
+            [DI('0', '1', '(−x + 1)') + ' + ' + DI('1', '4', '(x − 1)'), '적분 구간 [0, 4] 를 x = 1 에서 나눈다.'],
+            [EV('−' + HF + X2 + ' + x', '0', '1') + ' + ' + EV(HF + X2 + ' − x', '1', '4'), '나눈 구간마다 적분한다.'],
+            [J(HF + ' + {4 − (−' + HF + ')} =', HF + ' + ' + fr('9', '2') + ' =', '5'), '두 삼각형의 넓이를 더한 것과 같다.', D5AB2B]], a: '5' },
+        { k: 'walk', h: '이차식에 절댓값이 있을 때', q: DI('0', '2', '|' + X2 + ' − 1|') + ' 의 값은?', f: D5AB3A,
+          steps: [[NB(X2 + ' − 1 = 0 에서') + ' x = −1 또는 x = 1', '적분 구간 [0, 2] 안에 있는 것은 x = 1 뿐이다.'],
+            [NB('|' + X2 + ' − 1| = ' + cases([['−' + X2 + ' + 1', '(0 ≤ x' + LT + '1)'], [X2 + ' − 1', '(1 ≤ x ≤ 2)']])), '0 ≤ x ' + LT.trim() + ' 1 에서 ' + X2 + ' − 1 은 음수이므로 부호를 바꾼다.'],
+            [DI('0', '1', '(−' + X2 + ' + 1)') + ' + ' + DI('1', '2', '(' + X2 + ' − 1)'), 'x = 1 에서 구간을 나눈다.'],
+            [EV('−' + TH + X3 + ' + x', '0', '1') + ' + ' + EV(TH + X3 + ' − x', '1', '2'), '나눈 구간마다 적분한다.'],
+            [J(fr('2', '3') + ' + {' + fr('2', '3') + ' − (−' + fr('2', '3') + ')} =', fr('2', '3') + ' + ' + fr('4', '3') + ' =', '2'), '두 부분의 넓이를 더한 것과 같다.', D5AB3B]], a: '2' },
+        { k: 'rule', h: '구간마다 식이 다른 연속함수', f: D5PW, cap: '푸른 삼각형의 넓이 1 과 노란 삼각형의 넓이 2 를 더하면 3 이다.',
+          t0: [NB('f(x) = ' + NB(cases([['2x', '(x' + LT + '1)'], ['3 − x', '(x ≥ 1)']]) + ' 는')) + ' x = 1 에서 두 식의 값이 2 로 같아 연속이다. 0 에서 3 까지의 정적분을 구해 보자.'],
+          box: ['연속함수 f(x) 의 식이 x = c 에서 바뀌고 ' + NB('a' + LT + 'c' + LT + 'b 일 때'), J(DI('a', 'b', 'f(x)') + ' =', DI('a', 'c', 'f(x)') + ' + ' + DI('c', 'b', 'f(x)'))],
+          ex: [J(DI('0', '3', 'f(x)') + ' =', DI('0', '1', '2x') + ' + ' + DI('1', '3', '(3 − x)') + ' =', '1 + 2 =', '3')],
+          t: ['경계 x = 1 의 왼쪽에서는 2x, 오른쪽에서는 3 − x 를 적분한다. <em>구간에 맞는 식</em>을 고르는 것이 핵심이다.'] },
+        { k: 'walk', h: '구간마다 식이 다를 때', q: '함수 ' + NB('f(x) = ' + NB(cases([['3' + X2, '(x' + LT + '1)'], ['4x − 1', '(x ≥ 1)']]) + ' 에')) + ' 대하여 ' + DI('0', '2', 'f(x)') + ' 의 값은?', f: D5PW2A,
+          steps: [['x = 1 에서 ' + NB('3 × ' + sq('1') + ' = 3,') + ' ' + NB('4 × 1 − 1 = 3'), '두 식의 값이 같으므로 f(x) 는 x = 1 에서도 연속이다.'],
+            [DI('0', '1', '3' + X2) + ' + ' + DI('1', '2', '(4x − 1)'), 'x = 1 에서 구간을 나누고 구간에 맞는 식을 쓴다.'],
+            [EV(X3, '0', '1') + ' + ' + EV('2' + X2 + ' − x', '1', '2'), '나눈 구간마다 적분한다.'],
+            [J('1 + (6 − 1) =', '6'), '그림에서 푸른 부분이 1, 노란 부분이 5 다.', D5PW2B]], a: '6' },
+        { k: 'trap', h: '나누지 않고 적분하는 실수', q: DI('0', '2', '|x − 1|') + ' 의 값은?', f: D5T7, cap: '붉은 점선 y = x − 1 은 x = 1 의 왼쪽에서 x축 아래에 있다.',
+          bad: '절댓값 기호를 없애고 적분하면 ' + J(EV(HF + X2 + ' − x', '0', '2') + ' =', '2 − 2 =', '0') + ' 이다.', good: 'x = 1 에서 나누면 ' + J(DI('0', '1', '(−x + 1)') + ' + ' + DI('1', '2', '(x − 1)') + ' =', HF + ' + ' + HF + ' =', '1') + ' 이다.',
+          t: ['0 이라는 답은 y = x − 1 의 정적분이다. x축 위와 아래의 넓이가 같아 지워진 것이다. ' + NB('y = |x − 1| 의') + ' 그래프는 x축 아래로 내려가지 않으므로 지워질 것이 없다.', '적분 구간 안에서 절댓값 기호 안의 식의 <em>부호가 바뀌면 반드시 구간을 나눈다</em>. 부호가 바뀌지 않으면 나누지 않아도 된다.'] }
+      ] },
+    // ───────── 9. 대칭을 이용한 정적분 ─────────
+    { id: 'symm', n: '대칭을 이용한 정적분', s: '홀수 차수의 항은 지우고 짝수 차수의 항은 2배 한다', ty: ['sym'], chk: ['C5.sym'],
+      gist: { f: D5SYMG, box: ['함수 f(x) 가 닫힌구간 [−a, a] 에서 연속일 때', NB('f(−x) = f(x) 이면') + ' ' + J(DI('−a', 'a', 'f(x)') + ' =', '2' + DI('0', 'a', 'f(x)')), NB('f(−x) = −f(x) 이면') + ' ' + J(DI('−a', 'a', 'f(x)') + ' =', '0')],
+        t: ['다항함수는 항마다 본다. −a 에서 a 까지의 정적분에서 홀수 차수의 항은 0 이고, 짝수 차수의 항과 상수항은 0 에서 a 까지의 2배다. 예를 들어', [J(DI('−2', '2', '(2' + X3 + ' + 3' + X2 + ' − 3x − 3)') + ' =', '2' + DI('0', '2', '(3' + X2 + ' − 3)') + ' =', '4')]] },
+      cards: [
+        { k: 'see', h: 'y축에 대하여 대칭인 그래프', f: D5EV, cap: 'y축의 왼쪽과 오른쪽의 넓이가 1 로 같다.',
+          t0: ['0 을 한가운데에 둔 구간 [−1, 1] 에서 y = 3' + X2 + ' 의 정적분을 구해 보자.'],
+          t: ['y = 3' + X2 + ' 의 그래프는 y축에 대하여 대칭이다. 왼쪽과 오른쪽의 넓이가 같으므로 <em>오른쪽만 구해 2배</em> 하면 된다.', [J(DI('−1', '1', '3' + X2) + ' =', '2' + DI('0', '1', '3' + X2) + ' =', '2 × 1 =', '2')], '아래끝이 0 이면 0 을 넣은 값이 0 이라 계산도 줄어든다.'] },
+        { k: 'see', h: '원점에 대하여 대칭인 그래프', f: D5OD, cap: '두 부분의 넓이가 1 로 같고, 왼쪽은 x축 아래, 오른쪽은 x축 위에 있다.',
+          t0: ['같은 구간 [−1, 1] 에서 y = 4' + X3 + ' 의 정적분을 구해 보자.'],
+          t: ['y = 4' + X3 + ' 의 그래프는 원점에 대하여 대칭이다. 왼쪽의 정적분은 −1, 오른쪽의 정적분은 1 이다.', [J(DI('−1', '1', '4' + X3) + ' =', '−1 + 1 =', '0')], '계산하지 않아도 <em>0</em> 임을 알 수 있다.'] },
+        { k: 'rule', h: '대칭인 함수의 정적분', f: D5SYM, ctl: { k: 'tabs', o: ['y축 대칭', '원점 대칭'], v: 0 },
+          cap: function (v) { return v ? NB('f(−x) = −f(x) 이면') + ' 그래프가 원점에 대하여 대칭이다. 넓이가 같은 두 부분이 x축의 아래와 위에 하나씩 있다.' : NB('f(−x) = f(x) 이면') + ' 그래프가 y축에 대하여 대칭이다. y축의 양쪽에 있는 두 부분의 넓이가 같다.'; },
+          box: ['함수 f(x) 가 닫힌구간 [−a, a] 에서 연속일 때', NB('f(−x) = f(x) 이면') + ' ' + J(DI('−a', 'a', 'f(x)') + ' =', '2' + DI('0', 'a', 'f(x)')), NB('f(−x) = −f(x) 이면') + ' ' + J(DI('−a', 'a', 'f(x)') + ' =', '0')],
+          ex: [NB(sq('(−x)') + ' = ' + X2 + ' 이므로') + ' ' + J(DI('−3', '3', X2) + ' =', '2' + DI('0', '3', X2) + ' =', '2 × 9 =', '18'), NB(cu('(−x)') + ' = −' + X3 + ' 이므로') + ' ' + J(DI('−3', '3', X3) + ' =', '0')],
+          t: ['대칭인지는 식에 −x 를 넣어 확인한다. 아래끝과 위끝이 <em>−a 와 a</em> 처럼 부호만 다를 때 쓸 수 있다.'] },
+        { k: 'word', h: '짝수 차수의 항과 홀수 차수의 항', f: D5DEG, ctl: { k: 'tabs', o: ['짝수 차수', '홀수 차수'], v: 0 },
+          cap: function (v) { return v ? NB('y = x, y = ' + X3 + ' 의') + ' 그래프는 모두 원점에 대하여 대칭이다.' : NB('y = 1,') + ' ' + NB('y = ' + X2 + ', y = ' + X4 + ' 의') + ' 그래프는 모두 y축에 대하여 대칭이다.'; },
+          rh: ['항', '−a 에서 a 까지'], rows: [['상수항, ' + X2 + ', ' + X4, '0 에서 a 까지의 정적분의 2배'], ['x, ' + X3 + ', ' + X5, '0']],
+          ex: [J(DI('−2', '2', '(2' + X3 + ' + 3' + X2 + ' − 3x − 3)') + ' =', '2' + DI('0', '2', '(3' + X2 + ' − 3)')), J('2' + EV(X3 + ' − 3x', '0', '2') + ' =', '2 × 2 =', '4')],
+          t: ['다항함수는 항마다 나누어 적분할 수 있다. −a 에서 a 까지의 정적분에서는 <em>홀수 차수의 항을 지우고</em> 남은 항만 계산하면 된다.', '상수항의 그래프도 y축에 대하여 대칭이므로 짝수 차수의 항과 똑같이 2배 한다. 지우지 않도록 한다.'] },
+        { k: 'walk', h: '홀수 차수의 항 지우기', q: DI('−1', '1', '(5' + X4 + ' − 4' + X3 + ' + 3' + X2 + ' + x)') + ' 의 값은?',
+          steps: [[J(DI('−1', '1', '(−4' + X3 + ' + x)') + ' =', '0'), '홀수 차수의 항끼리 모았다. 아래 그래프에서 x축 위의 넓이와 아래의 넓이가 같다.', D5Q4],
+            [J(DI('−1', '1', '(5' + X4 + ' + 3' + X2 + ')') + ' =', '2' + DI('0', '1', '(5' + X4 + ' + 3' + X2 + ')')), '짝수 차수의 항은 0 에서 1 까지의 2배다.'],
+            [J('2' + EV(X5 + ' + ' + X3, '0', '1') + ' =', '2 × 2 =', '4'), '위끝 1 을 넣은 값이 1 + 1 = 2 다.']], a: '4' },
+        { k: 'walk', h: '대칭인 함수에 x 를 곱하면', q: '실수 전체의 집합에서 연속인 함수 f(x) 가 모든 실수 x 에 대하여 ' + NB('f(−x) = f(x) 를') + ' 만족시키고 ' + NB(DI('0', '2', 'f(x)') + ' = 3 일 때,') + ' ' + DI('−2', '2', '(x + 1)f(x)') + ' 의 값은?', f: D5Q5Q, cap: 'y = f(x) 의 그래프의 한 예다. 색칠한 부분의 넓이가 3 이다.',
+          steps: [[J(DI('−2', '2', '(x + 1)f(x)') + ' =', DI('−2', '2', 'xf(x)') + ' + ' + DI('−2', '2', 'f(x)')), '전개해서 둘로 나눈다.'],
+            [NB('(−x)f(−x) = −xf(x) 이므로') + ' ' + J(DI('−2', '2', 'xf(x)') + ' =', '0'), 'y = xf(x) 의 그래프는 원점에 대하여 대칭이다. 그림에서 아래에 있는 붉은 곡선이다.', D5Q5],
+            [J(DI('−2', '2', 'f(x)') + ' =', '2' + DI('0', '2', 'f(x)') + ' =', '6'), 'y = f(x) 의 그래프는 y축에 대하여 대칭이다. 구하는 값은 0 + 6 = 6 이다.']], a: '6' },
+        { k: 'see', h: '그래프와 구간을 함께 옮기기', f: D5SHIFT, ctl: { k: 'tabs', o: ['옮기기 전', '옮긴 뒤'], v: 0 },
+          t0: [NB(DI('1', '3', '(x − 2)<sup>2</sup>') + ' 를') + ' 구해 보자. 적분 구간 [1, 3] 의 한가운데는 2 다.'],
+          cap: function (v) { return v ? '곡선과 구간을 함께 왼쪽으로 2 만큼 옮겼다. 색칠한 도형의 모양은 그대로다.' : '곡선 ' + NB('y = (x − 2)<sup>2</sup> 과') + ' x축 사이의 넓이를 1 에서 3 까지 구한다.'; },
+          t: ['x축의 방향으로 −2 만큼 평행이동하면 곡선은 ' + NB('y = ' + X2 + ' 이') + ' 되고 구간은 [−1, 1] 이 된다. 도형을 옮겨도 넓이는 변하지 않는다.', [J(DI('1', '3', '(x − 2)<sup>2</sup>') + ' =', DI('−1', '1', X2) + ' =', '2' + DI('0', '1', X2) + ' =', fr('2', '3'))], '전개하지 않아도 되고 대칭도 쓸 수 있다.'] },
+        { k: 'trap', h: '구간을 보지 않고 지우는 실수', q: DI('−1', '2', X3) + ' 의 값은?', f: D5T8, cap: '−1 에서 1 까지는 지워지지만 1 에서 2 까지의 노란 부분이 남는다.',
+          bad: X3 + ' 은 홀수 차수의 항이므로 0 이다.', good: '아래끝과 위끝이 −1, 2 이므로 지울 수 없다. ' + J(EV(QT + X4, '−1', '2') + ' =', '4 − ' + QT + ' =', fr('15', '4')) + ' 다.',
+          t: ['홀수 차수의 항이 0 이 되는 것은 적분 구간이 <em>−a 에서 a 까지</em>일 때다. 식보다 구간을 먼저 확인한다.'] }
+      ] },
+    // ───────── 10. 정적분으로 정의된 함수 ─────────
+    { id: 'fdef', n: '정적분으로 정의된 함수', s: '미분하고, 아래끝을 넣는다', ty: ['Fdef'], chk: ['C5.Fdef'],
+      gist: { f: D5FR, box: ['연속함수 f(x) 와 ' + NB('상수 a 에') + ' 대하여 ' + NB(DI('a', 'x', 'f(t)', 'dt') + ' = g(x) 이면'), NO('①') + NB('x = a 를') + ' 넣어 g(a) = 0', NO('②') + '양변을 x 에 대하여 미분해 f(x) = g′(x)'],
+        t: ['예를 들어 ' + NB(DI('1', 'x', 'f(t)', 'dt') + ' = ' + X2 + ' + kx 이면'), [NB('x = 1 을') + ' 넣어 ' + NB('0 = 1 + k,') + ' ' + NB('k = −1'), '미분하면 ' + J('f(x) =', '2x + k =', '2x − 1')], '아래끝과 위끝이 같은 정적분은 0 이라는 조건으로 모르는 상수를 구한다.'] },
+      cards: [
+        { k: 'see', h: '위끝이 x 인 정적분의 그래프', f: D5FF, ctl: { k: 'step', min: 0, max: 4, v: 0, dn: '◀ 앞으로', up: '다음 ▶', lab: function (v) { return 'x = ' + (v + 1); } },
+          t0: ['위끝 x 를 1 에서 5 까지 움직이며 F(x) 의 값을 아래 그래프에 나타내 보자.', [NB('F(x) = ' + DI('1', 'x', '(3 − t)', 'dt'))]],
+          cap: function (v) { return ['아래끝과 위끝이 같으므로 F(1) = 0 이다.', '3 − t 가 양수인 구간이라 F(x) 가 커진다. ' + NB('F(2) = ' + fr('3', '2') + ' 이다.'), 'F(3) = 2 다. 여기서부터 3 − t 가 음수로 바뀐다.', 'x축 아래의 넓이를 빼므로 F(x) 가 작아진다. ' + NB('F(4) = ' + fr('3', '2') + ' 이다.'), 'x축 위의 넓이 2 와 아래의 넓이 2 가 같아 F(5) = 0 이다.'][v]; },
+          t: ['아래끝이 1 이므로 F(x) 는 <em>x = 1 에서 반드시 0</em> 이다.', '또 F′(x) = 3 − x 이므로 3 − x 의 부호가 F(x) 의 증가와 감소를 정한다. x = 3 의 좌우에서 부호가 양에서 음으로 바뀌므로 F(x) 는 x = 3 에서 극대다.'] },
+        { k: 'rule', h: '아래끝을 넣고, 미분한다', f: D5FR, cap: '위는 구한 함수 y = f(x), 아래는 정적분 y = ' + X2 + ' − x 의 그래프다. 아래 곡선은 x = 1 에서 x축과 만난다.',
+          box: ['연속함수 f(x) 와 ' + NB('상수 a 에') + ' 대하여 ' + NB(DI('a', 'x', 'f(t)', 'dt') + ' = g(x) 이면'), NO('①') + NB('x = a 를') + ' 넣어 g(a) = 0', NO('②') + '양변을 x 에 대하여 미분해 f(x) = g′(x)'],
+          ex: [NB(DI('1', 'x', 'f(t)', 'dt') + ' = ' + X2 + ' + kx 에') + ' x = 1 을 넣으면 ' + NB('0 = 1 + k,') + ' ' + NB('k = −1'), '양변을 미분하면 ' + J('f(x) =', '2x + k =', '2x − 1')],
+          t: ['①은 <em>아래끝과 위끝이 같은 정적분이 0</em> 이기 때문이고, ②는 <em>위끝이 x 인 정적분을 미분하면 적분하던 함수</em>가 나오기 때문이다.', '모르는 상수가 있으면 ①로 상수부터 구한다.'] },
+        { k: 'walk', h: '모르는 상수가 있을 때', q: '다항함수 f(x) 가 모든 실수 x 에 대하여 ' + NB(DI('1', 'x', 'f(t)', 'dt') + ' = ' + X3 + ' + a' + X2 + ' − 3 을') + ' 만족시킬 때, f(1) 의 값은? ' + NB('(a 는 상수)'),
+          steps: [['0 = 1 + a − 3', '양변에 x = 1 을 넣으면 왼쪽은 아래끝과 위끝이 같아 0 이다.'],
+            ['a = 2', '그림은 오른쪽 식 ' + NB('y = ' + X3 + ' + 2' + X2 + ' − 3 의') + ' 그래프다. 점 (1, 0) 을 지난다.', D5F2],
+            ['f(x) = 3' + X2 + ' + 4x', '양변을 x 에 대하여 미분한다. f(x) 는 다항함수이므로 연속이다.'],
+            [J('f(1) =', '3 + 4 =', '7'), '그림은 y = f(x) 의 그래프다.', D5F2B]], a: '7' },
+        { k: 'walk', h: '아래끝을 구하는 문제', q: '다항함수 f(x) 가 모든 실수 x 에 대하여 ' + NB(DI('a', 'x', 'f(t)', 'dt') + ' = ' + X2 + ' − 4x + 3 을') + ' 만족시킬 때, 상수 a 의 값을 모두 구하시오.',
+          steps: [['0 = ' + sq('a') + ' − 4a + 3', '양변에 x = a 를 넣으면 왼쪽은 0 이다.'],
+            ['(a − 1)(a − 3) = 0', '인수분해한다.'],
+            ['a = 1 또는 a = 3', '오른쪽 식의 그래프가 x축과 만나는 두 점의 x좌표가 아래끝이 될 수 있는 값이다.', D5F3]], a: 'a = 1 또는 a = 3' },
+        { k: 'walk', h: '정적분으로 정의된 함수의 극값', q: '함수 ' + J('F(x) =', DI('0', 'x', '(3' + T2 + ' − 12t + 9)', 'dt') + ' 의') + ' 극댓값과 극솟값을 구하시오.', f: D5F4Q, cap: '적분하던 함수의 t 를 x 로 바꾸어 그린 그래프다.',
+          steps: [[J('F′(x) =', '3' + X2 + ' − 12x + 9 =', '3(x − 1)(x − 3)'), '위끝이 x 인 정적분을 미분하면 t 자리에 x 를 넣은 식이 된다.'],
+            ['x = 1 에서 극대, x = 3 에서 극소', 'F′(x) 의 부호가 x = 1 의 좌우에서는 양에서 음으로, x = 3 의 좌우에서는 음에서 양으로 바뀐다.'],
+            [J('F(x) =', EV(T3 + ' − 6' + T2 + ' + 9t', '0', 'x') + ' =', X3 + ' − 6' + X2 + ' + 9x'), '극값을 구하려면 F(x) 의 식이 필요하다.'],
+            [NB('F(1) = 1 − 6 + 9 = 4,') + ' ' + NB('F(3) = 27 − 54 + 27 = 0'), '위는 y = F(x), 아래는 y = F′(x) 의 그래프다.', D5F4]], a: '극댓값 4, 극솟값 0' },
+        { k: 'walk', h: '적분하는 식 안에 x 가 있을 때', q: '다항함수 f(x) 가 모든 실수 x 에 대하여 ' + J(DI('0', 'x', '(x − t)f(t)', 'dt') + ' =', X3 + ' + ' + X2 + ' 을') + ' 만족시킬 때, f(1) 의 값은?', f: D5F5Q, cap: '오른쪽 식 y = ' + X3 + ' + ' + X2 + ' 의 그래프다.',
+          steps: [[NB('x' + DI('0', 'x', 'f(t)', 'dt') + ' − ' + DI('0', 'x', 'tf(t)', 'dt') + ' =') + ' ' + NB(X3 + ' + ' + X2), '적분하는 변수는 t 다. x 는 t 에 따라 변하지 않으므로 상수처럼 정적분 앞으로 꺼낸다.'],
+            [NB(DI('0', 'x', 'f(t)', 'dt') + ' + xf(x) − xf(x) =') + ' ' + NB('3' + X2 + ' + 2x'), '양변을 x 에 대하여 미분한다. 첫째 항에는 곱의 미분법을 쓴다.'],
+            [J(DI('0', 'x', 'f(t)', 'dt') + ' =', '3' + X2 + ' + 2x'), 'xf(x) 가 서로 지워진다.'],
+            ['f(x) = 6x + 2', '한 번 더 미분한다.'],
+            [J('f(1) =', '6 + 2 =', '8'), '그림은 y = f(x) 의 그래프다.', D5F5]], a: '8' },
+        { k: 'trap', h: '아래끝을 넣지 않는 실수', q: '다항함수 f(x) 가 모든 실수 x 에 대하여 ' + NB(DI('1', 'x', 'f(t)', 'dt') + ' = ' + X3 + ' + ax 를') + ' 만족시킬 때, f(x) 를 구하시오. ' + NB('(a 는 상수)'), f: D5T9, cap: '푸른 곡선 y = ' + X3 + ' − x 는 점 (1, 0) 을 지나지만 붉은 점선 y = ' + X3 + ' + x 는 지나지 않는다.',
+          bad: '양변을 미분하면 ' + NB('f(x) = 3' + X2 + ' + a 다.') + ' a 의 값은 알 수 없다.', good: 'x = 1 을 넣으면 ' + NB('0 = 1 + a 이므로') + ' a = −1 이다. 그래서 ' + NB('f(x) = 3' + X2 + ' − 1 이다.'),
+          t: ['미분만 하면 아래끝 1 을 쓰지 않은 것이다. <em>x = 1 이면 정적분이 0</em> 이라는 조건이 식 안에 숨어 있다.'] }
+      ] },
+    // ───────── 11. 정적분이 든 등식 ─────────
+    { id: 'fconst', n: '정적분이 든 등식', s: '두 끝이 상수인 정적분을 k 로 놓는다', ty: ['fconst'], chk: ['C5.fconst'],
+      gist: { f: D5K1, box: ['연속함수 f(x) 의 식에 아래끝과 위끝이 상수인 정적분이 들어 있을 때', NO('①') + '정적분을 상수 k 로 놓는다.', NO('②') + NB('f(x) 를') + ' k 가 든 식으로 나타낸다.', NO('③') + '그 식을 정적분에 다시 넣어 k 의 값을 구한다.'],
+        t: ['예를 들어 ' + NB('f(x) = 2x + ' + DI('0', '2', 'f(t)', 'dt') + ' 이면'), [NB(DI('0', '2', 'f(t)', 'dt') + ' = k,') + ' ' + NB('f(x) = 2x + k'), J('k =', DI('0', '2', '(2t + k)', 'dt') + ' =', '4 + 2k'), NB('k = −4,') + ' ' + NB('f(x) = 2x − 4')]] },
+      cards: [
+        { k: 'see', h: '등식에 맞는 수 찾기', f: D5K, ctl: { k: 'tabs', o: ['k = 1', 'k = 0', 'k = −1'], v: 0 },
+          t0: [NB('f(x) = 3' + X2 + ' + 2' + DI('0', '1', 'f(t)', 'dt') + ' 를') + ' 만족시키는 연속함수 f(x) 를 찾아보자. ' + NB(DI('0', '1', 'f(t)', 'dt') + ' 는') + ' 하나의 수이므로 k 라 하면 f(x) = 3' + X2 + ' + 2k 다. k 에 몇 가지 수를 넣어 본다.'],
+          cap: function (v) { return ['k = 1 이면 ' + NB('f(x) = 3' + X2 + ' + 2 이고') + ' 0 에서 1 까지의 정적분은 3 이다. k 와 다르다.', 'k = 0 이면 ' + NB('f(x) = 3' + X2 + ' 이고') + ' 0 에서 1 까지의 정적분은 1 이다. k 와 다르다.', 'k = −1 이면 ' + NB('f(x) = 3' + X2 + ' − 2 이고') + ' 0 에서 1 까지의 정적분은 1 − 2 = −1 이다. k 와 같다.'][v]; },
+          t: ['넣은 k 의 값과 그때의 정적분이 <em>같아야</em> 등식이 성립한다. 수를 하나씩 넣어 보는 대신 식으로 쓰면', [J('k =', DI('0', '1', '(3' + T2 + ' + 2k)', 'dt') + ' =', '1 + 2k'), 'k = −1'], '그래서 f(x) = 3' + X2 + ' − 2 다.'] },
+        { k: 'rule', h: '정적분을 k 로 놓기', f: D5K1, cap: '구한 함수 y = 2x − 4 의 그래프다. x축 아래에 있는 삼각형의 넓이가 4 이므로 0 에서 2 까지의 정적분은 −4 이고, 이것이 k 의 값과 같다.',
+          box: ['연속함수 f(x) 의 식에 아래끝과 위끝이 상수인 정적분이 들어 있을 때', NO('①') + '정적분을 상수 k 로 놓는다.', NO('②') + NB('f(x) 를') + ' k 가 든 식으로 나타낸다.', NO('③') + '그 식을 정적분에 다시 넣어 k 의 값을 구한다.'],
+          ex: [NB('f(x) = 2x + ' + DI('0', '2', 'f(t)', 'dt') + ' 에서') + ' ' + NB(DI('0', '2', 'f(t)', 'dt') + ' = k 라') + ' 하면 ' + NB('f(x) = 2x + k'), J('k =', DI('0', '2', '(2t + k)', 'dt') + ' =', '4 + 2k 이므로') + ' ' + NB('k = −4,') + ' ' + NB('f(x) = 2x − 4')],
+          t: ['아래끝과 위끝이 모두 상수인 정적분은 <em>하나의 수</em>다. f(x) 를 아직 몰라도 k 로 놓을 수 있다.', '다시 적분할 때 k 는 상수이므로 k 를 t 에 대하여 적분하면 kt 다.'] },
+        { k: 'walk', h: '정적분에 수가 곱해져 있을 때', q: '다항함수 f(x) 가<br>' + J('f(x) =', '3' + X2 + ' + 2x + 2' + DI('0', '1', 'f(t)', 'dt') + ' 를') + ' 만족시킬 때, f(2) 의 값은?',
+          steps: [[NB(DI('0', '1', 'f(t)', 'dt') + ' = k 로') + ' 놓으면 ' + NB('f(x) = 3' + X2 + ' + 2x + 2k'), '두 끝이 상수이므로 정적분은 하나의 수다. 앞에 곱해진 2 를 잊지 않는다.'],
+            [J('k =', DI('0', '1', '(3' + T2 + ' + 2t + 2k)', 'dt') + ' =', EV(T3 + ' + ' + T2 + ' + 2kt', '0', '1')), '구한 식을 정적분에 다시 넣는다.'],
+            [NB('k = 2 + 2k 에서') + ' ' + NB('k = −2'), NB('f(x) = 3' + X2 + ' + 2x − 4 다.')],
+            [J('f(2) =', '12 + 4 − 4 =', '12'), '그림은 y = f(x) 의 그래프다.', D5K2]], a: '12' },
+        { k: 'walk', h: '적분 구간이 대칭일 때', q: '다항함수 f(x) 가<br>' + J('f(x) =', '3' + X2 + ' + 4x + ' + DI('−1', '1', 'f(t)', 'dt') + ' 를') + ' 만족시킬 때, f(1) 의 값은?',
+          steps: [[NB(DI('−1', '1', 'f(t)', 'dt') + ' = k 로') + ' 놓으면 ' + NB('f(x) = 3' + X2 + ' + 4x + k'), '정적분을 k 로 놓는다.'],
+            [J('k =', DI('−1', '1', '(3' + T2 + ' + 4t + k)', 'dt') + ' =', '2' + DI('0', '1', '(3' + T2 + ' + k)', 'dt')), '적분 구간이 [−1, 1] 이므로 홀수 차수의 항 4t 는 지우고 나머지는 2배 한다.'],
+            [J('k =', '2' + EV(T3 + ' + kt', '0', '1') + ' =', '2 + 2k'), 'k 도 상수항이므로 2배가 된다.'],
+            ['k = −2', NB('f(x) = 3' + X2 + ' + 4x − 2 다.')],
+            [J('f(1) =', '3 + 4 − 2 =', '5'), '그림은 y = f(x) 의 그래프다.', D5K3]], a: '5' },
+        { k: 'walk', h: '정적분에 x 가 곱해져 있을 때', q: '다항함수 f(x) 가 ' + NB('f(x) = 6' + X2 + ' + x' + DI('0', '1', 'f(t)', 'dt') + ' 를') + ' 만족시킬 때, f(1) 의 값은?',
+          steps: [[NB(DI('0', '1', 'f(t)', 'dt') + ' = k 로') + ' 놓으면 ' + NB('f(x) = 6' + X2 + ' + kx'), 'k 는 상수항이 아니라 x 의 계수가 된다.'],
+            [J('k =', DI('0', '1', '(6' + T2 + ' + kt)', 'dt') + ' =', EV('2' + T3 + ' + ' + fr('k', '2') + T2, '0', '1')), 'kt 를 적분하면 ' + fr('k', '2') + T2 + ' 이다.'],
+            [NB('k = 2 + ' + fr('k', '2') + ' 에서') + ' ' + NB('k = 4'), NB('f(x) = 6' + X2 + ' + 4x 다.')],
+            [J('f(1) =', '6 + 4 =', '10'), '그림에서 색칠한 부분의 넓이가 4 로 k 의 값과 같다.', D5K4]], a: '10' },
+        { k: 'trap', h: '상수인 정적분을 미분하는 실수', q: '연속함수 f(x) 가 ' + NB('f(x) = 2x + ' + DI('0', '2', 'f(t)', 'dt') + ' 를') + ' 만족시킬 때, f′(x) 를 구하시오.', f: D5T10, cap: '직선 y = 2x + k 의 기울기는 k 의 값이 무엇이든 2 다. 실선이 등식에 맞는 k = −4 일 때다.',
+          bad: '정적분을 미분하면 f(x) 가 되므로 ' + NB('f′(x) = 2 + f(x) 다.'), good: '두 끝이 상수인 정적분은 상수다. 상수를 미분하면 0 이므로 ' + NB('f′(x) = 2 다.'),
+          t: ['미분해서 f(x) 가 나오는 것은 위끝이 x 인 정적분이다. <em>위끝이 x 이면 미분하고, 두 끝이 상수이면 k 로 놓는다</em>.'] }
+      ] },
+    // ───────── 12. 정적분과 극한 ─────────
+    { id: 'limit', n: '정적분과 극한', s: '넓이를 폭으로 나누면 높이가 된다', ty: ['intlim'], chk: ['C5.intlim'],
+      gist: { f: D5LR, box: ['함수 f(x) 가 x = a 를 포함하는 열린구간에서 연속일 때', J(lim('h→0', fr('1', 'h') + DI('a', 'a + h', 'f(t)', 'dt')) + ' =', 'f(a)'), J(lim('x→a', fr('1', 'x − a') + DI('a', 'x', 'f(t)', 'dt')) + ' =', 'f(a)')],
+        t: ['띠의 넓이를 폭으로 나눈 값은 폭이 0 에 가까워질 때 그 자리의 높이 f(a) 에 가까워진다. 예를 들어', [J(lim('x→3', fr('1', 'x − 3') + DI('3', 'x', '(' + T2 + ' + 1)', 'dt')) + ' =', '9 + 1 =', '10')]] },
+      cards: [
+        { k: 'see', h: '넓이를 폭으로 나눈 값의 극한', f: D5AV, ctl: { k: 'tabs', o: ['h = 1', 'h = 0.5', 'h = 0.1'], v: 0 },
+          t0: ['곡선 y = 3' + T2 + ' 아래에서 1 부터 1 + h 까지의 띠를 넓이와 폭이 같은 직사각형으로 바꾸어 보자. 직사각형의 높이는 (띠의 넓이) ÷ h 다.'],
+          cap: function (v) { return ['h = 1 이면 붉은 직사각형의 높이는 7 이다.', 'h = 0.5 이면 붉은 직사각형의 높이는 4.75 다.', 'h = 0.1 이면 붉은 직사각형의 높이는 3.31 이다.'][v]; },
+          t: ['h 가 0 에 가까워지면 직사각형의 높이는 t = 1 에서의 함숫값 ' + NB('3 × ' + sq('1') + ' = 3 에') + ' 가까워진다.', [J(lim('h→0', fr('1', 'h') + DI('1', '1 + h', '3' + T2, 'dt')) + ' =', '3')], '넓이는 0 에 가까워지지만 <em>폭으로 나눈 값은 0 이 아니다</em>.'] },
+        { k: 'rule', h: '정적분으로 나타낸 함수의 극한', f: D5LR, cap: '띠의 폭 h 가 0 에 가까워지면 띠의 높이는 f(a) 에 가까워진다.',
+          box: ['함수 f(x) 가 x = a 를 포함하는 열린구간에서 연속일 때', J(lim('h→0', fr('1', 'h') + DI('a', 'a + h', 'f(t)', 'dt')) + ' =', 'f(a)'), J(lim('x→a', fr('1', 'x − a') + DI('a', 'x', 'f(t)', 'dt')) + ' =', 'f(a)')],
+          ex: [J(lim('x→3', fr('1', 'x − 3') + DI('3', 'x', '(' + T2 + ' + 1)', 'dt')) + ' =', '9 + 1 =', '10')],
+          t: ['f(t) 의 한 부정적분을 F(t) 라 하면 정적분은 F(t) 의 함숫값의 차다.', [J(fr('1', 'h') + DI('a', 'a + h', 'f(t)', 'dt') + ' =', fr('F(a + h) − F(a)', 'h'))], 'h → 0 일 때 오른쪽은 미분계수 F′(a) 가 된다. ' + NB('F′(x) = f(x) 이므로') + ' 극한값은 <em>f(a)</em> 다.', 'a + h 를 x 로 바꾸어 쓰면 h 는 x − a 이고 둘째 식이 된다.'] },
+        { k: 'walk', h: 'h 로 나누는 꼴', q: '함수 ' + NB('f(x) = ' + X2 + ' − 2x + 3 에') + ' 대하여 ' + NB(lim('h→0', fr('1', 'h') + DI('2', '2 + h', 'f(t)', 'dt')) + ' 의') + ' 값은?', f: D5L2, cap: '색칠한 띠의 넓이를 폭 h 로 나눈 값의 극한이다.',
+          steps: [[J(DI('2', '2 + h', 'f(t)', 'dt') + ' =', 'F(2 + h) − F(2)'), '연속함수 f(t) 의 한 부정적분을 F(t) 라 한다.'],
+            [J(lim('h→0', fr('F(2 + h) − F(2)', 'h')) + ' =', 'F′(2)'), '미분계수의 정의다.'],
+            [J('F′(2) =', 'f(2) =', '4 − 4 + 3 =', '3'), NB('F′(x) = f(x) 이므로') + ' f(x) 에 x = 2 를 넣는다.']], a: '3' },
+        { k: 'walk', h: 'x − a 로 나누는 꼴', q: NB(lim('x→1', fr('1', 'x − 1') + DI('1', 'x', '(2' + T3 + ' + t)', 'dt')) + ' 의') + ' 값은?', f: D5L3, cap: '1 부터 x 까지의 띠다. x 가 1 에 가까워지면 띠가 가늘어진다.',
+          steps: [[J(DI('1', 'x', '(2' + T3 + ' + t)', 'dt') + ' =', 'F(x) − F(1)'), NB('f(t) = 2' + T3 + ' + t 라') + ' 하고 한 부정적분을 F(t) 라 한다.'],
+            [J(lim('x→1', fr('F(x) − F(1)', 'x − 1')) + ' =', 'F′(1)'), '미분계수의 정의다.'],
+            [J('F′(1) =', 'f(1) =', '2 + 1 =', '3'), '그림에서 t = 1 일 때의 높이다.']], a: '3' },
+        { k: 'walk', h: '위끝이 1 + 2h 일 때', q: NB(lim('h→0', fr('1', 'h') + DI('1', '1 + 2h', '(3' + T2 + ' + 1)', 'dt')) + ' 의') + ' 값은?', f: D5L4, cap: '띠의 폭이 h 가 아니라 2h 다.',
+          steps: [[J(DI('1', '1 + 2h', '(3' + T2 + ' + 1)', 'dt') + ' =', 'F(1 + 2h) − F(1)'), NB('f(t) = 3' + T2 + ' + 1 이라') + ' 하고 한 부정적분을 F(t) 라 한다.'],
+            [J(lim('h→0', fr('F(1 + 2h) − F(1)', '2h') + ' × 2') + ' =', '2F′(1)'), '분모를 띠의 폭 2h 에 맞추려고 2 를 곱하고 나누었다.'],
+            [J('2F′(1) =', '2f(1) =', '2 × 4 =', '8'), 'f(1) = 3 + 1 = 4 다.']], a: '8' },
+        { k: 'walk', h: '분모를 인수분해하는 경우', q: NB(lim('x→2', fr('1', X2 + ' − 4') + DI('2', 'x', '(' + T3 + ' + 4)', 'dt')) + ' 의') + ' 값은?', f: D5L5, cap: '2 부터 x 까지의 띠다. t = 2 일 때의 높이는 12 다.',
+          steps: [[J(fr('1', X2 + ' − 4') + DI('2', 'x', '(' + T3 + ' + 4)', 'dt') + ' =', fr('F(x) − F(2)', '(x − 2)(x + 2)')), NB('f(t) = ' + T3 + ' + 4 라') + ' 하고 한 부정적분을 F(t) 라 한다. 분모는 인수분해한다.'],
+            [J(lim('x→2', fr('F(x) − F(2)', 'x − 2') + ' × ' + fr('1', 'x + 2')) + ' =', 'F′(2) × ' + fr('1', '4')), '두 식이 모두 수렴하므로 극한값을 따로 구해 곱한다.'],
+            [J('f(2) × ' + fr('1', '4') + ' =', '12 × ' + fr('1', '4') + ' =', '3'), NB('F′(2) = f(2) = 8 + 4 = 12 다.')]], a: '3' },
+        { k: 'trap', h: '정적분이 0 이라고 답하는 실수', q: NB(lim('x→2', fr('1', 'x − 2') + DI('2', 'x', '(' + T2 + ' + 1)', 'dt')) + ' 의') + ' 값은?', f: D5T11, cap: 'x 가 2 에 가까워지면 띠의 넓이와 폭이 함께 0 에 가까워진다.',
+          bad: 'x 가 2 에 가까워지면 정적분이 0 에 가까워지므로 극한값은 0 이다.', good: '분모 x − 2 도 0 에 가까워진다. 미분계수로 바꾸면 ' + NB('f(t) = ' + T2 + ' + 1 일 때') + ' ' + NB('f(2) = 4 + 1 = 5 다.'),
+          t: ['분모와 분자가 모두 0 에 가까워질 때는 바로 답할 수 없다. <em>넓이를 폭으로 나눈 값</em>, 곧 띠의 높이가 어디에 가까워지는지 본다.'] }
+      ] }
+  ]);
+  })();
   })();
 })();
