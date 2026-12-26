@@ -1671,6 +1671,19 @@
       hint: '앞에서부터 몇 항을 구해 보면 같은 값이 되풀이돼.',
       sol: [an(1) + ' = ' + sg(a) + ', ' + an(2) + ' = ' + sg(b) + ', ' + an(3) + ' = ' + sg(a) + ', ' + an(4) + ' = ' + sg(b) + ', … 로 두 값이 번갈아 나온다.', '홀수 번째 항은 ' + sg(a) + ', 짝수 번째 항은 ' + sg(b) + ' 이다.', k + jo(k, ' 은 ', ' 는 ') + (k % 2 ? '홀수' : '짝수') + '이므로 ' + an(k) + ' = ' + sg(val)] };
   });
+  add('A7', 'mult', 2, function () {
+    var n = v('n'), k = v('k'), b = ri(4, 10), t = b - 1, alt = R() < .4, c = alt ? b - 2 : -1, N = function (e) { return b + sup(e); }, tl = c < 0 ? ' ' + M + ' 1' : ' + ' + c, q = alt ? -c : 1, val = alt ? b + c : b + 1, op = alt ? ' ' + M + ' ' : ' + ', PV = v('p'), QV = v('q'), mm = v('m');
+    return { q: '모든 자연수 ' + n + ' 에 대하여 ' + N(n) + tl + ' 이 ' + t + ' 의 배수임을 수학적 귀납법으로 증명할 때, ' + n + ' = ' + k + ' 일 때 ' + N(k) + tl + ' = ' + t + mm + ' <span class="nbu">(' + mm + ' 은 자연수)이라</span> 가정하면 ' + N(k + ' + 1') + tl + ' = <span class="nbu">' + t + '(' + PV + mm + ' + ' + QV + ') 이다.</span> 두 상수 ' + PV + ', ' + QV + ' 에 대하여 ' + PV + op + QV + ' 의 값은?', a: String(val), p: { b: b, c: c, alt: alt ? 1 : 0 },
+      hint: N(k) + ' 을 ' + mm + ' 의 식으로 나타내고, ' + N(k + ' + 1') + ' = ' + b + ' × ' + N(k) + ' 에 넣어.',
+      sol: [N(k) + ' = ' + t + mm + (alt ? ' ' + M + ' ' + c : ' + 1') + ' 이므로 ' + N(k + ' + 1') + tl + ' = ' + b + '(' + t + mm + (alt ? ' ' + M + ' ' + c : ' + 1') + ')' + tl, b + '(' + t + mm + (alt ? ' ' + M + ' ' + c : ' + 1') + ')' + tl + ' = ' + b * t + mm + (alt ? ' ' + M + ' ' + c * t : ' + ' + t) + ' = ' + t + '(' + b + mm + (alt ? ' ' + M + ' ' + c : ' + 1') + ')', PV + ' = ' + b + ', ' + QV + ' = ' + sg(q) + ' 이므로 ' + PV + op + QV + ' = ' + val] };
+  });
+  add('A7', 'ineqp', 2, function () {
+    var n = v('n'), k = v('k'), z = pick([[2, 2, 1, 3], [3, 2, 1, 2], [3, 3, 0, 2], [2, 1, 1, 2], [3, 1, 2, 2], [4, 3, 1, 2], [2, 3, 0, 4], [2, 2, 3, 4]]), b = z[0], c = z[1], d = z[2], n0 = z[3], t = ri(4, 6), f = v('f'), co3 = c === 1 ? '' : c;
+    var L = function (x) { return co3 + x + (d ? ' + ' + d : ''); }, A = (b - 1) * c, B = (b - 1) * d - c, val = A * t + B, fk = (A === 1 ? '' : A) + k + (B > 0 ? ' + ' + B : B < 0 ? ' ' + M + ' ' + (-B) : ''), tg = (c === 1 ? '(' + k + ' + 1)' : c + '(' + k + ' + 1)') + (d ? ' + ' + d : ''), big = b * c + k + (d ? ' + ' + b * d : '');
+    return { q: n + ' ≥ ' + n0 + ' 인 모든 자연수 ' + n + ' 에 대하여 부등식 ' + b + sup(n) + ' > ' + L(n) + ' 이 성립함을 수학적 귀납법으로 증명할 때, ' + n + ' = ' + k + ' (' + k + ' ≥ ' + n0 + ') 일 때의 부등식의 양변에 ' + b + ' 를 곱하면 ' + b + sup(k + ' + 1') + ' > ' + big + ' = ' + (d ? '{' + tg + '}' : tg) + ' + ' + f + '(' + k + ') 이다. ' + f + '(' + t + ') 의 값은?', a: String(val), p: { b: b, c: c, d: d, n0: n0, t: t },
+      hint: tg + ' 은 ' + n + ' = ' + k + ' + 1 일 때의 우변이야. 양변에 ' + b + ' 를 곱해서 나온 식에서 그 식을 빼면 ' + f + '(' + k + ') 가 돼.',
+      sol: [n + ' = ' + k + ' + 1 일 때의 우변은 ' + tg + ' = ' + co3 + k + ' + ' + (c + d), f + '(' + k + ') = (' + big + ') ' + M + ' (' + co3 + k + ' + ' + (c + d) + ') = ' + fk, '따라서 ' + f + '(' + t + ') = ' + val] };
+  });
   add('C2', 'clim', 1, function () {
     var a = ri(-2, 3), fa = ri(-3, 5), ga = nz(-3, 5), kind = ri(0, 2), c = ri(2, 3), fx = F_(X), g = v('g'), gx = g + '(' + X + ')', A = sg(a);
     var body = kind === 0 ? c + fx + ' + ' + gx : kind === 1 ? fx + ' ' + M + ' ' + c + gx : fx + gx, val = kind === 0 ? c * fa + ga : kind === 1 ? fa - c * ga : fa * ga;

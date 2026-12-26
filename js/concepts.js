@@ -118,56 +118,61 @@ window.CONCEPTS = {
       sys: { n: '조건 2개로 등차수열 정하기', how: ['첫째항을 a, 공차를 d 로 놓는다. a<sub>n</sub> = a + (n − 1)d 이다.', '두 조건을 a, d 에 대한 식으로 나타내어 연립방정식을 푼다.', '구한 a, d 로 원하는 항을 구한다.'] },
       when: { n: '처음으로 양수 또는 음수가 되는 항', how: ['일반항 a<sub>n</sub> 을 n 에 대한 식으로 나타낸다.', '양수를 찾으면 a<sub>n</sub> &gt; 0, 음수를 찾으면 a<sub>n</sub> &lt; 0 을 푼다. 0 은 양수도 음수도 아니다.', '부등식을 만족시키는 가장 작은 자연수 n 을 구한다.'] },
       mid: { n: '등차중항', how: ['세 수 a, b, c 가 이 순서대로 등차수열을 이루면 b = <span class="fr"><span>a + c</span><span>2</span></span> 이다.', '양옆의 두 수를 아는 자리부터 구한다.', '공차를 구해 나머지 수를 구한다.'] },
-      sum: { n: '등차수열의 합', how: ['첫째항이 a, 공차가 d 인 등차수열의 첫째항부터 제n항까지의 합 은 S<sub>n</sub> = <span class="fr"><span>n{2a + (n − 1)d}</span><span>2</span></span> 이다.', '첫째항, 공차, 항의 개수 n 을 넣는다.', '괄호 안을 먼저 계산하고 n 을 곱한 다음 2로 나눈다.'] },
+      sum: { n: '등차수열의 합', how: ['첫째항이 a, 공차가 d 인 등차수열의 첫째항부터 제n항까지의 합은 S<sub>n</sub> = <span class="fr"><span>n{2a + (n − 1)d}</span><span>2</span></span> 이다.', '첫째항, 공차, 항의 개수 n 을 넣는다.', '괄호 안을 먼저 계산하고 n 을 곱한 다음 2로 나눈다.'] },
       Smax: { n: '등차수열의 합의 최댓값', how: ['첫째항이 양수, 공차가 음수이면 양수인 항까지 모두 더했을 때 합이 최대이다.', 'a<sub>n</sub> &gt; 0 을 풀어 제몇 항까지 양수인지 구한다.', '그 항까지의 합을 구한다. 그다음 항이 0 이면 그 항을 더해도 합은 같다.'] },
       Sn2an: { n: '합에서 항 구하기', how: ['수열의 첫째항부터 제n항까지의 합 S<sub>n</sub> 에 대하여 a<sub>n</sub> = S<sub>n</sub> − S<sub>n−1</sub> (n ≥ 2) 이다.', '제m항을 물으면 S<sub>m</sub> 과 S<sub>m−1</sub> 의 값을 구해 뺀다. (m ≥ 2)', '첫째항은 a<sub>1</sub> = S<sub>1</sub> 로 따로 구한다.'] },
       ge1: { n: '등비수열의 일반항', how: ['첫째항이 a, 공비가 r (r ≠ 0) 인 등비수열의 일반항은 a<sub>n</sub> = ar<sup>n−1</sup> 이다.', '첫째항, 공비, 항의 번호 n 을 넣는다. 지수는 n − 1 이다.', '공비가 음수이면 지수가 짝수일 때 r<sup>n−1</sup> 은 양수, 홀수일 때 음수이다.'] },
       ge2: { n: '두 항으로 다른 항 구하기(등비수열)', how: ['공비를 r 라 하면 a<sub>5</sub> = a<sub>2</sub> × r<sup>3</sup> 이다.', '두 항을 나누어 r<sup>3</sup> 의 값을 구한다. 세제곱근 가운데 실수는 하나뿐이므로 r 가 정해진다.', '아는 항에 공비를 번호의 차만큼 곱한다.'] },
       gmid: { n: '등비중항', how: ['0 이 아닌 세 수 a, b, c 가 이 순서대로 등비수열을 이루면 b<sup>2</sup> = ac 이다.', '양옆의 두 수를 아는 자리부터 구한다. 「양수」라는 조건이 있으면 양수만 고른다.', '공비를 구해 나머지 수를 구한다.'] },
-      gesum: { n: '등비수열의 합', how: ['첫째항이 a, 공비가 r (r ≠ 0, r ≠ 1) 인 등비수열의 첫째항부터 제n항까지의 합 은 S<sub>n</sub> = <span class="fr"><span>a(r<sup>n</sup> − 1)</span><span>r − 1</span></span> 이다.', '첫째항, 공비, 항의 개수 n 을 넣는다. 지수는 항의 개수 n 이다.', '거듭제곱을 먼저 계산한다.'] },
+      gesum: { n: '등비수열의 합', how: ['첫째항이 a, 공비가 r (r ≠ 0, r ≠ 1) 인 등비수열의 첫째항부터 제n항까지의 합은 S<sub>n</sub> = <span class="fr"><span>a(r<sup>n</sup> − 1)</span><span>r − 1</span></span> 이다.', '첫째항, 공비, 항의 개수 n 을 넣는다. 지수는 항의 개수 n 이다.', '거듭제곱을 먼저 계산한다.'] },
       gsum: { n: '합으로 등비수열 정하기', how: ['제6항까지의 합에서 제3항까지의 합을 빼면 a<sub>4</sub> + a<sub>5</sub> + a<sub>6</sub> 이다.', '공비를 r 라 하면 이 값은 r<sup>3</sup>(a<sub>1</sub> + a<sub>2</sub> + a<sub>3</sub>) 과 같다. 여기서 r 를 구한다.', '첫째항부터 제3항까지의 합에서 첫째항을 구하고, 원하는 항을 구한다.'] }
     }
   },
   A6: {
     key: [
-      '<b>Σ 의 뜻</b> Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> = a<sub>1</sub> + a<sub>2</sub> + … + a<sub>n</sub>',
-      '<b>Σ 의 성질</b><br>Σ<sub>k=1</sub><sup>n</sup>(a<sub>k</sub> + b<sub>k</sub>) = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> + Σ<sub>k=1</sub><sup>n</sup> b<sub>k</sub><br>Σ<sub>k=1</sub><sup>n</sup>(a<sub>k</sub> − b<sub>k</sub>) = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> − Σ<sub>k=1</sub><sup>n</sup> b<sub>k</sub><br>Σ<sub>k=1</sub><sup>n</sup> ca<sub>k</sub> = cΣ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> (c 는 상수)<br>Σ<sub>k=1</sub><sup>n</sup> c = cn (c 는 상수)',
-      '<b>자연수의 거듭제곱의 합</b><br>Σ<sub>k=1</sub><sup>n</sup> k = n(n + 1)/2<br>Σ<sub>k=1</sub><sup>n</sup> k<sup>2</sup> = n(n + 1)(2n + 1)/6<br>Σ<sub>k=1</sub><sup>n</sup> k<sup>3</sup> = {n(n + 1)/2}<sup>2</sup>',
-      '<b>부분분수</b> 1/{k(k + 1)} = 1/k − 1/(k + 1). 더하면 가운데 항이 모두 지워진다.'
+      '<b>합의 기호 Σ</b> 수열 {a<sub>n</sub>} 의 첫째항부터 제n항까지의 합을 다음과 같이 나타낸다.<br>a<sub>1</sub> + a<sub>2</sub> + … + a<sub>n</sub> = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub>',
+      '<b>Σ 의 성질</b> 두 수열 {a<sub>n</sub>}, {b<sub>n</sub>} 과 상수 c 에 대하여<br>Σ<sub>k=1</sub><sup>n</sup>(a<sub>k</sub> + b<sub>k</sub>) = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> + Σ<sub>k=1</sub><sup>n</sup> b<sub>k</sub><br>Σ<sub>k=1</sub><sup>n</sup>(a<sub>k</sub> − b<sub>k</sub>) = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> − Σ<sub>k=1</sub><sup>n</sup> b<sub>k</sub><br>Σ<sub>k=1</sub><sup>n</sup> ca<sub>k</sub> = cΣ<sub>k=1</sub><sup>n</sup> a<sub>k</sub><br>Σ<sub>k=1</sub><sup>n</sup> c = cn',
+      '<b>자연수의 거듭제곱의 합</b> 자연수 n 에 대하여<br>Σ<sub>k=1</sub><sup>n</sup> k = <span class="fr"><span>n(n + 1)</span><span>2</span></span><br>Σ<sub>k=1</sub><sup>n</sup> k<sup>2</sup> = <span class="fr"><span>n(n + 1)(2n + 1)</span><span>6</span></span><br>Σ<sub>k=1</sub><sup>n</sup> k<sup>3</sup> = {<span class="fr"><span>n(n + 1)</span><span>2</span></span>}<sup>2</sup>',
+      '<b>1 이 아닌 수부터 시작하는 합</b> 2 ≤ m ≤ n 인 자연수 m, n 에 대하여<br>Σ<sub>k=m</sub><sup>n</sup> a<sub>k</sub> = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> − Σ<sub>k=1</sub><sup>m−1</sup> a<sub>k</sub>',
+      '<b>분수 꼴의 합</b> A ≠ 0, B ≠ 0, A ≠ B 일 때<br><span class="fr"><span>1</span><span><i>AB</i></span></span> = <span class="fr"><span>1</span><span>B − A</span></span>(<span class="fr"><span>1</span><span>A</span></span> − <span class="fr"><span>1</span><span>B</span></span>)<br>일반항을 두 분수의 차로 바꾸어 더하면 가운데 항이 모두 지워진다.',
+      '<b>합과 일반항</b> S<sub>n</sub> = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> 라 하면 a<sub>1</sub> = S<sub>1</sub>, a<sub>n</sub> = S<sub>n</sub> − S<sub>n−1</sub> (n ≥ 2)'
     ],
     types: {
-      sumk: { n: '자연수의 합과 상수의 합', how: ['Σ<sub>k=1</sub><sup>n</sup> k = n(n + 1)/2 이다. 1 부터 n 까지 더한 값이다.', 'Σ<sub>k=1</sub><sup>n</sup> c = cn 이다. 상수 c 를 n 번 더한 값이다.'] },
-      two: { n: '두 수열의 합으로 계산하기', how: ['합을 항별로 쪼갠다. Σ<sub>k=1</sub><sup>n</sup>(a<sub>k</sub> + b<sub>k</sub>) = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> + Σ<sub>k=1</sub><sup>n</sup> b<sub>k</sub>', '곱해진 상수는 합의 기호 앞으로 꺼낸다.', '주어진 두 합을 넣어 계산한다.'] },
-      lin: { n: '일차식의 합', how: ['Σ<sub>k=1</sub><sup>n</sup>(ak + b) = aΣ<sub>k=1</sub><sup>n</sup> k + bn 으로 쪼갠다.', 'Σ<sub>k=1</sub><sup>n</sup> k = n(n + 1)/2 을 넣어 계산한다.'] },
-      prop: { n: 'Σ 의 성질', how: ['합을 항별로 쪼갠다.', '상수의 합은 상수 × 항의 개수.', '주어진 합의 값을 넣는다.'] },
-      sq: { n: '제곱의 합', how: ['Σ<sub>k=1</sub><sup>n</sup> k<sup>2</sup> = n(n + 1)(2n + 1)/6 에 n 의 값을 넣는다.', '6으로 먼저 약분하면 계산이 쉽다.'] },
-      tele: { n: '부분분수로 지워지는 합', how: ['1/{k(k + 1)} = 1/k − 1/(k + 1) 로 쪼갠다.', '처음 몇 항을 써 보면 가운데가 지워진다.', '남는 것은 맨 앞 1 과 맨 뒤 −1/(n + 1).'] },
-      from: { n: '1 이 아닌 수부터 시작하는 합', how: ['k = 1 부터 끝까지의 합을 구한다.', 'k = 1 부터 (시작하는 수 − 1) 까지의 합을 구한다.', '앞의 값에서 뒤의 값을 뺀다.'] },
-      cube: { n: '세제곱의 합', how: ['1<sup>3</sup> + 2<sup>3</sup> + … + n<sup>3</sup> = {<span class="fr"><span>n(n + 1)</span><span>2</span></span>}<sup>2</sup> 이다.', '다른 항이 있으면 따로 더한다.', '값을 계산한다.'] },
-      tlog: { n: '로그의 합', how: ['진수를 하나의 분수로 정리한다.', '로그의 합을 진수의 곱의 로그로 합친다.', '곱에서 분모와 분자가 줄줄이 약분된다.'] },
-      rat: { n: '분모의 유리화와 합', how: ['분모를 유리화한다.', 'k = 1, 2, 3, … 을 넣어 차례로 쓴다.', '중간 항이 지워지고 처음과 끝만 남는다.'] },
-      even: { n: '합으로 주어진 수열의 짝수 번째 항의 합', how: ['a<sub>n</sub> = S<sub>n</sub> − S<sub>n−1</sub> 로 일반항을 구한다.', 'n 자리에 2k 를 넣어 a<sub>2k</sub> 를 k 의 식으로 쓴다.', '그 합을 계산한다.'] }
+      sumk: { n: '자연수의 합과 상수의 합', how: ['자연수 n 에 대하여 Σ<sub>k=1</sub><sup>n</sup> k = <span class="fr"><span>n(n + 1)</span><span>2</span></span> 이다. 1 부터 n 까지 더한 값이다.', '상수 c 에 대하여 Σ<sub>k=1</sub><sup>n</sup> c = cn 이다. c 를 n번 더한 값이다.'] },
+      two: { n: '두 수열의 합으로 계산하기', how: ['상수 p, q 에 대하여 Σ<sub>k=1</sub><sup>n</sup>(pa<sub>k</sub> + qb<sub>k</sub>) = pΣ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> + qΣ<sub>k=1</sub><sup>n</sup> b<sub>k</sub> 이다.', '항마다 나누고, 곱해진 상수를 앞으로 꺼낸다.', '주어진 두 합의 값을 넣어 계산한다.'] },
+      lin: { n: '일차식의 합', how: ['상수 a, b 에 대하여 Σ<sub>k=1</sub><sup>n</sup>(ak + b) = aΣ<sub>k=1</sub><sup>n</sup> k + bn 이다. 상수 b 는 n번 더한다.', 'Σ<sub>k=1</sub><sup>n</sup> k = <span class="fr"><span>n(n + 1)</span><span>2</span></span> 에 n 의 값을 넣어 계산한다.'] },
+      prop: { n: 'Σ 의 성질', how: ['상수 p, q 에 대하여 Σ<sub>k=1</sub><sup>n</sup>(pa<sub>k</sub> + q) = pΣ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> + qn 이다.', '주어진 합의 값을 넣는다.', '상수 q 는 항의 개수만큼 더한다.'] },
+      sq: { n: '제곱의 합', how: ['항마다 나눈다. 괄호의 제곱이나 곱이 있으면 먼저 전개한다.', '자연수 n 에 대하여 Σ<sub>k=1</sub><sup>n</sup> k<sup>2</sup> = <span class="fr"><span>n(n + 1)(2n + 1)</span><span>6</span></span>, Σ<sub>k=1</sub><sup>n</sup> k = <span class="fr"><span>n(n + 1)</span><span>2</span></span> 이다.', 'n 의 값을 넣고, 분모와 먼저 약분하여 계산한다.'] },
+      tele: { n: '분수 꼴의 합', how: ['일반항을 두 분수의 차로 바꾼다. 자연수 k 에 대하여 <span class="fr"><span>1</span><span>k(k + 1)</span></span> = <span class="fr"><span>1</span><span>k</span></span> − <span class="fr"><span>1</span><span>k + 1</span></span>, <span class="fr"><span>2</span><span>(2k − 1)(2k + 1)</span></span> = <span class="nbu"><span class="fr"><span>1</span><span>2k − 1</span></span> − <span class="fr"><span>1</span><span>2k + 1</span></span></span> 이다.', 'k 에 1, 2, 3, … 을 차례로 넣어 쓰면 가운데 항이 모두 지워진다.', '남은 처음 수와 마지막 수로 계산한다.'] },
+      from: { n: '1 이 아닌 수부터 시작하는 합', how: ['2 ≤ m ≤ n 일 때 Σ<sub>k=m</sub><sup>n</sup> a<sub>k</sub> = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> − Σ<sub>k=1</sub><sup>m−1</sup> a<sub>k</sub> 이다.', 'k = 1 부터 끝 번호까지의 합을 구한다.', 'k = 1 부터 시작하는 번호보다 1 작은 번호까지의 합을 구해 뺀다.'] },
+      cube: { n: '세제곱의 합', how: ['항마다 나눈다.', '자연수 n 에 대하여 Σ<sub>k=1</sub><sup>n</sup> k<sup>3</sup> = {<span class="fr"><span>n(n + 1)</span><span>2</span></span>}<sup>2</sup> 이다. 1 부터 n 까지의 합을 제곱한 값이다.', 'n 의 값을 넣어 계산한다.'] },
+      tlog: { n: '로그의 합', how: ['자연수 k 에 대하여 1 + <span class="fr"><span>1</span><span>k</span></span> = <span class="fr"><span>k + 1</span><span>k</span></span> 이다. 진수를 하나의 분수로 나타낸다.', 'a &gt; 0, a ≠ 1, M &gt; 0, N &gt; 0 일 때 log<sub>a</sub> M + log<sub>a</sub> N = log<sub>a</sub> <i>MN</i> 이므로 로그의 합을 진수의 곱의 로그로 나타낸다.', '이웃한 분자와 분모를 약분하면 처음과 마지막 수만 남는다.'] },
+      rat: { n: '분모의 유리화와 합', how: ['분모와 분자에 √(k + 1) − √k 를 곱해 분모를 유리화한다. k 가 자연수이므로 분모는 (k + 1) − k = 1 이 된다.', 'k 에 1, 2, 3, … 을 차례로 넣어 쓰면 가운데 항이 모두 지워진다.', '남은 두 수로 계산한다.'] },
+      even: { n: '합으로 주어진 수열의 짝수 번째 항의 합', how: ['S<sub>n</sub> = Σ<sub>k=1</sub><sup>n</sup> a<sub>k</sub> 라 하고 a<sub>1</sub> = S<sub>1</sub>, a<sub>n</sub> = S<sub>n</sub> − S<sub>n−1</sub> (n ≥ 2) 로 일반항 a<sub>n</sub> 을 구한다.', 'n 자리에 2k 를 넣어 a<sub>2k</sub> 를 k 에 대한 식으로 나타낸다.', '일차식의 합으로 계산한다.'] }
     }
   },
   A7: {
     key: [
-      '<b>귀납적 정의</b> 첫째항과 이웃한 항 사이의 관계식으로 수열을 정한다.',
-      '<b>기본 꼴</b> a<sub>n+1</sub> = a<sub>n</sub> + d 는 등차수열, a<sub>n+1</sub> = ra<sub>n</sub> 은 등비수열.',
-      '<b>a<sub>n+1</sub> = a<sub>n</sub> + f(n)</b> 이면 a<sub>n</sub> = a<sub>1</sub> + f(1) + f(2) + … + f(n − 1)',
-      '<b>수학적 귀납법</b> ① n = 1 일 때 성립 ② n = k 일 때 성립하면 n = k + 1 일 때도 성립 → 모든 자연수에서 성립.',
-      '<b>규칙이 안 보이면</b> 차례로 구해 본다. 값이 되풀이되는 주기를 찾는다.'
+      '<b>수열의 귀납적 정의</b> 첫째항 a<sub>1</sub> 과 두 항 a<sub>n</sub>, a<sub>n+1</sub> 사이의 관계식(n = 1, 2, 3, …)으로 수열을 정한다.',
+      '<b>등차수열</b> 모든 자연수 n 에 대하여 <span class="nbu">a<sub>n+1</sub> = a<sub>n</sub> + d</span> 이거나 <span class="nbu">2a<sub>n+1</sub> = a<sub>n</sub> + a<sub>n+2</sub></span>',
+      '<b>등비수열</b> 모든 자연수 n 에 대하여 <span class="nbu">a<sub>n+1</sub> = ra<sub>n</sub> (a<sub>1</sub> ≠ 0, r ≠ 0)</span> 이거나, 모든 항이 0 이 아니고 <span class="nbu">a<sub>n+1</sub><sup>2</sup> = a<sub>n</sub>a<sub>n+2</sub></span>',
+      '<b>더하는 수가 바뀌는 관계식</b> 모든 자연수 n 에 대하여 <span class="nbu">a<sub>n+1</sub> = a<sub>n</sub> + f(n)</span> 이면, 2 이상인 자연수 m 에 대하여 <span class="nbu">a<sub>m</sub> = a<sub>1</sub> + f(1) + f(2) + … + f(m − 1)</span>',
+      '<b>수학적 귀납법</b> 명제 p(n) 이 모든 자연수 n 에 대하여 성립함을 증명하려면 다음 두 가지를 보인다.<br><span class="tx">(i)&nbsp;</span><span class="nbu">n = 1</span> 일 때 p(n) 이 성립한다.<br><span class="tx">(ii)&nbsp;</span><span class="nbu">n = k</span> 일 때 p(n) 이 성립한다고 가정하면, n = k + 1 일 때도 p(n) 이 성립한다.',
+      '<b>수열의 합과 일반항</b> 수열 {a<sub>n</sub>} 의 첫째항부터 제n항까지의 합을 S<sub>n</sub> 이라 하면 <span class="nbu">a<sub>1</sub> = S<sub>1</sub></span>, <span class="nbu">a<sub>n+1</sub> = S<sub>n+1</sub> − S<sub>n</sub></span>'
     ],
     types: {
-      next: { n: '이웃한 항 구하기', how: ['관계식의 n 에 알맞은 수를 넣어 아는 항과 구하는 항 사이의 식을 만든다.', '다음 항을 물으면 그대로 계산한다.', '앞의 항을 물으면 그 식을 방정식으로 푼다.'] },
-      per: { n: '두 값이 번갈아 나오는 수열', how: ['a<sub>2</sub>, a<sub>3</sub> 을 직접 구한다.', 'a<sub>3</sub> 이 a<sub>1</sub> 과 같으면 두 값이 번갈아 나온다.', '구하는 항의 번호가 홀수인지 짝수인지 본다.'] },
-      rec1: { n: '관계식에 차례로 대입', how: ['n = 1 을 넣어 a<sub>2</sub> 를 구한다.', '구한 값을 다시 넣어 다음 항을 구한다.', '묻는 항까지 되풀이한다.'] },
-      rec2: { n: 'a<sub>n+1</sub> = a<sub>n</sub> + n 꼴', how: ['a<sub>m</sub> = a<sub>1</sub> + (1 + 2 + … + (m − 1)) 임을 쓴다.', '1 부터 m − 1 까지의 합 = (m − 1)m/2', '첫째항에 더한다.'] },
-      rec3: { n: '경우에 따라 달라지는 관계식', how: ['a<sub>n</sub> 이 짝수인지 홀수인지 보고 맞는 식을 고른다.', '한 항씩 구해 적는다.', '같은 값이 되풀이되면 주기를 이용한다.'] },
-      arec: { n: '관계식에서 등차·등비수열 알아보기', how: ['a<sub>n+1</sub> − a<sub>n</sub> = d 또는 2a<sub>n+1</sub> = a<sub>n</sub> + a<sub>n+2</sub> 이면 등차수열이다.', 'a<sub>n+1</sub> = ra<sub>n</sub> 또는 a<sub>n+1</sub><sup>2</sup> = a<sub>n</sub>a<sub>n+2</sub> 이면 등비수열이다.', '공차나 공비를 구해 일반항에 넣는다.'] },
-      nrat: { n: 'n 이 들어 있는 곱의 관계식', how: ['n = 1, 2, 3, … 을 차례로 넣는다.', '변끼리 모두 곱한다.', '분모와 분자를 약분한다.'] },
-      ind: { n: '수학적 귀납법의 과정', how: ['n = k 일 때 성립한다고 가정한다.', 'n = k + 1 일 때의 좌변은 n = k 일 때의 좌변에 (k + 1)번째 항을 더한 것이다.', '좌변의 n 번째 항에 n = k + 1 을 넣어 더할 식을 구한다.'] },
-      cyc: { n: '값이 되풀이되는 수열', how: ['앞에서부터 몇 항을 직접 구한다.', '같은 값이 되풀이되는 마디의 길이를 찾는다.', '구하는 항의 번호를 마디의 길이로 나눈 나머지를 쓴다.'] },
-      Sn: { n: '합과 일반항 사이의 관계식', how: ['n = 1 을 넣어 a<sub>1</sub> 을 구한다.', 'a<sub>n+1</sub> = S<sub>n+1</sub> − S<sub>n</sub> 으로 이웃한 두 항의 관계를 구한다.', '등비수열임을 알고 일반항에 넣는다.'] }
+      next: { n: '이웃한 항 구하기', how: ['모든 자연수 n 에 대하여 성립하는 관계식의 n 에 알맞은 수를 넣어, 아는 항과 구하는 항 사이의 식을 만든다.', '다음 항을 물으면 그대로 계산한다.', '앞의 항을 물으면 그 식을 방정식으로 푼다.'] },
+      per: { n: '두 값이 번갈아 나오는 수열', how: ['a<sub>2</sub>, a<sub>3</sub> 을 직접 구한다.', '다음 항이 바로 앞의 항 하나로 정해지고 a<sub>3</sub> 이 a<sub>1</sub> 과 같으면 두 값이 번갈아 나온다.', '구하는 항의 번호가 홀수이면 a<sub>1</sub>, 짝수이면 a<sub>2</sub> 와 같다.'] },
+      rec1: { n: '관계식에 차례로 넣기', how: ['n = 1 을 넣어 a<sub>2</sub> 를 구한다.', '구한 값을 다시 넣어 다음 항을 구한다.', '묻는 항까지 되풀이한다. a<sub>m</sub> 을 구할 때 마지막에 넣는 수는 m − 1 이다.'] },
+      rec2: { n: '더하는 수가 바뀌는 관계식', how: ['모든 자연수 n 에 대하여 <span class="nbu">a<sub>n+1</sub> = a<sub>n</sub> + n</span> 이면 n = 1, 2, …, m − 1 (m ≥ 2) 을 넣은 식을 변끼리 더한다.', '<span class="nbu">a<sub>m</sub> = a<sub>1</sub> + {1 + 2 + … + (m − 1)}</span> 에서 중괄호 안의 합은 <span class="fr"><span>(m − 1)m</span><span>2</span></span> 이다.', '첫째항에 그 합을 더한다.'] },
+      rec3: { n: '조건에 따라 달라지는 관계식', how: ['a<sub>n</sub> 의 값이 어느 조건에 맞는지 보고 식을 하나 고른다. 번호 n 이 아니라 항의 값을 본다.', '한 항씩 구해 적는다.', '다음 항이 바로 앞의 항 하나로 정해지므로, 같은 값이 다시 나오면 그때부터 되풀이된다.'] },
+      arec: { n: '관계식에서 등차·등비수열 알아보기', how: ['모든 자연수 n 에 대하여 <span class="nbu">a<sub>n+1</sub> − a<sub>n</sub> = d</span> 또는 <span class="nbu">2a<sub>n+1</sub> = a<sub>n</sub> + a<sub>n+2</sub></span> 이면 등차수열이다.', '모든 항이 0 이 아닐 때 <span class="nbu">a<sub>n+1</sub> = ra<sub>n</sub></span> 또는 <span class="nbu">a<sub>n+1</sub><sup>2</sup> = a<sub>n</sub>a<sub>n+2</sub></span> 이면 등비수열이다.', '공차나 공비를 구해 일반항에 넣는다.'] },
+      nrat: { n: '곱하는 수가 바뀌는 관계식', how: ['모든 자연수 n 에 대하여 성립하는 관계식의 n 에 1, 2, …, m − 1 (m ≥ 2) 을 차례로 넣는다.', '변끼리 모두 곱하면 a<sub>m</sub> 은 a<sub>1</sub> 과 곱한 분수들의 곱이 된다.', '이웃한 분모와 분자를 약분한다.'] },
+      ind: { n: '등식의 증명', how: ['n = k 일 때 등식이 성립한다고 가정한다.', 'n = k + 1 일 때의 좌변은 n = k 일 때의 좌변에 (k + 1)번째 항을 더한 것이다.', '좌변의 제n항에 n = k + 1 을 넣어 양변에 더할 식을 구한다.'] },
+      ineqp: { n: '부등식의 증명', how: ['n = k 일 때 부등식이 성립한다고 가정하고, 양변에 같은 양수를 곱한다. 양수이므로 부등호의 방향이 그대로다.', '목표한 식은 우변에 n = k + 1 을 넣은 것이다.', '곱해서 나온 우변에서 목표한 식을 뺀 것이 0 보다 큰지 확인한다.'] },
+      mult: { n: '배수의 증명', how: ['n = k 일 때의 식을 (어떤 수) × m 으로 놓는다. m 은 자연수다.', '그 식에서 b<sup>k</sup> 을 m 의 식으로 나타낸다.', '<span class="nbu">b<sup>k+1</sup> = b × b<sup>k</sup></span> 에 넣고 다시 (어떤 수) × (자연수) 꼴로 묶는다.'] },
+      cyc: { n: '값이 되풀이되는 수열', how: ['앞에서부터 몇 항을 직접 구한다.', '다음 항이 바로 앞의 항 하나로 정해지면 a<sub>1</sub> 이 다시 나올 때, 앞의 두 항으로 정해지면 a<sub>1</sub>, a<sub>2</sub> 가 이 차례로 다시 나올 때 되풀이된다.', '되풀이되는 항의 개수로 구하는 항의 번호를 나눈 나머지를 본다. 나누어떨어지면 묶음의 마지막 항이다.'] },
+      Sn: { n: '합과 일반항 사이의 관계식', how: ['n = 1 을 넣고 <span class="nbu">S<sub>1</sub> = a<sub>1</sub></span> 임을 써서 a<sub>1</sub> 을 구한다.', '<span class="nbu">a<sub>n+1</sub> = S<sub>n+1</sub> − S<sub>n</sub></span> (n = 1, 2, 3, …)으로 이웃한 두 항 사이의 관계식을 구한다.', '등비수열이면 첫째항과 공비를 일반항에 넣는다.'] }
     }
   },
   C1: {
