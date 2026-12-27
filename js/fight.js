@@ -136,7 +136,7 @@
              last   금빛 액자의 식을 맨 마지막에 받아치면 덤         stars  3초 안에 이어 받아치면 별이 이어진다(두 배)
              steal  늦으면 그림자가 가로챈다(하트는 안 줄지만 괴물이 자란다)
          한 판 내내 이어지는 값은 o.gst 에 둔다(편지의 줄 수, 가려낸 부탁의 수). */
-      var GM = o.gim || '', GL = o.glv || 1, GS = o.gst || {}, extra = [], lastIt = null, gimN = 0, gsaid = -99999, KT = T * 1000 / 4.3;
+      var GM = o.gim || '', GL = o.glv || 1, GS = o.gst || {}, extra = [], lastIt = null, gimN = 0, gsaid = -99999, KT = T * 1000 / 4.3, SC = [0, 2, 4, 5, 7, 9, 11, 12], root = 0, sameHit = false;
       var lampE = null, lampAt = 0, lampOff = 1200, locked = GM === 'key', kst = 0, askHold = 0, whyEl = null, sayLater = null, echoN = 0, steals = 0, stealE = null, folNow = false, trios = {}, peekOn = false, stars = [], links = [], lastStar = null, chain = 0, recBest = 0;
       var BALL = null, ballQ = [], btags = [], lstay = [], tapB = null, BR = 15, BWIN = GL > 1 ? .92 : .86;      // 공(슛): 튀고 있는 공 · 기다리는 공 · 공 자리를 누른 기록 · 공의 반지름 · 「가장 높이」로 쳐 주는 높이의 비. 넣은 수는 판 전체로 센다(GS.shots)
       var keys = [['7'], ['8'], ['9'], ['⌫'], ['4'], ['5'], ['6'], ['−'], ['1'], ['2'], ['3'], ['F', '분수'], ['0'], ['.']];
@@ -176,7 +176,7 @@
       // ── 괴물의 버릇: 알림 · 덤 ──
       function gev(ev, v) { gimN++; if (env.DEV) (window.__gev = window.__gev || []).push({ t: Math.round(t), ev: ev, v: v || 0 }); }
       function gsay() { if (t - gsaid > 8000) { gsaid = t; say('gim', true); } }
-      function ghit(ev, v, label, cls) { gev(ev, v); banner(label, cls || 'gold'); setTimeout(function () { SND.sfx('multi', 1.18); }, 70); buzz(24); if (o.onGim) o.onGim({ t: 'hit', v: v }); gsay(); }
+      function ghit(ev, v, label, cls) { gev(ev, v); banner(label, cls || 'gold'); setTimeout(function () { SND.sfx('multi', chord(7)); }, 70); buzz(24); if (o.onGim) o.onGim({ t: 'hit', v: v }); gsay(); }
       function gheal(ev, v, label) { gev(ev, -v); if (label) banner(label, 'bad'); if (o.onGim) o.onGim({ t: 'heal', v: v }); }
       function ftag(e, txt, lo) { var d = document.createElement('div'); d.className = 'wvgt' + (lo ? ' lo' : ''); d.textContent = txt; d.style.left = Math.max(48, Math.min(W - 48, e.x + e.w / 2)) + 'px'; d.style.top = Math.max(66, e.y - 4) + 'px'; fld.appendChild(d); setTimeout(function () { d.remove(); }, 900); }
       function badge(e, cls, html) { var b = document.createElement('i'); b.className = cls; b.innerHTML = html || ''; e.el.appendChild(b); return b; }
@@ -468,7 +468,7 @@
         e.dead = true; var el = e.el, dir = e.x + e.w / 2 < W / 2 ? -1 : 1; el.style.transition = 'transform .36s ease-in, opacity .36s'; el.style.transform = 'translate3d(' + Math.round(e.x + dir * 190) + 'px,' + Math.round(e.y - 26) + 'px,0) rotate(' + dir * 16 + 'deg)'; el.style.opacity = 0; setTimeout(function () { el.remove(); }, 380);
         burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#fffbe9'); askHold = t + 1000;
         why(e, e.rq.a != null);
-        if (e.rq.a == null) { SND.sfx('slash', 1.1); GS.no = (GS.no || 0) + 1; hud(); ghit('no', .04, '거절!', 'sky'); }
+        if (e.rq.a == null) { yes(); SND.sfx('slash', 1.1, .55); GS.no = (GS.no || 0) + 1; hud(); ghit('no', .04, '거절!', 'sky'); }
         else { SND.sfx('miss', .9, .7); gheal('nay', .04, '들어줄 수 있었다'); }
       }
       function granted(e) {       // 부탁 쪽지가 책상에 닿았다. 하트는 줄지 않지만 괴물이 자란다(값이 없는 식이면 들어준 셈, 값이 있는 식이면 밀린 셈)
@@ -476,7 +476,7 @@
       }
       function accept(e) {        // 값이 있는 부탁을 답을 쳐서 풀어 주었다
         e.dead = true; askHold = t + 1000; var el = e.el; e.enb.style.opacity = ''; el.classList.add('pop'); setTimeout(function () { el.remove(); }, 380);
-        burst(e.x + e.w / 2, e.y + e.h / 2, 12, '#fffbe9'); GS.no = (GS.no || 0) + 1; hud(); ghit('yes', .04, '들어줬다!');
+        burst(e.x + e.w / 2, e.y + e.h / 2, 12, '#fffbe9'); if (!sameHit) yes(); GS.no = (GS.no || 0) + 1; hud(); ghit('yes', .04, '들어줬다!');
       }
       function why(e, bad) {      // 부탁을 가린 뒤: 그 식의 값, 또는 값이 없는 까닭을 한 줄로. 식이 내려오지 않는 책상 띠(붉은 줄 아래)에 띄운다
         if (!e.rq.why) return;
@@ -510,6 +510,9 @@
       }
 
       // ── 받아침 ──
+      /* 정답 소리: 짧은 앞 음과 네 음 위의 밝은 음(sfx.py 의 yes0·yes1). root 는 지금 음(반음 수, 0 = 도). 함께 나는 반짝임(multi·combo·fever)도 이 음 위의 화음이 되게 맞춘다. */
+      function yes() { SND.sfx(root < 7 ? 'yes0' : 'yes1', Math.pow(2, (root < 7 ? root : root - 7) / 12)); }
+      function chord(up) { return Math.pow(2, ((root > 6 ? root - 12 : root) + up) / 12); }
       function burst(x, y, n, col) { for (var i = 0; i < n; i++) { var a = Math.random() * 6.283, s = 40 + Math.random() * 190; parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: 380 + Math.random() * 320, t: 0, c: col, z: 2 + Math.random() * 3 }); } }
       function killAll(list, how) {
         var n = 0, done = [];
@@ -541,14 +544,13 @@
           done.push(e);
         });
         if (!n) return;
-        // 콤보가 오를수록 한 음씩 올라간다(도 레 미 솔 라 도 …). 그어서 받아치면 다른 음색.
-        var SC = [0, 2, 4, 7, 9, 12, 14, 16], st = SC[Math.min(SC.length - 1, Math.max(0, combo - 1))];
-        SND.sfx(how === 'g' ? 'slash' : 'pop', Math.pow(2, st / 12)); buzz(n > 1 ? 30 : 16); holdUntil = performance.now() + (n > 1 ? 95 : 55);
+        // 맞으면 언제나 같은 '디링!'(yes). 콤보가 오를수록 한 음씩 올라간다(도 레 미 파 솔 라 시 도). 그어서 받아치면 그 밑에 긋는 소리가 얇게 깔린다.
+        root = SC[Math.min(SC.length - 1, Math.max(0, combo - 1))]; yes(); if (how === 'g') SND.sfx('slash', Math.pow(2, root / 12), .55); buzz(n > 1 ? 30 : 16); holdUntil = performance.now() + (n > 1 ? 95 : 55);
         if (how === 'g') graceUntil = t + 650;
-        if (n > 1) { multi++; banner(n === 2 ? '더블!' : n === 3 ? '트리플!' : n + '연쇄!', 'gold'); setTimeout(function () { SND.sfx('multi'); }, 90); }
-        else if (combo === 5 || combo === 10 || (combo > 10 && combo % 10 === 0)) { banner(combo + ' COMBO', 'gold'); setTimeout(function () { SND.sfx('combo'); }, 120); }
+        if (n > 1) { multi++; banner(n === 2 ? '더블!' : n === 3 ? '트리플!' : n + '연쇄!', 'gold'); setTimeout(function () { SND.sfx('multi', chord(0)); }, 90); }
+        else if (combo === 5 || combo === 10 || (combo > 10 && combo % 10 === 0)) { banner(combo + ' COMBO', 'gold'); setTimeout(function () { SND.sfx('combo', Math.pow(2, (root - 7) / 12)); }, 120); }
         var cb = $('#wvcombo', box); cb.textContent = combo >= 2 ? combo + ' COMBO' : ''; cb.classList.toggle('fever', combo >= 5); btagYield();
-        if (combo >= 5 && !fever) { fever = true; fld.classList.add('fev'); SND.sfx('fever'); }
+        if (combo >= 5 && !fever) { fever = true; fld.classList.add('fev'); SND.sfx('fever', Math.pow(2, (root - 7) / 12)); }
         if (combo === 3 || combo === 7 || combo === 12) say('combo');
         // 괴물의 버릇: 한 번의 받아침이 끝난 뒤에 따지는 것
         var byp = {};
@@ -579,7 +581,7 @@
         var tree = field.tree(); if (!tree.length || !MG.val(tree)) { if (tree.length) { ansEl.classList.add('bad'); setTimeout(function () { ansEl.classList.remove('bad'); }, 300); field.clear(); } return; }
         var op = open(), hit = op.filter(function (e) { return e.card.k === 'v' && MG.same(tree, e.card.a); }), acc = live().filter(function (e) { return e.ask && e.rq.a != null && MG.same(tree, e.rq.a); });
         if (hit.length) killAll(hit, 'v');
-        acc.forEach(accept);                                                    // 값이 있는 부탁은 답을 쳐서 풀어 준다
+        sameHit = !!hit.length; acc.forEach(accept); sameHit = false;                                                    // 값이 있는 부탁은 답을 쳐서 풀어 준다
         if (!hit.length && !acc.length && live().some(function (e) { return e.card.k === 'v' || e.ask; })) { ansEl.classList.add('bad'); setTimeout(function () { ansEl.classList.remove('bad'); }, 300); miss(''); }
         field.clear();
       }
