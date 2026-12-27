@@ -4775,7 +4775,8 @@
 
   // 새로 고침해도 이어서
   if (window.claude && window.claude.hot) { try { window.claude.hot.snapshot(function () { return S || {}; }); } catch (e) {} }
-  fetch('data/story.json').then(function (r) { return r.json(); }).then(function (d) {
+  var stv = document.querySelector('script[data-story]');   // 올릴 때 붙는 지문: 이야기 글이 바뀌면 예전 것을 꺼내 쓰지 않게
+  fetch('data/story.json' + (stv ? '?v=' + stv.getAttribute('data-story') : '')).then(function (r) { return r.json(); }).then(function (d) {
     D = d; S = load();
     /* 글꼴을 다 받은 뒤에 시작 단추를 낸다(js/boot.js). 늦게 온 글꼴 때문에 글자 크기가 바뀌어 보이지 않게. */
     var FR = (window.FONTS && window.FONTS.ready) || Promise.resolve();
