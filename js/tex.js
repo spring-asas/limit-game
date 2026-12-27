@@ -128,8 +128,8 @@
       }
       if (c === 'up') { put('\\mathrm{' + sub(k, { ital: true }) + '}'); return; }
       if (c === 'tx') {   // 글자 그대로 쓰는 조각. 그 안의 위첨자·아래첨자(m²)는 버리지 않고 첨자로 살린다
-        var tw = '', flush = function () { if (tw) put('\\text{' + tw.replace(/[\\{}$%#&_^~]/g, '') + '}', false); tw = ''; };
-        if (k.every(function (x) { return typeof x === 'string'; })) { put('\\text{' + k.join('').replace(/[\\{}$%#&_^~]/g, '') + '}', false); return; }
+        var tw = '', flush = function () { if (tw) put('\\text{' + tw.replace(/[\\{}$#&_^~]/g, '').replace(/%/g, '\\%') + '}', false); tw = ''; };
+        if (k.every(function (x) { return typeof x === 'string'; })) { put('\\text{' + k.join('').replace(/[\\{}$#&_^~]/g, '').replace(/%/g, '\\%') + '}', false); return; }
         k.forEach(function (x) {
           if (typeof x === 'string') { tw += x; return; }
           flush();

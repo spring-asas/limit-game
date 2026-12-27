@@ -30,7 +30,11 @@
   /* 색 열쇠: a 사건 A(푸른색) · b 사건 B(붉은색) · c 둘 다 또는 고른 칸(누런색) · g 초록 · x 칠하지 않음 */
   var P3C = { a: [K.fBLU, BLU], b: [K.fRED, RED], c: [K.fAMB, AMB], g: [K.fGRN, GRN], x: [K.fGRY, 'none'] };
   /* 범례 한 줄: [[색 열쇠, 조각…], …] 을 가운데에 나란히 놓는다.
+     색 열쇠 앞에 '.' 을 붙이면 네모 대신 점으로(dot6 의 색 열쇠), '@' 를 붙이면 고리를 두른 점으로 그린다.
      조각이 '$' 로 시작하면 사건을 나타내는 기울인 글자(A, B), '#' 로 시작하면 바로 선 식 글자(사람 이름 A, B · 순서쌍), 그 밖은 우리말 */
+  /* 점 하나. k: 색 열쇠(a 푸른 · b 붉은 · c 누런 · g 초록 · x 옅은 회색 · o 다 써 버린 것), sel: 1 이면 뽑힌 것이라는 누런 고리를 두른다 */
+  var D6 = { a: BLU, b: RED, c: AMB, g: GRN, x: '#c9c2b2' };
+  function dot6(x, y, r, k, sel) { return (sel ? ci(x, y, r1(r + 2.2), K.fAMB, AMB, 1.5) : '') + (k === 'o' ? ci(x, y, r, fW, GRY, 1) + ln(x - r * .55, y - r * .55, x + r * .55, y + r * .55, GRY, .9) + ln(x - r * .55, y + r * .55, x + r * .55, y - r * .55, GRY, .9) : ci(x, y, r, D6[k || 'x'])); }
   function p3part(p) { var c = p.charAt(0), m = c === '$' || c === '#'; return m ? { m: 1, it: c === '$', s: p.slice(1), w: K.tw(p.slice(1), 13) } : { s: p, w: K.tw(p, 12) }; }
   function p3leg(y, items) {
     var P = items.map(function (it) { return it.slice(1).map(p3part); }),
@@ -39,7 +43,7 @@
       tot = ws.reduce(function (a, q) { return a + q; }, 0) + 14 * (items.length - 1), x = 150 - tot / 2, s = '';
     items.forEach(function (it, i) {
       var c = P3C[it[0]], xx = x + 17;
-      s += rc(x, y - 10.5, 12, 12, c[0], c[1] === 'none' ? GRY : c[1], 1.3, 3);
+      s += c ? rc(x, y - 10.5, 12, 12, c[0], c[1] === 'none' ? GRY : c[1], 1.3, 3) : dot6(x + 6, y - 4.5, 5, it[0].charAt(1), it[0].charAt(0) === '@');
       P[i].forEach(function (q, k) { if (k) xx += gp(q); s += q.m ? mt(xx, y, q.s, { a: 's', z: 13, it: q.it }) : tx(xx, y, q.s, { a: 's', z: 12, n: 1 }); xx += q.w; });
       x += ws[i] + 14;
     });
@@ -61,6 +65,56 @@
     var k = t.charAt(0), c = TOK[k], coin = k === 'H' || k === 'T', lab = coin ? (k === 'H' ? '앞' : '뒤') : t.slice(1);
     return ci(x, y, r, c[0], c[1], 1.4) + (coin ? tx(x, y + r * .44, lab, { z: r1(r * 1.2), n: k === 'T' }) : lab ? mt(x, y + r * .44, lab, { z: r1(r * 1.3) }) : '');
   }
+  /* o.set 이 있으면 단추의 값 v 에 맞는 조각을 겹쳐 쓴다 */
+  function mg(o, v) { if (!o.set) return o; var q = o.set[Math.min(v || 0, o.set.length - 1)], k, u = {}; for (k in o) if (k !== 'set') u[k] = o[k]; for (k in q) u[k] = q[k]; return u; }
+  /* 확률의 기호를 글과 같은 모양으로 쓴다: 확률변수 X, Y, Z 는 기울이고 P, E, V, B, N 은 바로 세운다. X̄, x̄ 는 지붕, p̂, q̂ 는 모자까지 그린다 */
+  var IW = { X: .8, Y: .7, Z: .7 };
+  function mwm(s, z) { return mw(s, z) + (String(s).split('m').length - 1) * .36 * z; }   // m 은 다른 글자보다 넓다
+  function fpw(t) { return t.charAt(0) === '√' ? .62 + mwm(t.slice(1), 1) : mwm(t, 1); }
+  /* 토막: 기울인 확률변수 · 지붕이 있는 글자 · 세로 분수(수/수, σ/√n, σ^2/n, pq/n) · 그 밖의 식 글씨 */
+  function pXp(s) {
+    return String(s).split(/(√\((?:pq|p\u0302q\u0302)\/n\)|[XYZ]\u0304?|x\u0304|[pq]\u0302|(?:σ\^2|σ|pq|[0-9]+)\/(?:√n|√[0-9]+|n|[0-9]+))/).filter(Boolean).map(function (q) {
+      if (q.charAt(0) === '√' && q.charAt(1) === '(') return { s: q, r: 1, w: 1.78 };
+      var f = q.indexOf('/') > 0, a = q.split('/'), cap = q.charAt(1) === '\u0304' ? 'b' : q.charAt(1) === '\u0302' ? 'h' : '', t = cap ? q.charAt(0) : q;
+      return { s: t, f: f, cap: cap, v: !!IW[t], w: f ? Math.max(fpw(a[0]), fpw(a[1])) * .92 + (/^[0-9]+\/[0-9]+$/.test(q) ? .5 : .3) : IW[t] || mwm(t, 1) };
+    });
+  }
+  function pXw(s, z) { return pXp(s).reduce(function (a, q) { return a + q.w * z; }, 0); }
+  /* 근호 안에 분수 pq/n 이 들어 있는 식(ht: 1 이면 p̂q̂/n) */
+  function pR(X, y, ht, z, c, b) {
+    var zz = z * .92 - 1, w = 1.72 * z, cx = X + 1.13 * z, top = y - 8 - zz * (ht ? 1.1 : .74), bot = y - 2 + zz, bw = b ? 1.4 : 1.1, r = pa('M' + r1(X + .05 * z) + ' ' + r1(y - .02 * z) + 'l' + r1(.13 * z) + ' ' + r1(-.1 * z) + 'L' + r1(X + .34 * z) + ' ' + r1(bot) + 'L' + r1(X + .56 * z) + ' ' + r1(top) + 'H' + r1(X + w), 'none', c, bw);
+    r += mt(cx, y - 8, 'pq', { z: zz, c: c, b: b }) + ln(cx - .52 * z, y - 4, cx + .52 * z, y - 4, c, 1.1) + mt(cx, y - 4 + zz, 'n', { z: zz, c: c, b: b });
+    if (ht) [-.26, .27].forEach(function (d) { r += pa('M' + r1(cx + (d - .14) * z) + ' ' + r1(y - 8 - .56 * zz) + 'l' + r1(.15 * z) + ' ' + r1(-.13 * z) + 'l' + r1(.15 * z) + ' ' + r1(.13 * z), 'none', c, bw); });
+    return r;
+  }
+  function pX(x, y, s, o) {
+    o = o || {}; var z = o.z || 14, w = pXw(s, z), X = o.a === 's' ? x : o.a === 'e' ? x - w : x - w / 2, r = '';
+    pXp(s).forEach(function (q, i, A) {
+      var c = o.c || INK, zz = z * .92 - 1, p = q.s.split('/'), cx = X + q.w * z / 2, wl = q.w * z / 2 - 1;
+      if (q.r) r += pR(X, y, /\u0302/.test(q.s), z, c, o.b);
+      else if (q.f && /^[0-9]+\/[0-9]+$/.test(q.s)) r += K.val(cx, y, q.s, { z: z * .92, c: o.c, b: o.b });
+      else if (q.f) r += mt(cx, y - 8, p[0], { z: zz, c: c, b: o.b }) + ln(cx - wl, y - 4, cx + wl, y - 4, c, 1.1) + (p[1].charAt(0) === '√' ? K.rad(cx, y - 2.5 + zz, '', p[1].slice(1), { z: zz, c: c, b: o.b }) : mt(cx, y - 4 + zz, p[1], { z: zz, c: c, b: o.b }));
+      else r += mt(X - (q.v ? .05 * z : i && A[i - 1].cap && /^ /.test(q.s) ? (A[i - 1].v ? -.12 : -.25) * z : 0), y, q.s, { z: z, a: 's', c: o.c, b: o.b, it: q.v ? 1 : 0 });
+      if (q.cap === 'b') r += q.v ? ln(X + .1 * z, y - .8 * z, X + .8 * z, y - .8 * z, c, o.b ? 1.4 : 1.1) : ln(X + .03 * z, y - .58 * z, X + .5 * z, y - .58 * z, c, o.b ? 1.4 : 1.1);
+      if (q.cap === 'h') r += pa('M' + r1(X + .12 * z) + ' ' + r1(y - .56 * z) + 'l' + r1(.17 * z) + ' ' + r1(-.16 * z) + 'l' + r1(.17 * z) + ' ' + r1(.16 * z), 'none', c, o.b ? 1.4 : 1.1);
+      X += q.w * z - (q.v && A[i + 1] && /^[),]/.test(A[i + 1].s) ? .09 * z : 0);
+    });
+    return r;
+  }
+  /* 우리말과 지붕이 있는 글자·σ/√n 이 섞인 한 줄 */
+  function wmp(s, z) { return String(s).split(/([가-힣][가-힣 ·‘’]*)/).filter(function (q) { return q.trim(); }).map(function (q) { var k = /[가-힣]/.test(q), t = q.trim(), g = .27 * z; return { k: k, s: t, l: /^ /.test(q) ? g : 0, w: (/^ /.test(q) ? g : 0) + (/ $/.test(q) ? g : 0) + (k ? K.tw(t, z) : pXw(t, z + 1)) }; }); }
+  function wm(x, y, s, o) {
+    o = o || {}; var z = o.z || 13, P = wmp(s, z), w = P.reduce(function (a, e) { return a + e.w; }, 0), X = o.a === 's' ? x : o.a === 'e' ? x - w : x - w / 2, r = '';
+    P.forEach(function (e) { r += e.k ? tx0(X + e.l, y, e.s, { z: z, a: 's', c: o.c, n: o.n }) : pX(X + e.l, y, e.s, { z: z + 1, a: 's', c: o.c, b: !o.n }); X += e.w; });
+    return r;
+  }
+  function wr(x, y, s, o) {   // 글·분수·기호를 가려 쓴다
+    s = String(s); var sp = /[\u0304\u0302]|\/√|\/n/.test(s);
+    return /[가-힣]/.test(s) ? (sp ? wm : tx)(x, y, s, o) : !sp && /^[−+]?[^ ()]+\/[^ ()]+$/.test(s) ? K.val(x, y, s, o) : pX(x, y, s, o);
+  }
+  /* 표준정규분포에서 0 부터 z 까지의 넓이(근삿값). 히스토그램의 막대 높이에만 쓴다 */
+  function phi(z) { var t = 1 / (1 + .3275911 * Math.abs(z) / Math.SQRT2), e = 1 - t * (.254829592 + t * (-.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z / 2); return (z < 0 ? -e : e) / 2; }
+  function xnm(s, y) { return /[\u0304\u0302]/.test(s) ? pX(292, y, s, { z: 14.5 }) : mt(293, y, s, { z: 14.5 }); }   // 가로축의 이름
 
   // ══════════ 확률과 통계 · 순열과 조합 ══════════
   (function () {
@@ -2472,23 +2526,6 @@
 
   // ══════════ 확률과 통계 · 확률분포 ══════════
   (function () {
-  /* o.set 이 있으면 단추의 값 v 에 맞는 조각을 겹쳐 쓴다 */
-  function mg(o, v) { if (!o.set) return o; var q = o.set[Math.min(v || 0, o.set.length - 1)], k, u = {}; for (k in o) if (k !== 'set') u[k] = o[k]; for (k in q) u[k] = q[k]; return u; }
-  /* 확률의 기호를 글과 같은 모양으로 쓴다: 확률변수 X, Y, Z 는 기울이고 P, E, V, B, N 은 바로 세운다 */
-  var IW = { X: .8, Y: .7, Z: .7 };
-  function mwm(s, z) { return mw(s, z) + (String(s).split('m').length - 1) * .36 * z; }   // m 은 다른 글자보다 넓다
-  /* 토막: 기울인 확률변수 · 세로 분수(수/수) · 그 밖의 식 글씨 */
-  function pXp(s) { return String(s).split(/([XYZ]|[0-9]+\/[0-9]+)/).filter(Boolean).map(function (q) { var f = q.indexOf('/') > 0, a = q.split('/'); return { s: q, f: f, v: !!IW[q], w: f ? .5 * Math.max(a[0].length, a[1].length) * .92 + .3 : IW[q] || mwm(q, 1) }; }); }
-  function pXw(s, z) { return pXp(s).reduce(function (a, q) { return a + q.w * z; }, 0); }
-  function pX(x, y, s, o) {
-    o = o || {}; var z = o.z || 14, w = pXw(s, z), X = o.a === 's' ? x : o.a === 'e' ? x - w : x - w / 2, r = '';
-    pXp(s).forEach(function (q, i, A) { r += q.f ? K.val(X + q.w * z / 2, y, q.s, { z: z * .92, c: o.c, b: o.b }) : mt(X - (q.v ? .05 * z : 0), y, q.s, { z: z, a: 's', c: o.c, b: o.b, it: q.v ? 1 : 0 }); X += q.w * z - (q.v && A[i + 1] && /^[),]/.test(A[i + 1].s) ? .09 * z : 0); });
-    return r;
-  }
-  function wr(x, y, s, o) { s = String(s); return /[가-힣]/.test(s) ? tx(x, y, s, o) : /^[−+]?[^ ()]+\/[^ ()]+$/.test(s) ? K.val(x, y, s, o) : pX(x, y, s, o); }   // 글·분수·기호를 가려 쓴다
-  /* 표준정규분포에서 0 부터 z 까지의 넓이(근삿값). 히스토그램의 막대 높이에만 쓴다 */
-  function phi(z) { var t = 1 / (1 + .3275911 * Math.abs(z) / Math.SQRT2), e = 1 - t * (.254829592 + t * (-.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z / 2); return (z < 0 ? -e : e) / 2; }
-
   /* 표본공간의 원소마다 실수를 하나씩 대응시키는 그림.
      o = { it: ['HT', …](H 앞면, T 뒷면), val: [원소마다의 값…], vs: [값…], on: 칠할 값, note, leg, set } */
   F.p5map = function (o, v) {
@@ -2554,7 +2591,7 @@
       var h = Math.max(1.5, o.p[i] / top * H), on = !hot || hot.indexOf(i) >= 0, x = xv(q);
       s += rc(x - bw / 2, B - h, bw, h, on ? K.fBLU : fW, on ? BLU : GRY, on ? 1.6 : 1.1, 2) + (o.nv || (o.only && !on) || !o.t || o.t[i] === '' ? '' : wr(x, B - h - (/\//.test(o.t[i]) ? 12 : 7), o.t[i], { z: 13, b: on, c: on ? BLU : INK })) + mt(x, yl, String(o.xl ? o.xl[i] : q).replace('-', '−'), { z: 14.5, b: on && !!hot });
     });
-    s += ar(X, B + 6, X, 8, INK, 1.4) + ar(X - 6, B, 285, B, INK, 1.4) + wr(X + 7, 15, o.yn || 'P(X = x)', { z: 13, a: 's' }) + mt(293, B + 4.5, o.xn || 'x', { z: 14.5 });
+    s += ar(X, B + 6, X, 8, INK, 1.4) + ar(X - 6, B, 285, B, INK, 1.4) + wr(X + 7, 15, o.yn || 'P(X = x)', { z: 13, a: 's' }) + xnm(o.xn || 'x', B + 4.5);
     if (o.ct !== undefined) { var c = xv(o.ct); s += pa('M' + r1(c) + ' ' + (B + 1) + 'l-7.5 13h15z', RED, RED, 1); if (o.ctt) { s += wr(c, yl + 21, o.ctt, { z: 13.5, c: RED, b: 1 }); y = yl + 25; } }
     if (o.sd) { var a = xv(o.sd[0]), d = xv(o.sd[0] + o.sd[1]) - a; y += 12; s += ln(a, y - 5, a, y + 5, GRN, 1.4) + ar(a, y, a + d, y, GRN, 1.8) + ar(a, y, a - d, y, GRN, 1.8) + wr(a, y + 18, o.sd[2], { z: 13, c: GRN, b: 1 }); y += 22; }
     return p3tail(o, y, s);
@@ -2570,7 +2607,7 @@
     for (k = Math.max(0, lo); k <= Math.min(n, hi); k++) { var h = P[k] / top * H, on = !o.hot || (k >= o.hot[0] && k <= o.hot[1]), w = Math.max(1.6, Math.min(18, u * .72)); if (h > .3) s += rc(xv(k) - w / 2, B - h, w, h, on ? K.fBLU : fW, on ? BLU : GRY, u < 4 ? .7 : 1.1, u < 5 ? 0 : 1.5); }
     if (o.cv) { for (k = 0; k <= 120; k++) { var t = lo - .5 + (hi - lo + 1) * k / 120, y = B - Math.exp(-(t - m) * (t - m) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI)) / top * H; path += (k ? 'L' : 'M') + r1(xv(t)) + ' ' + r1(y); } s += pa(path, 'none', RED, 2.2); }
     if (o.ct) s += ln(xv(m), Y - 8, xv(m), B, RED, 1.3, '4 3');
-    s += ar(X - 8, B, 285, B, INK, 1.4) + mt(293, B + 4.5, o.xn === undefined ? 'x' : o.xn, { z: 14.5 }) + (o.t ? wr(276, ft ? 21 : 16, o.t, { a: 'e', z: 14, b: 1, c: BLU }) : '');
+    s += ar(X - 8, B, 285, B, INK, 1.4) + xnm(o.xn === undefined ? 'x' : o.xn, B + 4.5) + (o.t ? wr(276, ft ? 21 : 16, o.t, { a: 'e', z: 14, b: 1, c: BLU }) : '');
     (o.tl || (function () { var a = [], j; for (j = Math.ceil(lo / o.tk) * o.tk; j <= hi; j += o.tk) a.push([j, String(j)]); return a; })()).forEach(function (e) { s += ln(xv(e[0]), B - 3, xv(e[0]), B + 3, INK, 1.1) + wr(xv(e[0]), B + 18, e[1], { z: 13.5, c: e[2], b: !!e[2] }); });
     return p3tail(o, B + 21, s);
   };
@@ -2596,7 +2633,7 @@
            z: [[x, 글]…] 아래에 붙이는 둘째 눈금(표준화한 값), sd: [[a, b, 글]…] 길이를 나타내는 화살표, xn: 가로축의 이름, yax: 1 이면 세로축도 그린다, H, leg, note, set } */
   F.p5norm = function (o, v) {
     o = mg(o, v);
-    var X = 14, W = 262, Y = o.top || 24, H = o.H || 92, B = Y + H, C = o.c || [{ m: 0, s: 1 }], x0 = o.x[0], x1 = o.x[1], u = W / (x1 - x0), top = o.ym || Math.max.apply(null, C.map(function (c) { return 1 / c.s; })), s = '', back = '', y = B + 21, COL = { a: BLU, b: RED, c: AMB, g: GRN, x: GRY };
+    var X = 14, W = 262, Y = o.top || 24, H = o.H || 92, B = Y + H, C = o.c || [{ m: 0, s: 1 }], x0 = o.x[0], x1 = o.x[1], u = W / (x1 - x0), xf = (o.xt || []).some(function (q) { return /\/√|\/n/.test(q[1]); }) ? 13 : 0, top = o.ym || Math.max.apply(null, C.map(function (c) { return 1 / c.s; })), s = '', back = '', y = B + 21 + xf, COL = { a: BLU, b: RED, c: AMB, g: GRN, x: GRY };
     function xv(q) { return X + (q - x0) * u; } function yv(c, t) { return B - Math.exp(-(t - c.m) * (t - c.m) / (2 * c.s * c.s)) / c.s / top * H; }
     function run(c, a, b, N) { var L = [], i; for (i = 0; i <= N; i++) L.push(r1(xv(a + (b - a) * i / N)) + ' ' + r1(yv(c, a + (b - a) * i / N))); return L.join('L'); }
     (o.sh || []).forEach(function (q) { var c = C[q[6] || 0], k = P3C[q[2] || 'a'], a = Math.max(q[0], x0), b = Math.min(q[1], x1), i; back += pa('M' + r1(xv(a)) + ' ' + B + 'L' + run(c, a, b, 50) + 'L' + r1(xv(b)) + ' ' + B + 'z', k[0], 'none', 0);
@@ -2606,10 +2643,10 @@
     (o.ax || []).forEach(function (t) { back += ln(xv(t), B - (o.ab || 0), xv(t), Y - 8, GRY, 1.3, '4 3'); });
     if (o.yax) s += ar(xv(0), B + 6, xv(0), 6, INK, 1.3);
     C.forEach(function (c) { var k = COL[c.k || 'b']; s += '<path d="M' + run(c, x0, x1, 110) + '" fill="none" stroke="' + k + '" stroke-width="2.4"' + (c.dash ? ' stroke-dasharray="6 4"' : '') + '/>' + (c.t ? (function (p) { return wr(xv(p[0]), yv(c, p[0]) - p[1], c.t, { z: 13.5, c: k, b: 1, a: p[2] }); })(c.at || [c.m + .8 * c.s, 8, 's']) : ''); });
-    s += ar(X - 8, B, 285, B, INK, 1.4) + mt(293, B + 4.5, o.xn === undefined ? 'x' : o.xn, { z: 14.5 });
-    (o.xt || []).forEach(function (q) { s += ln(xv(q[0]), B - 3, xv(q[0]), B + 3, INK, 1.1) + wr(xv(q[0]), B + 18, q[1], { z: 13.5, c: q[2], b: !!q[2] }); });
-    if (o.sd) { o.sd.forEach(function (q) { var a = xv(q[0]), b = xv(q[1]), yy = y + 7; s += ln(a, yy - 5, a, yy + 5, GRN, 1.3) + ln(b, yy - 5, b, yy + 5, GRN, 1.3) + ar((a + b) / 2, yy, b - 1, yy, GRN, 1.6) + ar((a + b) / 2, yy, a + 1, yy, GRN, 1.6) + wr((a + b) / 2, yy + 18, q[2], { z: 13, c: GRN, b: 1 }); }); y += 29; }
-    if (o.z) { var Z = y + 12; o.z.forEach(function (q) { back += ln(xv(q[0]), B + 23, xv(q[0]), Z, GRY, 1, '2 3'); s += ln(xv(q[0]), Z - 3, xv(q[0]), Z + 3, INK, 1.1) + wr(xv(q[0]), Z + 17, q[1], { z: 13.5, c: BLU, b: 1 }); }); s += ar(X - 8, Z, 285, Z, INK, 1.4) + mt(293, Z + 4.5, 'z', { z: 14.5 }); y = Z + 20; }
+    s += ar(X - 8, B, 285, B, INK, 1.4) + xnm(o.xn === undefined ? 'x' : o.xn, B + 4.5);
+    (o.xt || []).forEach(function (q) { s += ln(xv(q[0]), B - 3, xv(q[0]), B + 3, INK, 1.1) + wr(xv(q[0]), B + 18 + (xf ? 7 : 0), q[1], { z: 13.5, c: q[2], b: !!q[2] }); });
+    if (o.sd) { o.sd.forEach(function (q) { var a = xv(q[0]), b = xv(q[1]), yy = y + 7; s += ln(a, yy - 5, a, yy + 5, GRN, 1.3) + ln(b, yy - 5, b, yy + 5, GRN, 1.3) + ar((a + b) / 2, yy, b - 1, yy, GRN, 1.6) + ar((a + b) / 2, yy, a + 1, yy, GRN, 1.6) + wr((a + b) / 2, yy + (/\//.test(q[2]) ? 25 : 18), q[2], { z: 13, c: GRN, b: 1 }); }); y += o.sd.some(function (q) { return /\//.test(q[2]); }) ? 41 : 29; }
+    if (o.z) { var Z = y + 12, zf = o.z.some(function (q) { return /\//.test(q[1]); }) ? 6 : 0; o.z.forEach(function (q) { back += ln(xv(q[0]), B + 23, xv(q[0]), Z, GRY, 1, '2 3'); s += ln(xv(q[0]), Z - 3, xv(q[0]), Z + 3, INK, 1.1) + wr(xv(q[0]), Z + 17 + zf, q[1], { z: 13.5, c: BLU, b: 1 }); }); s += ar(X - 8, Z, 285, Z, INK, 1.4) + mt(293, Z + 4.5, 'z', { z: 14.5 }); y = Z + 20 + 2 * zf; }
     return p3tail(o, y, back + s);
   };
   /* 표준정규분포표와 그 값이 나타내는 넓이. o = { a, b: 색칠하는 구간, hot: [칠할 줄의 z…], t: 넓이 위의 글, xt: [[z, 글]…], leg, note, set } */
@@ -3399,5 +3436,794 @@
   }
   P5T.forEach(function (T) { T.cards.forEach(tidyCard); if (T.gist) tidyCard(T.gist); Object.keys(T.gk || {}).forEach(function (k) { tidyCard(T.gk[k]); }); });
   L.add('P5', P5T);
+  })();
+
+  // ══════════ 확률과 통계 · 통계적 추정 ══════════
+  (function () {
+  /* 점을 줄지어 놓은 상자를 나란히.
+     o = { B: [{ c, r: 가로·세로 칸의 수, n: 점의 개수, on: [칠할 번호…] 또는 { 번호: 색 열쇠 }, k: 칠하는 색, bk: 나머지 점의 색, t: 위의 글, d: 아래의 글, dc: 아래 글의 색 }…], w: 상자의 너비, leg, note, set } */
+  F.p6boxes = function (o, v) {
+    o = mg(o, v);
+    var m = o.B.length, gap = 12, w = Math.min(o.w || 280, (292 - gap * (m - 1)) / m), x0 = (300 - m * w - (m - 1) * gap) / 2, y0 = o.B.some(function (b) { return b.t; }) ? 26 : 6, s = '', H = 0, hd = o.B.some(function (b) { return b.d; });
+    o.B.forEach(function (b) { b.sp = Math.min(o.sp || 15, (w - 12) / b.c); H = Math.max(H, b.r * b.sp + 12); });
+    o.B.forEach(function (b, i) {
+      var X = x0 + i * (w + gap), n = b.n || b.c * b.r, r = r1(b.sp * .36), sx = X + (w - b.c * b.sp) / 2, sy = y0 + (H - b.r * b.sp) / 2, j, k;
+      s += rc(X, y0, w, H, fW, GRY, 1.2, 9) + (b.t ? tx(X + w / 2, y0 - 9, b.t, { z: 12.5 }) : '') + (b.d ? wr(X + w / 2, y0 + H + 18, b.d, { z: 12.5, c: b.dc || BLU, b: 1 }) : '');
+      for (j = 0; j < n; j++) { k = Array.isArray(b.on) ? (b.on.indexOf(j) >= 0 ? b.k || 'c' : b.bk || 'x') : (b.on && b.on[j]) || b.bk || 'x'; s += dot6(sx + (j % b.c + .5) * b.sp, sy + (Math.floor(j / b.c) + .5) * b.sp, r, k); }
+    });
+    return p3tail(o, y0 + H + (hd ? 22 : 2), s);
+  };
+  /* 모집단에서 표본을 뽑는 그림. 점 하나가 대상 하나이다.
+     o = { c, r: 모집단의 점을 놓는 칸, hot: [어떤 특성을 갖는 대상의 번호…], sm: [뽑은 번호…], sc: 표본의 가로 칸, tl, tr: 위의 이름, bl, br: 아래의 글, up, dn: 두 화살표의 글, dk: 1 이면 모집단의 점을 물음표로 가린다, leg, note, set } */
+  F.p6pop = function (o, v) {
+    o = mg(o, v);
+    var W1 = 170, X2 = 226, W2 = 68, sp = W1 / (o.c + .6), H = o.r * sp + 12, y0 = 26, s = '', n = o.c * o.r, r = r1(sp * .34), i, sm = o.sm || [], hot = o.hot || [], ss = o.ss || Math.min(16, (W2 - 8) / (o.sc || 2)), sr = Math.ceil(sm.length / (o.sc || 2)), ya = y0 + H / 2, two = o.up && o.dn;
+    s += rc(6, y0, W1, H, fW, GRY, 1.3, 12) + rc(X2, y0, W2, H, fW, AMB, 1.5, 12) + wr(6 + W1 / 2, 17, o.tl || '모집단', { z: 12.5, b: 1 }) + wr(X2 + W2 / 2, 17, o.tr || '표본', { z: 12.5, b: 1 });
+    for (i = 0; i < n; i++) s += dot6(6 + (i % o.c + .8) * sp, y0 + 6 + (Math.floor(i / o.c) + .5) * sp, r, hot.indexOf(i) >= 0 ? 'b' : 'x', sm.indexOf(i) >= 0);
+    sm.forEach(function (q, j) { s += dot6(X2 + W2 / 2 + (j % (o.sc || 2) - ((o.sc || 2) - 1) / 2) * ss, ya + (Math.floor(j / (o.sc || 2)) - (sr - 1) / 2) * ss, r1(ss * .34), hot.indexOf(q) >= 0 ? 'b' : hot.length ? 'x' : 'c'); });
+    if (o.up) s += ar(W1 + 12, ya - (two ? 11 : 0), X2 - 5, ya - (two ? 11 : 0), AMB, 2) + tx((W1 + X2 + 6) / 2, ya - (two ? 19 : 8), o.up, { z: 12, c: AMB });
+    if (o.dn) s += ar(X2 - 6, ya + 11, W1 + 11, ya + 11, GRN, 2) + tx((W1 + X2 + 6) / 2, ya + 28, o.dn, { z: 12, c: GRN });
+    if (o.bl) s += wr(6 + W1 / 2, y0 + H + 19, o.bl, { z: 13, c: RED, b: 1 });
+    if (o.br) s += wr(o.br.length > 9 ? Math.min(X2 + W2 / 2, 294 - pXw(o.br, 13) / 2) : X2 + W2 / 2, y0 + H + 19, o.br, { z: 13, c: AMB, b: 1 });
+    return p3tail(o, y0 + H + (o.bl || o.br ? (/\//.test((o.bl || '') + (o.br || '')) ? 30 : 23) : 2), s);
+  };
+  /* 냄비와 숟가락. o = { mix: 1 이면 소금이 고루 섞였다, set } */
+  F.p6pot = function (o, v) {
+    o = mg(o, v);
+    var s = '', i, x, y;
+    s += pa('M34 44V98q0 22 24 22H158q24 0 24 -22V44', '#f3e2b8', INK, 2) + pa('M34 60H182V98q0 22 -24 22H58q-24 0 -24 -22z', 'rgba(224,160,30,.22)', 'none', 0) + ln(34, 60, 182, 60, AMB, 1.4) + pa('M34 70h-14v14h14M182 70h14v14h-14', 'none', INK, 2);
+    for (i = 0; i < 40; i++) {
+      if (o.mix) { x = 45 + (i % 10) * 14 + (Math.floor(i / 10) % 2 ? 5 : 0); y = 70 + Math.floor(i / 10) * 13.5; if (y > 104 && (x < 52 || x > 170)) y -= 7; }
+      else { x = 58 + (i % 20) * 5.2; y = 109 + Math.floor(i / 20) * 5.5; }
+      s += ci(x, y, 2.1, RED);
+    }
+    s += pa('M120 60C132 22 160 14 196 26', 'none', GRY, 1.3, '4 3') + K.head(200, 27.5, .32, GRY, 6);
+    s += pa('M256 50L290 20', 'none', INK, 5) + ci(236, 62, 25, fW, INK, 2) + pa('M211.5 57A25 25 0 1 0 260.5 57z', 'rgba(224,160,30,.22)', AMB, 1);
+    if (o.mix) s += ci(224, 68, 2.4, RED) + ci(240, 75, 2.4, RED) + ci(250, 65, 2.4, RED);
+    s += tx(108, 30, '냄비', { z: 12.5 }) + tx(236, 104, '숟가락', { z: 12.5 });
+    return p3tail({ leg: [[['b', '소금']]] }, 124, s);
+  };
+  /* 번호가 적힌 공이 든 주머니. o = { B: [{ t: 위의 글, it: [공의 번호…], hot: [고른 공의 자리…], out: 1 이면 고른 공을 밖에 그린다, c: 한 줄에 놓는 공의 수 }…], ar: 두 주머니 사이의 글(두 줄까지), leg, note, set } */
+  F.p6bag = function (o, v) {
+    o = mg(o, v);
+    var m = o.B.length, gap = m > 1 ? 58 : 0, w = m > 1 ? (290 - gap) / 2 : Math.min(236, 30 + 27 * (o.B[0].c || 5)), x0 = (300 - m * w - (m - 1) * gap) / 2, y0 = o.B.some(function (b) { return b.t; }) ? 24 : 2, rows = Math.max.apply(null, o.B.map(function (b) { return Math.ceil(b.it.length / (b.c || 5)); })), H = rows * 27 + 24, s = '';
+    o.B.forEach(function (b, i) {
+      var X = x0 + i * (w + gap), c = b.c || 5, hot = b.hot || [];
+      s += pa('M' + r1(X + 16) + ' ' + (y0 + 6) + 'q6 5 0 10q-20 12 -14 ' + (H - 26) + 'q2 12 16 12h' + r1(w - 36) + 'q14 0 16 -12q6 -' + (H - 38) + ' -14 -' + (H - 26) + 'q-6 -5 0 -10z', '#f1e3c2', GRY, 1.4) + ln(X + 15, y0 + 11, X + w - 15, y0 + 11, AMB, 2);
+      if (b.t) s += tx(X + w / 2, 14, b.t, { z: 12.5 });
+      b.it.forEach(function (t, j) { var L = b.it.length, row = Math.floor(j / c), k = Math.min(c, L - row * c), x = X + w / 2 + (j % c - (k - 1) / 2) * 27, y = y0 + 32 + row * 27, on = hot.indexOf(j) >= 0; s += t === '' ? ci(x, y, 11, 'none', GRY, 1).replace('/>', ' stroke-dasharray="3 3"/>') : ci(x, y, 11, on ? K.fAMB : fW, on ? AMB : BLU, on ? 2.2 : 1.3) + mt(x, y + 5, t, { z: 14, b: on }); });
+    });
+    if (o.ar) { var a = x0 + w + 5, e = x0 + w + gap - 5, ya = y0 + H / 2 + 4; s += ar(a, ya, e, ya, AMB, 2.2); String(o.ar).split('|').forEach(function (t, k, A) { s += tx((a + e) / 2, ya - 9 - (A.length - 1 - k) * 15, t, { z: 11.5, c: AMB }); }); }
+    return p3tail(o, y0 + H + 2, s);
+  };
+  /* 첫 번째와 두 번째에 나온 값을 가로줄과 세로줄로 놓은 표.
+     o = { A: [첫 번째의 값…], B: [두 번째의 값…], lab: 칸의 글을 돌려주는 함수(i, j), on: 칸의 색 열쇠를 돌려주는 함수(i, j)('-' 이면 뽑을 수 없는 칸), ta, tb: 두 줄의 이름, cw, ch, z, leg, note, set, fn } */
+  F.p6grid = function (o, v) {
+    if (o.fn) o = o.fn(v || 0); o = mg(o, v);
+    var A = o.A, B = o.B || A, cw = o.cw || Math.min(54, 214 / B.length), ch = o.ch || 26, x0 = (300 - cw * B.length - 56) / 2 + 56, y0 = 48, s = '', ta = o.ta || '첫 번째', i, j, V = ta.replace(/ /g, '').split('');
+    s += tx(x0 + cw * B.length / 2, 14, o.tb || '두 번째', { z: 12.5, c: RED });
+    V.forEach(function (q, k) { s += tx(x0 - 48, y0 + ch * A.length / 2 + (k - (V.length - 1) / 2) * 15 + 4.5, q, { z: 12.5, c: BLU }); });
+    B.forEach(function (b, k) { s += rc(x0 + cw * k + 1.5, y0 - 27, cw - 3, 24, K.fRED, 'none', 0, 4) + mt(x0 + cw * (k + .5), y0 - 10, String(b), { z: 14.5, b: 1 }); });
+    for (i = 0; i < A.length; i++) {
+      s += rc(x0 - 36, y0 + ch * i + 1.5, 32, ch - 3, K.fBLU, 'none', 0, 4) + mt(x0 - 20, y0 + ch * (i + .5) + 5, String(A[i]), { z: 14.5, b: 1 });
+      for (j = 0; j < B.length; j++) {
+        var k = (o.on && o.on(i, j)) || 'x', no = k === '-', c = P3C[no ? 'x' : k], t = no ? '' : o.lab ? o.lab(i, j) : '(' + A[i] + ', ' + B[j] + ')', X = x0 + cw * j, Y = y0 + ch * i;
+        s += rc(X + 1.5, Y + 1.5, cw - 3, ch - 3, no ? 'none' : c[0], no ? GRY : c[1], k === 'x' ? 0 : no ? .7 : 1.6, 4) + (no ? ln(X + cw / 2 - 5, Y + ch / 2 - 5, X + cw / 2 + 5, Y + ch / 2 + 5, GRY, 1.2) + ln(X + cw / 2 - 5, Y + ch / 2 + 5, X + cw / 2 + 5, Y + ch / 2 - 5, GRY, 1.2) : t === '' ? '' : wr(X + cw / 2, Y + ch / 2 + (/\//.test(t) ? 4.5 : 5), t, { z: o.z || 13.5, b: k !== 'x' }));
+      }
+    }
+    return p3tail(o, y0 + ch * A.length + 1, s);
+  };
+  /* 표본의 값을 수직선 위의 점으로.
+     o = { x: [값…], lo, hi, tk: [눈금…], m: 표본평균, ml: 그 이름, dv: 1 이면 평균에서 떨어진 정도를 화살표로, M: 모평균(점선), Ml: 그 이름, leg, note, set } */
+  F.p6smp = function (o, v) {
+    o = mg(o, v);
+    var X = 22, W = 244, u = W / (o.hi - o.lo), n = o.x.length, top = o.dv ? 14 + n * 19 : 0, Y = top + (o.M === undefined ? 24 : 43), seen = {}, s = '', back = '', y = Y + 24;
+    function xv(q) { return X + (q - o.lo) * u; }
+    s += ar(X - 14, Y, X + W + 22, Y, INK, 1.4);
+    (o.tk || o.x).forEach(function (q) { s += ln(xv(q), Y - 3, xv(q), Y + 3, INK, 1.1) + mt(xv(q), Y + 18, String(q).replace('-', '−'), { z: 14 }); });
+    o.x.forEach(function (q) { var k = seen[q] = (seen[q] || 0) + 1; s += ci(xv(q), Y - 7 - (k - 1) * 12.5, 5.3, BLU); });
+    if (o.M !== undefined) back += ln(xv(o.M), Y + 2, xv(o.M), top + 18, RED, 1.5, '4 3') + wr(xv(o.M), top + 13, o.Ml || 'm', { z: 13.5, c: RED, b: 1 });
+    if (o.dv) o.x.forEach(function (q, i) {
+      var yy = 12 + i * 19, d = q - o.m, a = xv(o.m), b = xv(q); back += ln(b, yy, b, Y - 8, GRY, 1, '2 3');
+      s += d ? ar(a, yy, b, yy, GRN, 1.8) + mt(b + (d > 0 ? 6 : -6), yy + 5, (d > 0 ? '+' : '−') + Math.abs(d), { z: 13.5, a: d > 0 ? 's' : 'e', c: GRN, b: 1 }) : ci(a, yy, 3, GRN) + mt(a + 7, yy + 5, '0', { z: 13.5, a: 's', c: GRN, b: 1 });
+    });
+    if (o.m !== undefined) { if (o.dv) back += ln(xv(o.m), 6, xv(o.m), Y, AMB, 1.2, '4 3'); s += pa('M' + r1(xv(o.m)) + ' ' + (Y + 24) + 'l-7.5 12h15z', AMB, AMB, 1) + wr(xv(o.m), Y + 52, o.ml, { z: 13.5, c: AMB, b: 1 }); y = Y + 57; }
+    return p3tail(o, y, s ? back + s : '');
+  };
+  /* 평균에서 표준편차만큼 양쪽으로 펼친 화살표를 줄마다. o = { rows: [{ n: 줄 이름, s: 표준편차, t: 화살표 위의 글, k: 색 열쇠 }…], mx: 가장 긴 표준편차, ml: 가운데의 이름, on: 보일 줄의 수, leg, note, set } */
+  F.p6sds = function (o, v) {
+    o = mg(o, v);
+    var C = 186, R = 96, y = 22, s = '', mx0 = o.mx || Math.max.apply(null, o.rows.map(function (q) { return q.s; })), N = o.on === undefined ? o.rows.length : o.on, y0 = 6;
+    o.rows.forEach(function (q, i) {
+      var w = q.s / mx0 * R, c = q.k === 'x' ? GRY : D6[q.k || 'a'], fr0 = /\//.test(q.t || '');
+      y += fr0 ? 22 : 6;
+      if (i < N) s += wr(8, y + 5, q.n, { z: 12.5, a: 's', b: 1 }) + (w > 9 ? ar(C, y, C + w, y, c, 2.2) + ar(C, y, C - w, y, c, 2.2) : ln(C - w, y, C + w, y, c, 3)) + ln(C - w, y - 6, C - w, y + 6, c, 1.8) + ln(C + w, y - 6, C + w, y + 6, c, 1.8) + (q.t ? wr(w > 26 ? C + w / 2 : C + w + 8, w > 26 ? y - (fr0 ? 19 : 8) : y + 5, q.t, { z: 13.5, c: c, b: 1, a: w > 26 ? 'm' : 's' }) : '');
+      y += 26;
+    });
+    return p3tail(o, y + 12, ln(C, y0, C, y - 6, RED, 1.4, '4 3') + s + wr(C, y + 9, o.ml || 'm', { z: 14, c: RED, b: 1 }));
+  };
+  /* 표본평균의 확률분포를 실제로 셈해서 그린 막대그래프.
+     o = { pop: [[값, 확률]…](값의 간격이 같다), n: 표본의 크기, x: [가로축의 두 끝], tk: [눈금…], cv: 1 이면 평균과 분산이 같은 정규분포곡선, t: 오른쪽 위의 이름, xn, H, leg, note, set } */
+  F.p6conv = function (o, v) {
+    o = mg(o, v);
+    var P = o.pop, d = P[1][0] - P[0][0], a0 = P[0][0], q = [1], n = o.n, i, j, k, X = 26, W = 246, H = o.H || 92, Y = 30, B = Y + H, u = W / (o.x[1] - o.x[0]), top, s = '', m = 0, e = 0, path = '', st = d / n, sd, w = Math.max(1.6, Math.min(20, st * u * .72)), out;
+    P.forEach(function (r) { m += r[0] * r[1]; e += r[0] * r[0] * r[1]; }); sd = Math.sqrt((e - m * m) / n);
+    for (i = 0; i < n; i++) { out = []; for (k = 0; k < q.length + P.length - 1; k++) out.push(0); for (j = 0; j < q.length; j++) for (k = 0; k < P.length; k++) out[j + k] += q[j] * P[k][1]; q = out; }
+    function xv(t) { return X + (t - o.x[0]) * u; }
+    top = Math.max(Math.max.apply(null, q), o.cv ? st / (sd * Math.sqrt(2 * Math.PI)) : 0);
+    q.forEach(function (p, i) { var t = a0 + i * st, h = p / top * H; if (h > .3 && t > o.x[0] - 1e-9 && t < o.x[1] + 1e-9) s += rc(xv(t) - w / 2, B - h, w, h, K.fBLU, BLU, w < 4 ? .7 : 1.2, w < 5 ? 0 : 1.5); });
+    if (o.cv) { for (k = 0; k <= 120; k++) { var t = o.x[0] + (o.x[1] - o.x[0]) * k / 120; path += (k ? 'L' : 'M') + r1(xv(t)) + ' ' + r1(B - st * Math.exp(-(t - m) * (t - m) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI)) / top * H); } s += pa(path, 'none', RED, 2.2); }
+    s = ln(xv(m), Y - 10, xv(m), B, RED, 1.3, '4 3') + s + ar(X - 10, B, 285, B, INK, 1.4) + xnm(o.xn || 'x̄', B + 4.5) + (o.t ? wr(276, 16, o.t, { a: 'e', z: 14, b: 1, c: BLU }) : '');
+    o.tk.forEach(function (e) { s += ln(xv(e), B - 3, xv(e), B + 3, INK, 1.1) + mt(xv(e), B + 18, String(e), { z: 13.5, c: Math.abs(e - m) < 1e-9 ? RED : INK, b: Math.abs(e - m) < 1e-9 }); });
+    return p3tail(o, B + 21, s);
+  };
+  /* 구간을 수직선 위에.
+     o = { x: [가로축의 두 끝], rows: [{ n: 줄 이름, a, b: 두 끝, c: 가운데, la, lb, lc: 그 글, k: 색 열쇠, len: 길이의 글, half: 반쪽 길이의 글 }…], on: 보이는 줄의 수, m: 세로 점선을 그을 값, ml: 그 이름, mc: 색, xt: [[눈금, 글]…], leg, note, set } */
+  F.p6ci = function (o, v) {
+    o = mg(o, v);
+    var X = 12, W = 276, u = W / (o.x[1] - o.x[0]), y = o.m === undefined ? 4 : 22, y0 = y, yb = y, s = '', back = '';
+    function xv(q) { return X + (q - o.x[0]) * u; }
+    o.rows.forEach(function (q, i0) {
+      var c = q.k === 'x' ? GRY : D6[q.k || 'a'], A = xv(q.a), Bb = xv(q.b), fr0 = /\//.test((q.la || '') + (q.lb || '')), Y, s0 = s, hf = /\//.test(q.half || '');
+      if (q.n) { y += i0 ? 20 : 15; s += wr(150, y, q.n, { z: 12.5 }); }
+      if (q.half) { y += hf ? (/√\(/.test(q.half) ? 42 : 39) : 22; s += ar((A + Bb) / 2, y, Bb - 1, y, GRN, 1.6) + ar((A + Bb) / 2, y, A + 1, y, GRN, 1.6) + wr((3 * A + Bb) / 4, y - (hf ? 19 : 8), q.half, { z: 13, c: GRN, b: 1 }) + wr((A + 3 * Bb) / 4, y - (hf ? 19 : 8), q.half, { z: 13, c: GRN, b: 1 }); }
+      y += q.half ? 15 : 20; Y = y; yb = Y + 10;
+      s += ln(A, Y, Bb, Y, c, 4) + ln(A, Y - 8, A, Y + 8, c, 2.4) + ln(Bb, Y - 8, Bb, Y + 8, c, 2.4);
+      if (q.c !== undefined) s += ci(xv(q.c), Y, 5, q.ck ? D6[q.ck] : AMB) + (q.lc ? wr(xv(q.c), Y + 22, q.lc, { z: 13.5, c: q.ck ? D6[q.ck] : AMB, b: 1 }) : '');
+      if (q.p !== undefined) s += ci(xv(q.p), Y, 5, q.pk ? D6[q.pk] : RED) + (q.lp ? wr(xv(q.p), Y + 22, q.lp, { z: 13.5, c: q.pk ? D6[q.pk] : RED, b: 1 }) : '');
+      if (q.la) s += wr(A, Y + (fr0 ? 27 : 23), q.la, { z: q.z || 13.5, c: c, b: 1 });
+      if (q.lb) s += wr(Bb, Y + (fr0 ? 27 : 23), q.lb, { z: q.z || 13.5, c: c, b: 1 });
+      y = Y + (q.la || q.lb ? (fr0 ? 40 : 29) : q.lc || q.lp ? 28 : 12);
+      if (q.len) { y += 9; s += ar((A + Bb) / 2, y, Bb - 1, y, GRN, 1.6) + ar((A + Bb) / 2, y, A + 1, y, GRN, 1.6) + ln(A, y - 5, A, y + 5, GRN, 1.2) + ln(Bb, y - 5, Bb, y + 5, GRN, 1.2) + wr((A + Bb) / 2, y + (/\//.test(q.len) ? 25 : 18), q.len, { z: 13.5, c: GRN, b: 1 }); y += /\//.test(q.len) ? 36 : 23; }
+      if (o.on !== undefined && i0 >= o.on) s = s0;
+    });
+    if (o.m !== undefined) back = ln(xv(o.m), y0 - 3, xv(o.m), yb, D6[o.mc || 'b'], 1.5, '4 3') + wr(xv(o.m), 14, o.ml || 'm', { z: 14, c: D6[o.mc || 'b'], b: 1 });
+    if (o.xt) { y += 8; s += ar(4, y, 294, y, INK, 1.3); o.xt.forEach(function (q) { s += ln(xv(q[0]), y - 3, xv(q[0]), y + 3, INK, 1.1) + wr(xv(q[0]), y + 18, q[1], { z: 13.5, c: q[2], b: !!q[2] }); }); y += 23; }
+    return p3tail(o, y, back + s);
+  };
+  /* 표본을 여러 번 뽑아 만든 신뢰구간들. o = { m, h: 반쪽 길이, xs: [표본평균…], on: 보일 개수, x: [가로축의 두 끝], leg, note, set } */
+  F.p6many = function (o, v) {
+    o = mg(o, v);
+    var X = 14, W = 272, u = W / (o.x[1] - o.x[0]), n = o.xs.length, dy = o.dy || 9.6, Y = 24, s = '', N = o.on === undefined ? n : o.on;
+    function xv(q) { return X + (q - o.x[0]) * u; }
+    o.xs.slice(0, N).forEach(function (q, i) { var y = Y + 8 + i * dy, ok = Math.abs(q - o.m) <= o.h, c = ok ? BLU : RED, a = xv(q - o.h), b = xv(q + o.h); s += ln(a, y, b, y, c, 2) + ln(a, y - 3, a, y + 3, c, 1.5) + ln(b, y - 3, b, y + 3, c, 1.5) + ci(xv(q), y, 2.6, c); });
+    var B = Y + 6 + n * dy + 4;
+    return p3tail(o, B + 2, ln(xv(o.m), 19, xv(o.m), B, AMB, 1.6, '5 3') + wr(xv(o.m), 14, o.ml || 'm', { z: 14.5, c: AMB, b: 1 }) + s);
+  };
+  /* 작살과 그물. 물고기가 있는 자리가 모평균이다. o = { x: 던진 자리(모평균에서 떨어진 정도), net: 그물의 반쪽 너비(없으면 작살), set } */
+  F.p6fish = function (o, v) {
+    o = mg(o, v);
+    var m = 150, xx = m + o.x, s = rc(8, 34, 284, 84, 'rgba(74,64,160,.13)', 'none', 0, 8) + pa('M8 38q12 -6 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t20 0', 'none', BLU, 1.4), y = 88;
+    s += pa('M' + (m - 15) + ' ' + y + 'q14 -13 30 0q-16 13 -30 0z', RED, RED, 1) + pa('M' + (m - 14) + ' ' + y + 'l-10 -7v14z', RED, RED, 1) + ci(m + 8, y - 2, 1.6, '#fff');
+    if (o.net) {
+      var i, w = o.net; s += pa('M' + xx + ' 12L' + (xx - w) + ' 104M' + xx + ' 12L' + (xx + w) + ' 104', 'none', GRN, 1.8) + pa('M' + (xx - w) + ' 104q' + w + ' 14 ' + 2 * w + ' 0', 'none', GRN, 1.8);
+      for (i = 1; i < 6; i++) s += ln(xx - w * i / 6 * 1, 12 + 92 * i / 6, xx + w * i / 6, 12 + 92 * i / 6, GRN, .8) + ln(xx, 12, xx - w + 2 * w * i / 6, 104 + 7 * Math.sin(Math.PI * i / 6), GRN, .8);
+      s += tx(xx + 14, 18, '그물', { z: 12.5, c: GRN, a: 's' });
+    } else s += ln(xx, 8, xx, 82, INK, 3) + pa('M' + xx + ' 100l-6 -14h12z', INK, INK, 1) + tx(xx + 10, 22, '작살', { z: 12.5, a: 's' });
+    s += ar(8, 136, 294, 136, INK, 1.4) + ln(m, 131, m, 141, RED, 2) + mt(m, 155, 'm', { z: 14.5, c: RED, b: 1 }) + ln(m, 100, m, 131, RED, 1.1, '3 3');
+    if (o.net) s += ln(xx - o.net, 136, xx + o.net, 136, GRN, 4.5) + ln(xx - o.net, 104, xx - o.net, 141, GRN, 1.1, '3 3') + ln(xx + o.net, 104, xx + o.net, 141, GRN, 1.1, '3 3');
+    else s += ci(xx, 136, 4.5, INK) + pX(xx, 155, 'x̄', { z: 14.5, b: 1 });
+    return p3tail(o, 160, s);
+  };
+  /* 신뢰구간의 길이 k/√n 을 n 의 함수로 그린 그래프.
+     o = { k, N: 가로축의 끝, ym: 세로축의 끝, pt: [[n, n 의 글, 길이의 글, 색 열쇠]…], L: [길이의 기준, 글], from: 가로축에서 굵게 칠하기 시작할 값, leg, note, set } */
+  F.p6len = function (o, v) {
+    o = mg(o, v);
+    var X = 46, W = 232, Y = 24, H = o.H || 104, B = Y + H, n0 = Math.pow(o.k / o.ym, 2), i, n, P = [], s = '', back = '';
+    function xv(q) { return X + q / o.N * W; } function yv(q) { return B - q / o.ym * H; }
+    for (i = 0; i <= 90; i++) { n = n0 + (o.N - n0) * i * i / 8100; P.push(r1(xv(n)) + ' ' + r1(yv(o.k / Math.sqrt(n)))); }
+    if (o.L) back += ln(X, yv(o.L[0]), 278, yv(o.L[0]), GRN, 1.5, '5 3') + wr(X - 6, yv(o.L[0]) + 4.5, o.L[1], { z: 13.5, a: 'e', c: GRN, b: 1 });
+    if (o.from) back += ln(xv(o.from), B, 278, B, GRN, 5);
+    s += pa('M' + P.join('L'), 'none', RED, 2.5) + ar(X, B + 6, X, 8, INK, 1.4) + ar(X - 6, B, 285, B, INK, 1.4) + mt(292, B + 4.5, 'n', { z: 14.5 }) + tx(X + 8, 15, '신뢰구간의 길이', { a: 's', z: 12 }) + mt(X - 8, B + 15, 'O', { z: 13 });
+    (o.pt || []).forEach(function (q) { var a = xv(q[0]), b = yv(o.k / Math.sqrt(q[0])), c = D6[q[3] || 'a']; if (q[2]) back += ln(X, b, a, b, GRY, 1.1, '4 3') + (o.L && Math.abs(o.L[0] - o.k / Math.sqrt(q[0])) < 1e-9 ? '' : wr(X - 6, b + 4.5, q[2], { z: 13.5, a: 'e' })); back += ln(a, b, a, B, GRY, 1.1, '4 3'); s += ci(a, b, 4.4, c) + ln(a, B - 3, a, B + 3, INK, 1.1) + wr(a, B + 18, q[1], { z: 13.5, c: c, b: 1 }); });
+    return p3tail(o, B + 21, back + s);
+  };
+
+  var XB = 'X̄', xb = 'x̄', PH = 'p̂', QH = 'q̂', rt = M.rt;
+  var NM = function (m, s) { return 'N(' + m + ', ' + s + '<sup>2</sup>)'; };
+  var SN = fr('σ', rt('n')), S2 = 'σ<sup>2</sup>', NXB = 'N(m, ' + fr(S2, 'n') + ')', PQ = fr('pq', 'n'), PQH = fr(PH + QH, 'n');
+  var mo = function (t, o) { for (var k in o || {}) t[k] = o[k]; return t; };
+  /* 막대그래프: 확률은 '분자/분모' 로 적는다 */
+  var BR = function (x, p, o) { return mo({ x: x, p: p.map(function (q) { q = q.split('/'); return q[0] / (q[1] || 1); }), t: p }, o); };
+  /* 확률분포표: 값과 확률 한 줄 */
+  var TB = function (x, p, o) { return mo({ x: x.map(String), rows: [{ n: 'P(X = x)', v: p, s: '1' }] }, o); };
+  /* 평균 m, 표준편차 s 인 정규분포곡선. zs 는 눈금, sh 는 칠하는 구간인데 모두 평균에서 표준편차의 몇 배인지로 적는다. o.zr: 1 이면 표준화한 눈금도 그린다 */
+  var NC = function (m, s, zs, sh, o) {
+    var lb0 = function (q) { return String(Math.round(q * 1e4) / 1e4).replace('-', '−'); }, t = { x: [m - 3.4 * s, m + 3.4 * s], c: [{ m: m, s: s }], ax: [m], xt: zs.map(function (z) { return [m + z * s, lb0(m + z * s)]; }), sh: (sh || []).map(function (q) { return [m + q[0] * s, m + q[1] * s].concat(q.slice(2)); }) };
+    if (o && o.zr) t.z = zs.map(function (z) { return [m + z * s, lb0(z)]; });
+    return mo(t, o);
+  };
+  /* 표준정규분포곡선 */
+  var ZC = function (zs, sh, o) { return NC(0, 1, zs, sh, mo({ xn: 'z' }, o)); };
+  var ZV = function (z, p) { return NB('P(0 ≤ Z ≤ ' + z + ') = ' + p); };
+  var C95 = NB('(단, P(|Z| ≤ 1.96) = 0.95)'), C99 = NB('(단, P(|Z| ≤ 2.58) = 0.99)');
+  var UN = function (n, u) { return NB(n + TX('&nbsp;' + u)); };   // 단위는 곧게: 300 g
+  var NO = function (t) { return TX(t + '&nbsp;'); };   // 식 앞에 오는 원문자
+  var seq = function (a, b) { var r = []; for (; a <= b; a++) r.push(a); return r; };   // a 부터 b 까지의 번호
+  /* 숫자 1, 3, 5 가 하나씩 적힌 공 3개에서 크기가 2 인 표본을 복원추출할 때 */
+  var O3 = [1, 3, 5], G3 = function (o) { return mo({ A: O3, cw: 58, ch: 30 }, o); }, AVG = function (i, j) { return String((O3[i] + O3[j]) / 2); };
+  /* 표본을 20번 뽑아 얻은 표본평균의 예. 모평균 50 에서 3.92 넘게 떨어진 것은 8번째 하나뿐이다 */
+  var XS20 = [51.2, 47.6, 50.7, 52.9, 48.8, 49.5, 46.9, 54.8, 50.2, 51.9, 48.1, 53.3, 49.8, 47.2, 50.9, 52.2, 49.1, 50.4, 48.5, 51.5];
+  /* 안경을 쓴 학생이 50명 중에서 20명인 모집단과, 그중에서 10명을 뽑은 세 표본(차례로 3명, 5명, 4명이 안경을 썼다) */
+  var POP = { c: 10, r: 5, sc: 2, up: '추출', bl: 'p = 2/5', hot: [1, 4, 6, 9, 12, 13, 17, 20, 22, 25, 28, 31, 33, 36, 38, 40, 42, 45, 47, 49] };
+  var SMP = [[3, 6, 11, 18, 22, 27, 30, 39, 44, 45], [1, 8, 14, 17, 23, 25, 32, 36, 41, 49], [2, 9, 13, 19, 21, 26, 31, 35, 42, 48]];
+  var PP = NB('(단, 0 &lt; p &lt; 1, q = 1 − p)'), QQ = NB('(단, ' + QH + ' = 1 − ' + PH + ')'), PQ1 = NB(fr(9, 10) + ' × ' + fr(1, 10));
+  var PT = function (n) { return NB('±' + n + TX('&nbsp;%포인트')); };   // 여론조사의 표본오차
+  var P6T = [
+    // ───────── 0. 모집단과 표본 ─────────
+    { id: 'pop', n: '모집단과 표본', s: '전체를 다 조사하지 않고 일부를 뽑아 조사한다', ty: [], chk: [],
+      gist: { f: ['p6pop', { c: 20, r: 10, sm: [13, 28, 47, 62, 85, 99, 114, 136, 151, 187], sc: 2, up: '추출' }], box: ['조사의 대상이 되는 집단 전체를 <em>모집단</em>, 모집단에서 뽑은 일부분을 <em>표본</em>이라 한다.', '표본에 포함되어 있는 대상의 개수를 <em>표본의 크기</em>라 한다.'], t: ['그림은 전구 200개에서 10개를 뽑은 것이다. 모집단은 전구 200개이고, 표본의 크기는 10 이다.'] },
+      cards: [
+        { k: 'hook', h: '전구의 수명을 모두 재 본다면',
+          t0: ['어느 공장에서 만든 전구 200개의 수명을 알아보려고 한다. 수명은 전구가 꺼질 때까지 켜 두어야 알 수 있다.'],
+          f: ['p6boxes', { sp: 13.6, leg: [[['.c', '켜 보지 않은 전구'], ['.o', '다 써 버린 전구']]], set: [{ B: [{ c: 20, r: 10, on: seq(0, 199), k: 'o' }] }, { B: [{ c: 20, r: 10, on: [13, 28, 47, 62, 85, 99, 114, 136, 151, 187], k: 'o', bk: 'c' }] }] }],
+          ctl: { k: 'tabs', o: ['모두 조사', '10개만 조사'], v: 0 },
+          cap: function (v) { return ['수명은 정확히 알 수 있지만 쓸 수 있는 전구가 하나도 남지 않는다', '전구 190개가 남는다'][v]; },
+          t: ['대상을 모두 조사하기 어려운 때가 있다. 시간과 비용이 너무 많이 들거나, 전구의 수명처럼 조사하고 나면 물건을 쓸 수 없게 되는 때다.', '그래서 일부만 뽑아 조사하고, 그 결과로 전체를 짐작한다. 그 짐작을 얼마나 믿을 수 있는지도 확률로 따질 수 있다.'] },
+        { k: 'word', h: '모집단, 표본, 표본의 크기',
+          f: ['p6pop', { c: 20, r: 10, sm: [13, 28, 47, 62, 85, 99, 114, 136, 151, 187], sc: 2, up: '추출', bl: '전구 200개', br: '전구 10개' }],
+          box: ['조사의 대상이 되는 집단 전체를 <em>모집단</em>이라 하고, 조사하기 위하여 모집단에서 뽑은 일부분을 <em>표본</em>이라 한다.', '모집단에서 표본을 뽑는 것을 <em>추출</em>이라 하고, 표본에 포함되어 있는 대상의 개수를 <em>표본의 크기</em>라 한다.'],
+          ex: ['어느 공장에서 만든 전구 200개의 수명을 알아보려고 10개를 뽑아 조사하면', '모집단은 전구 200개, 표본은 뽑은 전구 10개이고, 표본의 크기는 10 이다.'],
+          t: ['정말 알고 싶은 것은 모집단의 값이고, 실제로 볼 수 있는 것은 표본의 값이다. 이 둘을 구별하는 것이 시작이다.'] },
+        { k: 'rule', h: '전수조사와 표본조사',
+          f: ['p6boxes', { B: [{ c: 10, r: 6, on: seq(0, 59), t: '전수조사', d: '모두 조사한다' }, { c: 10, r: 6, on: [4, 11, 17, 26, 32, 45, 48, 53], t: '표본조사', d: '일부만 조사한다' }], leg: [[['.c', '조사한 대상']]] }],
+          box: ['모집단 전체를 조사하는 것을 <em>전수조사</em>, 모집단에서 뽑은 표본을 조사하는 것을 <em>표본조사</em>라 한다.'],
+          rh: ['전수조사', '표본조사'],
+          rows: [['모집단의 정확한 정보를 얻는다', '모집단의 실제 값과 차이가 날 수 있다'], ['비용이 많이 들고 시간이 오래 걸린다', '비용과 시간을 줄일 수 있다'], ['조사하면 물건을 쓸 수 없게 되는 때에는 할 수 없다', '일부만 쓰므로 할 수 있다']],
+          ex: ['한 학급 학생의 혈액형은 전수조사로 알아볼 수 있다.', '건전지의 수명이나 텔레비전 프로그램의 시청률은 표본조사로 알아본다.'] },
+        { k: 'walk', h: '어느 조사가 더 적합할까', q: '다음은 전수조사와 표본조사 중에서 어느 것이 더 적합한가?<br>(1) 어느 회사에서 만든 건전지의 수명<br>(2) 우리 반 학생의 혈액형<br>(3) 전국 고등학생의 하루 수면 시간',
+          steps: [['(1) 표본조사', '건전지를 다 쓸 때까지 재야 하므로 모두 조사하면 팔 건전지가 남지 않는다.'],
+            ['(2) 전수조사', '한 반의 학생은 많지 않으므로 모두 조사하여 정확한 결과를 얻는 것이 좋다.'],
+            ['(3) 표본조사', '전국의 고등학생을 모두 조사하려면 비용이 많이 들고 시간이 오래 걸린다.', ['p6boxes', { B: [{ c: 8, r: 5, on: [5, 12, 26, 31], t: '건전지의 수명', d: '표본조사' }, { c: 6, r: 5, on: seq(0, 29), t: '우리 반 혈액형', d: '전수조사', dc: RED }, { c: 11, r: 7, on: [7, 20, 36, 45, 62, 70], t: '수면 시간', d: '표본조사' }], leg: [[['.c', '조사한 대상']]] }]]], a: NB('(1) 표본조사') + ', ' + NB('(2) 전수조사') + ', ' + NB('(3) 표본조사') },
+        { k: 'trap', h: '표본의 크기와 표본의 개수', q: '어느 학교의 학생 중에서 40명을 뽑아 통학 시간을 조사하고, 다시 전체 학생 중에서 40명을 뽑아 조사하였다. 이때 표본의 크기는?',
+          f: ['p6boxes', { B: [{ c: 8, r: 5, on: seq(0, 39), t: '첫 번째 표본', d: '크기 40' }, { c: 8, r: 5, on: seq(0, 39), t: '두 번째 표본', d: '크기 40' }] }],
+          bad: '모두 80명을 조사했으므로 표본의 크기는 80 이다.',
+          good: '표본의 크기는 한 표본에 포함되어 있는 대상의 개수이므로 40 이다.',
+          t: ['크기가 40 인 표본을 2개 얻은 것이다. ‘크기’는 한 표본 안의 대상을 센 수이고, ‘개수’는 표본을 몇 번 뽑았는지를 센 수이다.'] }
+      ] },
+    // ───────── 1. 임의추출 ─────────
+    { id: 'draw', n: '임의추출', s: '모집단의 모든 대상이 같은 확률로 뽑히게 한다', ty: [], chk: [],
+      gist: { f: ['p6bag', { B: [{ it: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], hot: [6], c: 5 }] }], box: ['모집단에 속하는 각 대상이 같은 확률로 추출되도록 하는 방법을 <em>임의추출</em>이라 한다.', '한 번 추출한 대상을 되돌려 놓은 후 다음 대상을 추출하는 것을 <em>복원추출</em>, 되돌려 놓지 않고 다음 대상을 추출하는 것을 <em>비복원추출</em>이라 한다.'], t: ['특별한 말이 없으면 임의추출은 복원추출로 생각한다.'] },
+      cards: [
+        { k: 'hook', h: '국은 저은 뒤에 간을 본다',
+          t0: ['국의 간은 한 숟가락만 떠서 본다. 그런데 소금을 넣은 뒤 젓지 않고 위에서 뜨면 어떻게 될까?'],
+          f: ['p6pot', { set: [{}, { mix: 1 }] }],
+          ctl: { k: 'tabs', o: ['젓기 전', '저은 뒤'], v: 0 },
+          cap: function (v) { return ['소금이 바닥에 모여 있어서 위에서 뜬 한 숟가락은 싱겁다', '고루 섞였으므로 어디에서 떠도 냄비 전체의 맛과 비슷하다'][v]; },
+          t: ['한 숟가락으로 냄비 전체의 맛을 알 수 있는 것은 많이 떴기 때문이 아니라 잘 저었기 때문이다.', '표본도 마찬가지다. 모집단의 어느 한쪽에 치우치지 않게 뽑아야 표본으로 모집단을 짐작할 수 있다.'] },
+        { k: 'rule', h: '임의추출',
+          f: ['p6bag', { B: [{ it: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], hot: [6], c: 5 }] }],
+          cap: '공 10개 중에서 1개를 꺼낼 때, 어느 공이든 나올 확률은 ' + fr(1, 10) + ' 이다',
+          box: ['모집단에 속하는 각 대상이 같은 확률로 추출되도록 하는 방법을 <em>임의추출</em>이라 한다.'],
+          ex: ['어느 학교의 학생 300명에게 1 부터 300 까지 번호를 붙이고, 번호가 하나씩 적힌 공 300개를 넣은 주머니에서 공을 꺼내어 그 번호의 학생을 뽑으면 임의추출이다.'],
+          t: ['제비뽑기를 하거나, 난수표 또는 컴퓨터로 만든 난수를 이용하기도 한다. 어느 방법이든 고르는 사람의 뜻이 들어가지 않는 것이 중요하다.'] },
+        { k: 'word', h: '복원추출과 비복원추출',
+          t0: ['1, 2, 3, 4 의 숫자가 하나씩 적힌 공 4개가 들어 있는 주머니에서 공을 1개씩 2번 꺼낸다. 첫 번째에 3 이 적힌 공이 나왔다고 하자.'],
+          f: ['p6bag', { set: [{ B: [{ t: '첫 번째', it: ['1', '2', '3', '4'], hot: [2], c: 2 }, { t: '두 번째', it: ['1', '2', '3', '4'], c: 2 }], ar: '되돌려|놓는다' }, { B: [{ t: '첫 번째', it: ['1', '2', '3', '4'], hot: [2], c: 2 }, { t: '두 번째', it: ['1', '2', '', '4'], c: 2 }], ar: '되돌려|놓지|않는다' }] }],
+          ctl: { k: 'tabs', o: ['복원추출', '비복원추출'], v: 0 },
+          cap: function (v) { return ['두 번째에도 공 4개 중에서 하나를 꺼낸다', '두 번째에는 남은 공 3개 중에서 하나를 꺼낸다'][v]; },
+          box: ['한 번 추출한 대상을 되돌려 놓은 후 다음 대상을 추출하는 것을 <em>복원추출</em>이라 하고, 되돌려 놓지 않고 다음 대상을 추출하는 것을 <em>비복원추출</em>이라 한다.'],
+          t: ['복원추출에서는 첫 번째에 무엇이 나왔든 두 번째의 확률이 달라지지 않는다. 특별한 말이 없으면 임의추출은 복원추출로 생각한다.'] },
+        { k: 'see', h: '표본을 뽑는 경우의 수',
+          t0: ['1, 2, 3, 4 의 숫자가 하나씩 적힌 공 4개가 들어 있는 주머니에서 크기가 2 인 표본을 추출하는 경우의 수를 세어 보자.'],
+          f: ['p6grid', { A: [1, 2, 3, 4], cw: 50, z: 13, set: [{ on: function () { return 'a'; } }, { on: function (i, j) { return i === j ? '-' : 'a'; } }, { on: function (i, j) { return i < j ? 'a' : i === j ? '-' : 'x'; } }] }],
+          ctl: { k: 'tabs', o: ['복원추출', '비복원추출', '동시에 추출'], v: 0 },
+          cap: function (v) { return [NB('4 × 4 = 16(가지)'), NB('4 × 3 = 12(가지)'), NB(Cn(4, 2) + ' = 6(가지)')][v]; },
+          t: function (v) { return [['공을 1개씩 꺼내고 꺼낸 공을 되돌려 놓으므로 같은 수가 2번 나올 수도 있다.'], ['공을 1개씩 꺼내고 꺼낸 공을 되돌려 놓지 않으므로 (1, 1) 과 같은 칸이 빠진다.'], ['공 2개를 동시에 꺼내면 순서를 생각하지 않는다. (1, 2) 와 (2, 1) 이 같은 표본이므로 1개씩 비복원추출할 때의 절반이 된다.']][v]; } },
+        { k: 'walk', h: '공 6개에서 뽑을 때', q: '1 부터 6 까지의 자연수가 하나씩 적힌 공 6개가 들어 있는 주머니에서 크기가 2 인 표본을 다음과 같이 추출하는 경우의 수를 각각 구하시오.<br>' + NO('(1)') + '1개씩 복원추출<br>' + NO('(2)') + '1개씩 비복원추출<br>' + NO('(3)') + '동시에 2개를 추출',
+          steps: [['(1) ' + NB('6 × 6 = 36(가지)'), '꺼낸 공을 되돌려 놓으므로 두 번째에도 6가지이다.', ['p6grid', { A: [1, 2, 3, 4, 5, 6], cw: 38, ch: 23, z: 11.5, on: function () { return 'a'; } }]],
+            ['(2) ' + NB('6 × 5 = 30(가지)'), '꺼낸 공을 되돌려 놓지 않으므로 두 번째에는 5가지이다.', ['p6grid', { A: [1, 2, 3, 4, 5, 6], cw: 38, ch: 23, z: 11.5, on: function (i, j) { return i === j ? '-' : 'a'; } }]],
+            ['(3) ' + NB(Cn(6, 2) + ' = ' + fr('6 × 5', '2 × 1') + ' = 15(가지)'), '순서를 생각하지 않는 조합의 수이다.', ['p6grid', { A: [1, 2, 3, 4, 5, 6], cw: 38, ch: 23, z: 11.5, on: function (i, j) { return i < j ? 'a' : i === j ? '-' : 'x'; } }]]], a: NB(NO('(1)') + '36') + ', ' + NB(NO('(2)') + '30') + ', ' + NB(NO('(3)') + '15') },
+        { k: 'see', h: '모집단이 크면 되돌려 놓지 않아도 된다',
+          t0: ['주머니에 든 공의 절반이 붉은 공이다. 공을 1개씩 2번 꺼내는데 첫 번째에 붉은 공이 나왔을 때, 두 번째에도 붉은 공이 나올 확률을 견주어 보자.'],
+          f: ['tbl', { cn: '공의 수', cols: ['10', '100', '1000'], lw: 82, cw: 66, rows: [{ n: '복원추출', v: ['0.5000', '0.5000', '0.5000'] }, { n: '비복원추출', v: ['0.4444', '0.4949', '0.4995'], hl: 1 }] }],
+          t: ['공이 10개이면 비복원추출에서 그 확률은 ' + NB(fr(4, 9)) + ' 이다. 공이 1000개이면 ' + NB(fr(499, 999) + ' 로') + ' 0.5 와 거의 같다. (표의 값은 소수점 아래 다섯째 자리에서 반올림한 것이다.)', '이처럼 모집단의 크기가 충분히 크면 한 대상을 되돌려 놓지 않아도 남은 것의 비율이 거의 그대로이므로, 비복원추출도 복원추출로 볼 수 있다.'] },
+        { k: 'trap', h: '많이 뽑으면 임의추출일까', q: '어느 고등학교 전체 학생의 하루 수면 시간을 알아보려고 3학년 학생 중에서만 100명을 뽑아 조사하였다. 이 고등학교 전체 학생에서 임의추출한 표본이라 할 수 있는가?',
+          f: ['p6boxes', { set: [{ B: [{ c: 6, r: 6, on: [], t: '1학년' }, { c: 6, r: 6, on: [], t: '2학년' }, { c: 6, r: 6, on: [1, 3, 6, 8, 11, 13, 16, 20, 22, 25, 28, 33], t: '3학년' }] }, { B: [{ c: 6, r: 6, on: [4, 13, 21, 33], t: '1학년' }, { c: 6, r: 6, on: [2, 17, 20, 30], t: '2학년' }, { c: 6, r: 6, on: [7, 16, 25, 34], t: '3학년' }] }], leg: [[['.c', '뽑힌 학생']]] }],
+          ctl: { k: 'tabs', o: ['3학년에서만', '전체 학생에서'], v: 0 },
+          bad: '100명이나 뽑았으므로 전체 학생을 잘 나타낸다.',
+          good: '1, 2학년 학생이 뽑힐 확률은 0 이다. 각 학생이 같은 확률로 뽑힌 것이 아니므로 임의추출이 아니다.',
+          t: ['학년에 따라 수면 시간이 다를 수 있으므로 한쪽에 치우친 결과가 나온다. 표본의 크기를 키워도 이 치우침은 없어지지 않는다.'] }
+      ] },
+    // ───────── 2. 모평균과 표본평균 ─────────
+    { id: 'mstat', n: '모평균과 표본평균', s: '모집단의 값과 표본에서 얻은 값을 구별한다', ty: ['xbar'], chk: ['P6.xbar'],
+      gist: { f: ['p6smp', { x: [2, 5, 8], lo: 0, hi: 10, tk: [0, 2, 5, 8, 10], m: 5, ml: 'x̄ = 5', dv: 1 }], box: ['모집단에서 임의추출한 크기가 n 인 표본을 ' + NB('X<sub>1</sub>, X<sub>2</sub>, …, X<sub>n</sub> 이라') + ' 할 때 ' + NB('(단, n ≥ 2)'), NB(XB + ' = ' + fr(1, 'n') + '(X<sub>1</sub> + X<sub>2</sub> + … + X<sub>n</sub>)'), J('S<sup>2</sup> =', fr(1, 'n − 1') + '{(X<sub>1</sub> − ' + XB + ')<sup>2</sup> + (X<sub>2</sub> − ' + XB + ')<sup>2</sup>', '+ … + (X<sub>n</sub> − ' + XB + ')<sup>2</sup>}'), NB('S = ' + rt('S<sup>2</sup>'))],
+        t: ['표본분산은 n 이 아니라 ' + NB('n − 1 로') + ' 나눈다. 그림의 표본 2, 5, 8 에서는 ' + NB(xb + ' = 5') + ', ' + NB('s<sup>2</sup> = ' + fr('9 + 0 + 9', '3 − 1') + ' = 9') + ' 이다.'] },
+      gk: { xbar: { f: ['p6smp', { x: [3, 5, 6, 10], lo: 2, hi: 11, tk: [3, 5, 6, 10], m: 6, ml: 'x̄ = 6' }], box: ['크기가 n 인 표본의 값을 모두 더하여 n 으로 나눈 것이 표본평균이다.', NB(XB + ' = ' + fr(1, 'n') + '(X<sub>1</sub> + X<sub>2</sub> + … + X<sub>n</sub>)')], t: ['표본이 3, 5, 6, 10 이면 ' + NB(xb + ' = ' + fr('3 + 5 + 6 + 10', 4) + ' = ' + fr(24, 4) + ' = 6') + ' 이다.'] } },
+      cards: [
+        { k: 'word', h: '모평균, 모분산, 모표준편차',
+          f: ['p5bar', BR([1, 3, 5], ['1/3', '1/3', '1/3'], { lo: 0, hi: 6, ct: 3, ctt: 'm = 3' })],
+          box: ['모집단에서 조사하고자 하는 특성을 나타내는 확률변수를 X 라 할 때, X 의 평균, 분산, 표준편차를 각각 <em>모평균</em>, <em>모분산</em>, <em>모표준편차</em>라 하고, 기호로 각각 ' + NB('m, ' + S2 + ', σ 와') + ' 같이 나타낸다.'],
+          ex: ['1, 3, 5 의 숫자가 하나씩 적힌 공 3개를 모집단으로 하고 공에 적힌 숫자를 X 라 하면', NB('m = 1 × ' + fr(1, 3) + ' + 3 × ' + fr(1, 3) + ' + 5 × ' + fr(1, 3) + ' = 3'), J(S2 + ' = 1<sup>2</sup> × ' + fr(1, 3) + ' + 3<sup>2</sup> × ' + fr(1, 3) + ' + 5<sup>2</sup> × ' + fr(1, 3) + ' − 3<sup>2</sup> =', fr(35, 3) + ' − 9 = ' + fr(8, 3))],
+          t: ['확률변수의 평균과 분산을 구하는 방법 그대로다. 앞에 ‘모’가 붙으면 모집단의 값이라는 뜻이다.'] },
+        { k: 'word', h: '표본평균, 표본분산, 표본표준편차',
+          f: ['p6smp', { x: [2, 5, 8], lo: 0, hi: 10, tk: [0, 2, 5, 8, 10], m: 5, ml: 'x̄ = 5', dv: 1 }],
+          cap: '화살표는 표본의 값에서 표본평균을 뺀 값이다',
+          box: ['모집단에서 임의추출한 크기가 n 인 표본을 ' + NB('X<sub>1</sub>, X<sub>2</sub>, …, X<sub>n</sub> 이라') + ' 할 때, 이들의 평균, 분산, 표준편차를 각각 <em>표본평균</em>, <em>표본분산</em>, <em>표본표준편차</em>라 하고, 기호로 각각 ' + NB(XB + ', S<sup>2</sup>, S 와') + ' 같이 나타낸다. ' + NB('(단, n ≥ 2)'), NB(XB + ' = ' + fr(1, 'n') + '(X<sub>1</sub> + X<sub>2</sub> + … + X<sub>n</sub>)'), J('S<sup>2</sup> =', fr(1, 'n − 1') + '{(X<sub>1</sub> − ' + XB + ')<sup>2</sup> + (X<sub>2</sub> − ' + XB + ')<sup>2</sup>', '+ … + (X<sub>n</sub> − ' + XB + ')<sup>2</sup>}'), NB('S = ' + rt('S<sup>2</sup>'))],
+          ex: ['표본이 2, 5, 8 이면 표본평균, 표본분산, 표본표준편차의 값은', NB(xb + ' = ' + fr('2 + 5 + 8', 3) + ' = 5'), J('s<sup>2</sup> =', fr(1, '3 − 1') + '{(2 − 5)<sup>2</sup> + (5 − 5)<sup>2</sup> + (8 − 5)<sup>2</sup>} =', fr(18, 2) + ' = 9'), NB('s = ' + rt(9) + ' = 3')] },
+        { k: 'see', h: '표본평균은 뽑을 때마다 다르다',
+          t0: ['1, 3, 5 의 숫자가 하나씩 적힌 공 3개가 들어 있는 주머니에서 크기가 2 인 표본을 복원추출하는 일을 3번 하였다. 단추에는 첫 번째와 두 번째에 나온 수를 차례로 적었다.'],
+          f: ['p6smp', { lo: 0, hi: 6, tk: [0, 1, 2, 3, 4, 5, 6], M: 3, Ml: 'm = 3', set: [{ x: [1, 3], m: 2, ml: 'x̄ = 2' }, { x: [5, 3], m: 4, ml: 'x̄ = 4' }, { x: [3, 3], m: 3, ml: 'x̄ = 3' }] }],
+          ctl: { k: 'tabs', o: ['(1, 3)', '(5, 3)', '(3, 3)'], v: 0 },
+          rh: ['기호', '뜻'],
+          rows: [['m', '모평균. 모집단이 정해지면 하나로 정해지는 상수'], [XB, '표본평균. 추출한 표본에 따라 다른 값을 가질 수 있는 확률변수'], [xb, '실제로 뽑은 표본에서 얻은 ' + NB(XB + ' 의') + ' 값']],
+          t: ['점선으로 나타낸 모평균은 움직이지 않는데 표본평균은 뽑을 때마다 달라진다. 그래서 표본평균은 <em>확률변수</em>이다.'] },
+        { k: 'walk', h: '표본평균 구하기', q: '어느 모집단에서 임의추출한 크기가 4 인 표본이 3, 5, 6, 10 일 때, 표본평균 ' + NB(XB + ' 의') + ' 값은?',
+          steps: [[NB('3 + 5 + 6 + 10 = 24'), '표본의 값을 모두 더한다.', ['p6smp', { x: [3, 5, 6, 10], lo: 2, hi: 11, tk: [3, 5, 6, 10] }]],
+            [NB(xb + ' = ' + fr(24, 4) + ' = 6'), '표본의 크기 4 로 나눈다.', ['p6smp', { x: [3, 5, 6, 10], lo: 2, hi: 11, tk: [3, 5, 6, 10], m: 6, ml: 'x̄ = 6' }]]], a: '6' },
+        { k: 'walk', h: '표본분산 구하기', q: '어느 모집단에서 임의추출한 크기가 5 인 표본이 2, 4, 5, 6, 8 일 때, 표본분산 ' + NB('S<sup>2</sup> 의') + ' 값은?',
+          steps: [[NB(xb + ' = ' + fr('2 + 4 + 5 + 6 + 8', 5) + ' = ' + fr(25, 5) + ' = 5'), '표본평균부터 구한다.'],
+            [NB('(−3)<sup>2</sup> + (−1)<sup>2</sup> + 0<sup>2</sup> + 1<sup>2</sup> + 3<sup>2</sup> = 20'), '표본의 값에서 표본평균 5 를 뺀 값을 각각 제곱하여 더한다.', ['p6smp', { x: [2, 4, 5, 6, 8], lo: 1, hi: 9, tk: [2, 4, 5, 6, 8], m: 5, ml: 'x̄ = 5', dv: 1 }]],
+            [NB('s<sup>2</sup> = ' + fr(20, '5 − 1') + ' = 5'), '표본의 크기 5 에서 1 을 뺀 4 로 나눈다.']], a: '5' },
+        { k: 'see', h: '왜 n − 1 로 나눌까',
+          t0: ['1, 3, 5 의 숫자가 하나씩 적힌 공 3개가 들어 있는 주머니에서 크기가 2 인 표본을 복원추출하면 표본은 모두 9가지이다. 표본마다 분산을 구하여 칸에 적었다. (이 모집단의 모분산은 ' + NB(fr(8, 3) + ' 이다.') + ')'],
+          f: ['p6grid', G3({ set: [{ lab: function (i, j) { return String([0, 2, 8][Math.abs(i - j)]); }, on: function () { return 'a'; } }, { lab: function (i, j) { return String([0, 1, 4][Math.abs(i - j)]); }, on: function () { return 'c'; } }] })],
+          ctl: { k: 'tabs', o: ['n − 1 로 나눌 때', 'n 으로 나눌 때'], v: 0 },
+          cap: function (v) { return ['9칸의 평균은 ' + NB(fr('0 × 3 + 2 × 4 + 8 × 2', 9) + ' = ' + fr(24, 9) + ' = ' + fr(8, 3)), '9칸의 평균은 ' + NB(fr('0 × 3 + 1 × 4 + 4 × 2', 9) + ' = ' + fr(12, 9) + ' = ' + fr(4, 3))][v]; },
+          t: ['표본분산을 n 으로 나누어 구하면 모분산보다 작은 쪽으로 치우친다. n 대신 ' + NB('n − 1 로') + ' 나누면 이 차이를 줄일 수 있다.', '모집단이 1, 3, 5 인 이 예에서는 ' + NB('n − 1 로') + ' 나눈 표본분산의 평균이 모분산 ' + NB(fr(8, 3) + ' 과') + ' 꼭 같다.'] },
+        { k: 'trap', h: '표본분산을 n 으로 나누었다', q: '어느 모집단에서 임의추출한 크기가 3 인 표본이 4, 6, 8 일 때, 표본분산 ' + NB('S<sup>2</sup> 의') + ' 값은?',
+          f: ['p6smp', { x: [4, 6, 8], lo: 2, hi: 10, tk: [2, 4, 6, 8, 10], m: 6, ml: 'x̄ = 6', dv: 1 }],
+          bad: NB('(−2)<sup>2</sup> + 0<sup>2</sup> + 2<sup>2</sup> = 8') + ' 을 표본의 크기 3 으로 나누면 ' + fr(8, 3) + ' 이다.',
+          good: '표본분산은 ' + NB('3 − 1 = 2 로') + ' 나누므로 ' + NB(fr(8, 2) + ' = 4') + ' 이다.',
+          t: ['표본평균은 n 으로 나누고, 표본분산은 ' + NB('n − 1 로') + ' 나눈다. 모분산을 구할 때와 다르다.'] }
+      ] },
+    // ───────── 3. 표본평균의 확률분포 ─────────
+    { id: 'xdist', n: '표본평균의 확률분포', s: '표본평균도 확률변수이므로 분포가 있다', ty: [], chk: [],
+      gist: { f: ['p6grid', G3({ lab: AVG, on: function (i, j) { return ['a', 'c', 'g', 'c', 'a'][i + j]; } })], box: ['크기가 n 인 표본을 임의추출할 때', '① 나올 수 있는 표본을 모두 늘어놓고 표본마다 평균을 구한다.', '② 표본평균이 같은 것끼리 모아 그 확률을 더한다.'], t: ['그림은 1, 3, 5 의 숫자가 하나씩 적힌 공 3개에서 크기가 2 인 표본을 복원추출할 때, 칸마다 두 수의 평균을 적은 것이다. ' + NB('P(' + XB + ' = 3) = ' + fr(3, 9) + ' = ' + fr(1, 3)) + ' 이다.'] },
+      cards: [
+        { k: 'hook', h: '나올 수 있는 표본을 모두 늘어놓으면',
+          t0: ['1, 3, 5 의 숫자가 하나씩 적힌 공 3개가 들어 있는 주머니에서 크기가 2 인 표본을 복원추출한다. 첫 번째와 두 번째에 나온 수를 순서쌍으로 나타내 보자.'],
+          f: ['p6grid', G3({ set: [{ on: function () { return 'a'; } }, { lab: AVG, on: function (i, j) { return ['a', 'c', 'g', 'c', 'a'][i + j]; } }] })],
+          ctl: { k: 'tabs', o: ['표본', '표본평균'], v: 0 },
+          cap: function (v) { return ['표본은 모두 ' + NB('3 × 3 = 9(가지)') + ' 이고, 각 표본이 나올 확률은 ' + fr(1, 9) + ' 이다', '칸마다 두 수의 평균을 적었다'][v]; },
+          t: ['표본평균이 가지는 값은 1, 2, 3, 4, 5 이다. 값마다 칸의 수가 다르므로 나올 확률도 다르다.', '표본평균은 확률변수이므로 확률분포를 구할 수 있다.'] },
+        { k: 'see', h: '표본평균의 확률분포를 표로 나타내기',
+          t0: ['1, 3, 5 의 숫자가 하나씩 적힌 공 3개에서 크기가 2 인 표본을 복원추출할 때, 표본평균 ' + NB(XB + ' 가') + ' 가지는 값마다 칸을 세어 보자.'],
+          f: ['stack', [['p6grid', G3({ set: [0, 1, 2, 3, 4].map(function (k) { return { lab: AVG, on: function (i, j) { return i + j === k ? 'c' : 'x'; } }; }) })], ['p5tab', { xn: 'X̄', x: ['1', '2', '3', '4', '5'], rows: [{ n: 'P(X̄ = x̄)', v: ['1/9', '2/9', '3/9', '2/9', '1/9'], s: '1' }], lw: 72, set: [0, 1, 2, 3, 4].map(function (k) { return { hot: [k] }; }) }]]],
+          ctl: { k: 'step', min: 0, max: 4, v: 0 },
+          cap: function (v) { return '표본평균이 ' + (v + 1) + ' 인 표본은 9가지 중에서 ' + [1, 2, 3, 2, 1][v] + '가지이므로 ' + NB('P(' + XB + ' = ' + (v + 1) + ') = ' + fr([1, 2, 3, 2, 1][v], 9)); },
+          t: ['확률을 모두 더하면 ' + NB(fr('1 + 2 + 3 + 2 + 1', 9) + ' = 1') + ' 이다. 표본평균도 여느 확률변수와 다르지 않다.'] },
+        { k: 'see', h: '모집단의 분포와 견주면',
+          t0: ['1, 3, 5 의 숫자가 하나씩 적힌 공 3개에서 1개를 뽑을 때의 숫자 ' + NB('X 와') + ', 크기가 2 인 표본을 복원추출할 때의 표본평균 ' + NB(XB + ' 를') + ' 견주어 보자.'],
+          f: ['p5bar', { lo: 0, hi: 6, mx: 1 / 3, ct: 3, set: [BR([1, 3, 5], ['1/3', '1/3', '1/3'], { ctt: 'E(X) = 3' }), BR([1, 2, 3, 4, 5], ['1/9', '2/9', '3/9', '2/9', '1/9'], { ctt: 'E(X̄) = 3', xn: 'x̄', yn: 'P(X̄ = x̄)' })] }],
+          ctl: { k: 'tabs', o: ['X', XB], v: 0 },
+          t: function (v) { return [['모평균과 모분산을 구하면', [NB('m = E(X) = 3'), J(S2 + ' = V(X) =', fr('1<sup>2</sup> + 3<sup>2</sup> + 5<sup>2</sup>', 3) + ' − 3<sup>2</sup> =', fr(35, 3) + ' − 9 = ' + fr(8, 3))], '확률이 가운데와 양 끝에 똑같이 나뉘어 있다.'], ['표본평균의 평균과 분산을 구하면', [J('E(' + XB + ') =', '1 × ' + fr(1, 9) + ' + 2 × ' + fr(2, 9) + ' + 3 × ' + fr(3, 9), '+ 4 × ' + fr(2, 9) + ' + 5 × ' + fr(1, 9) + ' = ' + fr(27, 9) + ' = 3'), J('E(' + XB + '<sup>2</sup>) =', '1<sup>2</sup> × ' + fr(1, 9) + ' + 2<sup>2</sup> × ' + fr(2, 9) + ' + 3<sup>2</sup> × ' + fr(3, 9), '+ 4<sup>2</sup> × ' + fr(2, 9) + ' + 5<sup>2</sup> × ' + fr(1, 9) + ' = ' + fr(93, 9) + ' = ' + fr(31, 3)), NB('V(' + XB + ') = ' + fr(31, 3) + ' − 3<sup>2</sup> = ' + fr(4, 3))], '평균은 모평균과 같고, 분산은 모분산 ' + NB(fr(8, 3) + ' 을') + ' 표본의 크기 2 로 나눈 것과 같다. 표본평균이 모평균 가까이에 모인다.']][v]; } },
+        { k: 'see', h: '표본의 크기를 키우면',
+          t0: ['1, 3, 5 의 숫자가 하나씩 적힌 공 3개에서 크기가 n 인 표본을 복원추출할 때, 표본평균 ' + NB(XB + ' 의') + ' 확률분포를 막대그래프로 나타냈다.'],
+          f: ['p6conv', { pop: [[1, 1 / 3], [3, 1 / 3], [5, 1 / 3]], x: [0.4, 5.6], tk: [1, 2, 3, 4, 5], set: [{ n: 1, t: 'n = 1' }, { n: 2, t: 'n = 2' }, { n: 5, t: 'n = 5' }, { n: 10, t: 'n = 10' }] }],
+          ctl: { k: 'tabs', o: ['n = 1', 'n = 2', 'n = 5', 'n = 10'], v: 0 },
+          t: ['표본의 크기가 커질수록 막대가 모평균 3 가까이에 모이고, 좌우로 퍼진 정도는 줄어든다. 크게 뽑을수록 표본평균이 모평균에서 멀리 벗어날 확률이 작아진다는 뜻이다.', '모양도 가운데가 높고 좌우가 대칭인 종 모양에 가까워진다. (세로의 눈금은 그림마다 다르다.)'] },
+        { k: 'walk', h: '표본평균이 한 값을 가질 확률', q: '모집단의 확률변수 X 의 확률분포를 표로 나타내면 다음과 같다. 이 모집단에서 크기가 2 인 표본을 임의추출하여 구한 표본평균을 ' + NB(XB + ' 라') + ' 할 때, ' + NB('P(' + XB + ' = 2) 의') + ' 값은?',
+          f: ['p5tab', TB([1, 2, 3], ['1/2', '1/4', '1/4'])],
+          steps: [['두 값의 합이 4 이다.', '평균이 2 이려면 합은 ' + NB('2 × 2 = 4') + ' 이어야 한다.', ['p6grid', { A: [1, 2, 3], cw: 58, ch: 30, lab: function (i, j) { return String(i + j + 2); }, on: function (i, j) { return i + j === 2 ? 'c' : 'x'; }, note: '칸에는 두 수의 합을 적었다', nc: INK }]],
+            ['(1, 3), (2, 2), (3, 1)', '합이 4 인 순서쌍은 3가지이다.'],
+            [J(fr(1, 2) + ' × ' + fr(1, 4) + ' + ' + fr(1, 4) + ' × ' + fr(1, 4) + ' + ' + fr(1, 4) + ' × ' + fr(1, 2) + ' =', fr(5, 16)), '첫 번째와 두 번째는 서로 독립이므로 순서쌍마다 확률을 곱하고, 그 값을 모두 더한다.', ['p6grid', { A: [1, 2, 3], cw: 58, ch: 36, lab: function (i, j) { return i + j === 2 ? ['1/8', '1/16', '1/8'][i] : ''; }, on: function (i, j) { return i + j === 2 ? 'c' : 'x'; } }]]], a: fr(5, 16) },
+        { k: 'trap', h: '순서가 다른 표본을 하나로 세었다', q: '모집단의 확률변수 X 가 0, 1, 2 의 값을 가지고 그 확률이 차례로 ' + NB(fr(1, 4) + ', ' + fr(1, 2) + ', ' + fr(1, 4) + ' 이다.') + ' 이 모집단에서 크기가 2 인 표본을 임의추출할 때, 표본평균 ' + NB(XB + ' 에') + ' 대하여 ' + NB('P(' + XB + ' = ' + fr(1, 2) + ') 의') + ' 값은?',
+          f: ['p6grid', { A: [0, 1, 2], cw: 58, ch: 30, on: function (i, j) { return i + j === 1 ? 'c' : 'x'; } }],
+          bad: '합이 1 이려면 0 과 1 을 뽑아야 하므로 ' + NB(fr(1, 4) + ' × ' + fr(1, 2) + ' = ' + fr(1, 8)) + ' 이다.',
+          good: '(0, 1) 과 (1, 0) 은 서로 다른 표본이므로 ' + NB(fr(1, 8) + ' + ' + fr(1, 8) + ' = ' + fr(1, 4)) + ' 이다.',
+          t: ['첫 번째와 두 번째를 구별하여 순서쌍으로 적으면 빠뜨리지 않는다.'] }
+      ] },
+    // ───────── 4. 표본평균의 평균과 분산 ─────────
+    { id: 'xmean', n: '표본평균의 평균, 분산, 표준편차', s: '평균은 그대로, 분산은 표본의 크기로 나눈다', ty: ['mean', 'nfind'], chk: ['P6.mean', 'P6.nfind'],
+      gist: { f: ['p6sds', { rows: [{ n: '모집단', s: 2, t: 'σ', k: 'x' }, { n: '표본평균', s: 1, t: 'σ/√n', k: 'a' }] }], box: ['모평균이 m 이고 모표준편차가 σ 인 모집단에서 임의추출한 크기가 n 인 표본의 표본평균 ' + NB(XB + ' 에') + ' 대하여', NB('E(' + XB + ') = m'), NB('V(' + XB + ') = ' + fr(S2, 'n')), NB('σ(' + XB + ') = ' + SN)], t: ['그림의 화살표는 표준편차의 크기다. 그림은 ' + NB('n = 4 일') + ' 때를 그린 것으로, 표본평균의 표준편차는 모표준편차의 절반이다.'] },
+      gk: { mean: { f: ['p6sds', { rows: [{ n: '모집단', s: 6, t: '6', k: 'x' }, { n: '표본평균', s: 2, t: '2', k: 'a' }], ml: '70' }], box: ['모평균이 m 이고 모표준편차가 σ 인 모집단에서 크기가 n 인 표본을 임의추출할 때', J('E(' + XB + ') = m,', 'V(' + XB + ') = ' + fr(S2, 'n') + ',', 'σ(' + XB + ') = ' + SN)], t: ['모평균이 70, 모표준편차가 6 이고 ' + NB('n = 9') + ' 이면 ' + NB('E(' + XB + ') = 70') + ', ' + NB('V(' + XB + ') = ' + fr(36, 9) + ' = 4') + ', ' + NB('σ(' + XB + ') = ' + fr(6, rt(9)) + ' = 2') + ' 이다.'] },
+        nfind: { f: ['p6sds', { mx: 12, rows: [{ n: 'n = 1', s: 12, t: '12', k: 'x' }, { n: 'n = 16', s: 3, t: '3', k: 'a' }] }], box: ['모표준편차가 σ 인 모집단에서 크기가 n 인 표본을 임의추출할 때', NB('σ(' + XB + ') = ' + SN)], t: ['모표준편차가 12 이고 ' + NB('σ(' + XB + ') = 3') + ' 이면 ' + NB(fr(12, rt('n')) + ' = 3') + ' 에서 ' + NB(rt('n') + ' = 4') + ', ' + NB('n = 16') + ' 이다.'] } },
+      cards: [
+        { k: 'rule', h: '표본평균의 평균, 분산, 표준편차',
+          f: ['p6sds', { rows: [{ n: '모집단', s: 2, t: 'σ', k: 'x' }, { n: '표본평균', s: 1, t: 'σ/√n', k: 'a' }] }],
+          cap: '화살표는 표준편차의 크기다. ' + NB('n = 4 일') + ' 때를 그렸다',
+          box: ['모평균이 m 이고 모표준편차가 σ 인 모집단에서 임의추출한 크기가 n 인 표본의 표본평균 ' + NB(XB + ' 에') + ' 대하여', NB('E(' + XB + ') = m'), NB('V(' + XB + ') = ' + fr(S2, 'n')), NB('σ(' + XB + ') = ' + SN)],
+          ex: ['모평균이 50, 모표준편차가 8 인 모집단에서 크기가 16 인 표본을 임의추출하면', J('E(' + XB + ') = 50,', 'V(' + XB + ') = ' + fr('8<sup>2</sup>', 16) + ' = 4,', 'σ(' + XB + ') = ' + fr(8, rt(16)) + ' = 2')],
+          t: ['표본평균의 평균은 모평균과 같다. 분산은 표본의 크기 ' + NB('n 으로') + ' 나누고, 표준편차는 ' + NB(rt('n') + ' 으로') + ' 나눈다.', '모집단이 어떤 분포이든 이 관계는 성립한다.'] },
+        { k: 'see', h: '표본의 크기가 4배가 되면',
+          t0: ['모표준편차가 8 인 모집단에서 크기가 n 인 표본을 임의추출한다. 표본평균 ' + NB(XB + ' 의') + ' 표준편차는 n 에 따라 어떻게 달라질까?'],
+          f: ['p6sds', { mx: 8, rows: [{ n: 'n = 1', s: 8, t: '8', k: 'x' }, { n: 'n = 4', s: 4, t: '4', k: 'a' }, { n: 'n = 16', s: 2, t: '2', k: 'a' }, { n: 'n = 64', s: 1, t: '1', k: 'a' }], set: [{ on: 1 }, { on: 2 }, { on: 3 }, { on: 4 }] }],
+          ctl: { k: 'step', min: 0, max: 3, v: 0 },
+          cap: function (v) { return NB('σ(' + XB + ') = ' + fr(8, rt([1, 4, 16, 64][v])) + ' = ' + [8, 4, 2, 1][v]); },
+          t: ['표본의 크기가 4배가 될 때마다 표본평균의 분산은 ' + NB(fr(1, 4) + '배') + ', 표준편차는 ' + NB(fr(1, 2) + '배가') + ' 된다.', '표본을 크게 뽑을수록 표본평균은 모평균 가까이에 모인다.'] },
+        { k: 'walk', h: '평균, 분산, 표준편차 구하기', q: '모평균이 70, 모분산이 36 인 모집단에서 크기가 9 인 표본을 임의추출할 때, 표본평균 ' + NB(XB + ' 의') + ' 평균, 분산, 표준편차를 각각 구하시오.',
+          steps: [[NB('E(' + XB + ') = 70'), '표본평균의 평균은 모평균과 같다.'],
+            [NB('V(' + XB + ') = ' + fr(36, 9) + ' = 4'), '모분산을 표본의 크기로 나눈다. 36 은 이미 분산이므로 다시 제곱하지 않는다.'],
+            [NB('σ(' + XB + ') = ' + rt(4) + ' = 2'), '모표준편차 6 을 ' + NB(rt(9) + ' = 3 으로') + ' 나눈 값과 같다.', ['p6sds', { rows: [{ n: '모집단', s: 6, t: '6', k: 'x' }, { n: '표본평균', s: 2, t: '2', k: 'a' }], ml: '70' }]]], a: '평균 70, 분산 4, 표준편차 2' },
+        { k: 'walk', h: '모집단의 확률분포가 주어졌을 때', q: '모집단의 확률변수 X 의 확률분포를 표로 나타내면 다음과 같다. 이 모집단에서 크기가 8 인 표본을 임의추출할 때, 표본평균 ' + NB(XB + ' 의') + ' 표준편차는?',
+          f: ['p5tab', TB([0, 2, 4], ['1/4', '1/2', '1/4'])],
+          steps: [[NB('m = 0 × ' + fr(1, 4) + ' + 2 × ' + fr(1, 2) + ' + 4 × ' + fr(1, 4) + ' = 2'), '먼저 모평균을 구한다.'],
+            [J(S2 + ' = 0<sup>2</sup> × ' + fr(1, 4) + ' + 2<sup>2</sup> × ' + fr(1, 2) + ' + 4<sup>2</sup> × ' + fr(1, 4) + ' − 2<sup>2</sup> =', '6 − 4 = 2'), '모분산은 제곱의 평균에서 평균의 제곱을 뺀 것이다.'],
+            [NB('V(' + XB + ') = ' + fr(2, 8) + ' = ' + fr(1, 4)), '표본의 크기 8 로 나눈다.', ['p6conv', { pop: [[0, .25], [2, .5], [4, .25]], n: 8, x: [-.4, 4.4], tk: [0, 1, 2, 3, 4], t: 'n = 8' }]],
+            [NB('σ(' + XB + ') = ' + rt(fr(1, 4)) + ' = ' + fr(1, 2)), '분산의 양의 제곱근이다.']], a: fr(1, 2) },
+        { k: 'walk', h: '제곱의 평균 구하기', q: '모평균이 5, 모분산이 12 인 모집단에서 크기가 4 인 표본을 임의추출하여 구한 표본평균을 ' + NB(XB + ' 라') + ' 할 때, ' + NB('E(' + XB + '<sup>2</sup>) 의') + ' 값은?',
+          steps: [[NB('E(' + XB + ') = 5') + ', ' + NB('V(' + XB + ') = ' + fr(12, 4) + ' = 3'), '평균은 모평균과 같고, 분산은 모분산을 표본의 크기로 나눈다.', ['p6sds', { rows: [{ n: '모집단', s: Math.sqrt(12), t: '√12', k: 'x' }, { n: '표본평균', s: Math.sqrt(3), t: '√3', k: 'a' }], ml: '5' }]],
+            [NB('V(' + XB + ') = E(' + XB + '<sup>2</sup>) − {E(' + XB + ')}<sup>2</sup>'), '표본평균도 확률변수이므로 분산을 구하는 식을 그대로 쓴다.'],
+            [NB('E(' + XB + '<sup>2</sup>) = 3 + 5<sup>2</sup> = 28'), '분산에 평균의 제곱을 더한다.']], a: '28' },
+        { k: 'walk', h: '표본의 크기 구하기', q: '모표준편차가 12 인 모집단에서 크기가 n 인 표본을 임의추출할 때, 표본평균 ' + NB(XB + ' 의') + ' 표준편차가 1.5 이하가 되도록 하는 자연수 n 의 최솟값은?',
+          steps: [[NB('σ(' + XB + ') = ' + fr(12, rt('n')) + ' ≤ 1.5'), '표본평균의 표준편차를 n 의 식으로 쓴다.'],
+            [NB(rt('n') + ' ≥ 12 ÷ 1.5 = 8'), rt('n') + ' 은 양수이므로 양변에 곱해도 부등호의 방향이 바뀌지 않는다.'],
+            [NB('n ≥ 64'), '양변이 모두 양수이므로 제곱해도 부등호의 방향이 바뀌지 않는다.', ['p6sds', { mx: 12, rows: [{ n: 'n = 1', s: 12, t: '12', k: 'x' }, { n: 'n = 16', s: 3, t: '3', k: 'a' }, { n: 'n = 64', s: 1.5, t: '1.5', k: 'g' }] }]]], a: '64' },
+        { k: 'trap', h: '표준편차를 n 으로 나누었다', q: '모표준편차가 10 인 모집단에서 크기가 25 인 표본을 임의추출할 때, 표본평균 ' + NB(XB + ' 의') + ' 표준편차는?',
+          f: ['p6sds', { mx: 10, rows: [{ n: '모집단', s: 10, t: '10', k: 'x' }, { n: '표본평균', s: 2, t: '2', k: 'a' }] }],
+          bad: '표본의 크기로 나누면 ' + NB(fr(10, 25) + ' = 0.4') + ' 이다.',
+          good: '표준편차는 ' + NB(rt(25) + ' = 5 로') + ' 나누므로 ' + NB(fr(10, 5) + ' = 2') + ' 이다.',
+          t: ['표본의 크기 ' + NB('n 으로') + ' 나누는 것은 분산이다. 분산은 ' + NB(fr(100, 25) + ' = 4') + ' 이고, 그 양의 제곱근이 2 이다.'] }
+      ] },
+    // ───────── 5. 정규분포 되짚기 ─────────
+    { id: 'nrev', n: '정규분포 되짚기', s: '표본평균의 확률을 구할 때 쓰는 두 가지', ty: ['sym', 'z'], chk: ['P6.sym', 'P6.z'],
+      gist: { f: ['p5norm', NC(50, 10, [-1, 0, 1], [[1, 3.4, 'g']], { zr: 1 })], box: ['확률변수 X 가 정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따를 때 (단, σ &gt; 0)', NO('①') + '정규분포곡선은 직선 x = m 에 대하여 대칭이다.', '② 확률변수 ' + NB('Z = ' + fr('X − m', 'σ') + ' 은') + ' 표준정규분포 N(0, 1) 을 따른다.'], t: ['그림은 평균이 50, 표준편차가 10 일 때다. 60 은 평균에서 표준편차만큼 오른쪽에 있으므로 ' + NB('P(X ≥ 60) = P(Z ≥ 1)') + ' 이다.'] },
+      gk: { sym: { f: ['p5norm', { c: [{ m: 50, s: 10 }], x: [16, 84], ax: [50], xt: [[40, '40'], [50, 'm', RED], [60, '60']], sh: [[16, 40, 'g'], [60, 84, 'g']] }], box: ['정규분포곡선은 직선 x = m 에 대하여 대칭이므로, 평균이 m 인 정규분포를 따르는 확률변수 X 에 대하여', NB('P(X ≤ a) = P(X ≥ b) 이면'), NB('m = ' + fr('a + b', 2))], t: ['그림에서는 ' + NB('P(X ≤ 40) = P(X ≥ 60)') + ' 이므로 ' + NB('m = ' + fr('40 + 60', 2) + ' = 50') + ' 이다.'] },
+        z: { f: ['p5norm', NC(60, 4, [-1, 0, 1, 2], [[-3.4, 2, 'a']], { zr: 1 })], box: ['확률변수 X 가 정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따를 때 (단, σ &gt; 0)', NB('P(X ≤ k) = P(Z ≤ ' + fr('k − m', 'σ') + ')')], t: ['X 가 정규분포 N(60, 16) 을 따르면 표준편차는 ' + NB(rt(16) + ' = 4') + ' 이므로 ' + J('P(X ≤ 68) =', 'P(Z ≤ ' + fr('68 − 60', 4) + ') =', 'P(Z ≤ 2)') + ' 이다.'] } },
+      cards: [
+        { k: 'rule', h: '대칭과 표준화',
+          f: ['p5norm', { set: [{ c: [{ m: 50, s: 10 }], x: [16, 84], ax: [50], xt: [[40, 'm − d'], [50, 'm', RED], [60, 'm + d']], sh: [[16, 40, 'g'], [60, 84, 'g']] }, { c: [{ m: 50, s: 10 }], x: [16, 84], ax: [50], xt: [[40, 'm − σ'], [50, 'm', RED], [60, 'm + σ']], sh: [[50, 60, 'a']], z: [[40, '−1'], [50, '0'], [60, '1']] }] }],
+          ctl: { k: 'tabs', o: ['대칭', '표준화'], v: 0 },
+          cap: function (v) { return ['평균에서 같은 거리에 있는 두 끝의 넓이는 서로 같다 (단, d &gt; 0)', '평균을 빼고 표준편차로 나누면 표준정규분포의 값이 된다'][v]; },
+          box: ['확률변수 X 가 정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따를 때 (단, σ &gt; 0)', NO('①') + '정규분포곡선은 직선 x = m 에 대하여 대칭이다.', '② 확률변수 ' + NB('Z = ' + fr('X − m', 'σ') + ' 은') + ' 표준정규분포 N(0, 1) 을 따른다.'],
+          ex: ['X 가 정규분포 ' + NB(NM(50, 10) + ' 을') + ' 따르면', NB('P(X ≤ 40) = P(X ≥ 60)'), NB('P(X ≥ 60) = P(Z ≥ ' + fr('60 − 50', 10) + ') = P(Z ≥ 1)')],
+          t: ['표본평균의 확률도 이 두 가지로 구한다.'] },
+        { k: 'walk', h: '두 확률이 같을 때 평균 구하기', q: '확률변수 X 가 정규분포 N(m, 4) 를 따르고 ' + NB('P(X ≤ 27) = P(X ≥ 33) 일') + ' 때, m 의 값은?',
+          steps: [['27 과 33 은 평균에서 같은 거리에 있다.', '정규분포곡선은 직선 x = m 에 대하여 대칭이고, 양 끝의 넓이가 같다.', ['p5norm', { c: [{ m: 30, s: 2 }], x: [23.2, 36.8], ax: [30], xt: [[27, '27'], [30, 'm', RED], [33, '33']], sh: [[23.2, 27, 'g'], [33, 36.8, 'g']] }]],
+            [NB('m = ' + fr('27 + 33', 2) + ' = 30'), '평균은 두 값의 한가운데이다. 분산 4 는 쓰지 않아도 된다.']], a: '30' },
+        { k: 'walk', h: '표준화한 값 구하기', q: '확률변수 X 가 정규분포 N(60, 16) 을 따를 때, ' + NB('P(X ≤ 66) = P(Z ≤ c) 를') + ' 만족시키는 상수 c 의 값은? ' + NB('(단, Z 는') + ' 표준정규분포를 따르는 확률변수이다.)',
+          steps: [[NB('σ = ' + rt(16) + ' = 4'), '정규분포를 나타내는 기호의 둘째 자리는 분산이다.'],
+            [NB('c = ' + fr('66 − 60', 4) + ' = ' + fr(3, 2)), '평균 60 을 빼고 표준편차 4 로 나눈다.', ['p5norm', NC(60, 4, [-1, 0, 1, 1.5], [[-3.4, 1.5, 'a']], { zr: 1, xt: [[56, '56'], [60, '60', RED], [66, '66']], z: [[56, '−1'], [60, '0'], [66, '3/2']] })]]], a: fr(3, 2) },
+        { k: 'walk', h: '표준화해서 확률 구하기', q: '확률변수 X 가 정규분포 ' + NB(NM(50, 10) + ' 을') + ' 따를 때, ' + NB('P(40 ≤ X ≤ 70) 의') + ' 값은? ' + NB('(단, P(0 ≤ Z ≤ 1) = 0.3413,') + ' ' + NB('P(0 ≤ Z ≤ 2) = 0.4772)'),
+          steps: [[J('P(40 ≤ X ≤ 70) =', 'P(' + fr('40 − 50', 10) + ' ≤ Z ≤ ' + fr('70 − 50', 10) + ') =', 'P(−1 ≤ Z ≤ 2)'), '양 끝을 모두 표준화한다.', ['p5norm', NC(50, 10, [-1, 0, 2], [[-1, 0, 'c'], [0, 2, 'a']], { zr: 1 })]],
+            [NB('0.3413 + 0.4772 = 0.8185'), '0 을 끼고 있으므로 두 넓이를 더한다. 대칭이므로 ' + J('P(−1 ≤ Z ≤ 0) =', 'P(0 ≤ Z ≤ 1)') + ' 이다.']], a: '0.8185' },
+        { k: 'trap', h: '분산을 표준편차로 읽었다', q: '확률변수 X 가 정규분포 N(20, 25) 를 따를 때, ' + NB('P(X ≥ 30) 의') + ' 값은? ' + NB('(단, P(0 ≤ Z ≤ 0.4) = 0.1554,') + ' ' + NB('P(0 ≤ Z ≤ 2) = 0.4772)'),
+          f: ['p5norm', NC(20, 5, [-1, 0, 1, 2], [[2, 3.4, 'g']], { zr: 1 })],
+          bad: NB(fr('30 − 20', 25) + ' = 0.4') + ' 이므로 ' + NB('0.5 − 0.1554 = 0.3446') + ' 이다.',
+          good: '25 는 분산이므로 표준편차는 5 이다. ' + NB(fr('30 − 20', 5) + ' = 2') + ' 이므로 ' + NB('0.5 − 0.4772 = 0.0228') + ' 이다.',
+          t: ['표본평균의 분포에서는 분산과 표준편차를 헷갈리기가 더 쉽다. 나누기 전에 둘 중 무엇인지 확인한다.'] }
+      ] },
+    // ───────── 6. 표본평균의 분포 ─────────
+    { id: 'xnorm', n: '표본평균의 분포와 정규분포', s: '모집단이 정규분포를 따르면 표본평균도 따른다', ty: ['xbarp'], chk: ['P6.xbarp'],
+      gist: { f: ['p5norm', { c: [{ m: 0, s: 2, k: 'x', t: '모집단', at: [2.6, 8, 's'] }, { m: 0, s: 1, k: 'b', t: 'X̄', at: [1.02, 14, 's'] }], x: [-6.2, 6.2], xn: '', ax: [0], xt: [[0, 'm', RED]] }], box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 임의추출한 크기가 n 인 표본의 표본평균 ' + NB(XB + ' 는') + ' 정규분포 ' + NB(NXB + ' 을') + ' 따른다. ' + NB('(단, σ &gt; 0)'), '표준화는 ' + NB('Z = ' + fr(XB + ' − m', SN) + ' 으로') + ' 한다.'], t: ['그림은 ' + NB('n = 4 일') + ' 때다. 표본평균의 평균은 모평균과 같고, 표준편차는 모표준편차의 ' + NB(fr(1, 2) + '배이다') + '.'] },
+      cards: [
+        { k: 'hook', h: '사과 한 개의 무게와 여러 개의 평균',
+          t0: ['어느 과수원에서 수확한 사과의 무게는 평균이 ' + UN(300, 'g') + ', 표준편차가 ' + UN(20, 'g 인') + ' 정규분포를 따른다고 한다. 사과 n개를 임의추출하여 무게의 평균을 구하면 어떤 값이 나올까?'],
+          f: ['p5norm', { x: [232, 368], ym: 1 / 5, ax: [300], xt: [[260, '260'], [280, '280'], [300, '300', RED], [320, '320'], [340, '340']], set: [{ c: [{ m: 300, s: 20, k: 'a', t: 'n = 1', at: [322, 9, 's'] }] }, { c: [{ m: 300, s: 20, k: 'x', dash: 1 }, { m: 300, s: 10, k: 'a', t: 'n = 4', at: [309, 8, 's'] }] }, { c: [{ m: 300, s: 20, k: 'x', dash: 1 }, { m: 300, s: 5, k: 'a', t: 'n = 16', at: [309.5, 14, 's'] }] }] }],
+          ctl: { k: 'tabs', o: ['1개', '4개', '16개'], v: 0 },
+          cap: function (v) { return ['표준편차는 ' + UN(20, 'g') + ' 이다', '표본평균의 표준편차는 ' + NB(fr(20, rt(4)) + ' = 10' + TX('&nbsp;(g)')), '표본평균의 표준편차는 ' + NB(fr(20, rt(16)) + ' = 5' + TX('&nbsp;(g)'))][v]; },
+          t: ['한 개씩 재면 무거운 것도 가벼운 것도 있지만, 여러 개를 평균하면 큰 값과 작은 값이 서로 메워져 ' + UN(300, 'g') + ' 가까이에 모인다.', '곡선은 여전히 정규분포곡선이고 대칭축도 그대로다. 폭만 좁아진다.'] },
+        { k: 'rule', h: '표본평균의 분포',
+          f: ['p5norm', { c: [{ m: 0, s: 2, k: 'x', t: '모집단', at: [2.6, 8, 's'] }, { m: 0, s: 1, k: 'b', t: 'X̄', at: [1.02, 14, 's'] }], x: [-4.6, 4.6], xn: '', ax: [0], xt: [[0, 'm', RED]], sd: [[0, 1, 'σ/√n']] }],
+          box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 임의추출한 크기가 n 인 표본의 표본평균 ' + NB(XB + ' 는') + ' 정규분포 ' + NB(NXB + ' 을') + ' 따른다. ' + NB('(단, σ &gt; 0)'), '모집단이 정규분포를 따르지 않을 때도 n 이 충분히 크면 ' + NB(XB + ' 는') + ' 근사적으로 정규분포 ' + NB(NXB + ' 을') + ' 따른다.'],
+          ex: ['정규분포 ' + NB(NM(50, 10) + ' 을') + ' 따르는 모집단에서 크기가 25 인 표본을 임의추출하면', NB(fr('10<sup>2</sup>', 25) + ' = 4 = 2<sup>2</sup>') + ' 이므로 ' + NB(XB + ' 는') + ' 정규분포 ' + NB(NM(50, 2) + ' 을') + ' 따른다.'],
+          t: ['일반적으로 ' + NB('n ≥ 30') + ' 이면 n 이 충분히 크다고 본다.'] },
+        { k: 'see', h: '모집단이 정규분포가 아니어도',
+          t0: ['0, 1, 2, 3 의 값을 가지고 그 확률이 차례로 ' + NB(fr(4, 8) + ', ' + fr(2, 8) + ', ' + fr(1, 8) + ', ' + fr(1, 8) + ' 인') + ' 모집단이 있다. 작은 값에 몰려 있는 이 모집단에서 크기가 n 인 표본을 임의추출할 때, 표본평균 ' + NB(XB + ' 의') + ' 분포를 보자.'],
+          f: ['p6conv', { pop: [[0, .5], [1, .25], [2, .125], [3, .125]], set: [{ n: 1, x: [-.4, 3.3], tk: [0, 1, 2, 3], t: 'n = 1' }, { n: 2, x: [-.4, 3.3], tk: [0, 1, 2, 3], t: 'n = 2' }, { n: 5, x: [-.4, 3.3], tk: [0, 1, 2, 3], t: 'n = 5' }, { n: 30, x: [-.4, 3.3], tk: [0, 1, 2, 3], t: 'n = 30', cv: 1 }] }],
+          ctl: { k: 'tabs', o: ['n = 1', 'n = 2', 'n = 5', 'n = 30'], v: 0 },
+          cap: function (v) { return ['점선은 모평균 ' + fr(7, 8) + ' 의 자리이다', '점선은 모평균 ' + fr(7, 8) + ' 의 자리이다', '점선은 모평균 ' + fr(7, 8) + ' 의 자리이다', '붉은 곡선은 평균과 분산이 같은 정규분포곡선이다'][v]; },
+          t: ['n 이 커질수록 치우친 모양이 사라지고 좌우가 대칭인 종 모양에 가까워진다. ' + NB('n = 30') + ' 이면 정규분포곡선과 거의 겹친다. (세로의 눈금은 그림마다 다르다.)', '그래서 모집단이 정규분포를 따르지 않아도 표본의 크기가 충분히 크면 표본평균의 확률은 정규분포로 구할 수 있다.'] },
+        { k: 'walk', h: '표본평균의 확률 구하기', q: '정규분포 ' + NB(NM(50, 8) + ' 을') + ' 따르는 모집단에서 크기가 16 인 표본을 임의추출할 때, 표본평균 ' + NB(XB + ' 에') + ' 대하여 ' + NB('P(48 ≤ ' + XB + ' ≤ 53) 의') + ' 값은? ' + NB('(단, P(0 ≤ Z ≤ 1) = 0.3413,') + ' ' + NB('P(0 ≤ Z ≤ 1.5) = 0.4332)'),
+          steps: [[NB(XB + ' 는') + ' 정규분포 ' + NB(NM(50, 2) + ' 을') + ' 따른다.', NB('σ(' + XB + ') = ' + fr(8, rt(16)) + ' = 2') + ' 이다.', ['p5norm', { c: [{ m: 50, s: 8, k: 'x', t: '모집단', at: [59, 8, 's'] }, { m: 50, s: 2, k: 'b', t: 'X̄', at: [52.6, 14, 's'] }], x: [30, 70], ax: [50], xt: [[34, '34'], [42, '42'], [50, '50', RED], [58, '58'], [66, '66']], xn: '' }]],
+            [J('P(48 ≤ ' + XB + ' ≤ 53) =', 'P(' + fr('48 − 50', 2) + ' ≤ Z ≤ ' + fr('53 − 50', 2) + ') =', 'P(−1 ≤ Z ≤ 1.5)'), '모표준편차 8 이 아니라 표본평균의 표준편차 2 로 나눈다.', ['p5norm', NC(50, 2, [-1, 0, 1.5], [[-1, 0, 'c'], [0, 1.5, 'a']], { zr: 1, xn: 'x̄' })]],
+            [NB('0.3413 + 0.4332 = 0.7745'), '0 을 끼고 있으므로 두 넓이를 더한다.']], a: '0.7745' },
+        { k: 'walk', h: '상자에 담은 사과의 무게', q: '어느 과수원에서 수확한 사과 한 개의 무게는 평균이 ' + UN(300, 'g') + ', 표준편차가 ' + UN(20, 'g 인') + ' 정규분포를 따른다고 한다. 이 과수원에서 수확한 사과 중에서 임의추출한 16개를 한 상자에 담을 때, 사과 16개의 무게의 합이 ' + UN(4920, 'g') + ' 이상일 확률은? ' + NB('(단, P(0 ≤ Z ≤ 1.5) = 0.4332)'),
+          steps: [[NB(fr(4920, 16) + ' = 307.5'), '무게의 합을 16 으로 나누면 표본평균이다. 합이 ' + UN(4920, 'g') + ' 이상인 것은 표본평균 ' + NB(XB + ' 가') + ' ' + UN(307.5, 'g') + ' 이상인 것과 같다.'],
+            [NB(XB + ' 는') + ' 정규분포 ' + NB(NM(300, 5) + ' 을') + ' 따른다.', NB('σ(' + XB + ') = ' + fr(20, rt(16)) + ' = 5') + ' 이다.'],
+            [J('P(' + XB + ' ≥ 307.5) =', 'P(Z ≥ ' + fr('307.5 − 300', 5) + ') =', 'P(Z ≥ 1.5)'), '표준화한다.', ['p5norm', NC(300, 5, [-1, 0, 1.5], [[1.5, 3.4, 'g']], { zr: 1, xn: 'x̄' })]],
+            [NB('0.5 − 0.4332 = 0.0668'), '오른쪽 끝의 넓이다.']], a: '0.0668' },
+        { k: 'walk', h: '확률이 주어지고 표본의 크기를 구할 때', q: '정규분포 ' + NB(NM('m', 10) + ' 을') + ' 따르는 모집단에서 크기가 n 인 표본을 임의추출할 때, 표본평균 ' + NB(XB + ' 에') + ' 대하여 ' + J('P(m − 2 ≤ ' + XB + ' ≤ m + 2)', '≥ 0.9544') + ' 를 만족시키는 자연수 n 의 최솟값은? ' + NB('(단, P(0 ≤ Z ≤ 2) = 0.4772)'),
+          steps: [[NB(XB + ' 는') + ' 정규분포 ' + NB('N(m, ' + fr('10<sup>2</sup>', 'n') + ') 을') + ' 따른다.', '표준편차는 ' + NB(fr(10, rt('n'))) + ' 이다.'],
+            [NB('P(−' + fr(rt('n'), 5) + ' ≤ Z ≤ ' + fr(rt('n'), 5) + ') ≥ 0.9544'), '표준화하면 ' + NB('2 ÷ ' + fr(10, rt('n')) + ' = ' + fr('2' + rt('n'), 10) + ' = ' + fr(rt('n'), 5)) + ' 이다. 모평균 m 은 지워진다.'],
+            [NB(fr(rt('n'), 5) + ' ≥ 2'), J('P(−2 ≤ Z ≤ 2) =', '2 × 0.4772 = 0.9544') + ' 이므로 끝값이 2 이상이어야 한다.', ['p5norm', ZC([-2, 0, 2], [[-2, 2, 'a', '0.9544', 0, 2]], { ab: 26 })]],
+            [NB(rt('n') + ' ≥ 10') + ', ' + NB('n ≥ 100'), '양변이 모두 양수이므로 제곱해도 부등호의 방향이 바뀌지 않는다.']], a: '100' },
+        { k: 'trap', h: '모표준편차로 표준화했다', q: '정규분포 ' + NB(NM(50, 10) + ' 을') + ' 따르는 모집단에서 크기가 4 인 표본을 임의추출할 때, 표본평균 ' + NB(XB + ' 에') + ' 대하여 ' + NB('P(' + XB + ' ≥ 60) 의') + ' 값은? ' + NB('(단, P(0 ≤ Z ≤ 1) = 0.3413,') + ' ' + NB('P(0 ≤ Z ≤ 2) = 0.4772)'),
+          f: ['p5norm', { c: [{ m: 50, s: 10, k: 'x', t: '모집단', at: [62, 8, 's'] }, { m: 50, s: 5, k: 'b', t: 'X̄', at: [55.4, 14, 's'] }], x: [22, 78], ax: [50], xt: [[30, '30'], [40, '40'], [50, '50', RED], [60, '60'], [70, '70']], sh: [[60, 78, 'g', '', 0, 0, 1]], xn: '' }],
+          bad: NB(fr('60 − 50', 10) + ' = 1') + ' 이므로 ' + NB('0.5 − 0.3413 = 0.1587') + ' 이다.',
+          good: '표본평균의 표준편차는 ' + NB(fr(10, rt(4)) + ' = 5') + ' 이다. ' + NB(fr('60 − 50', 5) + ' = 2') + ' 이므로 ' + NB('0.5 − 0.4772 = 0.0228') + ' 이다.',
+          t: ['대상 하나의 확률을 구할 때는 ' + NB('σ 로') + ', 표본평균의 확률을 구할 때는 ' + NB(SN + ' 로') + ' 나눈다.'] }
+      ] },
+    // ───────── 7. 추정과 신뢰구간 ─────────
+    { id: 'est', n: '추정과 신뢰구간', s: '모평균이 들어 있을 만한 구간을 구한다', ty: [], chk: [],
+      gist: { f: ['p6ci', { x: [0, 10], rows: [{ a: 2, b: 8, c: 5, la: 'x̄ − 1.96σ/√n', lb: 'x̄ + 1.96σ/√n', lc: 'x̄' }] }], box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 임의추출한 크기가 n 인 표본의 표본평균 ' + NB(XB + ' 의') + ' 값이 ' + NB(xb + ' 이면') + ' 모평균 m 에 대한 신뢰도 95 % 의 신뢰구간은 ' + NB('(단, σ &gt; 0)'), J(xb + ' − 1.96' + SN + ' ≤ m', '≤ ' + xb + ' + 1.96' + SN)], t: ['신뢰도 99 % 의 신뢰구간은 1.96 대신 2.58 을 쓴다.'] },
+      cards: [
+        { k: 'hook', h: '작살과 그물',
+          t0: ['흐린 물속에 있는 물고기의 자리를 맞혀야 한다. 작살로 한 곳을 찌르는 것과 그물을 던지는 것 중에서 어느 쪽이 나을까?'],
+          f: ['p6fish', { set: [{ x: 34 }, { x: 34, net: 62 }] }],
+          ctl: { k: 'tabs', o: ['작살', '그물'], v: 0 },
+          cap: function (v) { return ['한 점을 꼭 맞히기는 어렵다', '넓게 던지면 물고기가 그물 안에 들어올 가능성이 커진다'][v]; },
+          t: ['물고기의 자리가 모평균 m 이다. 표본평균의 값 하나로 ‘모평균은 이 값이다’라고 하면 빗나가기 쉽다. 대신 표본평균을 가운데에 두고 구간을 잡아 ‘모평균은 이 구간에 있을 것이다’라고 한다.', '그물이 넓을수록 놓칠 걱정은 줄지만, 너무 넓으면 물고기가 어디쯤 있는지 알 수 없다. 얼마나 넓게 잡을지를 확률로 정한다.'] },
+        { k: 'word', h: '추정',
+          f: ['p6pop', { c: 14, r: 7, sm: [9, 16, 31, 38, 52, 60, 71, 89], sc: 2, up: '추출', dn: '추정', bl: '모평균 m', br: 'x̄' }],
+          box: ['표본에서 얻은 자료를 이용하여 모평균, 모표준편차와 같은 모집단의 특성을 추측하는 것을 <em>추정</em>이라 한다.'],
+          ex: ['전국 고등학생 중에서 1000명을 임의추출하여 키의 평균을 구하고, 그 값으로 전국 고등학생의 키의 평균이 얼마쯤인지 추측하는 것은 추정이다.'],
+          t: ['모평균은 정해져 있지만 우리가 모르는 값이고, 표본평균의 값은 우리가 구한 값이다. 아는 것으로 모르는 것을 추측한다.'] },
+        { k: 'see', h: '확률이 0.95 가 되는 구간',
+          t0: ['표준정규분포를 따르는 확률변수 Z 가 0 을 가운데에 둔 구간에 속할 확률이 0.95, 0.99 가 되게 하는 끝값은 얼마일까?'],
+          f: ['p5norm', { c: [{ m: 0, s: 1 }], x: [-3.6, 3.6], ax: [0], ab: 26, xn: 'z', set: [{ sh: [[-1.96, 1.96, 'a', '0.95', 0, 2]], xt: [[-1.96, '−1.96', BLU], [0, '0'], [1.96, '1.96', BLU]] }, { sh: [[-2.58, 2.58, 'a', '0.99', 0, 2]], xt: [[-2.58, '−2.58', BLU], [0, '0'], [2.58, '2.58', BLU]] }] }],
+          ctl: { k: 'tabs', o: ['0.95', '0.99'], v: 0 },
+          cap: function (v) { return [NB('P(−1.96 ≤ Z ≤ 1.96) = 0.95'), NB('P(−2.58 ≤ Z ≤ 2.58) = 0.99')][v]; },
+          t: function (v) { return [['표준정규분포표에서 ' + NB('P(0 ≤ Z ≤ 1.96) = 0.4750') + ' 이므로 ' + NB('2 × 0.4750 = 0.95') + ' 이다.'], ['표준정규분포표에서 ' + NB('P(0 ≤ Z ≤ 2.58) = 0.4951') + ' 이므로 ' + NB('2 × 0.4951 = 0.9902') + ' 이다. 소수점 아래 셋째 자리에서 반올림하면 0.99 이다. 확률을 높이려면 구간이 넓어져야 한다.']][v]; } },
+        { k: 'see', h: '거리는 어느 쪽에서 재어도 같다',
+          t0: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 크기가 n 인 표본을 임의추출하면, 표본평균 ' + NB(XB + ' 가') + ' 모평균 m 에서 ' + NB('1.96' + SN) + ' 이내에 있을 확률은 0.95 이다. ' + NB('(단, σ &gt; 0)')],
+          f: ['p6ci', { x: [0, 10], set: [{ rows: [{ a: 2, b: 8, c: 5, ck: 'b', lc: 'm', p: 6.7, pk: 'c', lp: 'X̄', half: '1.96σ/√n', k: 'b' }] }, { rows: [{ a: 3.7, b: 9.7, c: 6.7, ck: 'c', lc: 'X̄', p: 5, pk: 'b', lp: 'm', half: '1.96σ/√n', k: 'a' }] }] }],
+          ctl: { k: 'tabs', o: ['m 을 가운데에', XB + ' 를 가운데에'], v: 0 },
+          cap: function (v) { return [NB(XB + ' 가') + ' m 에서 ' + NB('1.96' + SN) + ' 이내에 있으면', 'm 도 ' + NB(XB + ' 에서') + ' ' + NB('1.96' + SN) + ' 이내에 있다'][v]; },
+          t: ['집에서 학교까지의 거리와 학교에서 집까지의 거리가 같은 것과 마찬가지다. 그래서 m 을 모르더라도, 표본평균 ' + NB(XB + ' 를') + ' 가운데에 두고 같은 거리만큼 양쪽으로 벌린 구간이 m 을 포함할 확률은 0.95 이다.'] },
+        { k: 'rule', h: '모평균에 대한 신뢰구간',
+          t0: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 크기가 n 인 표본을 임의추출하면 ' + NB('Z = ' + fr(XB + ' − m', SN) + ' 은') + ' 표준정규분포를 따른다. ' + NB('P(−1.96 ≤ Z ≤ 1.96) = 0.95 를') + ' m 에 대하여 정리하면 다음과 같다.', [J('P(' + XB + ' − 1.96' + SN + ' ≤ m', '≤ ' + XB + ' + 1.96' + SN + ')', '= 0.95')]],
+          f: ['p6ci', { x: [0, 10], set: [{ rows: [{ a: 2.4, b: 7.6, c: 5, la: 'x̄ − 1.96σ/√n', lb: 'x̄ + 1.96σ/√n', lc: 'x̄' }] }, { rows: [{ a: 1.6, b: 8.4, c: 5, la: 'x̄ − 2.58σ/√n', lb: 'x̄ + 2.58σ/√n', lc: 'x̄' }] }] }],
+          ctl: { k: 'tabs', o: ['신뢰도 95 %', '신뢰도 99 %'], v: 0 },
+          box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 임의추출한 크기가 n 인 표본의 표본평균 ' + NB(XB + ' 의') + ' 값이 ' + NB(xb + ' 이면') + ' 모평균 m 에 대한 <em>신뢰구간</em>은 ' + NB('(단, σ &gt; 0)'), '신뢰도 95 % 일 때 ' + J(xb + ' − 1.96' + SN + ' ≤ m', '≤ ' + xb + ' + 1.96' + SN), '신뢰도 99 % 일 때 ' + J(xb + ' − 2.58' + SN + ' ≤ m', '≤ ' + xb + ' + 2.58' + SN)],
+          t: ['n 이 충분히 크면 모집단이 정규분포를 따르지 않을 때도 이 구간을 쓸 수 있다. 또 모표준편차 σ 를 모르면 표본표준편차의 값 s 를 대신 써도 된다.'] },
+        { k: 'trap', h: '구간의 가운데가 모평균일까', q: '정규분포를 따르는 모집단에서 크기가 n 인 표본을 임의추출하여 구한 모평균 m 에 대한 신뢰도 95 % 의 신뢰구간이 ' + NB('40 ≤ m ≤ 50') + ' 이었다. ' + NB('m = 45 라고') + ' 할 수 있는가?',
+          f: ['p6ci', { x: [37, 53], rows: [{ a: 40, b: 50, c: 45, la: '40', lb: '50', lc: 'x̄ = 45' }] }],
+          bad: '구간의 한가운데가 45 이므로 ' + NB('m = 45') + ' 이다.',
+          good: '45 는 표본평균의 값 ' + NB(xb + ' 이다.') + ' 모평균 m 의 값은 여전히 알 수 없다.',
+          t: ['신뢰구간은 표본평균의 값을 가운데에 두고 만든다. 이 구간의 어디쯤에 m 이 있는지는 신뢰구간만 보고 알 수 없다.'] }
+      ] },
+    // ───────── 8. 모평균의 신뢰구간 구하기 ─────────
+    { id: 'cib', n: '모평균의 신뢰구간 구하기', s: '표본평균에서 빼고 더한다', ty: ['cib'], chk: ['P6.cib'],
+      gist: { f: ['p6ci', { x: [54, 66], rows: [{ a: 56.08, b: 63.92, c: 60, la: '56.08', lb: '63.92', lc: 'x̄ = 60', half: '3.92' }] }], box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 임의추출한 크기가 n 인 표본의 표본평균의 값이 ' + NB(xb + ' 일') + ' 때 ' + NB('(단, σ &gt; 0)'), NO('①') + NB(SN + ' 를') + ' 구한다.', '② 신뢰도 95 % 이면 1.96, 99 % 이면 2.58 을 곱한다.', NO('③') + NB(xb + ' 에서') + ' 빼면 아래 끝, 더하면 위 끝이다.'], t: [NB('σ = 10') + ', ' + NB('n = 25') + ', ' + NB(xb + ' = 60') + ' 이면 ' + NB('1.96 × ' + fr(10, rt(25)) + ' = 3.92') + ' 이므로 신뢰도 95 % 의 신뢰구간은 ' + NB('56.08 ≤ m ≤ 63.92') + ' 이다.'] },
+      cards: [
+        { k: 'see', h: '신뢰구간을 구하는 차례',
+          t0: ['모표준편차가 10 인 정규분포를 따르는 모집단에서 크기가 25 인 표본을 임의추출하여 구한 표본평균이 60 이다. 모평균 m 에 대한 신뢰도 95 % 의 신뢰구간을 차례로 구해 보자.'],
+          f: ['p6ci', { x: [54, 66], set: [{ rows: [{ a: 58, b: 62, c: 60, lc: 'x̄ = 60', half: '2', k: 'x' }] }, { rows: [{ a: 56.08, b: 63.92, c: 60, lc: 'x̄ = 60', half: '3.92' }] }, { rows: [{ a: 56.08, b: 63.92, c: 60, la: '56.08', lb: '63.92', lc: 'x̄ = 60', half: '3.92' }] }] }],
+          ctl: { k: 'step', min: 0, max: 2, v: 0 },
+          cap: function (v) { return ['표본평균의 표준편차를 구한다. ' + NB(SN + ' = ' + fr(10, rt(25)) + ' = 2'), '신뢰도 95 % 이므로 1.96 을 곱한다. ' + NB('1.96 × 2 = 3.92'), '표본평균에서 빼고 더한다. ' + NB('60 − 3.92 ≤ m ≤ 60 + 3.92')][v]; },
+          t: function (v) { return [['모표준편차를 ' + NB(rt('n') + ' 으로') + ' 나눈다. 표본의 크기 25 로 나누는 것이 아니다.'], ['신뢰도가 99 % 이면 1.96 대신 2.58 을 곱한다.'], ['따라서 신뢰구간은 ' + NB('56.08 ≤ m ≤ 63.92') + ' 이다.']][v]; } },
+        { k: 'walk', h: '신뢰도 95 % 의 신뢰구간', q: '모표준편차가 5 인 정규분포를 따르는 모집단에서 크기가 100 인 표본을 임의추출하여 구한 표본평균이 30 이다. 모평균 m 에 대한 신뢰도 95 % 의 신뢰구간을 구하시오. ' + C95,
+          steps: [[NB(fr(5, rt(100)) + ' = 0.5'), '모표준편차 5 를 ' + NB(rt(100) + ' = 10 으로') + ' 나눈다.'],
+            [NB('1.96 × 0.5 = 0.98'), '신뢰도 95 % 이므로 1.96 을 곱한다.'],
+            [NB('30 − 0.98 ≤ m ≤ 30 + 0.98'), '표본평균에서 빼고 더한다.', ['p6ci', { x: [28.4, 31.6], rows: [{ a: 29.02, b: 30.98, c: 30, la: '29.02', lb: '30.98', lc: 'x̄ = 30', half: '0.98' }] }]]], a: NB('29.02 ≤ m ≤ 30.98') },
+        { k: 'walk', h: '신뢰도 99 % 의 신뢰구간', q: '어느 학교 학생들의 통학 시간은 표준편차가 12분인 정규분포를 따른다고 한다. 이 학교 학생 중에서 36명을 임의추출하여 구한 통학 시간의 평균이 40분일 때, 이 학교 학생 전체의 통학 시간의 평균 m 에 대한 신뢰도 99 % 의 신뢰구간을 구하시오. ' + C99,
+          steps: [[NB(fr(12, rt(36)) + ' = 2'), '모표준편차 12 를 ' + NB(rt(36) + ' = 6 으로') + ' 나눈다.'],
+            [NB('2.58 × 2 = 5.16'), '신뢰도 99 % 이므로 2.58 을 곱한다.'],
+            [NB('40 − 5.16 ≤ m ≤ 40 + 5.16'), '표본평균에서 빼고 더한다.', ['p6ci', { x: [32, 48], rows: [{ a: 34.84, b: 45.16, c: 40, la: '34.84', lb: '45.16', lc: 'x̄ = 40', half: '5.16' }] }]]], a: NB('34.84 ≤ m ≤ 45.16') + ' (단위: 분)' },
+        { k: 'walk', h: '모표준편차를 모를 때', q: '어느 지역의 고등학생 400명을 임의추출하여 하루 스마트폰 사용 시간을 조사하였더니 평균이 180분, 표준편차가 20분이었다. 이 지역 고등학생의 하루 스마트폰 사용 시간이 정규분포를 따른다고 할 때, 하루 스마트폰 사용 시간의 평균 m 에 대한 신뢰도 95 % 의 신뢰구간을 구하시오. ' + C95,
+          steps: [['σ 대신 ' + NB('s = 20 을') + ' 쓴다.', '표본의 크기 400 은 충분히 크므로 모표준편차 대신 표본표준편차를 쓸 수 있다.'],
+            [NB('1.96 × ' + fr(20, rt(400)) + ' = 1.96'), NB(fr(20, 20) + ' = 1') + ' 이다.'],
+            [NB('180 − 1.96 ≤ m ≤ 180 + 1.96'), '표본평균에서 빼고 더한다.', ['p6ci', { x: [176.8, 183.2], rows: [{ a: 178.04, b: 181.96, c: 180, la: '178.04', lb: '181.96', lc: 'x̄ = 180', half: '1.96' }] }]]], a: NB('178.04 ≤ m ≤ 181.96') + ' (단위: 분)' },
+        { k: 'walk', h: '신뢰구간에서 거꾸로 구하기', q: '정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 크기가 36 인 표본을 임의추출하여 구한 모평균 m 에 대한 신뢰도 95 % 의 신뢰구간이 ' + NB('76.08 ≤ m ≤ 83.92') + ' 일 때, 양수 σ 의 값은? ' + C95,
+          steps: [[NB(xb + ' = ' + fr('76.08 + 83.92', 2) + ' = 80'), '표본평균은 신뢰구간의 한가운데이다.', ['p6ci', { x: [73, 87], rows: [{ a: 76.08, b: 83.92, c: 80, la: '76.08', lb: '83.92', lc: 'x̄ = 80', half: '3.92' }] }]],
+            [NB('1.96 × ' + fr('σ', rt(36)) + ' = 83.92 − 80 = 3.92'), '가운데에서 끝까지의 길이다.'],
+            [NB(fr('σ', 6) + ' = 2') + ', ' + NB('σ = 12'), NB('3.92 = 1.96 × 2') + ' 이므로 양변을 1.96 으로 나눈다.']], a: '12' },
+        { k: 'walk', h: '신뢰도를 바꾸어 구하기', q: '정규분포를 따르는 모집단에서 크기가 n 인 표본을 임의추출하여 구한 모평균 m 에 대한 신뢰도 95 % 의 신뢰구간이 ' + NB('56.08 ≤ m ≤ 63.92') + ' 이다. 같은 표본을 이용하여 구한 모평균 m 에 대한 신뢰도 99 % 의 신뢰구간에 속하는 자연수의 개수는? ' + NB('(단, P(|Z| ≤ 1.96) = 0.95,') + ' ' + NB('P(|Z| ≤ 2.58) = 0.99)'),
+          steps: [[NB(xb + ' = ' + fr('56.08 + 63.92', 2) + ' = 60') + ', ' + NB('1.96 × ' + SN + ' = 3.92'), '가운데가 표본평균이고, 가운데에서 끝까지가 ' + NB('1.96' + SN + ' 이다.')],
+            [NB(SN + ' = 2'), '양변을 1.96 으로 나눈다. 같은 표본이므로 이 값은 신뢰도가 달라져도 그대로다.'],
+            [NB('60 − 2.58 × 2 ≤ m ≤ 60 + 2.58 × 2'), '신뢰도 99 % 이므로 2.58 을 곱한다.', ['p6ci', { x: [52, 68], rows: [{ n: '신뢰도 95 %', a: 56.08, b: 63.92, c: 60, la: '56.08', lb: '63.92', k: 'x' }, { n: '신뢰도 99 %', a: 54.84, b: 65.16, c: 60, la: '54.84', lb: '65.16', lc: '60' }] }]],
+            [NB('54.84 ≤ m ≤ 65.16'), '이 구간에 속하는 자연수는 55, 56, 57, …, 65 이다.']], a: '11' },
+        { k: 'trap', h: '표본의 크기로 나누었다', q: '모표준편차가 10 인 정규분포를 따르는 모집단에서 크기가 25 인 표본을 임의추출하여 구한 표본평균이 40 이다. 모평균 m 에 대한 신뢰도 95 % 의 신뢰구간은? ' + C95,
+          f: ['p6ci', { x: [34, 46], rows: [{ a: 36.08, b: 43.92, c: 40, la: '36.08', lb: '43.92', lc: 'x̄ = 40', half: '3.92' }] }],
+          bad: NB('1.96 × ' + fr(10, 25) + ' = 0.784') + ' 이므로 ' + NB('39.216 ≤ m ≤ 40.784') + ' 이다.',
+          good: NB('1.96 × ' + fr(10, rt(25)) + ' = 3.92') + ' 이므로 ' + NB('36.08 ≤ m ≤ 43.92') + ' 이다.',
+          t: ['곱해야 하는 것은 표본평균의 <em>표준편차</em>이므로 ' + NB(rt('n') + ' 으로') + ' 나눈다. ' + NB('n 으로') + ' 나누면 구간이 실제보다 훨씬 좁아진다.'] }
+      ] },
+    // ───────── 9. 신뢰도의 뜻 ─────────
+    { id: 'cmean', n: '신뢰도 95 %의 뜻', s: '표본을 여러 번 뽑아 구간을 만든다고 생각한다', ty: [], chk: [],
+      gist: { f: ['p6many', { m: 50, h: 3.92, xs: XS20, x: [40.5, 59.5], leg: [[['a', 'm 을 포함하는 구간'], ['b', '포함하지 않는 구간']]] }], box: ['모평균 m 에 대한 신뢰도 95 % 의 신뢰구간이란, 크기가 n 인 표본을 여러 번 임의추출하여 신뢰구간을 만드는 일을 반복할 때, 구한 신뢰구간 중에서 약 95 % 가 모평균 m 을 포함한다는 뜻이다.'], t: ['그림은 표본을 20번 뽑아 만든 신뢰구간의 한 예이다. 20개 중에서 19개가 m 을 포함한다.'] },
+      cards: [
+        { k: 'see', h: '표본을 여러 번 뽑으면',
+          t0: ['정규분포 ' + NB(NM(50, 10) + ' 을') + ' 따르는 모집단에서 크기가 25 인 표본을 임의추출하여 모평균에 대한 신뢰도 95 % 의 신뢰구간을 만드는 일을 되풀이했다. 가로로 그은 선 하나가 신뢰구간 하나이다.'],
+          f: ['p6many', { m: 50, h: 3.92, xs: XS20, x: [40.5, 59.5], ml: 'm = 50', leg: [[['a', 'm 을 포함하는 구간'], ['b', '포함하지 않는 구간']]], set: [{ on: 5 }, { on: 10 }, { on: 20 }] }],
+          ctl: { k: 'tabs', o: ['5번', '10번', '20번'], v: 0 },
+          cap: function (v) { return ['5개가 모두 m 을 포함한다', '10개 중에서 9개가 m 을 포함한다', '20개 중에서 19개가 m 을 포함한다'][v]; },
+          t: ['표본이 달라지면 표본평균이 달라지므로 구간의 자리도 달라진다. 구간의 길이는 모두 같다. 대부분은 m 을 포함하지만 가끔 빗나가는 것도 있다.', '(예로 든 그림이다. 실제로 뽑으면 빗나가는 개수는 그때그때 조금씩 다르다.)'] },
+        { k: 'word', h: '신뢰도 95 % 의 뜻',
+          f: ['p6boxes', { sp: 13.6, B: [{ c: 20, r: 5, on: [17, 38, 52, 71, 96], k: 'b', bk: 'a' }], leg: [[['.a', 'm 을 포함하는 구간'], ['.b', '포함하지 않는 구간']]] }],
+          cap: '신뢰구간을 100개 만들 때, 점 하나가 신뢰구간 하나이다',
+          box: ['모평균 m 에 대한 신뢰도 95 % 의 신뢰구간이란, 크기가 n 인 표본을 여러 번 임의추출하여 신뢰구간을 만드는 일을 반복할 때, 구한 신뢰구간 중에서 약 95 % 가 모평균 m 을 포함한다는 뜻이다.'],
+          ex: ['크기가 n 인 표본을 1000번 임의추출하여 신뢰도 95 % 의 신뢰구간을 1000개 만들면, 그중에서 약 950개가 모평균을 포함한다.'],
+          t: ['신뢰도는 구간을 만드는 <em>방법</em>이 얼마나 잘 맞는지를 나타낸다. ‘이 일기 예보는 100번 중에서 약 95번 맞는다’라고 말하는 것과 비슷하다.'] },
+        { k: 'see', h: '움직이는 것은 구간이다',
+          t0: ['정규분포 ' + NB(NM(50, 10) + ' 을') + ' 따르는 모집단에서 크기가 25 인 표본을 임의추출한다. 표본평균의 값 ' + NB(xb + ' 를') + ' 바꾸어 가며 신뢰도 95 % 의 신뢰구간이 ' + NB('m = 50 을') + ' 포함하는지 보자.'],
+          f: function (v) { var x = 50 + v, ok = Math.abs(v) <= 3.92; return ['p6ci', { x: [38, 62], m: 50, ml: 'm = 50', mc: 'c', rows: [{ a: x - 3.92, b: x + 3.92, c: x, ck: ok ? 'a' : 'b', la: (x - 3.92).toFixed(2), lb: (x + 3.92).toFixed(2), k: ok ? 'a' : 'b' }] }]; },
+          ctl: { k: 'slide', min: -6, max: 6, step: 1, v: 0, name: '표본평균 바꾸기', lab: function (v) { return NB(xb + ' = ' + (50 + v)); } },
+          cap: function (v) { return Math.abs(v) <= 3.92 ? '이 신뢰구간은 모평균 50 을 포함한다' : '이 신뢰구간은 모평균 50 을 포함하지 않는다'; },
+          t: ['모평균 m 은 상수이므로 움직이지 않는다. 표본을 새로 뽑을 때마다 움직이는 것은 구간이다.', '표본평균의 값이 m 에서 ' + NB('1.96 × ' + fr(10, rt(25)) + ' = 3.92') + ' 이내에 있을 때만 구간이 m 을 포함한다. 그럴 확률이 0.95 이다.'] },
+        { k: 'trap', h: '이미 구한 구간 하나', q: '정규분포를 따르는 모집단에서 표본을 임의추출하여 모평균 m 에 대한 신뢰도 95 % 의 신뢰구간을 구하였더니 ' + NB('46.08 ≤ m ≤ 53.92') + ' 였다. 이 구간에 m 이 속할 확률은 0.95 인가?',
+          f: ['p6ci', { x: [40, 60], rows: [{ a: 46.08, b: 53.92, c: 50, la: '46.08', lb: '53.92', lc: 'x̄ = 50' }] }],
+          bad: '신뢰도가 95 % 이므로 ' + NB('P(46.08 ≤ m ≤ 53.92) = 0.95') + ' 이다.',
+          good: 'm 은 상수이므로 이미 구한 이 구간에 m 은 속하거나 속하지 않거나 둘 중 하나이다.',
+          t: ['0.95 는 표본을 뽑기 전에, 표본에 따라 달라지는 다음 구간이 m 을 포함할 확률이다. ' + NB('(단, σ &gt; 0)'), [J(XB + ' − 1.96' + SN + ' ≤ m', '≤ ' + XB + ' + 1.96' + SN)], '표본을 뽑아 수로 정해진 구간에는 확률을 붙이지 않는다.'] }
+      ] },
+    // ───────── 10. 신뢰구간의 길이 ─────────
+    { id: 'clen', n: '신뢰구간의 길이', s: '신뢰도와 표본의 크기가 길이를 정한다', ty: ['ci', 'nsize'], chk: ['P6.ci', 'P6.nsize'],
+      gist: { f: ['p6ci', { x: [0, 10], rows: [{ a: 2, b: 8, c: 5, lc: 'x̄', len: '2 × 1.96σ/√n' }] }], box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 임의추출한 크기가 n 인 표본으로 모평균을 추정할 때, 신뢰구간의 길이는 ' + NB('(단, σ &gt; 0)'), '신뢰도 95 % 이면 ' + NB('2 × 1.96' + SN), '신뢰도 99 % 이면 ' + NB('2 × 2.58' + SN)], t: ['신뢰도를 높이면 길어지고, 표본의 크기를 크게 하면 짧아진다. 길이를 절반으로 줄이려면 표본의 크기를 4배로 해야 한다.'] },
+      gk: { ci: { f: ['p6ci', { x: [0, 10], rows: [{ a: 2, b: 8, c: 5, la: 'a', lb: 'b', len: 'b − a' }] }], box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 임의추출한 크기가 n 인 표본으로 모평균을 추정할 때, 신뢰구간의 길이는 ' + NB('(단, σ &gt; 0)'), '신뢰도 95 % 이면 ' + NB('2 × 1.96' + SN), '신뢰도 99 % 이면 ' + NB('2 × 2.58' + SN)], t: ['신뢰구간이 ' + NB('a ≤ m ≤ b 일') + ' 때 길이는 ' + NB('b − a') + ' 이다. ' + NB('σ = 14') + ', ' + NB('n = 49') + ' 이고 신뢰도가 95 % 이면 ' + NB('2 × 1.96 × ' + fr(14, rt(49)) + ' = 7.84') + ' 이다.'] },
+        nsize: { f: ['p6len', { k: 78.4, N: 900, ym: 12.5, L: [3.92, '3.92'], from: 400, pt: [[400, '400', '3.92']] }], box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 임의추출한 크기가 n 인 표본으로 모평균을 신뢰도 95 % 로 추정할 때, 신뢰구간의 길이가 L 이하이려면 ' + NB('(단, σ &gt; 0, L &gt; 0)'), NB('2 × 1.96' + SN + ' ≤ L')], t: ['이 부등식을 ' + NB(rt('n') + ' 에') + ' 대하여 풀고 양변을 제곱한다. ' + NB('σ = 20') + ', ' + NB('L = 3.92') + ' 이면 ' + NB(fr(20, rt('n')) + ' ≤ 1') + ' 에서 ' + NB(rt('n') + ' ≥ 20') + ', ' + NB('n ≥ 400') + ' 이다.'] } },
+      cards: [
+        { k: 'rule', h: '신뢰구간의 길이',
+          t0: ['표본평균에서 왼쪽과 오른쪽으로 같은 거리만큼 벌린 구간이므로, 길이는 한쪽 거리의 2배이다.'],
+          f: ['p6ci', { x: [0, 10], set: [{ rows: [{ a: 2.4, b: 7.6, c: 5, lc: 'x̄', half: '1.96σ/√n', len: '2 × 1.96σ/√n' }] }, { rows: [{ a: 1.6, b: 8.4, c: 5, lc: 'x̄', half: '2.58σ/√n', len: '2 × 2.58σ/√n' }] }] }],
+          ctl: { k: 'tabs', o: ['신뢰도 95 %', '신뢰도 99 %'], v: 0 },
+          box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 모집단에서 임의추출한 크기가 n 인 표본으로 모평균을 추정할 때, 신뢰구간의 길이는 ' + NB('(단, σ &gt; 0)'), '신뢰도 95 % 이면 ' + NB('2 × 1.96' + SN), '신뢰도 99 % 이면 ' + NB('2 × 2.58' + SN)],
+          ex: [NB('σ = 10') + ', ' + NB('n = 100') + ' 이고 신뢰도가 95 % 이면 신뢰구간의 길이는', NB('2 × 1.96 × ' + fr(10, rt(100)) + ' = 3.92')],
+          t: ['신뢰구간이 ' + NB('a ≤ m ≤ b 일') + ' 때 길이는 ' + NB('b − a') + ' 이다.'] },
+        { k: 'see', h: '신뢰도를 높이면 길어진다',
+          t0: ['정규분포 ' + NB(NM('m', 10) + ' 을') + ' 따르는 모집단에서 크기가 100 인 표본을 임의추출하여 구한 표본평균이 50 이다. 같은 표본으로 신뢰도만 바꾸어 신뢰구간을 구해 보자.'],
+          f: ['p6ci', { x: [45.5, 54.5], rows: [{ n: '신뢰도 95 %', a: 48.04, b: 51.96, c: 50, la: '48.04', lb: '51.96', len: '3.92' }, { n: '신뢰도 99 %', a: 47.42, b: 52.58, c: 50, la: '47.42', lb: '52.58', len: '5.16', k: 'b' }] }],
+          rh: ['신뢰도', '신뢰구간의 길이'], rows: [['95 %', NB('2 × 1.96 × ' + fr(10, rt(100)) + ' = 3.92')], ['99 %', NB('2 × 2.58 × ' + fr(10, rt(100)) + ' = 5.16')]],
+          t: ['같은 표본이면 ' + NB(SN + ' 는') + ' 그대로이고, 곱하는 수만 1.96 에서 2.58 로 커진다. 그물을 넓게 던질수록 물고기를 놓칠 걱정이 줄어드는 것과 같다. 더 믿을 만하게 말하려면 구간을 넓게 잡아야 한다.'] },
+        { k: 'see', h: '표본의 크기를 크게 하면 짧아진다',
+          t0: ['정규분포 ' + NB(NM('m', 10) + ' 을') + ' 따르는 모집단에서 표본을 임의추출하여 구한 표본평균이 50 이라고 하자. 신뢰도 95 % 를 그대로 두고 표본의 크기를 4배씩 늘려 보자.'],
+          f: ['p6ci', { x: [44, 56], rows: [{ n: 'n = 25', a: 46.08, b: 53.92, c: 50, len: '7.84' }, { n: 'n = 100', a: 48.04, b: 51.96, c: 50, len: '3.92' }, { n: 'n = 400', a: 49.02, b: 50.98, c: 50, len: '1.96' }], set: [{ on: 1 }, { on: 2 }, { on: 3 }] }],
+          ctl: { k: 'step', min: 0, max: 2, v: 0 },
+          cap: function (v) { return [NB('2 × 1.96 × ' + fr(10, rt(25)) + ' = 7.84'), NB('2 × 1.96 × ' + fr(10, rt(100)) + ' = 3.92'), NB('2 × 1.96 × ' + fr(10, rt(400)) + ' = 1.96')][v]; },
+          t: ['n 이 4배가 되면 ' + NB(rt('n') + ' 은') + ' 2배가 되므로 길이는 ' + NB(fr(1, 2) + '배가') + ' 된다. 신뢰도를 낮추지 않고 구간을 좁히려면 표본의 크기를 크게 해야 한다.'] },
+        { k: 'see', h: '표본평균은 길이와 관계가 없다',
+          t0: ['정규분포 ' + NB(NM('m', 10) + ' 을') + ' 따르는 모집단에서 크기가 100 인 표본을 임의추출한다. 표본평균의 값에 따라 신뢰도 95 % 의 신뢰구간이 어떻게 달라지는지 보자.'],
+          f: function (v) { var c = 50 + 2 * v; return ['p6ci', { x: [40, 60], rows: [{ a: c - 1.96, b: c + 1.96, c: c, la: (c - 1.96).toFixed(2), lb: (c + 1.96).toFixed(2), z: 12.5, len: '3.92' }] }]; },
+          ctl: { k: 'slide', min: -3, max: 3, step: 1, v: 0, name: '표본평균 바꾸기', lab: function (v) { return NB(xb + ' = ' + (50 + 2 * v)); } },
+          cap: '자리는 옮겨 가지만 길이는 3.92 그대로이다',
+          t: ['길이를 나타내는 식 ' + NB('2 × 1.96' + SN) + ' 에는 ' + NB(xb + ' 가') + ' 없다. 그래서 표본평균을 몰라도 신뢰구간의 길이는 구할 수 있다.'] },
+        { k: 'walk', h: '신뢰구간의 길이 구하기', q: '모표준편차가 14 인 정규분포를 따르는 모집단에서 크기가 49 인 표본을 임의추출하여 구한 모평균 m 에 대한 신뢰도 95 % 의 신뢰구간이 ' + NB('a ≤ m ≤ b 일') + ' 때, ' + NB('b − a 의') + ' 값은? ' + C95,
+          steps: [[NB('b − a = 2 × 1.96 × ' + fr(14, rt(49))), NB('b − a 는') + ' 신뢰구간의 길이다. 표본평균이 주어지지 않아도 된다.', ['p6ci', { x: [0, 10], rows: [{ a: 2, b: 8, c: 5, la: 'a', lb: 'b', len: 'b − a' }] }]],
+            [NB(fr(14, rt(49)) + ' = 2'), NB(rt(49) + ' = 7') + ' 이다.'],
+            [NB('2 × 1.96 × 2 = 7.84'), '세 수를 곱한다.']], a: '7.84' },
+        { k: 'walk', h: '길이가 주어지고 표본의 크기를 구할 때', q: '모표준편차가 20 인 정규분포를 따르는 모집단에서 크기가 n 인 표본을 임의추출하여 모평균을 신뢰도 95 % 로 추정할 때, 신뢰구간의 길이가 3.92 이하가 되도록 하는 자연수 n 의 최솟값은? ' + C95,
+          steps: [[NB('2 × 1.96 × ' + fr(20, rt('n')) + ' ≤ 3.92'), '신뢰구간의 길이가 3.92 이하라는 것을 부등식으로 나타낸다.', ['p6len', { k: 78.4, N: 900, ym: 12.5, L: [3.92, '3.92'], pt: [[100, '100', '7.84']] }]],
+            [NB(fr(20, rt('n')) + ' ≤ 1'), NB('2 × 1.96 = 3.92') + ' 이므로 양변을 3.92 로 나눈다.'],
+            [NB(rt('n') + ' ≥ 20') + ', ' + NB('n ≥ 400'), '양변에 양수 ' + NB(rt('n') + ' 을') + ' 곱한 뒤, 양변이 모두 양수이므로 제곱한다.', ['p6len', { k: 78.4, N: 900, ym: 12.5, L: [3.92, '3.92'], from: 400, pt: [[100, '100', '7.84'], [400, '400', '3.92', 'g']] }]]], a: '400' },
+        { k: 'walk', h: '길이를 절반으로 줄이려면', q: '정규분포를 따르는 모집단에서 크기가 100 인 표본을 임의추출하여 모평균에 대한 신뢰도 95 % 의 신뢰구간을 구하였다. 신뢰도는 그대로 두고 신뢰구간의 길이를 ' + NB(fr(1, 2) + '배로') + ' 줄이려고 할 때, 필요한 표본의 크기는?',
+          steps: [['길이는 ' + NB('2 × 1.96' + SN) + ' 이다.', '모표준편차 σ 와 신뢰도가 그대로이므로 길이는 ' + NB(rt('n') + ' 에만') + ' 달려 있다.', ['p6ci', { x: [0, 10], rows: [{ n: 'n = 100', a: 1, b: 9, c: 5, len: '처음 길이' }] }]],
+            [NB(rt('n') + ' = 2 × ' + rt(100) + ' = 20'), '분모인 ' + NB(rt('n') + ' 이') + ' 2배가 되어야 길이가 ' + NB(fr(1, 2) + '배가') + ' 된다.'],
+            [NB('n = 400'), '표본의 크기는 4배가 되어야 한다.', ['p6ci', { x: [0, 10], rows: [{ n: 'n = 100', a: 1, b: 9, c: 5, len: '처음 길이' }, { n: 'n = 400', a: 3, b: 7, c: 5, len: '절반' }] }]]], a: '400' },
+        { k: 'trap', h: '표본을 2배로 하면 절반이 될까', q: '정규분포를 따르는 모집단에서 표본을 임의추출하여 신뢰도 95 % 로 모평균을 추정한다. 표본의 크기를 2배로 하면 신뢰구간의 길이는 몇 배가 되는가?',
+          f: ['p6len', { k: 39.2, N: 480, ym: 6.6, pt: [[100, '100', '3.92'], [200, '200', '2.77', 'b'], [400, '400', '1.96', 'g']] }],
+          cap: '모표준편차가 10 일 때의 그래프이다. 2.77 은 소수점 아래 셋째 자리에서 반올림한 값이다',
+          bad: '표본의 크기가 2배이므로 길이는 ' + NB(fr(1, 2) + '배가') + ' 된다.',
+          good: NB(rt('n') + ' 이') + ' ' + NB(rt(2) + '배가') + ' 되므로 길이는 ' + NB(fr(1, rt(2)) + '배가') + ' 된다.',
+          t: ['길이는 n 이 아니라 ' + NB(rt('n') + ' 에') + ' 반비례한다. 그래프에서 n 이 100 에서 200 이 되어도 길이는 절반까지 줄지 않고, 400 이 되어야 절반이 된다.'] }
+      ] },
+    // ───────── 11. 모비율과 표본비율 ─────────
+    { id: 'prop', n: '모비율과 표본비율', s: '전체에서의 비율과 뽑은 것에서의 비율', ty: ['phat1'], chk: ['P6.phat1'],
+      gist: { f: ['p6pop', mo({ sm: SMP[0], br: 'p̂ = 3/10' }, POP)], box: ['모집단에서 어떤 특성을 갖는 대상의 비율을 모비율이라 하고 p 로 나타낸다.', '모집단에서 임의추출한 표본에서 그 특성을 갖는 대상의 비율을 표본비율이라 하고 ' + NB(PH + ' 으로') + ' 나타낸다.', '크기가 n 인 표본에서 그 특성을 갖는 대상이 추출된 횟수를 X 라 하면 ' + NB(PH + ' = ' + fr('X', 'n'))], t: ['붉은 점이 그 특성을 갖는 대상이다. 모집단 50명 중에서 20명, 표본 10명 중에서 3명이다.'] },
+      cards: [
+        { k: 'word', h: '모비율과 표본비율',
+          t0: ['어느 동아리의 학생 50명 중에서 안경을 쓴 학생은 20명이다. 이 중에서 10명을 임의추출하였더니 3명이 안경을 쓰고 있었다.'],
+          f: ['p6pop', mo({ sm: SMP[0], br: 'p̂ = 3/10', leg: [[['.b', '안경을 쓴 학생'], ['.x', '쓰지 않은 학생']]] }, POP)],
+          box: ['모집단에서 어떤 특성을 갖는 대상의 비율을 그 특성에 대한 <em>모비율</em>이라 하고, 기호 p 로 나타낸다.', '모집단에서 임의추출한 표본에서 어떤 특성을 갖는 대상의 비율을 그 특성에 대한 <em>표본비율</em>이라 하고, 기호 ' + NB(PH + ' 으로') + ' 나타낸다.'],
+          ex: ['모집단이 동아리의 학생 50명이고 특성이 ‘안경을 썼다’일 때, 모비율은 ' + NB('p = ' + fr(20, 50) + ' = ' + fr(2, 5)) + ' 이고 표본비율은 ' + NB(PH + ' = ' + fr(3, 10)) + ' 이다.'],
+          t: [NB(PH + ' 은') + ' ‘피 햇’이라고 읽는다. p 위에 모자를 씌운 모양이다.'] },
+        { k: 'see', h: '표본비율은 표본마다 다르다',
+          t0: ['50명 중에서 20명이 안경을 쓴 동아리에서 10명을 임의추출하는 일을 3번 하였다.'],
+          f: ['p6pop', mo({ leg: [[['.b', '안경을 쓴 학생'], ['.x', '쓰지 않은 학생']]], set: [{ sm: SMP[0], br: 'p̂ = 3/10' }, { sm: SMP[1], br: 'p̂ = 5/10' }, { sm: SMP[2], br: 'p̂ = 4/10' }] }, POP)],
+          ctl: { k: 'tabs', o: ['첫째 표본', '둘째 표본', '셋째 표본'], v: 0 },
+          cap: function (v) { return '표본 10명 중에서 ' + [3, 5, 4][v] + '명이 안경을 썼다'; },
+          t: ['모비율 ' + NB('p = ' + fr(2, 5) + ' 는') + ' 변하지 않는 값이지만, 표본비율 ' + NB(PH + ' 은') + ' 어떤 표본이 뽑히는지에 따라 달라지는 확률변수이다. 모평균 m 과 표본평균 ' + NB(XB + ' 의') + ' 관계와 같다.'] },
+        { k: 'rule', h: '표본비율을 식으로 나타내기',
+          f: ['p6boxes', { sp: 13, B: [{ c: 20, r: 5, on: seq(0, 34), k: 'b', bk: 'x' }], leg: [[['.b', '특성을 갖는 대상'], ['.x', '갖지 않는 대상']]] }],
+          cap: '크기가 100 인 표본이다. 붉은 점은 35개이다',
+          box: ['모집단에서 임의추출한 크기가 n 인 표본에서 어떤 특성을 갖는 대상이 추출된 횟수를 확률변수 X 라 할 때, 표본비율 ' + NB(PH + ' 은'), NB(PH + ' = ' + fr('X', 'n'))],
+          ex: ['그림에서 ' + NB('n = 100') + ', ' + NB('X = 35') + ' 이므로 ' + NB(PH + ' = ' + fr(35, 100) + ' = 0.35') + ' 이다.'],
+          t: ['표본의 크기 n 은 분모에, 특성을 갖는 대상의 개수는 분자에 쓴다. 비율이므로 ' + NB(PH + ' 의') + ' 값은 0 이상 1 이하이다.'] },
+        { k: 'walk', h: '표본비율 구하기', q: '어느 지역의 주민 중에서 200명을 임의추출하여 조사하였더니 140명이 공원을 새로 만드는 것에 찬성하였다. 이때 공원을 새로 만드는 것에 찬성하는 주민의 표본비율 ' + NB(PH + ' 의') + ' 값은?',
+          steps: [[NB('n = 200') + ', ' + NB('X = 140'), '표본의 크기는 200 이고, 그중 찬성한 주민은 140명이다.', ['p6boxes', { sp: 13, B: [{ c: 20, r: 10, on: seq(0, 139), k: 'b', bk: 'x' }], leg: [[['.b', '찬성한 주민'], ['.x', '그 밖의 주민']]] }]],
+            [NB(PH + ' = ' + fr(140, 200) + ' = ' + fr(7, 10)), '찬성한 사람의 수를 표본의 크기로 나눈다.']], a: fr(7, 10) },
+        { k: 'trap', h: '모비율과 표본비율을 섞어 썼다', q: '어느 도시 고등학생의 60 % 가 버스로 통학한다고 한다. 이 도시의 고등학생 중에서 200명을 임의추출하였더니 130명이 버스로 통학하고 있었다. 버스로 통학하는 학생의 표본비율 ' + NB(PH + ' 의') + ' 값은?',
+          f: ['p6boxes', { w: 134, B: [{ c: 10, r: 10, on: seq(0, 59), k: 'b', bk: 'x', t: '모집단', d: 'p = 0.6', dc: K.RED }, { c: 10, r: 10, on: seq(0, 64), k: 'c', bk: 'x', t: '표본', d: 'p̂ = 0.65', dc: K.AMB }] }],
+          cap: '점 하나가 전체의 1 % 를 나타낸다',
+          bad: '60 % 라고 하였으므로 ' + NB(PH + ' = 0.6') + ' 이다.',
+          good: '뽑은 200명 중에서 130명이므로 ' + NB(PH + ' = ' + fr(130, 200) + ' = 0.65') + ' 이다.',
+          t: ['0.6 은 이 도시의 고등학생 전체에서의 비율이므로 모비율 p 이다. 표본비율은 뽑은 표본만 보고 구한다.'] }
+      ] },
+    // ───────── 12. 표본비율의 분포 ─────────
+    { id: 'pdist', n: '표본비율의 분포', s: '평균은 p, 분산은 pq를 n으로 나눈 값', ty: ['phat'], chk: ['P6.phat'],
+      gist: { f: ['p5norm', { c: [{ m: 0, s: 1 }], x: [-3.6, 3.6], ax: [0], xt: [[0, 'p', K.RED]], xn: 'p̂', sd: [[0, 1, 'σ(p̂)']] }], box: ['모비율이 p 인 모집단에서 임의추출한 크기가 n 인 표본의 표본비율 ' + NB(PH + ' 에') + ' 대하여 ' + PP, J('E(' + PH + ') = p,', 'V(' + PH + ') = ' + PQ + ',', 'σ(' + PH + ') = ' + rt(PQ)), 'n 이 충분히 크면 ' + NB(PH + ' 은') + ' 근사적으로 정규분포 ' + NB('N(p, ' + PQ + ') 을') + ' 따른다.'], t: [NB('p = 0.2') + ', ' + NB('n = 100') + ' 이면 평균은 0.2, 분산은 ' + NB(fr('0.2 × 0.8', 100) + ' = 0.0016') + ', 표준편차는 0.04 이다.'] },
+      cards: [
+        { k: 'see', h: '횟수를 표본의 크기로 나누면',
+          t0: ['어떤 특성에 대한 모비율이 0.2 인 모집단에서 크기가 100 인 표본을 임의추출할 때, 그 특성을 갖는 대상이 추출된 횟수를 X 라 하면 X 는 이항분포 ' + NB('B(100, 0.2) 를') + ' 따른다. 표본비율은 ' + NB(PH + ' = ' + fr('X', 100)) + ' 이다.'],
+          f: ['p5bin', { n: 100, p: .2, x: [7, 33], ct: 1, set: [{ tl: [[12, '12'], [16, '16'], [20, '20', K.RED], [24, '24'], [28, '28']], xn: 'x' }, { tl: [[12, '0.12'], [16, '0.16'], [20, '0.2', K.RED], [24, '0.24'], [28, '0.28']], xn: 'p̂' }] }],
+          ctl: { k: 'tabs', o: ['횟수 X', '표본비율 ' + PH], v: 0 },
+          cap: function (v) { return ['X 의 평균은 ' + NB('100 × 0.2 = 20') + ' 이다', NB(PH + ' 의') + ' 평균은 ' + NB(fr(20, 100) + ' = 0.2') + ' 이고, 이것은 모비율과 같다'][v]; },
+          t: ['막대의 모양은 그대로이고 가로축의 눈금만 ' + NB(fr(1, 100) + '배가') + ' 된다. 그래서 표본비율의 분포는 이항분포에서 바로 얻을 수 있다.'] },
+        { k: 'rule', h: '표본비율의 평균, 분산, 표준편차',
+          t0: ['어떤 특성에 대한 모비율이 p 인 모집단에서 크기가 n 인 표본을 임의추출하면, 그 특성을 갖는 대상이 추출된 횟수 X 는 이항분포 ' + NB('B(n, p) 를') + ' 따르므로 ' + NB('E(X) = np') + ', ' + NB('V(X) = npq') + ' 이다. ' + NB(PH + ' = ' + fr('X', 'n') + ' 이므로') + ' 다음과 같다.', [NB('E(' + PH + ') = ' + fr(1, 'n') + 'E(X) = ' + fr(1, 'n') + ' × np = p'), J('V(' + PH + ') = ' + fr(1, 'n<sup>2</sup>') + 'V(X) =', fr(1, 'n<sup>2</sup>') + ' × npq = ' + PQ)]],
+          f: ['p5norm', { c: [{ m: 0, s: 1 }], x: [-3.6, 3.6], ax: [0], xt: [[0, 'p', K.RED]], xn: 'p̂', sd: [[0, 1, 'σ(p̂)']] }],
+          box: ['모비율이 p 인 모집단에서 임의추출한 크기가 n 인 표본의 표본비율 ' + NB(PH + ' 에') + ' 대하여 ' + PP, NB('E(' + PH + ') = p'), NB('V(' + PH + ') = ' + PQ), NB('σ(' + PH + ') = ' + rt(PQ))],
+          ex: ['모비율이 0.2 인 모집단에서 크기가 100 인 표본을 임의추출하면 ' + NB('q = 1 − 0.2 = 0.8') + ' 이므로', NB('E(' + PH + ') = 0.2'), NB('V(' + PH + ') = ' + fr('0.2 × 0.8', 100) + ' = 0.0016'), NB('σ(' + PH + ') = ' + rt('0.0016') + ' = 0.04')] },
+        { k: 'walk', h: '표본비율의 표준편차 구하기', q: '모비율이 ' + NB(fr(9, 10) + ' 인') + ' 모집단에서 크기가 100 인 표본을 임의추출할 때, 표본비율 ' + NB(PH + ' 의') + ' 표준편차는?',
+          steps: [[NB('q = 1 − ' + fr(9, 10) + ' = ' + fr(1, 10)), '그 특성을 갖지 않는 대상의 비율이다.'],
+            [J('V(' + PH + ') = ' + fr(PQ1, 100) + ' =', fr(9, 100) + ' × ' + fr(1, 100) + ' = ' + fr(9, 10000)), NB('V(' + PH + ') = ' + PQ) + ' 에 넣는다.'],
+            [J('σ(' + PH + ') = ' + rt(fr(9, 10000)) + ' =', fr(3, 100)), '분산의 양의 제곱근이다.', ['p5norm', { c: [{ m: .9, s: .03 }], x: [.795, 1.005], ax: [.9], xt: [[.84, '0.84'], [.87, '0.87'], [.9, '0.9', K.RED], [.93, '0.93'], [.96, '0.96']], xn: 'p̂', sd: [[.9, .93, '0.03']] }]]], a: fr(3, 100) },
+        { k: 'rule', h: '표본비율과 정규분포',
+          t0: ['모비율이 0.2 인 모집단에서 크기가 n 인 표본을 임의추출할 때 표본비율 ' + NB(PH + ' 의') + ' 분포를 막대로, 평균과 분산이 같은 정규분포곡선을 붉은 선으로 나타냈다.'],
+          f: ['p5bin', { p: .2, cv: 1, xn: 'p̂', set: [{ n: 10, x: [0, 6], tl: [[0, '0'], [2, '0.2', K.RED], [4, '0.4'], [6, '0.6']], t: 'n = 10' }, { n: 100, x: [0, 60], tl: [[0, '0'], [20, '0.2', K.RED], [40, '0.4'], [60, '0.6']], t: 'n = 100' }] }],
+          ctl: { k: 'tabs', o: ['n = 10', 'n = 100'], v: 0 },
+          cap: function (v) { return [NB('np = 2 이므로') + ' n 이 충분히 크다고 할 수 없다. 막대와 곡선이 어긋난다', NB('np = 20') + ', ' + NB('nq = 80 이므로') + ' n 이 충분히 크다. 막대와 곡선이 거의 겹친다'][v]; },
+          box: ['모비율이 p 인 모집단에서 임의추출한 크기가 n 인 표본의 표본비율 ' + NB(PH + ' 은') + ' n 이 충분히 크면 근사적으로 정규분포 ' + NB('N(p, ' + PQ + ') 을') + ' 따른다. ' + PP, '이때 ' + NB('Z = ' + fr(PH + ' − p', rt(PQ)) + ' 는') + ' 근사적으로 표준정규분포 ' + NB('N(0, 1) 을') + ' 따른다.'],
+          t: ['일반적으로 ' + NB('np ≥ 5') + ' 이고 ' + NB('nq ≥ 5') + ' 이면 n 이 충분히 크다고 본다.'] },
+        { k: 'see', h: '표본이 커지면 모비율 가까이에 모인다',
+          t0: ['모비율이 0.5 인 모집단에서 크기가 n 인 표본을 임의추출할 때, 표본비율 ' + NB(PH + ' 이') + ' 근사적으로 따르는 정규분포의 곡선이다.'],
+          f: ['p5norm', { x: [.13, .87], ym: 40, ax: [.5], xn: 'p̂', xt: [[.2, '0.2'], [.3, '0.3'], [.4, '0.4'], [.5, '0.5', K.RED], [.6, '0.6'], [.7, '0.7'], [.8, '0.8']], set: [{ c: [{ m: .5, s: .1, k: 'a', t: 'n = 25', at: [.6, 9, 's'] }] }, { c: [{ m: .5, s: .1, k: 'x', dash: 1 }, { m: .5, s: .05, k: 'a', t: 'n = 100', at: [.555, 9, 's'] }] }, { c: [{ m: .5, s: .1, k: 'x', dash: 1 }, { m: .5, s: .025, k: 'a', t: 'n = 400', at: [.549, 14, 's'] }] }] }],
+          ctl: { k: 'tabs', o: ['n = 25', 'n = 100', 'n = 400'], v: 0 },
+          cap: function (v) { return '표준편차는 ' + NB(rt(fr('0.5 × 0.5', [25, 100, 400][v])) + ' = ' + [0.1, 0.05, 0.025][v]) + ' 이다'; },
+          t: ['표본의 크기가 4배가 되면 표준편차는 ' + NB(fr(1, 2) + '배가') + ' 된다. 많이 조사할수록 표본비율이 모비율 가까이에 있을 확률이 커진다.'] },
+        { k: 'walk', h: '표본비율의 확률 구하기', q: '어느 도시 고등학생의 20 % 가 자전거로 통학한다고 한다. 이 도시의 고등학생 중에서 400명을 임의추출할 때, 자전거로 통학하는 학생의 비율이 0.17 이상 0.24 이하일 확률은? ' + NB('(단, P(0 ≤ Z ≤ 1.5) = 0.4332,') + ' ' + NB('P(0 ≤ Z ≤ 2) = 0.4772)'),
+          steps: [[J('σ(' + PH + ') = ' + rt(fr('0.2 × 0.8', 400)) + ' =', rt('0.0004') + ' = 0.02'), '모비율이 0.2 이므로 ' + NB('q = 0.8') + ' 이다.'],
+            [NB(PH + ' 은') + ' 근사적으로 정규분포 ' + NB('N(0.2, 0.02<sup>2</sup>) 을') + ' 따른다.', NB('400 × 0.2 = 80') + ', ' + NB('400 × 0.8 = 320') + ' 이 모두 5 이상이므로 400 은 충분히 크다.'],
+            [J('P(0.17 ≤ ' + PH + ' ≤ 0.24) =', 'P(' + fr('0.17 − 0.2', '0.02') + ' ≤ Z ≤ ' + fr('0.24 − 0.2', '0.02') + ') =', 'P(−1.5 ≤ Z ≤ 2)'), '표본비율의 평균 0.2 를 빼고 표준편차 0.02 로 나눈다.', ['p5norm', NC(.2, .02, [-1.5, 0, 2], [[-1.5, 0, 'c'], [0, 2, 'a']], { zr: 1, xn: 'p̂' })]],
+            [NB('0.4332 + 0.4772 = 0.9104'), '0 을 끼고 있으므로 두 넓이를 더한다.']], a: '0.9104' },
+        { k: 'walk', h: '인원수로 물을 때', q: '어느 지역 주민의 50 % 가 도서관을 이용한다고 한다. 이 지역 주민 중에서 100명을 임의추출할 때, 도서관을 이용하는 주민이 ' + NB('55명 이상') + ' ' + NB('60명 이하일') + ' 확률을 표본비율의 분포를 이용하여 구하면? ' + NB('(단, P(0 ≤ Z ≤ 1) = 0.3413,') + ' ' + NB('P(0 ≤ Z ≤ 2) = 0.4772)'),
+          steps: [[NB(fr(55, 100) + ' ≤ ' + PH + ' ≤ ' + fr(60, 100)), '인원수를 표본의 크기 100 으로 나누어 표본비율로 바꾼다.'],
+            [J('σ(' + PH + ') = ' + rt(fr('0.5 × 0.5', 100)) + ' =', '0.05'), NB('np = 50') + ', ' + NB('nq = 50') + ' 이 모두 5 이상이므로 ' + NB(PH + ' 은') + ' 근사적으로 정규분포 ' + NB('N(0.5, 0.05<sup>2</sup>) 을') + ' 따른다.'],
+            [J('P(0.55 ≤ ' + PH + ' ≤ 0.6) =', 'P(' + fr('0.55 − 0.5', '0.05') + ' ≤ Z ≤ ' + fr('0.6 − 0.5', '0.05') + ') =', 'P(1 ≤ Z ≤ 2)'), '표준화한다.', ['p5norm', NC(.5, .05, [-1, 0, 1, 2], [[1, 2, 'g']], { zr: 1, xn: 'p̂' })]],
+            [NB('0.4772 − 0.3413 = 0.1359'), '둘 다 0 의 오른쪽에 있으므로 큰 넓이에서 작은 넓이를 뺀다.']], a: '0.1359' },
+        { k: 'trap', h: '분산을 표준편차로 썼다', q: '모비율이 0.2 인 모집단에서 크기가 100 인 표본을 임의추출할 때, 표본비율 ' + NB(PH + ' 의') + ' 표준편차는?',
+          f: ['p5norm', { c: [{ m: .2, s: .04 }], x: [.06, .34], ax: [.2], xt: [[.12, '0.12'], [.16, '0.16'], [.2, '0.2', K.RED], [.24, '0.24'], [.28, '0.28']], xn: 'p̂', sd: [[.2, .24, '0.04']] }],
+          bad: NB(fr('0.2 × 0.8', 100) + ' = 0.0016') + ' 이므로 표준편차는 0.0016 이다.',
+          good: '0.0016 은 분산이다. 표준편차는 ' + NB(rt('0.0016') + ' = 0.04') + ' 이다.',
+          t: ['표준편차는 분산의 양의 제곱근이다. ' + NB('0.04<sup>2</sup> = 0.0016') + ' 인지 거꾸로 확인하면 실수를 막을 수 있다.'] }
+      ] },
+    // ───────── 13. 모비율의 신뢰구간 ─────────
+    { id: 'pci', n: '모비율의 신뢰구간', s: '표본비율에서 빼고 더한다', ty: ['pb', 'pci'], chk: ['P6.pb', 'P6.pci'],
+      gist: { f: ['p6ci', { x: [0, 10], rows: [{ a: 1.4, b: 8.6, c: 5, lc: 'p̂', half: '1.96√(p̂q̂/n)' }] }], box: ['모집단에서 임의추출한 크기가 n 인 표본의 표본비율의 값이 ' + NB(PH + ' 이고') + ' n 이 충분히 클 때, 모비율 p 에 대한 신뢰도 95 % 의 신뢰구간은 ' + QQ, J(PH + ' − 1.96' + rt(PQH) + ' ≤ p', '≤ ' + PH + ' + 1.96' + rt(PQH))], t: ['신뢰도 99 % 의 신뢰구간은 1.96 대신 2.58 을 쓴다.'] },
+      gk: { pb: { f: ['p6ci', { x: [.12, .28], rows: [{ a: .1608, b: .2392, c: .2, la: '0.1608', lb: '0.2392', lc: 'p̂ = 0.2', half: '0.0392' }] }], box: ['모집단에서 임의추출한 크기가 n 인 표본의 표본비율의 값이 ' + NB(PH + ' 이고') + ' n 이 충분히 클 때, 모비율 p 에 대한 신뢰도 95 % 의 신뢰구간은 ' + QQ, J(PH + ' − 1.96' + rt(PQH) + ' ≤ p', '≤ ' + PH + ' + 1.96' + rt(PQH))], t: [NB('n = 400') + ', ' + NB(PH + ' = 0.2') + ' 이면 ' + NB('1.96 × ' + rt(fr('0.2 × 0.8', 400)) + ' = 0.0392') + ' 이므로 신뢰구간은 ' + NB('0.1608 ≤ p ≤ 0.2392') + ' 이다.'] },
+        pci: { f: ['p6ci', { x: [0, 10], rows: [{ a: 1.4, b: 8.6, c: 5, la: 'a', lb: 'b', lc: 'p̂', len: 'b − a' }] }], box: ['모집단에서 임의추출한 크기가 n 인 표본의 표본비율의 값이 ' + NB(PH + ' 이고') + ' n 이 충분히 클 때, 모비율 p 에 대한 신뢰구간의 길이는 ' + QQ, '신뢰도 95 % 이면 ' + NB('2 × 1.96' + rt(PQH)), '신뢰도 99 % 이면 ' + NB('2 × 2.58' + rt(PQH))], t: [NB('n = 400') + ', ' + NB(PH + ' = 0.2') + ' 이고 신뢰도가 95 % 이면 ' + NB('2 × 1.96 × 0.02 = 0.0784') + ' 이다.'] } },
+      cards: [
+        { k: 'see', h: '모비율 대신 표본비율을 넣는다',
+          t0: ['표본비율 ' + NB(PH + ' 은') + ' n 이 충분히 크면 근사적으로 정규분포 ' + NB('N(p, ' + PQ + ') 을') + ' 따르므로, 모평균을 추정할 때와 같은 방법으로 다음을 얻는다. ' + PP, [J('P(' + PH + ' − 1.96' + rt(PQ) + ' ≤ p', '≤ ' + PH + ' + 1.96' + rt(PQ) + ')', '= 0.95')], '그런데 구간의 두 끝에 우리가 모르는 p 와 q 가 들어 있다. 그래서 그 자리에 표본에서 구한 ' + NB(PH + ' 과') + ' ' + NB(QH + ' 을') + ' 넣는다. ' + QQ],
+          f: ['p6ci', { x: [.11, .25], rows: [{ n: 'p = 0.2 를 넣은 구간', a: .1408, b: .2192, c: .18, la: '0.1408', lb: '0.2192', k: 'x' }, { n: 'p̂ = 0.18 을 넣은 구간', a: .1423, b: .2177, c: .18, la: '0.1423', lb: '0.2177', lc: '0.18' }] }],
+          cap: '모비율이 0.2 인 모집단에서 크기가 400 인 표본을 임의추출하여 ' + NB(PH + ' = 0.18 을') + ' 얻었을 때이다',
+          t: ['n 이 충분히 크면 ' + NB(PH + ' 은') + ' p 에 가까우므로 두 구간은 거의 같다. (끝값은 소수점 아래 다섯째 자리에서 반올림하였다.)'] },
+        { k: 'rule', h: '모비율에 대한 신뢰구간',
+          f: ['p6ci', { x: [0, 10], set: [{ rows: [{ a: 1.5, b: 8.5, c: 5, lc: 'p̂', half: '1.96√(p̂q̂/n)' }] }, { rows: [{ a: .6, b: 9.4, c: 5, lc: 'p̂', half: '2.58√(p̂q̂/n)' }] }] }],
+          ctl: { k: 'tabs', o: ['신뢰도 95 %', '신뢰도 99 %'], v: 0 },
+          box: ['모집단에서 임의추출한 크기가 n 인 표본의 표본비율의 값이 ' + NB(PH + ' 이고') + ' n 이 충분히 클 때, 모비율 p 에 대한 <em>신뢰구간</em>은 ' + QQ, '신뢰도 95 % 일 때 ' + J(PH + ' − 1.96' + rt(PQH) + ' ≤ p', '≤ ' + PH + ' + 1.96' + rt(PQH)), '신뢰도 99 % 일 때 ' + J(PH + ' − 2.58' + rt(PQH) + ' ≤ p', '≤ ' + PH + ' + 2.58' + rt(PQH))],
+          t: ['일반적으로 ' + NB('n' + PH + ' ≥ 5') + ' 이고 ' + NB('n' + QH + ' ≥ 5') + ' 이면 n 이 충분히 크다고 본다.'] },
+        { k: 'walk', h: '신뢰도 95 % 의 신뢰구간', q: '어느 도시의 시민 400명을 임의추출하여 조사하였더니 80명이 자전거를 이용한다고 답하였다. 이 도시 전체 시민 중에서 자전거를 이용하는 시민의 비율 p 에 대한 신뢰도 95 % 의 신뢰구간을 구하시오. ' + C95,
+          steps: [[NB(PH + ' = ' + fr(80, 400) + ' = 0.2') + ', ' + NB(QH + ' = 0.8'), '표본비율부터 구한다. ' + NB('400 × 0.2 = 80') + ', ' + NB('400 × 0.8 = 320') + ' 이 모두 5 이상이므로 400 은 충분히 크다.'],
+            [J(rt(fr('0.2 × 0.8', 400)) + ' =', rt('0.0004') + ' = 0.02'), '근호 안을 먼저 계산한다.'],
+            [NB('1.96 × 0.02 = 0.0392'), '신뢰도 95 % 이므로 1.96 을 곱한다.'],
+            [NB('0.2 − 0.0392 ≤ p ≤ 0.2 + 0.0392'), '표본비율에서 빼고 더한다.', ['p6ci', { x: [.13, .27], rows: [{ a: .1608, b: .2392, c: .2, la: '0.1608', lb: '0.2392', lc: 'p̂ = 0.2', half: '0.0392' }] }]]], a: NB('0.1608 ≤ p ≤ 0.2392') },
+        { k: 'walk', h: '신뢰도 99 % 의 신뢰구간', q: '어느 지역의 고등학생 100명을 임의추출하여 조사하였더니 50명이 아침 식사를 한다고 답하였다. 이 지역 전체 고등학생 중에서 아침 식사를 하는 학생의 비율 p 에 대한 신뢰도 99 % 의 신뢰구간을 구하시오. ' + C99,
+          steps: [[NB(PH + ' = ' + fr(50, 100) + ' = 0.5') + ', ' + NB(QH + ' = 0.5'), NB('100 × 0.5 = 50') + ' 은 5 이상이므로 100 은 충분히 크다.'],
+            [J(rt(fr('0.5 × 0.5', 100)) + ' =', rt('0.0025') + ' = 0.05'), '근호 안을 먼저 계산한다.'],
+            [NB('2.58 × 0.05 = 0.129'), '신뢰도 99 % 이므로 2.58 을 곱한다.'],
+            [NB('0.5 − 0.129 ≤ p ≤ 0.5 + 0.129'), '표본비율에서 빼고 더한다.', ['p6ci', { x: [.25, .75], rows: [{ a: .371, b: .629, c: .5, la: '0.371', lb: '0.629', lc: 'p̂ = 0.5', half: '0.129' }] }]]], a: NB('0.371 ≤ p ≤ 0.629') },
+        { k: 'walk', h: '신뢰구간의 길이 구하기', q: '어느 도서관의 회원 2100명을 임의추출하여 조사하였더니 630명이 전자책을 이용한다고 답하였다. 이 도서관 전체 회원 중에서 전자책을 이용하는 회원의 비율 p 에 대한 신뢰도 95 % 의 신뢰구간이 ' + NB('a ≤ p ≤ b 일') + ' 때, ' + NB('b − a 의') + ' 값은? ' + C95,
+          steps: [[NB(PH + ' = ' + fr(630, 2100) + ' = 0.3') + ', ' + NB(QH + ' = 0.7'), '표본비율부터 구한다. ' + NB('2100 × 0.3 = 630') + ', ' + NB('2100 × 0.7 = 1470') + ' 이 모두 5 이상이므로 2100 은 충분히 크다.'],
+            [J(rt(fr('0.3 × 0.7', 2100)) + ' =', rt('0.0001') + ' = 0.01'), NB('0.3 × 0.7 = 0.21') + ' 이고 ' + NB('0.21 ÷ 2100 = 0.0001') + ' 이다.'],
+            [NB('b − a = 2 × 1.96 × 0.01 = 0.0392'), '신뢰구간의 길이는 한쪽 거리의 2배이다.', ['p6ci', { x: [.265, .335], rows: [{ a: .2804, b: .3196, c: .3, la: 'a', lb: 'b', lc: 'p̂ = 0.3', len: '0.0392' }] }]]], a: '0.0392' },
+        { k: 'walk', h: '신뢰구간에서 거꾸로 구하기', q: '모집단에서 크기가 n 인 표본을 임의추출하여 구한 모비율 p 에 대한 신뢰도 95 % 의 신뢰구간이 ' + NB('0.4804 ≤ p ≤ 0.5196') + ' 일 때, n 의 값은? (단, n 은 충분히 크고, ' + NB('P(|Z| ≤ 1.96) = 0.95 이다.)'),
+          steps: [[NB(PH + ' = ' + fr('0.4804 + 0.5196', 2) + ' = 0.5'), '표본비율은 신뢰구간의 한가운데이다.', ['p6ci', { x: [.465, .535], rows: [{ a: .4804, b: .5196, c: .5, la: '0.4804', lb: '0.5196', lc: 'p̂ = 0.5', half: '0.0196' }] }]],
+            [J('1.96 × ' + rt(fr('0.5 × 0.5', 'n')) + ' =', '0.5196 − 0.5 = 0.0196'), '가운데에서 끝까지의 길이다.'],
+            [NB(rt(fr('0.25', 'n')) + ' = 0.01'), '양변을 1.96 으로 나눈다.'],
+            [NB(fr('0.25', 'n') + ' = 0.0001') + ', ' + NB('n = 2500'), '양변을 제곱하여 n 을 구한다.']], a: '2500' },
+        { k: 'see', h: '여론조사의 표본오차',
+          t0: ['유권자 2400명을 임의추출하여 조사하였더니 40 % 가 어느 후보를 지지하였다. 뉴스에서는 이 결과를 ‘신뢰도 95 %, 표본오차 ' + PT(1.96) + '’라고 전한다.'],
+          f: ['p6ci', { x: [36, 44], rows: [{ a: 38.04, b: 41.96, c: 40, la: '38.04 %', lb: '41.96 %', lc: '40 %', half: '1.96' }] }],
+          cap: J('1.96 × ' + rt(fr('0.4 × 0.6', 2400)) + ' =', '1.96 × 0.01 = 0.0196') + ' 이고, 백분율로는 1.96 % 이다',
+          t: ['표본오차 ' + PT(1.96) + '는 신뢰구간에서 표본비율에 더하고 빼는 값이다. 지지율이 40 % 라는 말은 전체 유권자의 지지율이 정확히 40 % 라는 뜻이 아니라, 신뢰도 95 % 로 38.04 % 이상 41.96 % 이하라고 추정한다는 뜻이다.', '흔히 보는 ' + PT(3.1) + '는 1000명쯤을 조사하고 표본비율이 0.5 라고 보았을 때의 값이다. ' + NB('1.96 × ' + rt(fr('0.5 × 0.5', 1000)) + ' 는') + ' 소수점 아래 넷째 자리에서 반올림하면 0.031 이다.'] },
+        { k: 'trap', h: '길이를 절반만 구했다', q: '모집단에서 크기가 400 인 표본을 임의추출하여 구한 표본비율이 0.2 이다. 모비율 p 에 대한 신뢰도 95 % 의 신뢰구간의 길이는? ' + C95,
+          f: ['p6ci', { x: [.13, .27], rows: [{ a: .1608, b: .2392, c: .2, lc: 'p̂ = 0.2', half: '0.0392', len: '0.0784' }] }],
+          bad: NB('1.96 × ' + rt(fr('0.2 × 0.8', 400)) + ' = 0.0392') + ' 이므로 길이는 0.0392 이다.',
+          good: '0.0392 는 가운데에서 한쪽 끝까지의 거리이다. 길이는 ' + NB('2 × 0.0392 = 0.0784') + ' 이다.',
+          t: ['신뢰구간은 표본비율에서 양쪽으로 벌린 구간이므로 길이를 구할 때는 2 를 곱해야 한다.'] }
+      ] }
+  ];
+  /* 글 다듬기: ① NB 묶음 바로 뒤에 한 칸 띄고 오는 조사·어미("… = 3/5 이다")가 줄 끝에서 혼자 떨어지지 않게 묶음째 한 덩어리(.nbu.mxg)로 싼다.
+     칸보다 넓으면 MX.fit 이 바깥 묶음만 푼다. ② 짧은 따옴표 말(“모두 뒷면”)과 거기 붙은 조사가 줄 사이에서 갈리지 않게 묶는다. 그림에 넘기는 글은 건드리지 않는다. */
+  var JOSA = {};
+  '의 일 인 에 에서 에서의 에서는 에서도 에는 에도 가 이 은 는 을 를 와 과 로 으로 로의 도 만 다 이다 이고 고 이며 며 이므로 므로 이면 면 이라 라 이라고 라고 이라는 라는 이야 야 이어야 여야 이니까 이지만 인데 인지 인가 임을 까지 까지의 부터 보다 만큼 씩 처럼 마다 뿐이다'.split(' ').forEach(function (w) { JOSA[w] = 1; });
+  function glue(s) {
+    var OP = '<span class="nbu">', out = '', i = 0, j, k, d, a, b, m;
+    // 동전의 결과를 적은 순서쌍 (앞, 뒤) 는 쉼표 뒤에서 줄이 바뀌지 않게 통째로 묶는다.
+    s = s.replace(/\((?:앞|뒤)(?:, (?:앞|뒤))+\)/g, function (q) { return OP + q + '</span>'; });
+    while ((j = s.indexOf(OP, i)) >= 0) {
+      d = 1; k = j + OP.length;
+      while (d && k < s.length) { a = s.indexOf('<span', k); b = s.indexOf('</span>', k); if (b < 0) { k = s.length; break; } if (a >= 0 && a < b) { d++; k = a + 5; } else { d--; k = b + 7; } }
+      m = d ? null : /^ ([가-힣]+)(?![가-힣])/.exec(s.slice(k, k + 12));
+      if (m && JOSA[m[1]]) { out += s.slice(i, j) + '<span class="nbu mxg">' + s.slice(j, k) + '\u00A0' + m[1] + '</span>'; i = k + m[0].length; }
+      else { out += s.slice(i, k); i = k; }
+    }
+    // 닫는 따옴표와 거기 붙은 조사 사이에서도 줄이 바뀔 수 있다(“모두 뒷면” / 의). 짧은 따옴표 말(‘~일 때’가)은 통째로, 긴 것은 끝 낱말부터 조사까지 묶는다.
+    return (out + s.slice(i)).replace(/“[^”<>]{1,9}”[가-힣]*|‘[^’<>]{1,9}’[가-힣]*|[^\s“”‘’<>]+[”’][가-힣]+/g, function (q) { return '<span class="nbu">' + q + '</span>'; });
+  }
+  function tidy(x) {
+    if (typeof x === 'string') return glue(x);
+    if (typeof x === 'function') return function () { return tidy(x.apply(this, arguments)); };
+    if (x && x.map) return x.map(tidy);
+    return x;
+  }
+  function tidyCard(c) {
+    ['t0', 't', 'cap', 'q', 'bad', 'good', 'box', 'ex', 'rows', 'a'].forEach(function (k) { if (c[k] !== undefined) c[k] = tidy(c[k]); });
+    if (c.steps) c.steps = c.steps.map(function (st) { return [tidy(st[0]), tidy(st[1])].concat(st.slice(2)); });
+  }
+  P6T.forEach(function (T) { T.cards.forEach(tidyCard); if (T.gist) tidyCard(T.gist); Object.keys(T.gk || {}).forEach(function (k) { tidyCard(T.gk[k]); }); });
+  L.add('P6', P6T);
   })();
 })();
