@@ -497,7 +497,7 @@
   function charById(id) { if (!D) return null; for (var i = 0; i < D.chars.length; i++) if (D.chars[i].id === id) return D.chars[i]; for (i = 0; i < D.players.length; i++) if (D.players[i].id === id) return D.players[i]; return null; }
   function rivalDef() { var r = rival(); for (var i = 0; i < D.rivals.length; i++) if (D.rivals[i].id === r) return D.rivals[i]; return D.rivals[0]; }
   function colorOf(id) { var c = charById(id); return c && c.color ? c.color : '#fff'; }
-  function fill(t) { return String(t).replace(/\{rv1\}/g, given(rival())).replace(/\{me1\}/g, given(S.av)).replace(/\{me0\}/g, nameOf(S.av)); }
+  function fill(t) { return String(t).replace(/\{rv1\}/g, given(rival())).replace(/\{me1\}/g, given(S.av)).replace(/\{me0\}/g, nameOf(S.av)).replace(/\{([^{}|]*)\|\|([^{}]*)\}/g, function (m, a, b) { return rival() === 'c16' ? b : a; }).replace(/(^|\s)…(?=[가-힣A-Za-z0-9])/g, '$1…\u2060'); }   // {가||나}: 라이벌이 이준이면 가, 지안이면 나 · 낱말 앞의 … 는 그 낱말과 떨어져 줄 끝에 남지 않게 붙인다
   function wearOf(id) { if (SV && SV.wov && SV.wov[id] !== undefined) return SV.wov[id]; return (S && S.wear && S.wear[id]) || 0; }   // 그날 다시 보기에서는 그날의 옷
   function bust(id) { return 'img/bs/' + id + '_' + wearOf(id) + '.webp'; }
   /* 표정 7장이 한 파일에 가로로 붙어 있다. 표정을 바꿀 때는 보이는 칸만 옮긴다. */
@@ -944,7 +944,8 @@
       var jump = {}; t.replace(GLUET, function (m, at) { for (var q = at + 1; q < at + m.length; q++) jump[q] = at + m.length; return m; });   // 숫자와 단위는 한 번에 찍는다(찍히다가 다음 줄로 옮겨 가지 않게)
       var sp = S.opt.speed === 2 ? 8 : S.opt.speed === 0 ? 38 : 22;
       var pc = w !== 'me' && id && PACE[id] ? PACE[id] : null, rest = 0, hold = 0;   // rest: 말 가운데 쉼에서 쉬는 박자 수(보통 빠르기에서 0.25초쯤) · hold: 남은 쉬는 박자
-      if (pc) { sp = Math.max(5, Math.round(sp * pc[0])); if (pc[1]) rest = 6 + Math.round(80 / sp); lag = Math.min(900, Math.max(0, t.length * (sp - 22)) + (t.split('…').length - 1) * rest * sp); }
+      if (pc) { sp = Math.max(5, Math.round(sp * pc[0])); if (pc[1]) rest = Math.min(6 + Math.round(80 / sp), Math.max(2, Math.round(1500 / (sp * Math.max(1, t.split('…').length - 2)))));   // 쉼이 많은 줄은 쉼마다 짧게 쉬어, 한 줄에서 쉬는 시간이 모두 1.5초쯤을 넘지 않는다
+        lag = Math.min(900, Math.max(0, t.length * (sp - 22)) + (t.split('…').length - 1) * rest * sp); }
       var every = tk ? Math.max(1, Math.round(tk.gap / sp)) : 0, tn = -99, sv0 = SV;   // every 글자마다 한 번(띄어쓰기·문장부호는 쉰다)
       var iv = SV.typing = setInterval(function () {
         if (SV !== sv0) { clearInterval(iv); return; }   // 장면이 바뀌었으면 이 타이머는 스스로 꺼진다(남의 장면의 글을 건드리지 않는다)
