@@ -97,8 +97,8 @@
   var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', 'Δ': '\\Delta ', '∅': '\\varnothing ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '?', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
   function conv(items, o) {
     o = o || {}; items = slash(items);
-    var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null, big = false, fnb = false, tb = -1, lb = false, nb = 0, bo = -1;
-    function tall() { st.forEach(function (g) { g.tall = true; }); }
+    var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null, big = false, fnb = false, tb = -1, lb = false, nb = 0, bo = -1, bars = [];
+    function tall() { st.forEach(function (g) { g.tall = true; }); bars.forEach(function (g) { g.tall = true; }); }
     function put(s, isBase) { out.push(s); base = isBase !== false; gap = false; ls = ''; big = false; fnb = false; }
     function sub(nodes, opt) { opt = opt || {}; if (o.scr) opt.scr = true; return conv(flat(nodes), opt).tex; }
     function scr(nodes) { return conv(flat(nodes), { scr: true }).tex; }
@@ -192,7 +192,10 @@
         base = true; gap = false; ls = ''; i++; continue;
       }
       if (c === '=') { if (!st.length && o.root) eqs.push(out.length); put('=', false); i++; continue; }
-      if (c === '|') { var mid = gap && /\s/.test(str(i + 1)), shut = !mid && base && nb > 0; put(mid ? '\\mid ' : '|', false); if (shut) nb--; else if (!mid) { nb++; bo = out.length; } i++; continue; }   // 닫는 절댓값 기호가 아니면 바로 뒤 자리를 적어 둔다
+      if (c === '|') { var mid = gap && /\s/.test(str(i + 1)), shut = !mid && base && nb > 0, gt = st[st.length - 1] || null, x; put(mid ? '\\mid ' : '|', false);
+        if (shut) { nb--; for (x = bars.length - 1; x >= 0; x--) if (bars[x].g === gt) { if (bars[x].tall) { out[bars[x].at] = '\\left|'; out[out.length - 1] = '\\right|'; base = true; } bars.length = x; break; } }   // 분수가 든 절댓값은 막대도 그만큼 길게
+        else if (!mid) { nb++; bo = out.length; bars.push({ at: out.length - 1, g: gt, tall: false }); }   // 닫는 절댓값 기호가 아니면 바로 뒤 자리를 적어 둔다
+        i++; continue; }
       if ((c === '−' || c === '-') && bo === out.length && bo > 0) { put('{-}', false); i++; continue; }   // 절댓값 기호 바로 안의 음수 부호(|−h|): 뺄셈처럼 띄우지 않는다
       if (c === ',' && st.length && st[st.length - 1].ch === '{') { put(',\\,', false); i++; continue; }   // 집합 { } 바로 안의 쉼표: 원소가 붙어 보이지 않게 조금 더 띄운다
       if (OPS[c] !== undefined) { if ('+−-×÷±'.indexOf(c) >= 0) { if (gap && out.length) tb = out.length; else if (!out.length && /\s/.test(str(i + 1))) lb = true; } put(OPS[c], false); i++; continue; }

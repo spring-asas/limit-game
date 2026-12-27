@@ -446,27 +446,30 @@ window.CONCEPTS = {
   },
   P5: {
     key: [
-      '<b>기댓값</b> E(X) = x<sub>1</sub>p<sub>1</sub> + x<sub>2</sub>p<sub>2</sub> + … + x<sub>n</sub>p<sub>n</sub>. 확률의 합은 항상 1.',
-      '<b>분산과 표준편차</b> V(X) = E(X<sup>2</sup>) − {E(X)}<sup>2</sup>, σ(X) = √(V(X))',
-      '<b>일차변환</b> E(aX + b) = aE(X) + b, V(aX + b) = a<sup>2</sup>V(X), σ(aX + b) = |a|σ(X)',
-      '<b>이항분포</b> B(n, p): E(X) = np, V(X) = np(1 − p)',
-      '<b>정규분포</b> N(m, σ<sup>2</sup>): 평균 m 에 대해 대칭인 종 모양. 표준화 Z = (X − m)/σ'
+      '<b>확률질량함수의 성질</b> 이산확률변수 X 의 확률질량함수가 <span class="nbu">P(X = x<sub>i</sub>) = p<sub>i</sub></span> <span class="nbu">(i = 1, 2, …, n) 일</span> 때 <span class="nbu">0 ≤ p<sub>i</sub> ≤ 1</span> 이고 <span class="nbu">Σ<sub>i=1</sub><sup>n</sup> p<sub>i</sub> = 1</span> 이다.',
+      '<b>기댓값(평균)</b> 이산확률변수 X 의 확률질량함수가 <span class="nbu">P(X = x<sub>i</sub>) = p<sub>i</sub></span> <span class="nbu">(i = 1, 2, …, n) 일</span> 때 <span class="nbu">E(X) =</span> <span class="nbu">x<sub>1</sub>p<sub>1</sub> + x<sub>2</sub>p<sub>2</sub> + … + x<sub>n</sub>p<sub>n</sub></span> 이다.',
+      '<b>분산과 표준편차</b> 확률변수 X 에 대하여 <span class="nbu">V(X) = E(X<sup>2</sup>) − {E(X)}<sup>2</sup></span> 이고 <span class="nbu">σ(X) = √<span class="rt">V(X)</span></span> 이다.',
+      '<b>확률변수 aX + b</b> 두 상수 a (a ≠ 0), b 에 대하여 <span class="nbu">E(aX + b) = aE(X) + b,</span> <span class="nbu">V(aX + b) = a<sup>2</sup>V(X),</span> <span class="nbu">σ(aX + b) = |a|σ(X)</span> 이다.',
+      '<b>이항분포</b> 확률변수 X 가 이항분포 B(n, p) 를 따를 때 <span class="nbu">P(X = x) = <sub>n</sub>C<sub>x</sub> p<sup>x</sup> q<sup>n−x</sup></span> <span class="nbu">(x = 0, 1, 2, …, n)</span> 이고 <span class="nbu">E(X) = np,</span> <span class="nbu">V(X) = npq,</span> <span class="nbu">σ(X) = √<span class="rt">npq</span></span> 이다. <span class="nbu">(단, q = 1 − p)</span>',
+      '<b>확률밀도함수</b> 연속확률변수 X 의 확률밀도함수가 <span class="nbu">f(x) (α ≤ x ≤ β) 일</span> 때 <span class="nbu">f(x) ≥ 0</span> 이고, y = f(x) 의 그래프와 x축 및 두 직선 <span class="nbu">x = α, x = β 로</span> 둘러싸인 도형의 넓이는 1 이다. <span class="nbu">P(a ≤ X ≤ b) 는</span> a 부터 b 까지의 넓이이다. <span class="nbu">(단, α ≤ a ≤ b ≤ β)</span>',
+      '<b>정규분포의 표준화</b> 확률변수 X 가 정규분포 <span class="nbu">N(m, σ<sup>2</sup>) 을</span> 따를 때 정규분포곡선은 직선 x = m 에 대하여 대칭이고, 확률변수 <span class="nbu">Z = <span class="fr"><span>X − m</span><span>σ</span></span> 은</span> 표준정규분포 <span class="nbu">N(0, 1) 을</span> 따른다. <span class="nbu">(단, σ &gt; 0)</span>',
+      '<b>이항분포와 정규분포의 관계</b> 확률변수 X 가 이항분포 B(n, p) 를 따를 때 n 이 충분히 크면 X 는 근사적으로 정규분포 <span class="nbu">N(np, npq) 를</span> 따른다. <span class="nbu">(단, q = 1 − p)</span>'
     ],
     types: {
-      sumone: { n: '확률의 합은 1', how: ['확률변수가 갖는 모든 값의 확률을 더하면 1 이다.', '모르는 확률은 1 에서 나머지 확률을 빼서 구한다.'] },
-      gpdf: { n: '확률밀도함수의 그래프에서 확률 구하기', how: ['그래프와 x축 사이의 전체 넓이는 1 이다.', '이것으로 그래프의 높이를 정한다.', '구하는 구간의 넓이가 확률이다.'] },
-      gnorm: { n: '정규분포 곡선의 대칭으로 확률 구하기', how: ['곡선은 직선 x = m 에 대하여 대칭이고 한쪽 넓이는 0.5 이다.', '색칠한 부분의 넓이를 대칭으로 옮겨 본다.', '0.5 에 더하거나 빼서 구한다.'] },
-      binom: { n: '이항분포의 평균과 분산', how: ['B(n, p) 에서 n 과 p 를 읽는다.', 'E(X) = np, V(X) = np(1 − p) 에 대입한다.'] },
-      lin: { n: 'aX + b 의 평균과 분산', how: ['평균: a 를 곱하고 b 를 더한다.', '분산: a<sup>2</sup> 을 곱한다. b 는 영향이 없다.', '표준편차: |a| 를 곱한다.'] },
-      table: { n: '확률분포표', how: ['확률의 합 = 1 로 미지수 a 를 구한다.', '각 값에 확률을 곱해 모두 더한다.'] },
-      ex2: { n: '분산과 E(X<sup>2</sup>)', how: ['V(X) = E(X<sup>2</sup>) − {E(X)}<sup>2</sup>.', '주어진 두 값을 넣는다.', 'E(X) 는 제곱해서 넣는 것에 주의한다.'] },
-      ex: { n: '확률분포에서 기댓값 구하기', how: ['확률의 합이 1 인지 확인한다.', '(값) × (확률) 을 값마다 구한다.', '모두 더한다.'] },
-      var: { n: '확률분포에서 분산 구하기', how: ['E(X) 를 구한다.', 'E(X<sup>2</sup>) 을 구한다. 값을 제곱해서 확률을 곱해 더한다.', 'V(X) = E(X<sup>2</sup>) − {E(X)}<sup>2</sup>.'] },
-      bnp: { n: '평균과 분산으로 이항분포 정하기', how: ['E(X) = np, V(X) = np(1 − p).', '분산을 평균으로 나누면 1 − p.', 'p 를 구해 np = (평균) 에서 n 을 구한다.'] },
-      bpk: { n: '이항분포에서 P(X = k)', how: ['B(n, p) 에서 P(X = r) = <sub>n</sub>C<sub>r</sub> p<sup>r</sup> (1 − p)<sup>n−r</sup>.', 'n, p, r 에 값을 넣는다.', '조합의 수와 거듭제곱을 계산해 약분한다.'] },
-      binlin: { n: '이항분포와 aX + b', how: ['E(X) = np, V(X) = np(1 − p) 를 먼저 구한다.', 'E(aX + b) = aE(X) + b, V(aX + b) = a<sup>2</sup>V(X).', 'σ(aX + b) = |a|σ(X). 더한 수 b 는 분산과 표준편차를 바꾸지 않는다.'] },
-      norm: { n: '정규분포에서 확률 구하기', how: ['Z = (X − m)/σ 로 표준화한다.', '표준정규분포 곡선은 0 에 대하여 대칭이고 한쪽 넓이는 0.5 이다.', '구하는 구간을 0 에서 시작하는 구간의 합이나 차로 나타낸다.'] },
-      binnorm: { n: '이항분포를 정규분포로 바꾸어 계산하기', how: ['평균 np 와 분산 np(1 − p) 를 구한다.', 'n 이 충분히 크면 X 는 근사적으로 정규분포 N(np, np(1 − p)) 를 따른다.', '표준화해서 확률을 구한다.'] }
+      sumone: { n: '확률의 합은 1', how: ['확률변수가 가질 수 있는 모든 값의 확률을 더하면 1 이다.', '모르는 확률은 1 에서 나머지 확률을 모두 빼서 구한다.', '‘~ 이상’의 확률은 거기에 드는 값의 확률을 더하거나, 1 에서 나머지 값의 확률을 뺀다.'], note: '확률은 모두 0 이상 1 이하이다. 이 범위를 벗어나면 계산을 다시 본다.' },
+      gpdf: { n: '확률밀도함수의 그래프에서 확률 구하기', how: ['그래프와 x축 사이의 전체 넓이가 1 이라는 식을 세워 높이 k 를 구한다.', '구하는 구간에서 그래프와 x축 사이의 넓이가 그 구간의 확률이다.', '넓이를 바로 구하기 어려우면 1 에서 나머지 부분의 넓이를 뺀다.'], note: '그래프의 높이는 확률이 아니다. 한 값을 가질 확률은 0 이므로 <span class="nbu">P(X ≥ a) = P(X &gt; a)</span> 이다.' },
+      gnorm: { n: '정규분포곡선의 대칭으로 확률 구하기', how: ['정규분포곡선은 직선 x = m 에 대하여 대칭이고, 대칭축의 왼쪽과 오른쪽의 넓이는 각각 0.5 이다.', '색칠한 부분의 넓이를 대칭축의 반대쪽으로 옮겨 본다.', '구하는 부분이 대칭축을 넘어가면 0.5 에 더하고, 한쪽 끝만 남으면 0.5 에서 뺀다.'] },
+      binom: { n: '이항분포의 평균과 분산', how: ['이항분포 B(n, p) 에서 앞자리가 시행 횟수 n, 뒷자리가 한 번의 시행에서 일어날 확률 p 이다.', '<span class="nbu">E(X) = np,</span> <span class="nbu">V(X) = npq 에</span> 넣는다. <span class="nbu">(단, q = 1 − p)</span>'], note: '표준편차를 물으면 분산의 양의 제곱근까지 구한다.' },
+      lin: { n: 'aX + b 의 평균과 분산', how: ['평균에는 a 를 곱하고 b 를 더한다. <span class="nbu">E(aX + b) = aE(X) + b</span>', '분산에는 a<sup>2</sup> 을 곱한다. 더한 b 는 쓰지 않는다. <span class="nbu">V(aX + b) = a<sup>2</sup>V(X)</span>', '표준편차에는 |a| 를 곱한다. <span class="nbu">σ(aX + b) = |a|σ(X)</span>'], note: 'a 가 음수여도 분산과 표준편차는 음수가 되지 않는다.' },
+      table: { n: '모르는 확률이 있는 분포의 평균', how: ['확률을 모두 더하면 1 이라는 식에서 a 의 값을 구한다.', '값마다 그 값을 가질 확률을 곱한다. a 로 묶어 두면 계산이 쉽다.', '모두 더하면 기댓값이다.'] },
+      ex2: { n: '분산과 제곱의 평균', how: ['<span class="nbu">V(X) = E(X<sup>2</sup>) − {E(X)}<sup>2</sup></span> 이다. 분산은 (제곱의 평균) − <span class="nbu">(평균의 제곱)이다.</span>', '제곱의 평균을 물으면 <span class="nbu">E(X<sup>2</sup>) = V(X) + {E(X)}<sup>2</sup> 으로</span> 바꾸어 쓴다.', '주어진 두 값을 넣는다. E(X) 는 제곱해서 넣는다.'], note: '<span class="nbu">E(X<sup>2</sup>) 과</span> <span class="nbu">{E(X)}<sup>2</sup> 은</span> 다르다. 앞의 것은 값을 먼저 제곱하고, 뒤의 것은 평균을 낸 다음 제곱한다.' },
+      ex: { n: '확률분포에서 기댓값 구하기', how: ['확률변수가 가질 수 있는 값과 그 확률을 짝지어 적는다.', '(값) × (확률)을 값마다 구한다.', '모두 더한다.'], note: '확률이 서로 다르면 값만 더해서 개수로 나누면 안 된다.' },
+      var: { n: '확률분포에서 분산 구하기', how: ['값마다 확률을 곱해서 더해 <span class="nbu">E(X) 를</span> 구한다.', '값의 제곱마다 확률을 곱해서 더해 <span class="nbu">E(X<sup>2</sup>) 을</span> 구한다. 확률은 제곱하지 않는다.', '<span class="nbu">V(X) = E(X<sup>2</sup>) − {E(X)}<sup>2</sup></span> 에 넣는다.'] },
+      bnp: { n: '평균과 분산으로 이항분포 정하기', how: ['<span class="nbu">E(X) = np,</span> <span class="nbu">V(X) = npq 이다.</span> <span class="nbu">(단, q = 1 − p)</span>', '평균이 0 이 아닐 때, 분산을 평균으로 나누면 np 가 지워지고 q 가 남는다.', '<span class="nbu">p = 1 − q 를</span> 구해 np 의 값에서 n 을 구한다.'] },
+      bpk: { n: '이항분포에서 확률 구하기', how: ['이항분포 B(n, p) 에서 <span class="nbu">P(X = x) = <sub>n</sub>C<sub>x</sub> p<sup>x</sup> q<sup>n−x</sup></span> 이다. <span class="nbu">(단, q = 1 − p)</span>', 'n, p, x 에 값을 넣는다. 두 지수 x 와 n − x 의 합은 언제나 n 이다.', '조합의 수와 거듭제곱을 계산해서 약분한다.'], note: '‘1번 이상’의 확률은 1 에서 <span class="nbu">P(X = 0) 을</span> 빼는 것이 편하다.' },
+      binlin: { n: '이항분포와 aX + b', how: ['X 의 평균과 분산을 먼저 구한다. <span class="nbu">E(X) = np,</span> <span class="nbu">V(X) = npq</span> <span class="nbu">(단, q = 1 − p)</span>', '평균은 <span class="nbu">E(aX + b) = aE(X) + b,</span> 분산은 <span class="nbu">V(aX + b) = a<sup>2</sup>V(X) 에</span> 넣는다.', '표준편차는 <span class="nbu">σ(aX + b) = |a|σ(X) 에</span> 넣는다. 더한 b 는 분산과 표준편차를 바꾸지 않는다.'] },
+      norm: { n: '정규분포에서 확률 구하기', how: ['확률변수 X 가 정규분포 <span class="nbu">N(m, σ<sup>2</sup>) 을</span> 따를 때 <span class="nbu">Z = <span class="fr"><span>X − m</span><span>σ</span></span> 으로</span> 표준화한다.', '구간의 양 끝을 모두 같은 식으로 바꾼다.', '표준정규분포곡선은 0 에 대하여 대칭이고 한쪽의 넓이는 0.5 이다. 구하는 구간을 0 부터 시작하는 구간으로 나누어 더하거나 뺀다.'], note: '기호 <span class="nbu">N(m, σ<sup>2</sup>) 의</span> 둘째 자리는 분산이다. 표준화할 때는 표준편차 σ 로 나눈다.' },
+      binnorm: { n: '이항분포를 정규분포로 바꾸어 구하기', how: ['이항분포 B(n, p) 에서 평균 np 와 분산 npq 를 구한다. <span class="nbu">(단, q = 1 − p)</span>', 'n 이 충분히 크면 X 는 근사적으로 정규분포 <span class="nbu">N(np, npq) 를</span> 따른다. 일반적으로 <span class="nbu">np ≥ 5</span> 이고 <span class="nbu">nq ≥ 5</span> 이면 충분히 크다고 본다.', '표준편차 <span class="nbu">√<span class="rt">npq</span> 로</span> 나누어 표준화하고 확률을 구한다.'] }
     }
   },
   P6: {

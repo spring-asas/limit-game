@@ -759,8 +759,9 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .cn-scroll .lc{padding:0 0 4px}.cn-scroll .lc-t p{font-size:15px}
 /* 단원 목록 · 단원 화면 */
 .lus{padding:6px 14px;display:grid;gap:6px}
-.lu{justify-content:space-between;text-align:left}.lu .nm{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-.ldots{display:inline-flex;gap:4px}.ldots i{width:16px;height:5px;border-radius:3px;background:var(--line)}.ldots i.rd{background:#8a7a3a}.ldots i.ok{background:var(--chalk)}
+.lu{justify-content:space-between;text-align:left}.lu .nm{display:flex;flex-direction:column;gap:6px;align-items:flex-start;flex:1 1 auto;min-width:0}
+.lu .small{flex:none}
+.ldots{display:flex;gap:4px;align-self:stretch}.ldots i{flex:0 1 16px;min-width:4px;height:5px;border-radius:3px;background:var(--line)}.ldots i.rd{background:#8a7a3a}.ldots i.ok{background:var(--chalk)}
 .lu-hd{padding:12px 14px 0}.lu-hd h2{margin:2px 0 0}
 .lts{padding:6px 14px;display:grid;gap:8px}
 .lt{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;background:var(--panel);border:2px solid var(--line);border-radius:8px;color:var(--ink);font:inherit;box-shadow:0 4px 0 #0c0b22;cursor:pointer}

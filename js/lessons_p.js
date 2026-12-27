@@ -2469,4 +2469,935 @@
   P4T.forEach(function (T) { T.cards.forEach(tidyCard); if (T.gist) tidyCard(T.gist); Object.keys(T.gk || {}).forEach(function (k) { tidyCard(T.gk[k]); }); });
   L.add('P4', P4T);
   })();
+
+  // ══════════ 확률과 통계 · 확률분포 ══════════
+  (function () {
+  /* o.set 이 있으면 단추의 값 v 에 맞는 조각을 겹쳐 쓴다 */
+  function mg(o, v) { if (!o.set) return o; var q = o.set[Math.min(v || 0, o.set.length - 1)], k, u = {}; for (k in o) if (k !== 'set') u[k] = o[k]; for (k in q) u[k] = q[k]; return u; }
+  /* 확률의 기호를 글과 같은 모양으로 쓴다: 확률변수 X, Y, Z 는 기울이고 P, E, V, B, N 은 바로 세운다 */
+  var IW = { X: .8, Y: .7, Z: .7 };
+  function mwm(s, z) { return mw(s, z) + (String(s).split('m').length - 1) * .36 * z; }   // m 은 다른 글자보다 넓다
+  /* 토막: 기울인 확률변수 · 세로 분수(수/수) · 그 밖의 식 글씨 */
+  function pXp(s) { return String(s).split(/([XYZ]|[0-9]+\/[0-9]+)/).filter(Boolean).map(function (q) { var f = q.indexOf('/') > 0, a = q.split('/'); return { s: q, f: f, v: !!IW[q], w: f ? .5 * Math.max(a[0].length, a[1].length) * .92 + .3 : IW[q] || mwm(q, 1) }; }); }
+  function pXw(s, z) { return pXp(s).reduce(function (a, q) { return a + q.w * z; }, 0); }
+  function pX(x, y, s, o) {
+    o = o || {}; var z = o.z || 14, w = pXw(s, z), X = o.a === 's' ? x : o.a === 'e' ? x - w : x - w / 2, r = '';
+    pXp(s).forEach(function (q, i, A) { r += q.f ? K.val(X + q.w * z / 2, y, q.s, { z: z * .92, c: o.c, b: o.b }) : mt(X - (q.v ? .05 * z : 0), y, q.s, { z: z, a: 's', c: o.c, b: o.b, it: q.v ? 1 : 0 }); X += q.w * z - (q.v && A[i + 1] && /^[),]/.test(A[i + 1].s) ? .09 * z : 0); });
+    return r;
+  }
+  function wr(x, y, s, o) { s = String(s); return /[가-힣]/.test(s) ? tx(x, y, s, o) : /^[−+]?[^ ()]+\/[^ ()]+$/.test(s) ? K.val(x, y, s, o) : pX(x, y, s, o); }   // 글·분수·기호를 가려 쓴다
+  /* 표준정규분포에서 0 부터 z 까지의 넓이(근삿값). 히스토그램의 막대 높이에만 쓴다 */
+  function phi(z) { var t = 1 / (1 + .3275911 * Math.abs(z) / Math.SQRT2), e = 1 - t * (.254829592 + t * (-.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * Math.exp(-z * z / 2); return (z < 0 ? -e : e) / 2; }
+
+  /* 표본공간의 원소마다 실수를 하나씩 대응시키는 그림.
+     o = { it: ['HT', …](H 앞면, T 뒷면), val: [원소마다의 값…], vs: [값…], on: 칠할 값, note, leg, set } */
+  F.p5map = function (o, v) {
+    o = mg(o, v);
+    var hit = function (q) { return Array.isArray(o.on) ? o.on.indexOf(q) >= 0 : o.on === q; }, n = o.it.length, h = n > 5 ? 22 : 28, H = n * h + 12, y0 = 24, k = o.it[0].length, r = n > 5 ? 8 : 9.5, dx = 2 * r + 4, bw = Math.max(74, k * dx + 18), xl = 24 + bw / 2, xr = 244, m = o.vs.length, s = '', back = '';
+    s += tx(xl, 15, '일어날 수 있는 결과', { z: 12 }) + tx(xr, 15, 'X 의 값', { z: 12 });
+    s += rc(xl - bw / 2, y0, bw, H, fW, GRY, 1.3, 14) + rc(xr - 23, y0, 46, H, fW, GRY, 1.3, 14);
+    o.vs.forEach(function (q, j) { var on = hit(q), y = y0 + H * (j + .5) / m; if (on) s += rc(xr - 14, y - 12, 28, 24, K.fAMB, AMB, 1.6, 6); s += mt(xr, y + 5, String(q), { z: 16, b: on }); });
+    o.it.forEach(function (t, i) {
+      var y = y0 + 6 + h * (i + .5), j = o.vs.indexOf(o.val[i]), on = hit(o.val[i]), c;
+      if (on) s += rc(xl - bw / 2 + 5, y - h / 2 + 1.5, bw - 10, h - 3, K.fAMB, AMB, 1.4, 7);
+      for (c = 0; c < k; c++) s += tok(xl + (c - (k - 1) / 2) * dx, y, t.charAt(c), r);
+      back += ar(xl + bw / 2 + 4, y, xr - 28, y0 + H * (j + .5) / m, on ? RED : GRY, on ? 1.9 : 1.2);
+    });
+    return p3tail(o, y0 + H + 2, back + s);
+  };
+  /* 가질 수 있는 값을 수직선에. o = { rows: [{ n: 이름, d: [떨어진 값…] 또는 s: [이어진 구간의 두 끝], lo, hi, tk: [눈금에 쓸 수…], more: 1 이면 오른쪽으로 끝없이 이어진다 }], note, leg, set } */
+  F.p5nl = function (o, v) {
+    o = mg(o, v);
+    var y = 0, s = '', X = 26, W = 236;
+    o.rows.forEach(function (R) {
+      var u = W / (R.hi - R.lo), xv = function (q) { return X + (q - R.lo) * u; }, Y = y + 42;
+      s += tx(150, y + 16, R.n, { z: 12.5 }) + ar(X - 12, Y, X + W + 20, Y, INK, 1.4);
+      if (R.s) s += ln(xv(R.s[0]), Y, xv(R.s[1]), Y, BLU, 6) + ci(xv(R.s[0]), Y, 5, BLU) + ci(xv(R.s[1]), Y, 5, BLU);
+      (R.d || []).forEach(function (q) { s += ci(xv(q), Y, 5.5, RED); });
+      (R.tk || R.d).forEach(function (q) { s += (R.s ? ln(xv(q), Y - 4, xv(q), Y + 4, INK, 1.1) : '') + mt(xv(q), Y + 21, String(q), { z: 14 }); });
+      if (R.more) s += mt(X + W + 4, Y + 20, '…', { z: 14 });
+      y = Y + 26;
+    });
+    return p3tail(o, y - 2, s);
+  };
+  /* 기호의 두 자리에 이름을 붙인 그림. o = { s: 앞의 글자, a, b: 두 자리의 글자, ta, tb: 그 뜻 } */
+  F.p5name = function (o) {
+    var y = 36, z = 32, W = [mwm(o.s + '(', z), mwm(o.a, z), mwm(', ', z), mwm(o.b, z)], x0 = 150 - (W[0] + W[1] + W[2] + W[3] + 11) / 2, xa = x0 + W[0] + W[1] / 2, xb = x0 + W[0] + W[1] + W[2] + W[3] / 2, la = o.xa || 78, l2 = o.xb || 214;
+    return svg(y + 48, mt(x0, y, o.s + '(', { z: z, a: 's' }) + mt(x0 + W[0], y, o.a, { z: z, a: 's', b: 1, c: BLU }) + mt(x0 + W[0] + W[1], y, ',', { z: z, a: 's' }) + mt(x0 + W[0] + W[1] + W[2], y, o.b, { z: z, a: 's', b: 1, c: RED }) + mt(xb + W[3] / 2 + 1, y, ')', { z: z, a: 's' }) +
+      ln(xa, y + 8, la + 12, y + 25, BLU, 1.4) + tx(la, y + 40, o.ta, { z: 12.5, c: BLU }) + ln(xb, y + 8, l2 - 6, y + 25, RED, 1.4) + tx(l2, y + 40, o.tb, { z: 12.5, c: RED }));
+  };
+  /* 확률분포를 나타낸 표. 맨 윗줄은 확률변수의 값.
+     o = { xn: 확률변수(처음 값 X), x: [값…], rows: [{ n: 줄 이름, v: [칸…], s: 합계 칸 }], sum: 0 이면 합계 칸이 없다, hot: [칠할 칸…], hs: 1 이면 합계 칸도 칠한다, lw: 이름 칸의 너비, cw, z, leg, note, set } */
+  F.p5tab = function (o, v) {
+    o = mg(o, v);
+    var n = o.x.length, sum = o.sum !== 0, nc = n + (sum ? 1 : 0), lw = o.lw || 62, cw = Math.min(o.cw || 46, (294 - lw) / nc), x0 = (300 - lw - nc * cw) / 2 + lw, y = 5, s = '', z = o.z || (cw < 40 ? 13 : 14.5), hot = o.hot || [];
+    [{ n: o.xn || 'X', v: o.x, s: '합계', top: 1 }].concat(o.rows).forEach(function (R) {
+      var all = R.v.concat(R.s === undefined ? [] : [R.s]), h = all.some(function (q) { return /\//.test(String(q)); }) ? 37 : 26, j, c, on;
+      s += wr(x0 - 7, y + h / 2 + 5, R.n, { a: 'e', z: /[가-힣]/.test(R.n) ? 12 : 13.5, c: R.top ? RED : BLU });
+      for (j = 0; j < nc; j++) {
+        c = j < n ? R.v[j] : R.s; if (c === undefined) continue; on = j < n ? hot.indexOf(j) >= 0 : !R.top && o.hs;
+        s += rc(x0 + j * cw + 1.5, y, cw - 3, h - 3, on ? K.fAMB : R.top ? K.fRED : j === n ? K.fGRY : fW, on ? AMB : R.top || j === n ? 'none' : GRY, on ? 1.7 : .8, 4) + (c === '' ? '' : wr(x0 + (j + .5) * cw, y + h / 2 + 3.5, c, { z: /[가-힣]/.test(String(c)) ? 12 : z, b: on || R.top }));
+      }
+      y += h;
+    });
+    return p3tail(o, y - 1, s);
+  };
+  /* 이산확률변수의 확률분포를 나타낸 막대그래프.
+     o = { x: [값…], p: [확률(수)…], t: [막대 위에 쓰는 확률], xl: [값 대신 아래에 쓰는 글], hot: [칠할 번호…], lo, hi: 가로축의 두 끝, mx: 세로축의 가장 큰 확률, H: 그림의 높이, xn, yn: 두 축의 이름,
+           nv: 1 이면 확률을 적지 않는다, only: 1 이면 칠한 막대에만 적는다, ct: 평균(받침점), ctt: 받침점 옆의 글, sd: [평균, 표준편차, 글], leg, note, set } */
+  F.p5bar = function (o, v) {
+    o = mg(o, v);
+    var lo = o.lo === undefined ? Math.min.apply(null, o.x) : o.lo, hi = o.hi === undefined ? Math.max.apply(null, o.x) : o.hi, H = o.H || 88, X = 34, W = 240, Y = o.nv ? 26 : 48, B = Y + H, pd = o.pd || .75, u = W / (hi - lo + 2 * pd), top = o.mx || Math.max.apply(null, o.p), bw = Math.min(26, u * .58), hot = o.hot, s = '', yl = B + (o.ct === undefined ? 18 : 30), y = yl + 4;
+    function xv(q) { return X + (q - lo + pd) * u; }
+    if (o.dn || !o.nv && o.t && o.x.some(function (q, i) { return o.t[i] !== '' && xv(q) < 104 && o.p[i] / top * H > H - 14; })) { Y += 8; B += 8; yl += 8; y += 8; }   // 세로축 이름 밑에 높은 막대가 오면 조금 내린다
+    o.x.forEach(function (q, i) {
+      var h = Math.max(1.5, o.p[i] / top * H), on = !hot || hot.indexOf(i) >= 0, x = xv(q);
+      s += rc(x - bw / 2, B - h, bw, h, on ? K.fBLU : fW, on ? BLU : GRY, on ? 1.6 : 1.1, 2) + (o.nv || (o.only && !on) || !o.t || o.t[i] === '' ? '' : wr(x, B - h - (/\//.test(o.t[i]) ? 12 : 7), o.t[i], { z: 13, b: on, c: on ? BLU : INK })) + mt(x, yl, String(o.xl ? o.xl[i] : q).replace('-', '−'), { z: 14.5, b: on && !!hot });
+    });
+    s += ar(X, B + 6, X, 8, INK, 1.4) + ar(X - 6, B, 285, B, INK, 1.4) + wr(X + 7, 15, o.yn || 'P(X = x)', { z: 13, a: 's' }) + mt(293, B + 4.5, o.xn || 'x', { z: 14.5 });
+    if (o.ct !== undefined) { var c = xv(o.ct); s += pa('M' + r1(c) + ' ' + (B + 1) + 'l-7.5 13h15z', RED, RED, 1); if (o.ctt) { s += wr(c, yl + 21, o.ctt, { z: 13.5, c: RED, b: 1 }); y = yl + 25; } }
+    if (o.sd) { var a = xv(o.sd[0]), d = xv(o.sd[0] + o.sd[1]) - a; y += 12; s += ln(a, y - 5, a, y + 5, GRN, 1.4) + ar(a, y, a + d, y, GRN, 1.8) + ar(a, y, a - d, y, GRN, 1.8) + wr(a, y + 18, o.sd[2], { z: 13, c: GRN, b: 1 }); y += 22; }
+    return p3tail(o, y, s);
+  };
+  /* 이항분포 B(n, p) 의 막대그래프(막대가 많을 때).
+     o = { n, p: 확률(수), x: [가로축의 두 끝], tk: 눈금의 간격, tl: [[자리, 글]…](눈금의 글을 직접 정할 때), hot: [칠할 처음 값, 끝 값], cv: 1 이면 평균과 분산이 같은 정규분포곡선을 겹친다, ym: 세로축의 가장 큰 확률, ct: 1 이면 평균에 점선, t: 오른쪽 위의 이름, xn, H, leg, note, set } */
+  F.p5bin = function (o, v) {
+    o = mg(o, v);
+    var n = o.n, p = o.p, q = 1 - p, lo = o.x ? o.x[0] : 0, hi = o.x ? o.x[1] : n, X = 26, W = 246, H = o.H || 92, ft = /\//.test(o.t || ''), Y = ft ? 38 : 30, B = Y + H, u = W / (hi - lo + 1), P = [], k, lg = n * Math.log(q), mx0 = 0, s = '', m = n * p, sd = Math.sqrt(n * p * q), top, path = '';
+    for (k = 0; k <= n; k++) { P.push(Math.exp(lg)); mx0 = Math.max(mx0, P[k]); lg += Math.log((n - k) / (k + 1) * p / q); }
+    function xv(t) { return X + (t - lo + .5) * u; }
+    top = o.ym || Math.max(mx0, o.cv ? 1 / (sd * Math.sqrt(2 * Math.PI)) : 0);
+    for (k = Math.max(0, lo); k <= Math.min(n, hi); k++) { var h = P[k] / top * H, on = !o.hot || (k >= o.hot[0] && k <= o.hot[1]), w = Math.max(1.6, Math.min(18, u * .72)); if (h > .3) s += rc(xv(k) - w / 2, B - h, w, h, on ? K.fBLU : fW, on ? BLU : GRY, u < 4 ? .7 : 1.1, u < 5 ? 0 : 1.5); }
+    if (o.cv) { for (k = 0; k <= 120; k++) { var t = lo - .5 + (hi - lo + 1) * k / 120, y = B - Math.exp(-(t - m) * (t - m) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI)) / top * H; path += (k ? 'L' : 'M') + r1(xv(t)) + ' ' + r1(y); } s += pa(path, 'none', RED, 2.2); }
+    if (o.ct) s += ln(xv(m), Y - 8, xv(m), B, RED, 1.3, '4 3');
+    s += ar(X - 8, B, 285, B, INK, 1.4) + mt(293, B + 4.5, o.xn === undefined ? 'x' : o.xn, { z: 14.5 }) + (o.t ? wr(276, ft ? 21 : 16, o.t, { a: 'e', z: 14, b: 1, c: BLU }) : '');
+    (o.tl || (function () { var a = [], j; for (j = Math.ceil(lo / o.tk) * o.tk; j <= hi; j += o.tk) a.push([j, String(j)]); return a; })()).forEach(function (e) { s += ln(xv(e[0]), B - 3, xv(e[0]), B + 3, INK, 1.1) + wr(xv(e[0]), B + 18, e[1], { z: 13.5, c: e[2], b: !!e[2] }); });
+    return p3tail(o, B + 21, s);
+  };
+  /* 확률밀도함수의 그래프(꺾은선 또는 곡선).
+     o = { x: [가로축의 두 끝], ym: 세로축의 끝 값, pts: [[x, y]…] 꺾은선 또는 fn: 함수와 d: [정의역], sh: [[a, b, 색 열쇠, 글, dx, dy]…], xt: [[x, 글, 색]…], yt: [[y, 글, 그래프까지의 x]…], vl: [그래프까지 세로 점선을 그을 x…], nm: [그래프의 이름, x, y], H, X, leg, note, set } */
+  F.p5pdf = function (o, v) {
+    o = mg(o, v);
+    var X = o.X || 40, W = 276 - X - 6, Y = 22, H = o.H || 96, B = Y + H, x0 = o.x[0], x1 = o.x[1], u = W / (x1 - x0), D = o.pts ? [o.pts[0][0], o.pts[o.pts.length - 1][0]] : o.d, s = '', back = '', ax;
+    function xv(q) { return X + (q - x0) * u; } function yv(q) { return B - q / o.ym * H; }
+    function f(t) { if (o.fn) return o.fn(t); for (var i = 1; i < o.pts.length; i++) if (t <= o.pts[i][0] + 1e-9) { var a = o.pts[i - 1], b = o.pts[i]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]); } return 0; }
+    function go(a, b) { var L = [a], i; if (o.pts) o.pts.forEach(function (q) { if (q[0] > a + 1e-9 && q[0] < b - 1e-9) L.push(q[0]); }); else for (i = 1; i < 60; i++) L.push(a + (b - a) * i / 60); L.push(b); return L.map(function (t) { return r1(xv(t)) + ' ' + r1(yv(f(t))); }); }
+    (o.sh || []).forEach(function (q) { var c = P3C[q[2] || 'a']; back += pa('M' + r1(xv(q[0])) + ' ' + B + 'L' + go(q[0], q[1]).join('L') + 'L' + r1(xv(q[1])) + ' ' + B + 'z', c[0], 'none', 0); if (q[3]) s += wr(xv((q[0] + q[1]) / 2) + (q[4] || 0), B - 12 + (/\//.test(q[3]) ? Math.min(q[5] || 0, -3) : q[5] || 0), q[3], { z: /[가-힣]/.test(q[3]) ? 12 : 14, b: 1, c: c[1] === 'none' ? INK : c[1] }); });
+    ax = xv(Math.max(0, x0));
+    (o.vl || []).forEach(function (t) { back += ln(xv(t), B, xv(t), yv(f(t)), GRY, 1.2, '4 3'); });
+    (o.yt || []).forEach(function (q) { if (q[2] !== undefined) back += ln(ax, yv(q[0]), xv(q[2]), yv(q[0]), GRY, 1.2, '4 3'); s += ln(ax - 3, yv(q[0]), ax + 3, yv(q[0]), INK, 1.1) + wr(ax - 7 - (/\//.test(q[1]) ? 7 : 0), yv(q[0]) + 4.5, q[1], { z: 13.5, a: /\//.test(q[1]) ? 'm' : 'e' }); });
+    s += pa('M' + go(D[0], D[1]).join('L'), 'none', RED, 2.5) + ar(X - 10, B, 283, B, INK, 1.4) + ar(ax, B + 8, ax, 8, INK, 1.4) + mt(291, B + 4.5, 'x', { z: 14.5 }) + mt(ax - 9, 14, 'y', { z: 14.5 }) + mt(ax - 8, B + 15, 'O', { z: 13 });
+    (o.xt || []).forEach(function (q) { var F1 = /\//.test(q[1]); s += ln(xv(q[0]), B - 3, xv(q[0]), B + 3, INK, 1.1) + wr(xv(q[0]), B + (F1 ? 23 : 18), q[1], { z: 14, c: q[2], b: !!q[2] }); });
+    if (o.nm) s += mt(xv(o.nm[1]), yv(o.nm[2]), o.nm[0], { z: 14, c: RED, a: o.nm[3] || 's' });
+    return p3tail(o, B + ((o.xt || []).some(function (q) { return /\//.test(q[1]); }) ? 36 : 21), back + s);
+  };
+  /* 정규분포곡선.
+     o = { c: [{ m, s, k: 색 열쇠, t: 이름, at: [이름을 쓰는 x, 위로 띄우는 거리], dash }…], x: [가로축의 두 끝], ym: 가장 높은 곳의 높이(처음 값은 가장 뾰족한 곡선), sh: [[a, b, 색 열쇠, 글, dx, dy, 곡선 번호]…], xt: [[x, 글, 색]…], ax: [대칭축의 x…],
+           z: [[x, 글]…] 아래에 붙이는 둘째 눈금(표준화한 값), sd: [[a, b, 글]…] 길이를 나타내는 화살표, xn: 가로축의 이름, yax: 1 이면 세로축도 그린다, H, leg, note, set } */
+  F.p5norm = function (o, v) {
+    o = mg(o, v);
+    var X = 14, W = 262, Y = o.top || 24, H = o.H || 92, B = Y + H, C = o.c || [{ m: 0, s: 1 }], x0 = o.x[0], x1 = o.x[1], u = W / (x1 - x0), top = o.ym || Math.max.apply(null, C.map(function (c) { return 1 / c.s; })), s = '', back = '', y = B + 21, COL = { a: BLU, b: RED, c: AMB, g: GRN, x: GRY };
+    function xv(q) { return X + (q - x0) * u; } function yv(c, t) { return B - Math.exp(-(t - c.m) * (t - c.m) / (2 * c.s * c.s)) / c.s / top * H; }
+    function run(c, a, b, N) { var L = [], i; for (i = 0; i <= N; i++) L.push(r1(xv(a + (b - a) * i / N)) + ' ' + r1(yv(c, a + (b - a) * i / N))); return L.join('L'); }
+    (o.sh || []).forEach(function (q) { var c = C[q[6] || 0], k = P3C[q[2] || 'a'], a = Math.max(q[0], x0), b = Math.min(q[1], x1), i; back += pa('M' + r1(xv(a)) + ' ' + B + 'L' + run(c, a, b, 50) + 'L' + r1(xv(b)) + ' ' + B + 'z', k[0], 'none', 0);
+      [q[0], q[1]].forEach(function (e) { if (e > x0 && e < x1) back += ln(xv(e), B, xv(e), yv(c, e), k[1] === 'none' ? GRY : k[1], 1.3); });
+      if (q[3]) { var xm = (a + b) / 2, hh = /\//.test(q[3]) ? 42 : 25, lw = pXw(q[3], 13.5) / 2 / u; if (q[4] === undefined && !q[5]) while (B - yv(c, xm) < hh && (xm > c.m ? xm - lw - .06 * c.s > Math.max(a, c.m) : xm + lw + .06 * c.s < Math.min(b, c.m))) xm += (xm > c.m ? -1 : 1) / u; }
+      if (q[3]) s += wr(xv(q[4] === undefined && !q[5] ? xm : (a + b) / 2) + (q[4] || 0), B - 11 + (/\//.test(q[3]) ? Math.min(q[5] || 0, -4) : q[5] || 0), q[3], { z: /[가-힣]/.test(q[3]) ? 12 : q[5] ? 13.5 : Math.max(10.5, Math.min(13.5, ((b - a) * u - 5) / pXw(q[3], 1))), b: 1, c: k[1] === 'none' ? INK : k[1] }); });
+    (o.ax || []).forEach(function (t) { back += ln(xv(t), B - (o.ab || 0), xv(t), Y - 8, GRY, 1.3, '4 3'); });
+    if (o.yax) s += ar(xv(0), B + 6, xv(0), 6, INK, 1.3);
+    C.forEach(function (c) { var k = COL[c.k || 'b']; s += '<path d="M' + run(c, x0, x1, 110) + '" fill="none" stroke="' + k + '" stroke-width="2.4"' + (c.dash ? ' stroke-dasharray="6 4"' : '') + '/>' + (c.t ? (function (p) { return wr(xv(p[0]), yv(c, p[0]) - p[1], c.t, { z: 13.5, c: k, b: 1, a: p[2] }); })(c.at || [c.m + .8 * c.s, 8, 's']) : ''); });
+    s += ar(X - 8, B, 285, B, INK, 1.4) + mt(293, B + 4.5, o.xn === undefined ? 'x' : o.xn, { z: 14.5 });
+    (o.xt || []).forEach(function (q) { s += ln(xv(q[0]), B - 3, xv(q[0]), B + 3, INK, 1.1) + wr(xv(q[0]), B + 18, q[1], { z: 13.5, c: q[2], b: !!q[2] }); });
+    if (o.sd) { o.sd.forEach(function (q) { var a = xv(q[0]), b = xv(q[1]), yy = y + 7; s += ln(a, yy - 5, a, yy + 5, GRN, 1.3) + ln(b, yy - 5, b, yy + 5, GRN, 1.3) + ar((a + b) / 2, yy, b - 1, yy, GRN, 1.6) + ar((a + b) / 2, yy, a + 1, yy, GRN, 1.6) + wr((a + b) / 2, yy + 18, q[2], { z: 13, c: GRN, b: 1 }); }); y += 29; }
+    if (o.z) { var Z = y + 12; o.z.forEach(function (q) { back += ln(xv(q[0]), B + 23, xv(q[0]), Z, GRY, 1, '2 3'); s += ln(xv(q[0]), Z - 3, xv(q[0]), Z + 3, INK, 1.1) + wr(xv(q[0]), Z + 17, q[1], { z: 13.5, c: BLU, b: 1 }); }); s += ar(X - 8, Z, 285, Z, INK, 1.4) + mt(293, Z + 4.5, 'z', { z: 14.5 }); y = Z + 20; }
+    return p3tail(o, y, back + s);
+  };
+  /* 표준정규분포표와 그 값이 나타내는 넓이. o = { a, b: 색칠하는 구간, hot: [칠할 줄의 z…], t: 넓이 위의 글, xt: [[z, 글]…], leg, note, set } */
+  var ZT = [['0.5', '0.1915'], ['1.0', '0.3413'], ['1.5', '0.4332'], ['2.0', '0.4772'], ['2.5', '0.4938'], ['3.0', '0.4987']];
+  F.p5zt = function (o, v) {
+    o = mg(o, v);
+    var X = 8, W = 158, B = 122, H = 84, s = '', path = '', ar0 = '', i, t, hot = o.hot || [], x1 = 182, w1 = 34, w2 = 76, y = 6;
+    function xv(z) { return X + (z + 3.1) / 6.2 * W; } function yv(z) { return B - Math.exp(-z * z / 2) * H; }
+    for (i = 0; i <= 80; i++) { t = -3.1 + 6.2 * i / 80; path += (i ? 'L' : 'M') + r1(xv(t)) + ' ' + r1(yv(t)); }
+    if (o.b !== undefined) { for (i = 0; i <= 40; i++) { t = o.a + (o.b - o.a) * i / 40; ar0 += 'L' + r1(xv(t)) + ' ' + r1(yv(t)); } s += pa('M' + r1(xv(o.a)) + ' ' + B + ar0 + 'L' + r1(xv(o.b)) + ' ' + B + 'z', K.fAMB, 'none', 0) + ln(xv(o.a), B, xv(o.a), yv(o.a), AMB, 1.3) + ln(xv(o.b), B, xv(o.b), yv(o.b), AMB, 1.3); }
+    s += pa(path, 'none', RED, 2.3) + ar(X - 6, B, X + W + 2, B, INK, 1.3) + mt(X + W + 6, B + 15, 'z', { z: 14 });
+    (o.xt || []).forEach(function (q) { s += ln(xv(q[0]), B - 3, xv(q[0]), B + 3, INK, 1.1) + mt(xv(q[0]), B + 17, q[1], { z: 13 }); });
+    if (o.t) s += wr(xv(0) + (o.dx || 0), 20, o.t, { z: 13, c: AMB, b: 1 });
+    s += rc(x1, y, w1 - 2, 22, K.fRED, 'none', 0, 4) + mt(x1 + w1 / 2 - 1, y + 15.5, 'z', { z: 14, b: 1 }) + rc(x1 + w1, y, w2, 22, K.fRED, 'none', 0, 4) + pX(x1 + w1 + w2 / 2, y + 15.5, 'P(0 ≤ Z ≤ z)', { z: 12.5, b: 1 });
+    ZT.forEach(function (r) { y += 23; var on = hot.indexOf(r[0]) >= 0, c = on ? [K.fAMB, AMB] : [fW, GRY]; s += rc(x1, y, w1 - 2, 21, c[0], c[1], on ? 1.6 : .8, 4) + mt(x1 + w1 / 2 - 1, y + 15, r[0], { z: 13.5, b: on }) + rc(x1 + w1, y, w2, 21, c[0], c[1], on ? 1.6 : .8, 4) + mt(x1 + w1 + w2 / 2, y + 15, r[1], { z: 13.5, b: on }); });
+    return p3tail(o, y + 21, s);
+  };
+  /* 계급의 크기를 줄여 가는 히스토그램. 막대의 넓이가 상대도수가 되게 세로를 잡았다.
+     o = { m, s: 자료의 평균과 표준편차, lo, hi: 가로축의 두 끝, w: 계급의 크기, tk: 눈금의 간격, cv: 1 이면 매끄러운 곡선도 그린다, bars: 0 이면 곡선만, un: 단위, leg, note, set } */
+  F.p5hist = function (o, v) {
+    o = mg(o, v);
+    var X = 20, W = 250, H = 96, Y = 14, B = Y + H, u = W / (o.hi - o.lo), pk = 1 / (o.s * Math.sqrt(2 * Math.PI)), s = '', a, path = '', i, t;
+    function xv(q) { return X + (q - o.lo) * u; }
+    if (o.bars !== 0) for (a = o.lo; a < o.hi - 1e-9; a += o.w) { var h = (phi((a + o.w - o.m) / o.s) - phi((a - o.m) / o.s)) / o.w / pk * H; if (h > .4) s += rc(xv(a), B - h, o.w * u, h, K.fBLU, BLU, o.w * u < 6 ? .7 : 1.1, 0); }
+    if (o.cv) { for (i = 0; i <= 100; i++) { t = o.lo + (o.hi - o.lo) * i / 100; path += (i ? 'L' : 'M') + r1(xv(t)) + ' ' + r1(B - Math.exp(-(t - o.m) * (t - o.m) / (2 * o.s * o.s)) * H); } s += pa(path, 'none', RED, 2.3); }
+    s += ln(X - 8, B, X + W + 10, B, INK, 1.4);
+    for (a = o.lo; a <= o.hi + 1e-9; a += o.tk) s += ln(xv(a), B - 3, xv(a), B + 3, INK, 1.1) + mt(xv(a), B + 17, String(a), { z: 13 });
+    if (o.un) s += tx(X + W + 10, B - 7, '(' + o.un + ')', { z: 11.5, a: 'm', n: 1 });
+    return p3tail(o, B + 20, s);
+  };
+  /* 0 부터 10 까지 눈금이 있는 원판과 확률밀도함수의 그래프를 나란히. o = { a, b: 바늘이 멈추는 구간, t: 넓이 속의 글, set } */
+  F.p5spin = function (o, v) {
+    o = mg(o, v);
+    var cx = 68, cy = 72, R = 46, s = '', i, th = function (q) { return (q / 10 * 360 - 90) * Math.PI / 180; }, px = function (q, r) { return r1(cx + r * Math.cos(th(q))) + ' ' + r1(cy + r * Math.sin(th(q))); }, X = 166, W = 108, B = 112, u = W / 10, h = 56, q;
+    s += ci(cx, cy, R, fW, INK, 1.6) + pa('M' + cx + ' ' + cy + 'L' + px(o.a, R) + 'A' + R + ' ' + R + ' 0 ' + (o.b - o.a > 5 ? 1 : 0) + ' 1 ' + px(o.b, R) + 'z', K.fAMB, AMB, 1.4);
+    for (i = 0; i < 10; i++) { q = th(i); s += ln(cx + (R - 5) * Math.cos(q), cy + (R - 5) * Math.sin(q), cx + R * Math.cos(q), cy + R * Math.sin(q), INK, 1.2) + mt(cx + (R + 11) * Math.cos(q), cy + (R + 11) * Math.sin(q) + 5, i ? String(i) : '10(0)', { z: 13 }); }
+    q = th((o.a + o.b) / 2); s += ar(cx - 12 * Math.cos(q), cy - 12 * Math.sin(q), cx + (R - 9) * Math.cos(q), cy + (R - 9) * Math.sin(q), RED, 2.4) + ci(cx, cy, 3.5, INK);
+    s += rc(X + o.a * u, B - h, (o.b - o.a) * u, h, K.fAMB, 'none', 0, 0) + ln(X, B - h, X + W, B - h, RED, 2.5) + ln(X + W, B - h, X + W, B, GRY, 1.2, '4 3') + ar(X - 6, B, 286, B, INK, 1.3) + ar(X, B + 7, X, 26, INK, 1.3) + mt(293, B + 4.5, 'x', { z: 14 }) + mt(X - 8, 32, 'y', { z: 14 }) + mt(X - 7, B + 15, 'O', { z: 12.5 }) + K.val(X - 13, B - h + 4.5, '1/10', { z: 12.5 });
+    [o.a, o.b, 10].forEach(function (t, k) { if (t && (k < 2 || o.b < 8.5)) s += ln(X + t * u, B - 3, X + t * u, B + 3, INK, 1.1) + mt(X + t * u, B + 17, String(t), { z: 13.5, b: k < 2 }); });
+    if (o.t) s += K.val(X + (o.a + o.b) / 2 * u, B - h / 2 + 5, o.t, { z: 14, b: 1, c: AMB });
+    return p3tail(o, 134, s);
+  };
+
+  var EX = 'E(X)', VX = 'V(X)', SX = 'σ(X)', X2 = 'X<sup>2</sup>', EX2 = 'E(X<sup>2</sup>)', SQE = '{E(X)}<sup>2</sup>';
+  var PX = 'P(X = x)', rt = M.rt, xi = function (i) { return 'x<sub>' + i + '</sub>'; }, pi = function (i) { return 'p<sub>' + i + '</sub>'; };
+  var NM = function (m, s) { return 'N(' + m + ', ' + s + '<sup>2</sup>)'; }, BN = function (n, p) { return 'B(' + n + ', ' + p + ')'; };
+  var ZF = fr('X − m', 'σ');
+  /* 동전을 2번, 3번 던질 때 앞면이 나온 횟수 */
+  var C2 = function (on) { return { it: ['TT', 'HT', 'TH', 'HH'], val: [0, 1, 1, 2], vs: [0, 1, 2], on: on }; };
+  var C3 = function (on) { return { it: ['TTT', 'HTT', 'THT', 'TTH', 'HHT', 'HTH', 'THH', 'HHH'], val: [0, 1, 1, 1, 2, 2, 2, 3], vs: [0, 1, 2, 3], on: on }; };
+  var mo = function (t, o) { for (var k in o || {}) t[k] = o[k]; return t; };
+  /* 확률분포표: 값과 확률 한 줄 */
+  var TB = function (x, p, o) { return mo({ x: x.map(String), rows: [{ n: PX, v: p, s: '1' }] }, o); };
+  /* 막대그래프: 확률은 '분자/분모' 로 적는다 */
+  var BR = function (x, p, o) { return mo({ x: x, p: p.map(function (q) { q = q.split('/'); return q[0] / (q[1] || 1); }), t: p }, o); };
+  /* 평균 m, 표준편차 s 인 정규분포곡선. zs 는 눈금, sh 는 칠하는 구간인데 모두 평균에서 표준편차의 몇 배인지로 적는다. o.zr: 1 이면 표준화한 눈금도 그린다 */
+  var NC = function (m, s, zs, sh, o) {
+    var lb0 = function (q) { return String(Math.round(q * 100) / 100).replace('-', '−'); }, t = { x: [m - 3.4 * s, m + 3.4 * s], c: [{ m: m, s: s }], ax: [m], xt: zs.map(function (z) { return [m + z * s, lb0(m + z * s)]; }), sh: (sh || []).map(function (q) { return [m + q[0] * s, m + q[1] * s].concat(q.slice(2)); }) };
+    if (o && o.zr) t.z = zs.map(function (z) { return [m + z * s, lb0(z)]; });
+    return mo(t, o);
+  };
+  /* 표준정규분포곡선 */
+  var ZC = function (zs, sh, o) { return NC(0, 1, zs, sh, mo({ xn: 'z' }, o)); };
+  var ZV = function (z, p) { return NB('P(0 ≤ Z ≤ ' + z + ') = ' + p); };
+  var UN = function (n, u) { return NB(n + TX('&nbsp;' + u)); };   // 단위는 곧게: 300 g
+  var NO = function (t) { return TX(t + '&nbsp;'); };   // 식 앞에 오는 원문자
+  var blank = function (n) { var a = []; while (n--) a.push(''); return a; };
+  var fill = function (list) { var o = {}, i = 0; list.forEach(function (q) { for (var k = 0; k < q[1]; k++) o[i++] = q[0]; }); return o; };   // [[색 열쇠, 칸의 수], …] 를 앞에서부터 칠한다
+  var P5T = [
+    // ───────── 0. 확률변수 ─────────
+    { id: 'rv', n: '확률변수', s: '결과마다 수를 하나씩 붙인다', ty: [], chk: [],
+      gist: { f: ['p5map', C3(2)], box: ['어떤 시행에서 표본공간의 각 원소에 실수가 하나씩 대응되는 함수를 <em>확률변수</em>라고 한다.', '확률변수 X 가 어떤 값 x 를 가질 확률을 ' + NB(PX + ' 와') + ' 같이 나타낸다.'],
+        t: ['한 개의 동전을 3번 던질 때 앞면이 나온 횟수를 확률변수 X 라 하면, X 가 가질 수 있는 값은 0, 1, 2, 3 이고 ' + NB('P(X = 2) = ' + fr(3, 8)) + ' 이다.', '가질 수 있는 값을 하나씩 셀 수 있으면 이산확률변수, 어떤 범위의 모든 실수의 값을 가지면 연속확률변수다.'] },
+      cards: [
+        { k: 'hook', h: '앞면이 몇 번 나왔을까',
+          t0: ['한 개의 동전을 2번 던지면 일어날 수 있는 결과는 4가지다. 어떤 순서로 나왔는지는 보지 않고 <em>앞면이 나온 횟수</em>만 적어 보자.'],
+          f: ['p5map', { it: C2().it, val: C2().val, vs: C2().vs, set: [{ on: 0 }, { on: 1 }, { on: 2 }] }],
+          ctl: { k: 'tabs', o: ['0번', '1번', '2번'], v: 0 },
+          cap: function (v) { return ['앞면이 0번 나오는 결과는 1가지. 확률은 ' + fr(1, 4), '앞면이 1번 나오는 결과는 2가지. 확률은 ' + NB(fr(2, 4) + ' = ' + fr(1, 2)), '앞면이 2번 나오는 결과는 1가지. 확률은 ' + fr(1, 4)][v]; },
+          t: ['4가지 결과마다 0, 1, 2 가운데 하나의 수가 정해진다. 이렇게 결과에 수를 붙이면 결과를 일일이 늘어놓지 않고 수로 확률을 말할 수 있다.'] },
+        { k: 'word', h: '확률변수',
+          f: ['p5map', C3()],
+          box: ['어떤 시행에서 표본공간의 각 원소에 실수가 하나씩 대응되는 함수를 <em>확률변수</em>라고 한다.', '확률변수는 보통 X, Y, Z 등으로 나타내고, 확률변수가 가질 수 있는 값은 x, y, z 등으로 나타낸다.'],
+          ex: ['한 개의 동전을 3번 던질 때 앞면이 나온 횟수를 X 라 하면, 표본공간의 원소 8개마다 0, 1, 2, 3 가운데 하나가 대응된다.', 'X 가 가질 수 있는 값은 0, 1, 2, 3 이다.'],
+          t: ['이름은 변수이지만 하는 일은 함수다. 결과를 넣으면 수가 하나 나온다. 시행을 하기 전에는 어떤 값을 가질지 모르기 때문에 변수처럼 쓴다.', '같은 시행에서도 무엇을 세느냐에 따라 다른 확률변수가 된다. 동전을 3번 던질 때 뒷면이 나온 횟수를 Y 라 하면 ' + NB('Y = 3 − X') + ' 이다.'] },
+        { k: 'word', h: '확률변수로 나타내는 확률',
+          t0: ['한 개의 동전을 3번 던질 때 앞면이 나온 횟수를 확률변수 X 라 하자.'],
+          f: ['p5map', { it: C3().it, val: C3().val, vs: C3().vs, set: [{ on: 2 }, { on: [1, 2] }] }],
+          ctl: { k: 'tabs', o: ['X = 2', '1 ≤ X ≤ 2'], v: 0 },
+          cap: function (v) { return v ? '앞면이 1번 이상 2번 이하로 나오는 결과는 6가지' : '앞면이 2번 나오는 결과는 3가지'; },
+          box: ['확률변수 X 가 어떤 값 x 를 가질 확률을 ' + NB(PX + ' 와') + ' 같이 나타낸다.', '확률변수 X 가 a 이상 b 이하의 값을 가질 확률을 ' + NB('P(a ≤ X ≤ b) 와') + ' 같이 나타낸다.'],
+          ex: ['한 개의 동전을 3번 던질 때 앞면이 나온 횟수 X 에 대하여', NB('P(X = 2) = ' + fr(3, 8)) + ', ' + NB('P(1 ≤ X ≤ 2) = ' + fr(6, 8) + ' = ' + fr(3, 4))],
+          t: ['X = 2 는 방정식이 아니다. 앞면이 2번 나오는 결과 3가지를 모은 <em>사건</em>을 짧게 쓴 것이다.'] },
+        { k: 'word', h: '이산확률변수와 연속확률변수',
+          f: ['p5nl', { rows: [{ n: '한 개의 주사위를 던져서 나온 눈의 수', d: [1, 2, 3, 4, 5, 6], lo: 0, hi: 7 }, { n: '10분 간격으로 오는 버스를 기다리는 시간(분)', s: [0, 10], lo: 0, hi: 10, tk: [0, 2, 4, 6, 8, 10] }] }],
+          box: ['확률변수가 가질 수 있는 값이 유한개이거나, 무수히 많더라도 자연수처럼 셀 수 있을 때 그 확률변수를 <em>이산확률변수</em>라고 한다.', '어떤 범위에 속하는 모든 실수의 값을 가질 때 그 확률변수를 <em>연속확률변수</em>라고 한다.'],
+          ex: ['한 개의 주사위를 던져서 나온 눈의 수는 1, 2, 3, 4, 5, 6 만 가지므로 이산확률변수다.', '10분 간격으로 오는 버스를 기다리는 ' + NB('시간(분)은') + ' 0 이상 10 이하의 모든 실수의 값을 가지므로 연속확률변수다.'],
+          t: ['수직선에 나타내면 이산확률변수의 값은 점이 떨어져 있고, 연속확률변수의 값은 빈틈없이 이어진다.', '개수, 횟수, 사람 수처럼 <em>세는</em> 것은 이산확률변수다. 시간, 길이, 무게, 온도처럼 <em>재는</em> 것은 연속확률변수로 다룬다.'] },
+        { k: 'walk', h: '가질 수 있는 값 찾기', q: '빨간 공 2개와 흰 공 3개가 들어 있는 주머니에서 임의로 3개의 공을 동시에 꺼낼 때, 꺼낸 흰 공의 개수를 확률변수 X 라 하자. X 가 가질 수 있는 값을 모두 구하면?',
+          f: ['p4bag', { rows: [{ n: '주머니', r: 2, w: 3 }] }],
+          steps: [['빨간 공: 0개, 1개, 2개', '빨간 공은 2개뿐이므로 꺼낸 3개 가운데 빨간 공은 많아야 2개다.'],
+            ['흰 공: 3개, 2개, 1개', '모두 3개를 꺼내므로 흰 공의 개수는 3 에서 빨간 공의 개수를 뺀 것이다.', ['p3list', { it: [['w', 'w', 'w'], ['r', 'w', 'w'], ['r', 'r', 'w']], cols: 3 }]]], a: '1, 2, 3' },
+        { k: 'trap', h: '무수히 많으면 연속확률변수일까', q: '한 개의 주사위를 6 의 눈이 처음 나올 때까지 던진다. 던진 횟수를 확률변수 X 라 할 때, X 는 이산확률변수인가, 연속확률변수인가?',
+          f: ['p5nl', { rows: [{ n: '던진 횟수', d: [1, 2, 3, 4, 5, 6, 7], lo: 0, hi: 7.6, more: 1 }] }],
+          bad: 'X 의 값은 1, 2, 3, … 으로 무수히 많으므로 연속확률변수이다.',
+          good: '값이 무수히 많아도 자연수처럼 하나씩 셀 수 있으므로 이산확률변수이다.',
+          t: ['연속확률변수라면 1.5 나 2.3 처럼 두 자연수 사이에 있는 값도 모두 가질 수 있어야 한다. 던진 횟수는 그런 값을 가지지 않는다.'] }
+      ] },
+    // ───────── 1. 확률분포와 확률질량함수 ─────────
+    { id: 'dist', n: '확률분포와 확률질량함수', s: '값마다 확률을 짝짓고, 모두 더하면 1', ty: ['sumone'], chk: ['P5.sumone'],
+      gist: { f: ['p5bar', BR([0, 1, 2, 3], ['1/8', '3/8', '3/8', '1/8'])], box: ['이산확률변수 X 의 확률질량함수가 ' + J('P(X = ' + xi('i') + ') = ' + pi('i'), '(i = 1, 2, …, n)') + ' 일 때', J('0 ≤ ' + pi('i') + ' ≤ 1') + ', ' + NB(pi(1) + ' + ' + pi(2) + ' + … + ' + pi('n') + ' = 1')],
+        t: ['X 는 가질 수 있는 값 가운데 반드시 하나를 가진다. 그래서 확률을 모두 더하면 1 이다. 모르는 확률은 1 에서 나머지를 빼서 구한다.', '그림은 한 개의 동전을 3번 던질 때 앞면이 나온 횟수 X 의 확률분포다. ' + NB(fr(1, 8) + ' + ' + fr(3, 8) + ' + ' + fr(3, 8) + ' + ' + fr(1, 8) + ' = 1') + ' 이다.'] },
+      cards: [
+        { k: 'hook', h: '표와 그래프로 한눈에',
+          t0: ['한 개의 동전을 3번 던질 때 앞면이 나온 횟수를 확률변수 X 라 하자. X 의 값마다 확률을 구해서 한자리에 모았다.'],
+          f: function (v) { return v ? ['p5bar', BR([0, 1, 2, 3], ['1/8', '3/8', '3/8', '1/8'])] : ['p5tab', TB([0, 1, 2, 3], ['1/8', '3/8', '3/8', '1/8'])]; },
+          ctl: { k: 'tabs', o: ['표', '그래프'], v: 0 },
+          cap: function (v) { return v ? '막대의 높이가 그 값을 가질 확률이다' : '값 아래에 그 값을 가질 확률을 적었다'; },
+          t: ['8가지 결과 가운데 앞면이 0번, 1번, 2번, 3번인 것은 차례로 1가지, 3가지, 3가지, 1가지다.', '이렇게 모아 두면 X 가 어떤 값을 얼마의 확률로 가지는지 한눈에 보인다.'] },
+        { k: 'word', h: '확률분포와 확률질량함수',
+          f: ['p5tab', { x: ['x_1', 'x_2', '…', 'x_n'], rows: [{ n: 'P(X = x)', v: ['p_1', 'p_2', '…', 'p_n'], s: '1' }] }],
+          box: ['이산확률변수 X 가 가질 수 있는 모든 값이 ' + NB(xi(1) + ', ' + xi(2) + ', …, ' + xi('n')) + ' 이고 X 가 이 값을 가질 확률이 각각 ' + NB(pi(1) + ', ' + pi(2) + ', …, ' + pi('n')) + ' 일 때, 이 대응 관계를 X 의 <em>확률분포</em>라고 한다.', '이 대응 관계를 나타내는 함수 ' + J('P(X = ' + xi('i') + ') = ' + pi('i'), '(i = 1, 2, …, n) 을') + ' X 의 <em>확률질량함수</em>라고 한다.'],
+          ex: ['한 개의 동전을 3번 던질 때 앞면이 나온 횟수 X 의 확률질량함수는', NB(PX + ' = ' + fr(cn(3, 'x'), 8) + ' (x = 0, 1, 2, 3)'), 'x 에 1 을 넣으면 ' + NB('P(X = 1) = ' + fr(3, 8))],
+          t: ['확률분포는 “어떤 값을 얼마의 확률로 가지는가”를 빠짐없이 적은 것이다. 표, 그래프, 식 가운데 어느 것으로 나타내도 된다. 식으로 나타낸 것이 확률질량함수다.'] },
+        { k: 'rule', h: '확률질량함수의 성질',
+          f: ['p5bar', BR([0, 1, 2, 3], ['1/8', '3/8', '3/8', '1/8'], { hot: [1, 2], leg: [[['a', '1 이상 2 이하인 값']]] })],
+          box: ['이산확률변수 X 의 확률질량함수가 ' + J('P(X = ' + xi('i') + ') = ' + pi('i'), '(i = 1, 2, …, n)') + ' 이고 ' + NB(xi(1) + LT + xi(2) + LT + '…' + LT + xi('n')) + ' 일 때', NO('①') + NB('0 ≤ ' + pi('i') + ' ≤ 1'), NO('②') + J(pi(1) + ' + ' + pi(2) + ' + … + ' + pi('n') + ' =', sig('i = 1', 'n', pi('i')) + ' = 1'), NO('③') + J('P(' + xi('i') + ' ≤ X ≤ ' + xi('j') + ') =', pi('i') + ' + ' + pi('i + 1') + ' + … + ' + pi('j')) + ' ' + NB('(단, i ≤ j)')],
+          ex: ['한 개의 동전을 3번 던질 때 앞면이 나온 횟수 X 에 대하여', NB(fr(1, 8) + ' + ' + fr(3, 8) + ' + ' + fr(3, 8) + ' + ' + fr(1, 8) + ' = 1'), J('P(1 ≤ X ≤ 2) =', fr(3, 8) + ' + ' + fr(3, 8) + ' = ' + fr(3, 4))],
+          t: ['①과 ②는 확률의 기본 성질에서 나온다. X 는 가질 수 있는 값 가운데 반드시 하나를 가지므로 확률을 모두 더하면 1 이다.', '③은 배반사건의 확률을 더한 것이다. X 가 서로 다른 두 값을 동시에 가질 수는 없으므로 확률을 그대로 더한다.'] },
+        { k: 'walk', h: '표에서 모르는 확률 구하기', q: '확률변수 X 의 확률분포를 나타낸 표가 그림과 같을 때, 상수 a 의 값과 P(X ≥ 3) 의 값은?',
+          f: ['p5tab', TB([1, 2, 3, 4], ['1/8', 'a', '3/8', '1/4'])],
+          steps: [[NB(fr(1, 8) + ' + a + ' + fr(3, 8) + ' + ' + fr(1, 4) + ' = 1'), '확률을 모두 더하면 1 이다.'],
+            [NB('a = 1 − ' + fr(6, 8) + ' = ' + fr(1, 4)), 'a 를 뺀 나머지의 합은 ' + NB(fr(1, 8) + ' + ' + fr(3, 8) + ' + ' + fr(2, 8) + ' = ' + fr(6, 8)) + ' 이다.', ['p5tab', TB([1, 2, 3, 4], ['1/8', '1/4', '3/8', '1/4'], { hot: [1] })]],
+            [J('P(X ≥ 3) =', fr(3, 8) + ' + ' + fr(1, 4) + ' = ' + fr(5, 8)), 'X 가 가질 수 있는 값 가운데 3 이상인 것은 3, 4 이다. 두 확률을 더한다.', ['p5bar', BR([1, 2, 3, 4], ['1/8', '1/4', '3/8', '1/4'], { hot: [2, 3] })]]], a: NB('a = ' + fr(1, 4)) + ', ' + NB('P(X ≥ 3) = ' + fr(5, 8)) },
+        { k: 'walk', h: '확률질량함수가 식으로 주어질 때', q: '확률변수 X 의 확률질량함수가 ' + J(PX + ' = kx', '(x = 1, 2, 3, 4, 5)') + ' ' + NB('일 때') + ', 상수 k 의 값과 P(X ≥ 4) 의 값은?',
+          steps: [[NB('k + 2k + 3k + 4k + 5k = 1'), 'x 에 1, 2, 3, 4, 5 를 차례로 넣어 값마다의 확률을 쓴다. 모두 더하면 1 이다.', ['p5tab', TB([1, 2, 3, 4, 5], ['k', '2k', '3k', '4k', '5k'])]],
+            [NB('15k = 1, k = ' + fr(1, 15)), '1 + 2 + 3 + 4 + 5 = 15 이다.'],
+            [J('P(X ≥ 4) =', fr(4, 15) + ' + ' + fr(5, 15) + ' =', fr(9, 15) + ' = ' + fr(3, 5)), '4 이상인 값은 4, 5 이므로 4k 와 5k 를 더한다.', ['p5bar', BR([1, 2, 3, 4, 5], ['1/15', '2/15', '3/15', '4/15', '5/15'], { hot: [3, 4] })]]], a: NB('k = ' + fr(1, 15)) + ', ' + NB('P(X ≥ 4) = ' + fr(3, 5)) },
+        { k: 'trap', h: '값 0 을 빠뜨렸다', q: '흰 공 2개와 검은 공 4개가 들어 있는 주머니에서 임의로 2개의 공을 동시에 꺼낼 때, 꺼낸 흰 공의 개수를 확률변수 X 라 하자. X 의 확률분포를 표로 나타내면?',
+          f: ['p5tab', TB([0, 1, 2], ['6/15', '8/15', '1/15'], { hot: [0] })],
+          bad: 'X 의 값은 1, 2 이고 그 확률은 차례로 ' + fr(8, 15) + ', ' + fr(1, 15) + ' 이다.',
+          good: '검은 공만 2개 꺼내면 X = 0 이다. ' + NB('P(X = 0) = ' + fr(cn(4, 2), cn(6, 2)) + ' = ' + fr(6, 15)) + ' 까지 적어야 합이 1 이 된다.',
+          t: ['표를 다 쓰면 확률을 모두 더해 본다. ' + NB(fr(8, 15) + ' + ' + fr(1, 15) + ' = ' + fr(9, 15)) + ' 처럼 1 이 아니면 빠뜨린 값이 있거나 계산이 틀린 것이다.'] },
+        { k: 'trap', h: '‘미만’을 ‘이하’로 읽었다', q: '한 개의 동전을 3번 던질 때 앞면이 나온 횟수를 확률변수 X 라 하자. ' + NB('P(X &lt; 2)') + ' 의 값은?',
+          f: ['p5bar', BR([0, 1, 2, 3], ['1/8', '3/8', '3/8', '1/8'], { hot: [0, 1] })],
+          bad: J(fr(1, 8) + ' + ' + fr(3, 8) + ' + ' + fr(3, 8) + ' =', fr(7, 8)) + ' 이다.',
+          good: 'X &lt; 2 를 만족시키는 값은 0, 1 뿐이므로 ' + NB(fr(1, 8) + ' + ' + fr(3, 8) + ' = ' + fr(1, 2)) + ' 이다.',
+          t: [NB(fr(7, 8) + ' 은') + ' ' + NB('P(X ≤ 2)') + ' 의 값이다. 이산확률변수에서는 X = 2 인 막대를 넣느냐 빼느냐에 따라 확률이 달라진다. 등호가 있는지 꼭 본다.'] }
+      ] },
+    // ───────── 2. 확률분포 구하기 ─────────
+    { id: 'make', n: '확률분포 구하기', s: '값을 모두 적고, 값마다 확률을 구한다', ty: [], chk: [],
+      gist: { f: ['p5tab', TB([0, 1, 2], ['1/10', '6/10', '3/10'])], box: ['이산확률변수의 확률분포는 가질 수 있는 값을 모두 적고, 값마다 확률을 구한 다음, 확률의 합이 1 인지 확인한다.'],
+        t: ['그림은 흰 공 3개와 검은 공 2개가 들어 있는 주머니에서 임의로 2개를 동시에 꺼낼 때 꺼낸 흰 공의 개수 X 의 확률분포다. ' + NB('P(X = 1) = ' + fr(cn(3, 1) + ' × ' + cn(2, 1), cn(5, 2)) + ' = ' + fr(6, 10)) + ' 이다.'] },
+      cards: [
+        { k: 'see', h: '확률분포를 구하는 차례',
+          t0: ['흰 공 3개와 검은 공 2개가 들어 있는 주머니에서 임의로 2개의 공을 동시에 꺼낼 때, 꺼낸 흰 공의 개수를 확률변수 X 라 하자.'],
+          f: ['p5tab', { x: ['0', '1', '2'], set: [{ rows: [{ n: PX, v: ['', '', ''], s: '' }] }, { rows: [{ n: PX, v: ['1/10', '6/10', '3/10'], s: '' }], hot: [0, 1, 2] }, { rows: [{ n: PX, v: ['1/10', '6/10', '3/10'], s: '1' }], hs: 1 }] }],
+          ctl: { k: 'step', min: 0, max: 2, v: 0 },
+          cap: function (v) { return ['가질 수 있는 값을 모두 적는다: 0, 1, 2', '값마다 확률을 구한다', '확률의 합이 1 인지 확인한다'][v]; },
+          t: ['5개 가운데 2개를 꺼내는 경우의 수는 ' + NB(cn(5, 2) + ' = 10') + ' 이다. 흰 공을 x개 꺼내면 검은 공은 (2 − x)개 꺼낸다.', [NB(PX + ' = ' + fr(cn(3, 'x') + ' × ' + cn(2, '2 − x'), cn(5, 2)) + ' (x = 0, 1, 2)')], '예를 들어 x = 1 이면 ' + NB(fr('3 × 2', 10) + ' = ' + fr(6, 10)) + ' 이다.'] },
+        { k: 'walk', h: '조합으로 확률분포 구하기', q: '당첨 제비 3개를 포함한 제비 10개가 들어 있는 상자에서 임의로 2개를 동시에 뽑을 때, 뽑힌 당첨 제비의 개수를 확률변수 X 라 하자. X 의 확률분포를 구하고, 당첨 제비가 ' + NB('1개 이상') + ' 뽑힐 확률을 구하면?',
+          steps: [['X 의 값: 0, 1, 2', '당첨 제비는 2개까지 뽑힐 수 있다. 뽑는 경우의 수는 모두 ' + NB(cn(10, 2) + ' = 45') + ' 이다.', ['p5tab', TB([0, 1, 2], ['', '', ''])]],
+            [J('P(X = 0) = ' + fr(cn(7, 2), 45) + ' = ' + fr(21, 45)), '2개 모두 당첨 제비가 아닌 7개에서 뽑는다.'],
+            [J('P(X = 1) =', fr(cn(3, 1) + ' × ' + cn(7, 1), 45) + ' = ' + fr(21, 45)), '당첨 제비에서 1개, 나머지에서 1개를 뽑는다.'],
+            [J('P(X = 2) = ' + fr(cn(3, 2), 45) + ' = ' + fr(3, 45)), '2개 모두 당첨 제비에서 뽑는다. 세 확률을 더하면 1 이 된다.', ['p5tab', TB([0, 1, 2], ['21/45', '21/45', '3/45'])]],
+            [J('P(X ≥ 1) =', fr(21, 45) + ' + ' + fr(3, 45) + ' =', fr(24, 45) + ' = ' + fr(8, 15)), '1개 이상이면 X = 1 또는 X = 2 이다.', ['p5bar', BR([0, 1, 2], ['21/45', '21/45', '3/45'], { hot: [1, 2] })]]], a: fr(8, 15) },
+        { k: 'walk', h: '두 눈의 수의 차', q: '한 개의 주사위를 2번 던져서 나온 두 눈의 수의 차를 확률변수 X 라 하자. P(X ≥ 3) 의 값은?',
+          steps: [['X 의 값: 0, 1, 2, 3, 4, 5', '36가지 결과를 칸에 놓고 칸마다 두 눈의 수의 차를 적는다.', ['p3grid', { lab: function (a, b) { return Math.abs(a - b); }, on: function () { return ''; } }]],
+            ['차가 3, 4, 5 인 칸: 6개, 4개, 2개', '같은 수가 적힌 칸은 비스듬한 줄에 모여 있다.', ['p3grid', { lab: function (a, b) { return Math.abs(a - b); }, on: function (a, b) { return Math.abs(a - b) >= 3 ? 'c' : ''; }, leg: [[['c', '두 눈의 수의 차가 3 이상']]] }]],
+            [J('P(X ≥ 3) =', fr(6, 36) + ' + ' + fr(4, 36) + ' + ' + fr(2, 36) + ' =', fr(12, 36) + ' = ' + fr(1, 3)), 'X = 3, X = 4, X = 5 일 확률을 더한다.', ['p5bar', BR([0, 1, 2, 3, 4, 5], ['6/36', '10/36', '8/36', '6/36', '4/36', '2/36'], { hot: [3, 4, 5] })]]], a: fr(1, 3) },
+        { k: 'see', h: '‘이하’부터 구하고 빼기',
+          t0: ['한 개의 주사위를 2번 던져서 나온 두 눈의 수 중에서 작지 않은 수를 확률변수 X 라 하자. 두 눈의 수가 같으면 그 수가 X 의 값이다.'],
+          f: function (v) { return ['p3grid', { lab: function (a, b) { return Math.max(a, b); }, on: function (a, b) { var m = Math.max(a, b); return m === v ? 'c' : m < v ? 'a' : ''; }, leg: [v > 1 ? [['c', '큰 쪽이 ' + v], ['a', '큰 쪽이 ' + v + ' 보다 작음']] : [['c', '두 눈이 모두 1']]] }]; },
+          ctl: { k: 'step', min: 1, max: 6, v: 3, dn: '◀ 작게', up: '크게 ▶', lab: function (v) { return 'k = ' + v; } },
+          cap: function (v) { return NB('P(X ≤ ' + v + ') = ' + fr(v * v, 36)) + ', ' + NB('P(X = ' + v + ') = ' + fr(2 * v - 1, 36)); },
+          t: ['X 가 k 이하라는 것은 두 눈의 수가 <em>모두</em> k 이하라는 뜻이다. 칸이 가로 k개, 세로 k개이므로 ' + NB('P(X ≤ k) = ' + fr(sp('k', 2), 36)) + ' 이다.', 'X = k 인 칸은 거기에서 X 가 k − 1 이하인 칸을 뺀 것이다.', [J('P(X = k) =', fr(sp('k', 2) + ' − ' + sp('(k − 1)', 2), 36) + ' = ' + fr('2k − 1', 36))], NB('(단, k = 1, 2, 3, 4, 5, 6)')] },
+        { k: 'walk', h: '조건을 X 의 값으로 바꾸기', q: '확률변수 X 의 확률분포를 나타낸 표가 그림과 같을 때, ' + NB('P(' + X2 + ' = 1)') + ' 의 값은?',
+          f: ['p5tab', TB(['−1', '0', '1', '2'], ['1/6', '1/3', '1/4', '1/4'])],
+          steps: [['X = −1 또는 X = 1', NB(X2 + ' = 1') + ' 을 만족시키는 X 의 값을 찾는다. 제곱해서 1 이 되는 값은 둘이다.', ['p5tab', TB(['−1', '0', '1', '2'], ['1/6', '1/3', '1/4', '1/4'], { hot: [0, 2] })]],
+            [J('P(' + X2 + ' = 1) =', fr(1, 6) + ' + ' + fr(1, 4) + ' = ' + fr(5, 12)), '두 값을 가질 확률을 더한다.', ['p5bar', { x: [-1, 0, 1, 2], p: [2, 4, 3, 3], t: ['1/6', '1/3', '1/4', '1/4'], hot: [0, 2] }]]], a: fr(5, 12) },
+        { k: 'trap', h: 'X 의 값의 개수로 나누었다', q: '한 개의 동전을 2번 던질 때 앞면이 나온 횟수를 확률변수 X 라 하자. P(X = 1) 의 값은?',
+          f: ['p5map', C2(1)],
+          bad: 'X 의 값은 0, 1, 2 의 3가지이므로 ' + NB('P(X = 1) = ' + fr(1, 3)) + ' 이다.',
+          good: '일어날 가능성이 같은 결과는 4가지이고, 그 가운데 앞면이 1번 나오는 것은 2가지이므로 ' + NB('P(X = 1) = ' + fr(2, 4) + ' = ' + fr(1, 2)) + ' 이다.',
+          t: ['X 의 값이 3가지라고 해서 세 값을 가질 가능성이 모두 같은 것은 아니다. 확률은 가능성이 같은 결과, 곧 표본공간의 원소로 돌아가서 센다.'] }
+      ] },
+    // ───────── 3. 기댓값 ─────────
+    { id: 'mean', n: '이산확률변수의 기댓값(평균)', s: '값마다 확률을 곱해서 더한다', ty: ['ex', 'table'], chk: ['P5.ex', 'P5.table'],
+      gist: { f: ['p5bar', BR([1, 2, 3, 4], ['4/10', '3/10', '2/10', '1/10'], { ct: 2, ctt: 'E(X) = 2' })], box: ['이산확률변수 X 의 확률질량함수가 ' + J('P(X = ' + xi('i') + ') = ' + pi('i'), '(i = 1, 2, …, n)') + ' 일 때', J('E(X) =', xi(1) + pi(1) + ' + ' + xi(2) + pi(2) + ' + … + ' + xi('n') + pi('n'))],
+        t: ['값마다 그 값을 가질 확률을 곱해서 모두 더한다. 기댓값은 막대그래프가 균형을 잡는 자리다.', '그림에서는 ' + J('1 × ' + fr(4, 10) + ' + 2 × ' + fr(3, 10), '+ 3 × ' + fr(2, 10) + ' + 4 × ' + fr(1, 10) + ' = 2') + ' 이다.'] },
+      gk: { table: { f: ['p5tab', TB([0, 1, 2, 3], ['2a', '3a', '2a', 'a'])], box: ['확률을 모두 더하면 1 이라는 것으로 모르는 확률을 먼저 구한 다음', J('E(X) =', xi(1) + pi(1) + ' + ' + xi(2) + pi(2) + ' + … + ' + xi('n') + pi('n'))],
+        t: ['그림의 표에서는 ' + NB('2a + 3a + 2a + a = 8a = 1') + ' 이므로 ' + NB('a = ' + fr(1, 8)) + ' 이다.', J('E(X) = (0 × 2 + 1 × 3 + 2 × 2 + 3 × 1)a =', '10a = ' + fr(5, 4)) + ' 이다.'] } },
+      cards: [
+        { k: 'hook', h: '쿠폰 한 장으로 받는 금액',
+          t0: ['상자에 쿠폰 10장이 들어 있다. 1000원 쿠폰이 6장, 2000원 쿠폰이 3장, 5000원 쿠폰이 1장이다. 임의로 한 장을 뽑을 때 받는 금액은 평균 얼마일까?'],
+          f: ['p5tab', { xn: '금액(원)', x: ['1000', '2000', '5000'], lw: 82, set: [{ rows: [{ n: '장수', v: ['6', '3', '1'], s: '10' }] }, { rows: [{ n: '확률', v: ['6/10', '3/10', '1/10'], s: '1' }] }, { rows: [{ n: '확률', v: ['6/10', '3/10', '1/10'], s: '1' }, { n: '금액 × 확률', v: ['600', '600', '500'], s: '1700' }], hs: 1 }] }],
+          ctl: { k: 'step', min: 0, max: 2, v: 0 },
+          cap: function (v) { return [J(fr('1000 × 6 + 2000 × 3 + 5000 × 1', 10), '= 1700(원)'), '장수를 10 으로 나누면 그 금액을 받을 확률이다', '금액마다 확률을 곱해서 더해도 1700원이다'][v]; },
+          t: ['10장의 금액을 모두 더해 장수로 나눈 평균은 <em>금액마다 확률을 곱해서 더한 것</em>과 같다.', [J('1000 × ' + fr(6, 10) + ' + 2000 × ' + fr(3, 10), '+ 5000 × ' + fr(1, 10) + ' = 1700')], '쿠폰이 몇 장인지 몰라도 확률분포만 알면 평균을 구할 수 있다.'] },
+        { k: 'rule', h: '이산확률변수의 기댓값(평균)',
+          f: ['p5tab', TB([0, 1, 2], ['3/10', '6/10', '1/10'], { rows: [{ n: PX, v: ['3/10', '6/10', '1/10'], s: '1' }, { n: '값 × 확률', v: ['0', '6/10', '2/10'], s: '8/10' }], lw: 72, hs: 1 })],
+          box: ['이산확률변수 X 의 확률질량함수가 ' + J('P(X = ' + xi('i') + ') = ' + pi('i'), '(i = 1, 2, …, n)') + ' 일 때, X 의 <em>기댓값</em> 또는 <em>평균</em>은', J('E(X) =', xi(1) + pi(1) + ' + ' + xi(2) + pi(2) + ' + … + ' + xi('n') + pi('n') + ' =', sig('i = 1', 'n', xi('i') + pi('i')))],
+          ex: ['X 의 확률분포가 그림의 표와 같을 때', J('E(X) =', '0 × ' + fr(3, 10) + ' + 1 × ' + fr(6, 10) + ' + 2 × ' + fr(1, 10) + ' =', fr(8, 10) + ' = ' + fr(4, 5))],
+          t: ['기댓값은 평균을 뜻하는 영어 낱말의 첫 글자를 따서 m 으로 나타내기도 한다.', '표를 만들 때 줄을 하나 더 두고 값과 확률의 곱을 적어 두면 빠뜨리지 않는다.'] },
+        { k: 'see', h: '평균은 막대가 균형을 잡는 자리',
+          t0: ['막대의 높이를 무게라고 생각하자. 붉은 세모로 가로축을 받칠 때 어느 쪽으로도 기울지 않는 자리가 평균이다.'],
+          f: ['p5bar', { x: [1, 2, 3, 4], mx: .4, dn: 1, set: [BR([1, 2, 3, 4], ['1/4', '1/4', '1/4', '1/4'], { ct: 2.5, ctt: 'E(X) = 5/2' }), BR([1, 2, 3, 4], ['4/10', '3/10', '2/10', '1/10'], { ct: 2, ctt: 'E(X) = 2' }), BR([1, 2, 3, 4], ['1/10', '2/10', '3/10', '4/10'], { ct: 3, ctt: 'E(X) = 3' })] }],
+          ctl: { k: 'tabs', o: ['고르게', '왼쪽이 높게', '오른쪽이 높게'], v: 0 },
+          cap: function (v) { return [NB('(1 + 2 + 3 + 4) × ' + fr(1, 4) + ' = ' + fr(10, 4) + ' = ' + fr(5, 2)), J('1 × ' + fr(4, 10) + ' + 2 × ' + fr(3, 10), '+ 3 × ' + fr(2, 10) + ' + 4 × ' + fr(1, 10) + ' = 2'), J('1 × ' + fr(1, 10) + ' + 2 × ' + fr(2, 10), '+ 3 × ' + fr(3, 10) + ' + 4 × ' + fr(4, 10) + ' = 3')][v]; },
+          t: ['세 그래프에서 X 가 가질 수 있는 값은 모두 1, 2, 3, 4 이다. 그러나 확률이 달라지면 평균은 확률이 큰 쪽으로 옮겨 간다.', '확률이 모두 같을 때만 값을 더해서 개수로 나눈 것과 같아진다.'] },
+        { k: 'walk', h: '확률분포를 구해서 기댓값까지', q: '한 개의 주사위를 던져서 6 의 눈이 나오면 3000원, 4 또는 5 의 눈이 나오면 900원을 받고, 그 밖의 눈이 나오면 받지 못하는 놀이가 있다. 이 놀이를 한 번 할 때 받는 금액의 기댓값은?',
+          steps: [['X 의 값: 0, 900, 3000', '받는 금액을 확률변수 X(원)라 한다. 받지 못하는 경우는 X = 0 이다.', ['p4die', { keep: [4, 5, 6], hot: [6], leg: [[['c', '3000원'], ['a', '900원']]] }]],
+            ['확률: ' + fr(3, 6) + ', ' + fr(2, 6) + ', ' + fr(1, 6), '1, 2, 3 의 눈이면 0원, 4, 5 의 눈이면 900원, 6 의 눈이면 3000원이다.', ['p5tab', { xn: 'X', x: ['0', '900', '3000'], rows: [{ n: PX, v: ['3/6', '2/6', '1/6'], s: '1' }] }]],
+            [J('E(X) =', '0 × ' + fr(3, 6) + ' + 900 × ' + fr(2, 6) + ' + 3000 × ' + fr(1, 6)), '값마다 확률을 곱해서 더한다.'],
+            [NB('0 + 300 + 500 = 800'), '한 번 할 때마다 평균 800원을 받는다고 기대할 수 있다.']], a: '800원' },
+        { k: 'walk', h: '모르는 확률부터 구하기', q: '확률변수 X 가 갖는 값이 0, 1, 2, 3 이고 그 확률이 차례로 2a, 3a, 2a, a 일 때, E(X) 의 값은? (단, a 는 상수)',
+          steps: [[NB('2a + 3a + 2a + a = 1'), '확률을 모두 더하면 1 이다.', ['p5tab', TB([0, 1, 2, 3], ['2a', '3a', '2a', 'a'])]],
+            [NB('8a = 1, a = ' + fr(1, 8)), 'a 의 값을 넣으면 확률을 모두 알 수 있다.', ['p5tab', TB([0, 1, 2, 3], ['2/8', '3/8', '2/8', '1/8'])]],
+            [J('E(X) =', '0 × ' + fr(2, 8) + ' + 1 × ' + fr(3, 8) + ' + 2 × ' + fr(2, 8) + ' + 3 × ' + fr(1, 8)), '값마다 확률을 곱해서 더한다.'],
+            [NB(fr('0 + 3 + 4 + 3', 8) + ' = ' + fr(10, 8) + ' = ' + fr(5, 4)), '분모가 같으면 분자끼리 더하는 것이 편하다.', ['p5bar', BR([0, 1, 2, 3], ['2/8', '3/8', '2/8', '1/8'], { ct: 1.25, ctt: 'E(X) = 5/4' })]]], a: fr(5, 4) },
+        { k: 'walk', h: '평균이 주어질 때 확률 구하기', q: '확률변수 X 의 확률분포를 나타낸 표가 그림과 같고 E(X) = 2 일 때, 두 상수 a, b 의 값은?',
+          f: ['p5tab', TB([1, 2, 4], ['a', 'b', '1/4'])],
+          steps: [[NB('a + b + ' + fr(1, 4) + ' = 1'), '확률의 합이 1 이라는 식을 세운다. 정리하면 ' + NB('a + b = ' + fr(3, 4)) + ' 이다.'],
+            [NB('1 × a + 2 × b + 4 × ' + fr(1, 4) + ' = 2'), '평균이 2 라는 식을 세운다. 정리하면 ' + NB('a + 2b = 1') + ' 이다.'],
+            [NB('b = 1 − ' + fr(3, 4) + ' = ' + fr(1, 4)), '아래 식에서 위 식을 뺀다.'],
+            [NB('a = ' + fr(3, 4) + ' − ' + fr(1, 4) + ' = ' + fr(1, 2)), 'b 의 값을 넣는다. 모르는 것이 2개이면 합이 1 이라는 식과 평균의 식을 함께 쓴다.', ['p5bar', BR([1, 2, 4], ['1/2', '1/4', '1/4'], { ct: 2, ctt: 'E(X) = 2' })]]], a: NB('a = ' + fr(1, 2)) + ', ' + NB('b = ' + fr(1, 4)) },
+        { k: 'trap', h: '값만 더해서 나누었다', q: '확률변수 X 의 확률분포를 나타낸 그래프가 그림과 같을 때, E(X) 의 값은?',
+          f: ['p5bar', BR([0, 1, 2], ['1/2', '1/3', '1/6'])],
+          bad: NB(fr('0 + 1 + 2', 3) + ' = 1') + ' 이다.',
+          good: J('0 × ' + fr(1, 2) + ' + 1 × ' + fr(1, 3) + ' + 2 × ' + fr(1, 6) + ' =', fr(2, 3)) + ' 이다.',
+          t: ['3 으로 나눈 것은 세 값의 확률이 모두 ' + fr(1, 3) + ' 일 때의 평균이다. 확률이 서로 다르면 값마다 자기 확률을 곱해야 한다.'] },
+        { k: 'trap', h: 'X 가 가질 수 없는 값이 나왔다', q: '한 개의 주사위를 던져서 나온 눈의 수를 확률변수 X 라 할 때, E(X) 의 값은?',
+          f: ['p5bar', BR([1, 2, 3, 4, 5, 6], ['1/6', '1/6', '1/6', '1/6', '1/6', '1/6'], { H: 60, ct: 3.5, ctt: 'E(X) = 7/2' })],
+          bad: NB(fr(7, 2)) + ' 이 나왔는데 그런 눈은 없으므로 계산이 틀렸다.',
+          good: J('E(X) = (1 + 2 + 3 + 4 + 5 + 6) × ' + fr(1, 6) + ' =', fr(21, 6) + ' = ' + fr(7, 2)) + ' 이 맞다.',
+          t: ['기댓값은 시행을 여러 번 되풀이할 때 나온 값들의 평균이 가까워지는 수다. X 가 실제로 가지는 값이 아니어도 된다. 다만 X 의 가장 작은 값보다 작거나 가장 큰 값보다 클 수는 없으므로, 그런 값이 나왔다면 계산을 다시 본다.'] }
+      ] },
+    // ───────── 4. 분산과 표준편차 ─────────
+    { id: 'vari', n: '이산확률변수의 분산과 표준편차', s: '평균에서 얼마나 흩어져 있는가', ty: ['ex2', 'var'], chk: ['P5.ex2', 'P5.var'],
+      gist: { f: ['p5tab', TB([0, 1, 2], ['3/10', '6/10', '1/10'], { rows: [{ n: PX, v: ['3/10', '6/10', '1/10'], s: '1' }, { n: 'x × P(X = x)', v: ['0', '6/10', '2/10'], s: '8/10' }, { n: 'x^2 × P(X = x)', v: ['0', '6/10', '4/10'], s: '1' }], lw: 92, hs: 1 })], box: ['이산확률변수 X 에 대하여', NB('V(X) = ' + EX2 + ' − ' + SQE), NB('σ(X) = ' + rt('V(X)'))],
+        t: ['(제곱의 평균) − ' + NB('(평균의 제곱)이다.') + ' 표에 두 줄을 더해 E(X) 와 ' + EX2 + ' 을 먼저 구한다.', '그림에서는 ' + NB('E(X) = ' + fr(4, 5)) + ', ' + NB(EX2 + ' = 1') + ' 이므로 ' + NB('V(X) = 1 − ' + fr(16, 25) + ' = ' + fr(9, 25)) + ' 이다.'] },
+      gk: { ex2: { f: ['p3bar', { in: blank(19), on: fill([['b', 3], ['a', 16]]), w: 14, leg: [[['b', '분산 3'], ['a', '평균의 제곱 16']]] }], box: ['확률변수 X 에 대하여', NB(EX2 + ' = V(X) + ' + SQE)], t: ['V(X) = ' + EX2 + ' − ' + SQE + ' 을 옮겨 적은 것이다.', 'E(X) = 4, V(X) = 3 이면 ' + NB(EX2 + ' = 3 + ' + sp(4, 2) + ' = 19') + ' 이다.'] } },
+      cards: [
+        { k: 'hook', h: '평균이 같아도 다르다',
+          t0: ['두 확률변수 X, Y 는 평균이 모두 3 이다. 그런데 막대그래프를 보면 값이 흩어진 정도가 다르다.'],
+          f: ['p5bar', { x: [2, 3, 4], lo: 1, hi: 5, p: [1, 2, 1], t: ['1/4', '1/2', '1/4'], ct: 3, set: [{ ctt: 'E(X) = 3' }, { x: [1, 3, 5], xn: 'y', yn: 'P(Y = y)', ctt: 'E(Y) = 3' }] }],
+          ctl: { k: 'tabs', o: ['X', 'Y'], v: 0 },
+          cap: function (v) { return v ? J('1 × ' + fr(1, 4) + ' + 3 × ' + fr(1, 2) + ' + 5 × ' + fr(1, 4), '= 3') : J('2 × ' + fr(1, 4) + ' + 3 × ' + fr(1, 2) + ' + 4 × ' + fr(1, 4), '= 3'); },
+          t: ['X 의 값은 평균 3 에서 1 만큼까지만 떨어져 있고, Y 의 값은 2 만큼까지 떨어져 있다.', '평균만으로는 이 차이를 알 수 없다. 값이 평균에서 얼마나 떨어져 있는지를 나타내는 수가 따로 필요하다.'] },
+        { k: 'see', h: '편차를 제곱하는 까닭',
+          t0: ['확률변수 X 의 평균을 m 이라 할 때, X − m 을 X 의 <em>편차</em>라고 한다. 그림에서는 m = 3 이다.'],
+          f: ['p5tab', { x: ['2', '3', '4'], lw: 98, set: [{ rows: [{ n: PX, v: ['1/4', '1/2', '1/4'], s: '1' }, { n: '편차 x − 3', v: ['−1', '0', '1'] }, { n: '편차 × 확률', v: ['−1/4', '0', '1/4'], s: '0' }], hs: 1 }, { rows: [{ n: PX, v: ['1/4', '1/2', '1/4'], s: '1' }, { n: '편차의 제곱', v: ['1', '0', '1'] }, { n: '제곱 × 확률', v: ['1/4', '0', '1/4'], s: '1/2' }], hs: 1 }] }],
+          ctl: { k: 'tabs', o: ['편차', '편차의 제곱'], v: 0 },
+          cap: function (v) { return v ? '편차의 제곱의 평균은 ' + fr(1, 2) + ' 이다' : '편차의 평균은 언제나 0 이 된다'; },
+          t: ['평균보다 작은 값의 편차는 음수, 큰 값의 편차는 양수라서 그대로 평균을 내면 서로 지워져 0 이 된다.', '제곱하면 모두 0 이상이 되어 지워지지 않는다. 평균에서 멀리 떨어진 값일수록 제곱이 크므로, 흩어진 정도가 수에 나타난다.'] },
+        { k: 'rule', h: '분산과 표준편차',
+          f: ['p5bar', BR([2, 3, 4], ['1/4', '1/2', '1/4'], { lo: 1, hi: 5, ct: 3, ctt: 'E(X) = 3', sd: [3, .7071, 'σ(X)'] })],
+          box: ['이산확률변수 X 의 확률질량함수가 ' + J('P(X = ' + xi('i') + ') = ' + pi('i'), '(i = 1, 2, …, n)') + ' 이고 E(X) = m 일 때, 편차의 제곱의 평균', J('V(X) = E(' + sp('(X − m)', 2) + ') =', sig('i = 1', 'n', sp('(' + xi('i') + ' − m)', 2) + pi('i')) + ' 를') + ' X 의 <em>분산</em>이라 하고, 분산의 양의 제곱근', NB('σ(X) = ' + rt('V(X)') + ' 를') + ' X 의 <em>표준편차</em>라고 한다.'],
+          ex: ['X 가 값 2, 3, 4 를 차례로 ' + fr(1, 4) + ', ' + fr(1, 2) + ', ' + fr(1, 4) + ' 의 확률로 가질 때, m = 3 이므로', J('V(X) =', sp('(−1)', 2) + ' × ' + fr(1, 4) + ' + ' + sp(0, 2) + ' × ' + fr(1, 2) + ' + ' + sp(1, 2) + ' × ' + fr(1, 4) + ' =', fr(1, 2)), NB('σ(X) = ' + rt(fr(1, 2)) + ' = ' + fr(rt(2), 2))],
+          t: ['제곱해서 구한 분산은 단위까지 제곱된다. 길이를 ' + TX('cm') + ' 로 재었다면 분산의 단위는 ' + NB(TX('cm<sup>2</sup>') + ' 이다.') + ' 다시 제곱근을 구하면 처음 단위로 돌아온다. 그래서 흩어진 정도를 처음의 값과 견줄 때는 표준편차를 쓴다.', '표준편차가 작을수록 X 의 값이 평균 가까이에 모여 있다.'] },
+        { k: 'rule', h: '분산을 쉽게 구하는 식',
+          f: ['p5tab', TB([0, 1, 2], ['3/10', '6/10', '1/10'], { rows: [{ n: PX, v: ['3/10', '6/10', '1/10'], s: '1' }, { n: 'x × P(X = x)', v: ['0', '6/10', '2/10'], s: '8/10' }, { n: 'x^2 × P(X = x)', v: ['0', '6/10', '4/10'], s: '1' }], lw: 92, hs: 1 })],
+          box: ['이산확률변수 X 에 대하여', NB('V(X) = ' + EX2 + ' − ' + SQE)],
+          ex: ['X 의 확률분포가 그림의 표와 같을 때 ' + NB('E(X) = ' + fr(8, 10) + ' = ' + fr(4, 5)) + ', ' + NB(EX2 + ' = 1') + ' 이므로', J('V(X) = 1 − ' + sp('(' + fr(4, 5) + ')', 2) + ' =', fr(9, 25)) + ', ' + NB('σ(X) = ' + fr(3, 5))],
+          t: ['E(X) = m 이라 하고 ' + NB(sp('(' + xi('i') + ' − m)', 2)) + ' 을 전개해서 확률을 곱해 더하면', [J('V(X) =', sig('i = 1', 'n', xi('i') + '<sup>2</sup>' + pi('i')) + ' − 2m' + sig('i = 1', 'n', xi('i') + pi('i')) + ' + ' + sp('m', 2) + sig('i = 1', 'n', pi('i'))), J('= ' + EX2 + ' − 2m × m + ' + sp('m', 2) + ' × 1 =', EX2 + ' − ' + sp('m', 2))], '편차를 일일이 구하지 않아도 된다. 평균이 분수일 때 특히 편하다.'] },
+        { k: 'walk', h: '표에서 분산과 표준편차 구하기', q: '확률변수 X 의 확률분포를 나타낸 표가 그림과 같을 때, V(X) 와 σ(X) 의 값은?',
+          f: ['p5tab', TB([0, 1, 3], ['1/3', '1/2', '1/6'])],
+          steps: [[J('E(X) =', '0 × ' + fr(1, 3) + ' + 1 × ' + fr(1, 2) + ' + 3 × ' + fr(1, 6) + ' = 1'), '평균을 먼저 구한다.', ['p5bar', BR([0, 1, 3], ['1/3', '1/2', '1/6'], { ct: 1, ctt: 'E(X) = 1' })]],
+            [J(EX2 + ' =', sp(0, 2) + ' × ' + fr(1, 3) + ' + ' + sp(1, 2) + ' × ' + fr(1, 2) + ' + ' + sp(3, 2) + ' × ' + fr(1, 6) + ' = 2'), '제곱하는 것은 값이다. 확률은 제곱하지 않는다.'],
+            [NB('V(X) = 2 − ' + sp(1, 2) + ' = 1'), '제곱의 평균에서 평균의 제곱을 뺀다.'],
+            [NB('σ(X) = ' + rt(1) + ' = 1'), '분산의 양의 제곱근을 구한다.']], a: NB('V(X) = 1') + ', ' + NB('σ(X) = 1') },
+        { k: 'walk', h: '확률분포를 구해서 표준편차까지', q: '빨간 공 2개와 흰 공 2개가 들어 있는 주머니에서 임의로 2개의 공을 동시에 꺼낼 때, 꺼낸 빨간 공의 개수를 확률변수 X 라 하자. σ(X) 의 값은?',
+          f: ['p4bag', { rows: [{ n: '주머니', r: 2, w: 2 }] }],
+          steps: [[NB(PX + ' = ' + fr(cn(2, 'x') + ' × ' + cn(2, '2 − x'), cn(4, 2))), '빨간 공을 x개, 흰 공을 (2 − x)개 꺼낸다. X 의 값은 0, 1, 2 이다.', ['p5tab', TB([0, 1, 2], ['1/6', '4/6', '1/6'])]],
+            [J('E(X) =', '0 × ' + fr(1, 6) + ' + 1 × ' + fr(4, 6) + ' + 2 × ' + fr(1, 6) + ' = 1'), '평균을 구한다. 좌우가 대칭이므로 가운데 값 1 이 된다.'],
+            [J(EX2 + ' =', sp(0, 2) + ' × ' + fr(1, 6) + ' + ' + sp(1, 2) + ' × ' + fr(4, 6) + ' + ' + sp(2, 2) + ' × ' + fr(1, 6) + ' =', fr(8, 6) + ' = ' + fr(4, 3)), '제곱의 평균을 구한다.'],
+            [NB('V(X) = ' + fr(4, 3) + ' − 1 = ' + fr(1, 3)), '분산을 구한다.'],
+            [NB('σ(X) = ' + rt(fr(1, 3)) + ' = ' + fr(rt(3), 3)), '묻는 것은 표준편차이므로 제곱근까지 구한다.', ['p5bar', BR([0, 1, 2], ['1/6', '4/6', '1/6'], { ct: 1, ctt: 'E(X) = 1', sd: [1, .5774, 'σ(X)'] })]]], a: fr(rt(3), 3) },
+        { k: 'walk', h: '평균과 분산에서 제곱의 평균으로', q: '확률변수 X 에 대하여 E(X) = 4, V(X) = 3 일 때, ' + EX2 + ' 의 값은?',
+          steps: [[NB('V(X) = ' + EX2 + ' − ' + SQE), '세 값을 잇는 식을 쓴다.'],
+            [NB(EX2 + ' = V(X) + ' + SQE), EX2 + ' 을 남기고 옮긴다.', ['p3bar', { in: blank(19), on: fill([['b', 3], ['a', 16]]), w: 14, leg: [[['b', '분산 3'], ['a', '평균의 제곱 16']]] }]],
+            [NB(EX2 + ' = 3 + ' + sp(4, 2) + ' = 19'), '평균은 제곱해서 넣는다.']], a: '19' },
+        { k: 'trap', h: '제곱의 평균과 평균의 제곱', q: '확률변수 X 의 확률분포를 나타낸 표가 그림과 같을 때, ' + EX2 + ' 의 값은?',
+          f: ['p5tab', TB([0, 2], ['1/2', '1/2'])],
+          bad: NB('E(X) = 0 × ' + fr(1, 2) + ' + 2 × ' + fr(1, 2) + ' = 1') + ' 이므로 ' + NB(EX2 + ' = ' + sp(1, 2) + ' = 1') + ' 이다.',
+          good: J(EX2 + ' = ' + sp(0, 2) + ' × ' + fr(1, 2) + ' + ' + sp(2, 2) + ' × ' + fr(1, 2) + ' =', '2') + ' 이다.',
+          t: [EX2 + ' 은 값을 먼저 제곱해서 평균을 낸 것이고, ' + SQE + ' 은 평균을 내고 나서 제곱한 것이다. 둘의 차가 바로 분산이다.', [NB('V(X) = 2 − 1 = 1')], '분산은 0 이상이므로 ' + EX2 + ' 은 ' + NB(SQE + ' 보다') + ' 작을 수 없다.'] }
+      ] },
+    // ───────── 5. aX + b ─────────
+    { id: 'lin', n: '확률변수 aX + b', s: '평균은 따라 옮겨지고, 흩어진 정도는 배로만 변한다', ty: ['lin'], chk: ['P5.lin'],
+      gist: { f: ['stack', [['p5bar', { x: [1, 2, 3], p: [1, 2, 1], nv: 1, H: 34, lo: 0, hi: 8 }], ['p5bar', { x: [3, 5, 7], p: [1, 2, 1], nv: 1, H: 34, lo: 0, hi: 8, xn: 'y', yn: 'P(Y = y)' }]]], box: ['확률변수 X 와 두 상수 a (a ≠ 0), b 에 대하여', NB('E(aX + b) = aE(X) + b'), NB('V(aX + b) = ' + sp('a', 2) + 'V(X)'), NB('σ(aX + b) = |a|σ(X)')],
+        t: ['그림은 X 와 Y = 2X + 1 의 확률분포다. 막대의 높이는 그대로이고 자리만 바뀐다.', 'b 를 더하면 통째로 옮겨질 뿐이라 분산은 변하지 않는다. a 를 곱하면 사이가 |a|배가 되므로 표준편차는 |a|배, 분산은 ' + sp('a', 2) + '배가 된다.'] },
+      cards: [
+        { k: 'hook', h: '더하면 옮겨지고, 곱하면 벌어진다',
+          t0: ['확률변수 X 는 값 1, 2, 3 을 차례로 ' + fr(1, 4) + ', ' + fr(1, 2) + ', ' + fr(1, 4) + ' 의 확률로 가진다. X 의 값에 3 을 더하거나 2 를 곱하면 어떻게 될까?'],
+          f: ['p5bar', { p: [1, 2, 1], t: ['1/4', '1/2', '1/4'], x: [1, 2, 3], lo: 0, hi: 7, H: 60, set: [{ ct: 2, ctt: 'E(X) = 2', sd: [2, .7071, 'σ(X)'] }, { x: [4, 5, 6], ct: 5, ctt: 'E(Y) = 5', sd: [5, .7071, 'σ(Y)'], xn: 'y', yn: 'P(Y = y)' }, { x: [2, 4, 6], ct: 4, ctt: 'E(Y) = 4', sd: [4, 1.4142, 'σ(Y)'], xn: 'y', yn: 'P(Y = y)' }] }],
+          ctl: { k: 'tabs', o: ['X', 'Y = X + 3', 'Y = 2X'], v: 0 },
+          cap: function (v) { return ['평균 2, 분산 ' + fr(1, 2), '평균 5, 분산 ' + fr(1, 2) + '. 오른쪽으로 3 만큼 옮겨졌다', '평균 4, 분산 2. 막대 사이가 2배로 벌어졌다'][v]; },
+          t: ['3 을 더하면 막대가 통째로 옮겨진다. 평균은 3 만큼 커지지만 흩어진 정도는 그대로다.', '2 를 곱하면 막대 사이가 2배가 된다. 평균도 2배, 표준편차도 2배가 된다. 분산은 표준편차의 제곱이므로 4배다.'] },
+        { k: 'see', h: '확률은 그대로, 값만 바뀐다',
+          t0: ['Y = 2X + 1 이라 하자. X = 1 이면 Y = 3 이므로 ' + NB('P(Y = 3) = P(X = 1)') + ' 이다.'],
+          f: ['p5tab', { x: ['1', '2', '3'], rows: [{ n: 'Y = 2X + 1', v: ['3', '5', '7'] }, { n: '확률', v: ['1/4', '1/2', '1/4'], s: '1' }], lw: 82 }],
+          t: ['Y 의 평균은 Y 의 값에 X 의 확률을 그대로 곱해서 더하면 된다.', [J('E(Y) = (2 × 1 + 1) × ' + fr(1, 4), '+ (2 × 2 + 1) × ' + fr(1, 2), '+ (2 × 3 + 1) × ' + fr(1, 4))], '곱한 2 와 더한 1 을 따로 모으면', [J('E(Y) =', '2 × E(X) + 1 × (확률의 합) =', '2E(X) + 1')], 'E(X) = 2 이므로 E(Y) = 5 이다. 표에서 직접 구해도 ' + NB('3 × ' + fr(1, 4) + ' + 5 × ' + fr(1, 2) + ' + 7 × ' + fr(1, 4) + ' = 5') + ' 로 같다.'] },
+        { k: 'rule', h: 'aX + b 의 평균, 분산, 표준편차',
+          f: ['stack', [['p5bar', { x: [1, 2, 3], p: [1, 2, 1], nv: 1, H: 34, lo: 0, hi: 8 }], ['p5bar', { x: [3, 5, 7], p: [1, 2, 1], nv: 1, H: 34, lo: 0, hi: 8, xn: 'y', yn: 'P(Y = y)', note: 'X 와 Y = 2X + 1 의 확률분포', nc: INK }]]],
+          box: ['확률변수 X 와 두 상수 a (a ≠ 0), b 에 대하여', NO('①') + NB('E(aX + b) = aE(X) + b'), NO('②') + NB('V(aX + b) = ' + sp('a', 2) + 'V(X)'), NO('③') + NB('σ(aX + b) = |a|σ(X)')],
+          ex: ['E(X) = 5, V(X) = 4 일 때 Y = −3X + 2 에 대하여', NB('E(Y) = −3 × 5 + 2 = −13'), NB('V(Y) = ' + sp('(−3)', 2) + ' × 4 = 36') + ', ' + NB('σ(Y) = |−3| × 2 = 6')],
+          t: ['편차를 보면 까닭을 알 수 있다. Y = aX + b 의 편차는 ' + NB('(aX + b) − (am + b) = a(X − m)') + ' 이다. b 는 지워지고 a 만 남는다. (단, m = E(X))', '편차를 제곱하면 ' + sp('a', 2) + ' 이 곱해지므로 분산은 ' + sp('a', 2) + '배다. 표준편차는 0 이상이므로 a 가 음수여도 |a| 를 곱한다.'] },
+        { k: 'walk', h: '표에서 aX + b 까지', q: '확률변수 X 의 확률분포를 나타낸 표가 그림과 같을 때, 확률변수 Y = 3X + 1 의 평균, 분산, 표준편차는?',
+          f: ['p5tab', TB([1, 2, 3], ['1/3', '1/3', '1/3'])],
+          steps: [[NB('E(X) = (1 + 2 + 3) × ' + fr(1, 3) + ' = 2'), 'X 의 평균부터 구한다.'],
+            [J('V(X) = (' + sp(1, 2) + ' + ' + sp(2, 2) + ' + ' + sp(3, 2) + ') × ' + fr(1, 3) + ' − ' + sp(2, 2) + ' =', fr(14, 3) + ' − 4 = ' + fr(2, 3)), '제곱의 평균에서 평균의 제곱을 뺀다.'],
+            [NB('E(Y) = 3 × 2 + 1 = 7'), '평균에는 3 을 곱하고 1 을 더한다.'],
+            [NB('V(Y) = ' + sp(3, 2) + ' × ' + fr(2, 3) + ' = 6') + ', ' + NB('σ(Y) = ' + rt(6)), '분산에는 ' + sp(3, 2) + ' 을 곱한다. 더한 1 은 쓰지 않는다.', ['p5tab', { x: ['1', '2', '3'], rows: [{ n: 'Y = 3X + 1', v: ['4', '7', '10'] }, { n: '확률', v: ['1/3', '1/3', '1/3'], s: '1' }], lw: 82 }]]], a: '평균 7, 분산 6, 표준편차 ' + rt(6) },
+        { k: 'walk', h: '거꾸로 X 의 평균과 분산 구하기', q: '확률변수 X 에 대하여 E(3X − 2) = 10, V(3X − 2) = 45 일 때, ' + EX2 + ' 의 값은?',
+          steps: [[NB('3E(X) − 2 = 10, E(X) = 4'), '평균의 성질로 E(X) 를 구한다.'],
+            [NB(sp(3, 2) + ' × V(X) = 45, V(X) = 5'), '분산의 성질로 V(X) 를 구한다. −2 는 분산에 영향을 주지 않는다.'],
+            [J(EX2 + ' = V(X) + ' + SQE + ' =', '5 + ' + sp(4, 2) + ' = 21'), '제곱의 평균은 분산에 평균의 제곱을 더한 것이다.', ['p3bar', { in: blank(21), on: fill([['b', 5], ['a', 16]]), w: 12.6, leg: [[['b', '분산 5'], ['a', '평균의 제곱 16']]] }]]], a: '21' },
+        { k: 'walk', h: '큰 값을 작게 바꾸어 구하기', q: '확률변수 X 의 확률분포를 나타낸 표가 그림과 같을 때, σ(X) 의 값은?',
+          f: ['p5tab', TB([110, 120, 130, 140], ['1/10', '2/10', '3/10', '4/10'])],
+          steps: [[NB('Y = ' + fr('X − 100', 10)), '100 을 빼고 10 으로 나누면 값이 1, 2, 3, 4 로 작아진다.', ['p5tab', { xn: 'Y', x: ['1', '2', '3', '4'], rows: [{ n: 'P(Y = y)', v: ['1/10', '2/10', '3/10', '4/10'], s: '1' }] }]],
+            [J('E(Y) =', fr('1 + 4 + 9 + 16', 10) + ' = 3'), '값마다 확률을 곱해서 더한다.'],
+            [J('V(Y) =', fr('1 + 8 + 27 + 64', 10) + ' − ' + sp(3, 2) + ' = 10 − 9 = 1'), '값의 제곱마다 확률을 곱해서 더하고 평균의 제곱을 뺀다.'],
+            [J('σ(X) = σ(10Y + 100) =', '10 × σ(Y) = 10'), 'X 를 Y 로 나타내면 X = 10Y + 100 이다. 표준편차는 10배가 된다.']], a: '10' },
+        { k: 'trap', h: '분산에 b 를 더했다', q: '확률변수 X 에 대하여 V(X) = 3 일 때, V(2X + 5) 의 값은?',
+          f: ['p5bar', { p: [3, 2, 3], t: ['3/8', '2/8', '3/8'], lo: 0, hi: 16, H: 50, dn: 1, set: [{ x: [1, 3, 5], ct: 3, ctt: 'E(X) = 3', sd: [3, 1.7321, 'σ(X)'] }, { x: [2, 6, 10], xn: 'y', yn: 'P(Y = y)', ct: 6, ctt: 'E(Y) = 6', sd: [6, 3.4641, 'σ(Y)'] }, { x: [7, 11, 15], xn: 'y', yn: 'P(Y = y)', ct: 11, ctt: 'E(Y) = 11', sd: [11, 3.4641, 'σ(Y)'] }] }],
+          ctl: { k: 'tabs', o: ['X', 'Y = 2X', 'Y = 2X + 5'], v: 0 },
+          cap: function (v) { return ['V(X) = 3 인 분포의 한 예', '막대 사이가 2배로 벌어져 분산은 12 가 된다', '통째로 옮겨질 뿐이라 분산은 12 그대로다'][v]; },
+          bad: '평균처럼 ' + NB('2 × 3 + 5 = 11') + ' 이다.',
+          good: J('V(2X + 5) =', sp(2, 2) + ' × V(X) =', '4 × 3 = 12 이다.'),
+          t: ['분산은 흩어진 정도다. 모든 값에 똑같이 5 를 더하면 통째로 옮겨질 뿐이므로 5 는 나타나지 않는다. 곱한 2 는 <em>제곱해서</em> 곱한다.'] }
+      ] },
+    // ───────── 6. 이항분포 ─────────
+    { id: 'binom', n: '이항분포', s: '독립시행에서 일어난 횟수의 확률분포', ty: ['bpk'], chk: ['P5.bpk'],
+      gist: { f: ['p4bar', { n: 4, p: [1, 3], xt: '일어난 횟수 x' }], box: ['한 번의 시행에서 사건 A 가 일어날 확률이 ' + NB('p (0 &lt; p &lt; 1)') + ' 일 때, n번의 독립시행에서 A 가 일어나는 횟수를 X 라 하면', J(PX + ' =', Cn('n', 'x') + ' ' + sp('p', 'x') + sp('q', 'n − x')), J('(단, x = 0, 1, 2, …, n 이고', 'q = 1 − p)')],
+        t: ['이 확률분포를 이항분포라 하고 기호로 ' + NB(BN('n', 'p') + ' 와') + ' 같이 나타낸다.', '그림은 X 가 이항분포 ' + NB(BN(4, fr(1, 3)) + ' 을') + ' 따를 때다. ' + J('P(X = 2) =', Cn(4, 2) + ' × ' + sp('(' + fr(1, 3) + ')', 2) + ' × ' + sp('(' + fr(2, 3) + ')', 2) + ' =', fr(24, 81) + ' 이다.')] },
+      cards: [
+        { k: 'hook', h: '자유투 3번 가운데 몇 번 성공할까',
+          t0: ['자유투를 1번 던질 때 성공할 확률이 ' + fr(2, 3) + ' 인 선수가 자유투를 3번 던진다. 성공한 횟수를 확률변수 X 라 하고 X 의 확률분포를 구해 보자. (단, 각 자유투의 결과는 서로 독립이다.)'],
+          f: ['p4bar', { n: 3, p: [2, 3], xt: '성공한 횟수', set: [{ hot: [0] }, { hot: [1] }, { hot: [2] }, { hot: [3] }] }],
+          ctl: { k: 'tabs', o: ['0번', '1번', '2번', '3번'], v: 0 },
+          cap: function (v) { return [NB(Cn(3, 0) + ' × ' + sp('(' + fr(1, 3) + ')', 3) + ' = ' + fr(1, 27)), NB(Cn(3, 1) + ' × ' + fr(2, 3) + ' × ' + sp('(' + fr(1, 3) + ')', 2) + ' = ' + fr(6, 27)), NB(Cn(3, 2) + ' × ' + sp('(' + fr(2, 3) + ')', 2) + ' × ' + fr(1, 3) + ' = ' + fr(12, 27)), NB(Cn(3, 3) + ' × ' + sp('(' + fr(2, 3) + ')', 3) + ' = ' + fr(8, 27))][v]; },
+          t: ['3번 가운데 성공하는 자리를 고르는 경우의 수에 성공할 확률과 실패할 확률을 횟수만큼 곱한다. 곧 독립시행의 확률이다.', '횟수마다 이렇게 구한 확률을 모두 모으면 하나의 확률분포가 된다.'] },
+        { k: 'word', h: '이항분포와 그 기호',
+          f: ['p5name', { s: 'B', a: 'n', b: 'p', ta: '시행 횟수', tb: '한 번의 시행에서 일어날 확률', xb: 206 }],
+          box: ['한 번의 시행에서 사건 A 가 일어날 확률이 ' + NB('p (0 &lt; p &lt; 1)') + ' 로 일정할 때, n번의 독립시행에서 사건 A 가 일어나는 횟수를 확률변수 X 라 하면 X 의 확률질량함수는', J(PX + ' =', Cn('n', 'x') + ' ' + sp('p', 'x') + sp('q', 'n − x')) + ' ' + J('(단, x = 0, 1, 2, …, n 이고', 'q = 1 − p)'), '이 확률분포를 <em>이항분포</em>라 하고 기호로 ' + NB(BN('n', 'p') + ' 와') + ' 같이 나타내며, X 는 이항분포 ' + NB(BN('n', 'p') + ' 를') + ' 따른다고 한다.'],
+          ex: ['한 개의 주사위를 20번 던질 때 3 의 배수의 눈이 나오는 횟수 X 는 이항분포 ' + NB(BN(20, fr(1, 3)) + ' 을') + ' 따른다.', NB(PX + ' = ' + Cn(20, 'x') + ' ' + sp('(' + fr(1, 3) + ')', 'x') + sp('(' + fr(2, 3) + ')', '20 − x')) + ' ' + NB('(x = 0, 1, 2, …, 20)')],
+          t: ['몇 번 하는지(n)와 한 번에 일어날 확률(p), 두 수만 알면 분포가 정해진다. X 가 가질 수 있는 값은 0 부터 n 까지 (n + 1)개다.'] },
+        { k: 'see', h: '왜 ‘이항’분포일까',
+          t0: ['n = 3 일 때 X 의 확률분포를 p 와 q 로 적어 보자. (단, q = 1 − p)'],
+          f: ['p5tab', { x: ['0', '1', '2', '3'], rows: [{ n: PX, v: ['q^3', '3pq^2', '3p^2q', 'p^3'], s: '1' }] }],
+          t: ['네 확률은 이항정리로 ' + NB(sp('(q + p)', 3) + ' 을') + ' 전개한 식의 각 항과 같다.', [J(sp('(q + p)', 3) + ' =', sp('q', 3) + ' + 3p' + sp('q', 2) + ' + 3' + sp('p', 2) + 'q + ' + sp('p', 3))], 'q + p = 1 이므로 네 확률을 모두 더하면 1 이 된다. 항이 둘인 식 q + p 의 거듭제곱을 전개할 때 나오는 분포라서 이항분포라고 부른다.'] },
+        { k: 'see', h: '이항분포인지 가려 보기',
+          t0: ['빨간 공 3개와 흰 공 2개가 들어 있는 주머니에서 임의로 공을 1개씩 2번 꺼낼 때, 빨간 공이 나오는 횟수를 X 라 하자.'],
+          f: ['p4bag', { set: [{ rows: [{ n: '첫 번째', r: 3, w: 2, p: '3/5', pn: '빨간 공' }, { n: '두 번째(다시 넣었다)', r: 3, w: 2, p: '3/5', pn: '빨간 공' }] }, { rows: [{ n: '첫 번째', r: 3, w: 2, p: '3/5', pn: '빨간 공' }, { n: '두 번째(넣지 않았다)', r: 2, w: 2, out: ['r'], p: '2/4', pn: '빨간 공' }] }] }],
+          ctl: { k: 'tabs', o: ['다시 넣을 때', '넣지 않을 때'], v: 0 },
+          cap: function (v) { return v ? '첫 번째에 빨간 공을 꺼내면 두 번째의 확률이 달라지므로 이항분포를 따르지 않는다' : '꺼낼 때마다 확률이 같으므로 ' + BN(2, fr(3, 5)) + ' 을 따른다'; },
+          rh: ['확률변수 X', '이항분포인가'],
+          rows: [['한 개의 동전을 10번 던질 때 앞면이 나오는 횟수', '그렇다. ' + NB(BN(10, fr(1, 2)))], ['한 개의 주사위를 6 의 눈이 나올 때까지 던지는 횟수', '아니다. 시행 횟수가 정해져 있지 않다.'], ['흰 공 3개, 검은 공 5개에서 임의로 2개를 동시에 꺼낼 때 흰 공의 개수', '아니다. 독립시행이 아니다.']],
+          t: ['3가지를 확인한다. 시행 횟수가 정해져 있는가, 시행마다 확률이 같은가, 시행이 서로 독립인가.'] },
+        { k: 'walk', h: '이항분포의 확률 구하기', q: '확률변수 X 가 이항분포 ' + NB(BN(4, fr(1, 3)) + ' 을') + ' 따를 때, P(X = 2) 와 P(X ≥ 1) 의 값은?',
+          steps: [['n = 4, p = ' + fr(1, 3) + ', q = ' + fr(2, 3), '기호의 앞자리가 시행 횟수, 뒷자리가 한 번의 시행에서 일어날 확률이다. q 는 1 − p 이다.', ['p4bar', { n: 4, p: [1, 3], nv: 1, xt: '일어난 횟수 x' }]],
+            [J('P(X = 2) =', Cn(4, 2) + ' × ' + sp('(' + fr(1, 3) + ')', 2) + ' × ' + sp('(' + fr(2, 3) + ')', 2) + ' =', fr(24, 81) + ' = ' + fr(8, 27)), 'x = 2 를 넣는다. ' + Cn(4, 2) + ' = 6 이고 ' + NB(fr(1, 9) + ' × ' + fr(4, 9) + ' = ' + fr(4, 81)) + ' 이다.'],
+            [J('P(X ≥ 1) = 1 − P(X = 0) =', '1 − ' + sp('(' + fr(2, 3) + ')', 4) + ' =', '1 − ' + fr(16, 81) + ' = ' + fr(65, 81)), '1 이상인 값은 4개나 되므로 여사건인 X = 0 의 확률을 1 에서 뺀다.', ['p4bar', { n: 4, p: [1, 3], hot: [1, 2, 3, 4], xt: '일어난 횟수 x' }]]], a: NB('P(X = 2) = ' + fr(8, 27)) + ', ' + NB('P(X ≥ 1) = ' + fr(65, 81)) },
+        { k: 'walk', h: '글에서 이항분포 찾기', q: '화살을 1번 쏠 때 10점을 맞힐 확률이 ' + fr(3, 4) + ' 인 양궁 선수가 화살을 4번 쏜다. 10점을 맞힌 횟수를 확률변수 X 라 할 때, P(X ≥ 3) 의 값은? (단, 각 화살의 결과는 서로 독립이다.)',
+          steps: [['X 는 ' + NB(BN(4, fr(3, 4)) + ' 을') + ' 따른다.', '4번의 독립시행이고, 한 번에 10점을 맞힐 확률이 ' + fr(3, 4) + ' 으로 일정하다.'],
+            [NB('P(X = 3) = ' + Cn(4, 3) + ' × ' + sp('(' + fr(3, 4) + ')', 3) + ' × ' + fr(1, 4) + ' = ' + fr(108, 256)), '3번 맞히고 1번 맞히지 못한다.', ['p4bar', { n: 4, p: [3, 4], hot: [3], only: 1, xt: '10점을 맞힌 횟수' }]],
+            [NB('P(X = 4) = ' + sp('(' + fr(3, 4) + ')', 4) + ' = ' + fr(81, 256)), '4번 모두 맞힌다.'],
+            [J('P(X ≥ 3) =', fr(108, 256) + ' + ' + fr(81, 256) + ' = ' + fr(189, 256)), '3 이상인 값은 3, 4 이다. 두 확률을 더한다.', ['p4bar', { n: 4, p: [3, 4], hot: [3, 4], xt: '10점을 맞힌 횟수' }]]], a: fr(189, 256) },
+        { k: 'walk', h: '확률 사이의 관계로 p 구하기', q: '확률변수 X 가 이항분포 ' + NB(BN(5, 'p') + ' 를') + ' 따르고 P(X = 3) = 2P(X = 2) 일 때, p 의 값은? (단, 0 &lt; p &lt; 1)',
+          steps: [[J(Cn(5, 3) + ' ' + sp('p', 3) + sp('q', 2) + ' =', '2 × ' + Cn(5, 2) + ' ' + sp('p', 2) + sp('q', 3)), '두 확률을 식으로 쓴다. (단, q = 1 − p)'],
+            [NB('p = 2q'), Cn(5, 3) + ' = ' + Cn(5, 2) + ' = 10 이고, 0 &lt; p &lt; 1 에서 p 와 q 는 0 이 아니므로 양변을 ' + NB('10' + sp('p', 2) + sp('q', 2) + ' 으로') + ' 나눌 수 있다.'],
+            [NB('p = 2(1 − p), p = ' + fr(2, 3)), 'q 에 1 − p 를 넣어 푼다. 막대를 보면 3번의 확률이 2번의 확률의 2배다.', ['p4bar', { n: 5, p: [2, 3], hot: [2, 3], xt: '일어난 횟수 x' }]]], a: fr(2, 3) }
+      ] },
+    // ───────── 7. 이항분포의 평균과 표준편차 ─────────
+    { id: 'bmean', n: '이항분포의 평균과 표준편차', s: '평균은 np, 분산은 npq', ty: ['binom', 'bnp', 'binlin'], chk: ['P5.binom', 'P5.bnp'],
+      gist: { f: ['p5bin', { n: 180, p: 1 / 6, x: [12, 48], tk: 6, ct: 1, t: 'B(180, 1/6)' }], box: ['확률변수 X 가 이항분포 ' + NB(BN('n', 'p') + ' 를') + ' 따를 때', NB('E(X) = np') + ', ' + NB('V(X) = npq') + ', ' + NB('σ(X) = ' + rt('npq')), NB('(단, q = 1 − p)')],
+        t: ['그림은 X 가 이항분포 ' + NB(BN(180, fr(1, 6)) + ' 을') + ' 따를 때다. 평균은 ' + NB('180 × ' + fr(1, 6) + ' = 30') + ', 분산은 ' + NB('30 × ' + fr(5, 6) + ' = 25') + ', 표준편차는 5 이다.'] },
+      gk: { bnp: { f: ['p5bin', { n: 80, p: 1 / 4, x: [6, 34], tk: 5, ct: 1, t: 'B(80, 1/4)' }], box: ['확률변수 X 가 이항분포 ' + NB(BN('n', 'p') + ' 를') + ' 따를 때', NB('q = 1 − p = ' + fr('V(X)', 'E(X)')) + ', ' + NB('n = ' + fr('E(X)', 'p')) + ' ' + NB('(단, 0 &lt; p &lt; 1)')], t: ['V(X) = npq 를 E(X) = np 로 나누면 q 만 남는다. q 를 알면 p, 그다음 n 을 구한다.', 'E(X) = 20, V(X) = 15 이면 ' + NB('q = ' + fr(15, 20) + ' = ' + fr(3, 4)) + ', ' + NB('p = ' + fr(1, 4)) + ', ' + NB('n = 80') + ' 이다.'] },
+        binlin: { f: ['p5bin', { n: 72, p: 1 / 3, x: [11, 37], tk: 4, ct: 1, t: 'B(72, 1/3)' }], box: ['확률변수 X 가 이항분포 ' + NB(BN('n', 'p') + ' 를') + ' 따르고 ' + NB('q = 1 − p, a ≠ 0') + ' 일 때', NB('E(aX + b) = anp + b'), NB('V(aX + b) = ' + sp('a', 2) + 'npq') + ', ' + NB('σ(aX + b) = |a|' + rt('npq'))], t: ['X 의 평균과 분산을 먼저 구한 다음 aX + b 의 식에 넣는다.', NB(BN(72, fr(1, 3)) + ' 이면') + ' E(X) = 24, V(X) = 16 이므로 ' + NB('E(4X − 72) = 24') + ', ' + NB('σ(4X − 72) = 4 × 4 = 16') + ' 이다.'] } },
+      cards: [
+        { k: 'hook', h: '60번 던지면 1 의 눈은 몇 번쯤 나올까',
+          t0: ['한 개의 주사위를 n번 던질 때 1 의 눈이 나오는 횟수를 X 라 하면 X 는 이항분포 ' + NB(BN('n', fr(1, 6)) + ' 을') + ' 따른다.'],
+          f: ['p5bin', { p: 1 / 6, x: [0, 34], tk: 5, ct: 1, set: [{ n: 30, t: 'n = 30' }, { n: 60, t: 'n = 60' }, { n: 120, t: 'n = 120' }] }],
+          ctl: { k: 'tabs', o: ['30번', '60번', '120번'], v: 0 },
+          cap: function (v) { return '평균은 ' + NB([30, 60, 120][v] + ' × ' + fr(1, 6) + ' = ' + [5, 10, 20][v] + '번'); },
+          t: ['한 번에 ' + fr(1, 6) + ' 의 확률로 나오는 눈이라면 60번 가운데 10번쯤 나오리라고 짐작한다. 이 짐작이 바로 이항분포의 평균이다.', '막대그래프도 평균 근처가 가장 높고, 평균에서 멀어질수록 낮아진다.'] },
+        { k: 'rule', h: '이항분포의 평균, 분산, 표준편차',
+          f: ['p5bin', { n: 180, p: 1 / 6, x: [12, 48], tk: 6, ct: 1, t: 'B(180, 1/6)' }],
+          box: ['확률변수 X 가 이항분포 ' + NB(BN('n', 'p') + ' 를') + ' 따를 때', NB('E(X) = np'), NB('V(X) = npq'), NB('σ(X) = ' + rt('npq')), NB('(단, q = 1 − p)')],
+          ex: ['한 개의 주사위를 180번 던질 때 1 의 눈이 나오는 횟수 X 는 이항분포 ' + NB(BN(180, fr(1, 6)) + ' 을') + ' 따르므로', NB('E(X) = 180 × ' + fr(1, 6) + ' = 30'), NB('V(X) = 180 × ' + fr(1, 6) + ' × ' + fr(5, 6) + ' = 25') + ', ' + NB('σ(X) = 5')],
+          t: ['X 의 값은 0 부터 180 까지 181개나 되지만 표를 만들 필요가 없다. n 과 p 만 읽으면 평균과 분산이 나온다.', '분산은 평균 np 에 q 를 한 번 더 곱한 것이다. q 는 1 보다 작으므로 이항분포의 분산은 언제나 평균보다 작다.'] },
+        { k: 'see', h: 'n = 3 일 때 확인해 보기',
+          t0: ['X 가 이항분포 ' + NB(BN(3, 'p') + ' 를') + ' 따를 때 확률분포표에서 평균을 직접 구해 보자. (단, q = 1 − p)'],
+          f: ['p5tab', { x: ['0', '1', '2', '3'], rows: [{ n: PX, v: ['q^3', '3pq^2', '3p^2q', 'p^3'], s: '1' }, { n: 'x × P(X = x)', v: ['0', '3pq^2', '6p^2q', '3p^3'], s: '3p' }], lw: 88, hs: 1 }],
+          t: [[J('E(X) =', '3p' + sp('q', 2) + ' + 6' + sp('p', 2) + 'q + 3' + sp('p', 3) + ' =', '3p(' + sp('q', 2) + ' + 2pq + ' + sp('p', 2) + ') =', '3p' + sp('(q + p)', 2) + ' = 3p')], 'q + p = 1 이므로 3p 만 남는다. n = 3 이니 np 와 같다.', '같은 방법으로 ' + EX2 + ' 을 구하면', [J(EX2 + ' =', '3p' + sp('q', 2) + ' + 12' + sp('p', 2) + 'q + 9' + sp('p', 3) + ' =', '3p(q + p)(q + 3p) = 3pq + 9' + sp('p', 2))], [J('V(X) =', '3pq + 9' + sp('p', 2) + ' − ' + sp('(3p)', 2) + ' = 3pq')], '분산도 npq 와 같다.'] },
+        { k: 'see', h: 'p 에 따라 자리와 폭이 달라진다',
+          t0: ['시행 횟수는 20번으로 같고 p 만 다른 세 이항분포다. 붉은 점선이 평균의 자리다.'],
+          f: ['p5bin', { n: 20, x: [0, 20], tk: 5, ct: 1, ym: .22, set: [{ p: .2, t: 'B(20, 1/5)' }, { p: .5, t: 'B(20, 1/2)' }, { p: .8, t: 'B(20, 4/5)' }] }],
+          ctl: { k: 'tabs', o: ['p 는 1/5', 'p 는 1/2', 'p 는 4/5'], v: 0 },
+          cap: function (v) { return ['평균 4, 분산 ' + fr(16, 5), '평균 10, 분산 5', '평균 16, 분산 ' + fr(16, 5)][v]; },
+          t: ['p 가 커지면 평균 np 가 커져 막대가 오른쪽으로 옮겨 간다.', '분산 npq 는 p = ' + fr(1, 2) + ' 일 때 가장 크다. p 가 0 이나 1 에 가까우면 결과가 한쪽으로 거의 정해지므로 흩어진 정도가 작다. p 와 q 를 서로 바꾼 두 분포는 분산이 같다.'] },
+        { k: 'walk', h: '확률질량함수에서 n, p 읽기', q: '확률변수 X 의 확률질량함수가 ' + J(PX + ' =', Cn(48, 'x') + ' ' + sp('(' + fr(1, 4) + ')', 'x') + sp('(' + fr(3, 4) + ')', '48 − x')) + ' ' + NB('(x = 0, 1, 2, …, 48)') + ' 일 때, ' + EX2 + ' 의 값은?',
+          steps: [['X 는 ' + NB(BN(48, fr(1, 4)) + ' 을') + ' 따른다.', '조합 기호의 앞 수가 n, x 제곱을 한 수가 p 이다.'],
+            [NB('E(X) = 48 × ' + fr(1, 4) + ' = 12'), '평균은 np 이다.', ['p5bin', { n: 48, p: 1 / 4, x: [1, 24], tk: 4, ct: 1, t: 'B(48, 1/4)' }]],
+            [NB('V(X) = 12 × ' + fr(3, 4) + ' = 9'), '분산은 np 에 q 를 곱한 것이다.'],
+            [J(EX2 + ' = V(X) + ' + SQE + ' =', '9 + ' + sp(12, 2) + ' = 153'), '제곱의 평균은 분산에 평균의 제곱을 더한 것이다.']], a: '153' },
+        { k: 'walk', h: '평균과 분산으로 n, p 구하기', q: '이항분포 ' + NB(BN('n', 'p') + ' 를') + ' 따르는 확률변수 X 에 대하여 E(X) = 20, V(X) = 15 일 때, n 의 값은?',
+          steps: [[NB('np = 20') + ', ' + NB('npq = 15'), '평균과 분산의 식을 쓴다. (단, q = 1 − p)'],
+            [NB('q = ' + fr(15, 20) + ' = ' + fr(3, 4)), '둘째 식을 첫째 식으로 나누면 np 가 지워지고 q 만 남는다. 평균이 0 이 아니므로 나눌 수 있다.'],
+            [NB('p = 1 − ' + fr(3, 4) + ' = ' + fr(1, 4)), 'p 와 q 의 합은 1 이다.'],
+            [NB('n × ' + fr(1, 4) + ' = 20, n = 80'), '첫째 식에 p 를 넣는다.', ['p5bin', { n: 80, p: 1 / 4, x: [6, 34], tk: 5, ct: 1, t: 'B(80, 1/4)' }]]], a: '80' },
+        { k: 'walk', h: '점수의 평균과 표준편차', q: '한 개의 주사위를 던져서 3 의 배수의 눈이 나오면 3점을 얻고, 그 밖의 눈이 나오면 1점을 잃는 놀이를 한다. 주사위를 72번 던져서 얻은 점수의 평균과 표준편차는? (단, 처음 점수는 0점이다.)',
+          steps: [['X 는 ' + NB(BN(72, fr(1, 3)) + ' 을') + ' 따른다.', '3 의 배수의 눈이 나오는 횟수를 X 라 한다. 한 번에 나올 확률은 ' + NB(fr(2, 6) + ' = ' + fr(1, 3)) + ' 이다.', ['p5bin', { n: 72, p: 1 / 3, x: [11, 37], tk: 4, t: 'B(72, 1/3)' }]],
+            [NB('E(X) = 24') + ', ' + NB('V(X) = 24 × ' + fr(2, 3) + ' = 16'), '표준편차는 σ(X) = 4 이다.'],
+            [J('Y = 3X − (72 − X) =', '4X − 72'), '점수를 Y 라 하면 3점을 얻는 것이 X번, 1점을 잃는 것이 (72 − X)번이다.'],
+            [NB('E(Y) = 4 × 24 − 72 = 24'), '평균에는 4 를 곱하고 72 를 뺀다.'],
+            [NB('σ(Y) = 4 × 4 = 16'), '표준편차에는 |4| = 4 를 곱한다. 뺀 72 는 쓰지 않는다.']], a: '평균 24점, 표준편차 16점' },
+        { k: 'trap', h: '분산에서 멈추었다', q: '확률변수 X 가 이항분포 ' + NB(BN(100, fr(1, 2)) + ' 을') + ' 따를 때, σ(X) 의 값은?',
+          f: ['p5bin', { n: 100, p: .5, x: [32, 68], tk: 5, t: 'B(100, 1/2)', tl: [[40, '40'], [45, '45', GRN], [50, '50', RED], [55, '55', GRN], [60, '60']] }],
+          bad: NB('σ(X) = 100 × ' + fr(1, 2) + ' × ' + fr(1, 2) + ' = 25') + ' 이다.',
+          good: '25 는 분산이다. 표준편차는 ' + NB('σ(X) = ' + rt(25) + ' = 5') + ' 이다.',
+          t: ['그래프에서 표준편차가 어느 정도인지 확인해 볼 수 있다. 막대는 대부분 평균 50 에서 5 의 2배쯤 되는 곳까지 모여 있다. 25 라면 25 에서 75 까지 넓게 퍼져 있어야 한다.', 'np 에서 멈추면 평균, npq 에서 멈추면 분산이다. 무엇을 묻는지 다시 읽는다.'] }
+      ] },
+    // ───────── 8. 큰수의 법칙 ─────────
+    { id: 'lln', n: '큰수의 법칙', s: '많이 되풀이하면 상대도수가 확률에 가까워진다', ty: [], chk: [],
+      gist: { f: ['p5bar', { x: [0, 1, 2, 3], xl: ['10', '25', '50', '100'], p: [.6137, .8279, .9455, .9925], t: ['0.6137', '0.8279', '0.9455', '0.9925'], mx: 1, H: 70, xn: 'n', yn: '차가 0.1 보다 작을 확률' }], box: ['어떤 시행에서 사건 A 가 일어날 수학적 확률이 p 일 때, n번의 독립시행에서 A 가 일어나는 횟수를 X 라 하면, 아무리 작은 양수 h 를 택하더라도 n 을 충분히 크게 하면 ' + NB('P(|' + fr('X', 'n') + ' − p|' + LT + 'h) 는') + ' 1 에 가까워진다.'],
+        t: ['그림은 한 개의 주사위를 n번 던질 때 1 의 눈이 나오는 상대도수와 ' + fr(1, 6) + ' 의 차가 0.1 보다 작을 확률이다. n 이 커질수록 1 에 가까워진다.'] },
+      cards: [
+        { k: 'hook', h: '많이 던질수록 어떻게 될까',
+          t0: ['한 개의 주사위를 n번 던질 때 1 의 눈이 나오는 횟수를 X 라 하자. 상대도수 ' + fr('X', 'n') + ' 의 분포를 막대로 나타내고, ' + NB(fr(1, 6) + ' 과의') + ' 차가 0.1 보다 작은 곳을 칠했다.'],
+          f: ['p5bin', { p: 1 / 6, xn: '', note: '가로축은 상대도수, 점선은 확률의 자리', set: [10, 25, 50, 100].map(function (n, i) { return { n: n, x: [0, n / 2], hot: [[1, 2], [2, 6], [4, 13], [7, 26]][i], ct: 1, t: 'n = ' + n, tl: [0, .1, .2, .3, .4, .5].map(function (r) { return [r * n, String(r)]; }) }; }) }],
+          ctl: { k: 'tabs', o: ['10번', '25번', '50번', '100번'], v: 0 },
+          cap: function (v) { return '칠한 막대의 확률을 모두 더하면 ' + ['0.6137', '0.8279', '0.9455', '0.9925'][v]; },
+          t: ['많이 던질수록 상대도수가 ' + NB(fr(1, 6) + ' 가까이에') + ' 모인다. 칠하지 않은 막대, 곧 ' + NB(fr(1, 6) + ' 과의') + ' 차가 0.1 이상일 확률은 0 에 가까워진다.', '확률은 소수점 아래 다섯째 자리에서 반올림한 값이다.'] },
+        { k: 'rule', h: '큰수의 법칙',
+          f: ['p5bar', { x: [0, 1, 2, 3], xl: ['10', '25', '50', '100'], p: [.6137, .8279, .9455, .9925], t: ['0.6137', '0.8279', '0.9455', '0.9925'], mx: 1, H: 70, xn: 'n', yn: '차가 0.1 보다 작을 확률' }],
+          box: ['어떤 시행에서 사건 A 가 일어날 수학적 확률이 p 일 때, n번의 독립시행에서 사건 A 가 일어나는 횟수를 X 라 하면, 아무리 작은 양수 h 를 택하더라도 n 을 충분히 크게 하면 ' + NB('P(|' + fr('X', 'n') + ' − p|' + LT + 'h) 는') + ' 1 에 가까워진다. 이것을 <em>큰수의 법칙</em>이라고 한다.'],
+          ex: ['한 개의 주사위를 n번 던질 때 1 의 눈이 나오는 횟수 X 와 h = 0.1 에 대하여', NB('P(|' + fr('X', 'n') + ' − ' + fr(1, 6) + '|' + LT + '0.1) 의') + ' 값은 n = 10 일 때 0.6137, n = 100 일 때 0.9925 이다.'],
+          t: ['h 는 “이만큼까지는 가깝다고 보자”고 정한 폭이다. 0.1 대신 0.01 처럼 더 좁게 잡아도 n 을 그만큼 크게 하면 확률이 1 에 가까워진다.', '시행 횟수가 충분히 크면 상대도수, 곧 통계적 확률이 수학적 확률에 가까워진다는 뜻이다.'] },
+        { k: 'walk', h: 'n = 10 일 때 직접 구하기', q: '한 개의 주사위를 10번 던질 때 1 의 눈이 나오는 횟수를 X 라 하자. X 의 확률분포의 일부가 그림의 표와 같을 때, ' + NB('P(|' + fr('X', 10) + ' − ' + fr(1, 6) + '|' + LT + '0.1) 의') + ' 값은?',
+          f: ['p5tab', { x: ['0', '1', '2', '3'], sum: 0, cw: 54, z: 13.5, rows: [{ n: PX, v: ['0.1615', '0.3230', '0.2907', '0.1550'] }] }],
+          steps: [[NB('−' + fr(1, 10) + LT + fr('X', 10) + ' − ' + fr(1, 6) + LT + fr(1, 10)), '절댓값이 0.1 보다 작다는 것을 두 부등식으로 푼다.'],
+            [NB(fr(2, 3) + LT + 'X' + LT + fr(8, 3)), '각 변에 ' + NB(fr(1, 6) + ' 을') + ' 더하면 ' + fr(1, 15) + ' 과 ' + NB(fr(4, 15) + ' 가') + ' 되고, 여기에 10 을 곱한다.'],
+            ['X = 1, 2', '이 범위에 있는 정수를 찾는다.', ['p5tab', { x: ['0', '1', '2', '3'], sum: 0, cw: 54, z: 13.5, hot: [1, 2], rows: [{ n: PX, v: ['0.1615', '0.3230', '0.2907', '0.1550'] }] }]],
+            [NB('0.3230 + 0.2907 = 0.6137'), '두 확률을 더한다.']], a: '0.6137' },
+        { k: 'see', h: '통계적 확률을 쓰는 까닭',
+          t0: ['그래프는 어떤 시행을 되풀이하면서 사건 A 가 일어난 상대도수를 이어 그린 것이다.'],
+          f: ['p3freq', {}],
+          t: ['압정을 던져 핀이 위로 향할 확률, 씨앗이 싹틀 확률, 야구 선수의 타율처럼 수학적 확률을 구하기 어려운 것이 많다.', '큰수의 법칙에 따르면 시행 횟수가 충분히 클 때 상대도수는 그 일이 일어날 확률에 가까워진다. 그래서 많이 조사해서 얻은 상대도수를 확률 대신 쓴다.'] },
+        { k: 'trap', h: '‘정확히 np번’이라고 생각했다', q: '한 개의 주사위를 600번 던지면 1 의 눈은 정확히 100번 나온다고 할 수 있는가?',
+          f: ['p5bin', { n: 600, p: 1 / 6, x: [66, 134], hot: [100, 100], tk: 10, t: 'B(600, 1/6)' }],
+          bad: '1 의 눈이 나올 확률이 ' + fr(1, 6) + ' 이므로 600번 던지면 100번 나온다.',
+          good: '할 수 없다. 100번은 평균이다. 정확히 100번 나올 확률은 소수점 아래 넷째 자리에서 반올림하면 0.044 로 매우 작다.',
+          t: ['큰수의 법칙은 횟수가 평균과 꼭 같아진다는 뜻이 아니다. <em>상대도수</em>가 확률 가까이에 있을 확률이 1 에 가까워진다는 뜻이다.', '앞면이 5번 이어서 나왔으니 다음에는 뒷면이 나올 차례라는 생각도 틀렸다. 동전을 던지는 시행은 서로 독립이므로 다음에 뒷면이 나올 확률은 그대로 ' + fr(1, 2) + ' 이다.'] }
+      ] },
+    // ───────── 9. 연속확률변수와 확률밀도함수 ─────────
+    { id: 'pdf', n: '연속확률변수와 확률밀도함수', s: '확률을 그래프 아래의 넓이로 나타낸다', ty: ['gpdf'], chk: ['P5.gpdf'],
+      gist: { f: ['p5pdf', { x: [0, 11], ym: .16, pts: [[0, .1], [10, .1]], X: 46, yt: [[.1, '1/10']], xt: [[3, '3', GRN], [5, '5', GRN], [10, '10']], vl: [10], sh: [[3, 5, 'g', '1/5', 0, 6]], nm: ['y = f(x)', 7, .118] }], box: ['연속확률변수 X 의 확률밀도함수가 f(x) (α ≤ x ≤ β) 일 때', NO('①') + 'f(x) ≥ 0', NO('②') + 'y = f(x) 의 그래프와 x축 및 두 직선 x = α, x = β 로 둘러싸인 도형의 넓이는 1 이다.', NO('③') + 'P(a ≤ X ≤ b) 는 y = f(x) 의 그래프와 x축 및 두 직선 x = a, x = b 로 둘러싸인 도형의 넓이와 같다. ' + NB('(단, α ≤ a ≤ b ≤ β)')],
+        t: ['그림은 f(x) = ' + NB(fr(1, 10) + ' (0 ≤ x ≤ 10) 일') + ' 때다. ' + NB('P(3 ≤ X ≤ 5) = 2 × ' + fr(1, 10) + ' = ' + fr(1, 5)) + ' 이다.'] },
+      cards: [
+        { k: 'hook', h: '바늘이 멈춘 자리',
+          t0: ['둘레의 길이가 10 인 원판의 둘레에 0 부터 10 까지 눈금이 있다. 바늘을 돌려 멈춘 자리의 눈금을 X 라 하면, X 는 0 이상 10 이하의 모든 실수값을 가질 수 있다. (단, 바늘은 어느 자리에나 고르게 멈춘다.)'],
+          f: ['p5spin', { set: [{ a: 3, b: 5, t: '1/5' }, { a: 0, b: 5, t: '1/2' }, { a: 2, b: 9, t: '7/10' }] }],
+          ctl: { k: 'tabs', o: ['3 부터 5', '0 부터 5', '2 부터 9'], v: 0 },
+          cap: function (v) { return [NB('P(3 ≤ X ≤ 5) = ' + fr(2, 10) + ' = ' + fr(1, 5)), NB('P(0 ≤ X ≤ 5) = ' + fr(5, 10) + ' = ' + fr(1, 2)), NB('P(2 ≤ X ≤ 9) = ' + fr(7, 10))][v]; },
+          t: ['X 가 가지는 값은 하나하나 셀 수 없으므로 표로 적을 수 없다. 대신 <em>구간</em>에 들어갈 확률을 생각한다.', '구간의 길이를 전체 길이 10 으로 나눈 것이 확률이다. 높이가 ' + NB(fr(1, 10) + ' 인') + ' 직사각형을 그리면 이 확률이 칠한 부분의 넓이와 같다.', '이처럼 어떤 범위에 속하는 모든 실수값을 가지는 확률변수를 <em>연속확률변수</em>라 한다. 길이, 무게, 시간이 여기에 든다.'] },
+        { k: 'rule', h: '확률밀도함수의 성질',
+          f: ['p5pdf', { x: [0, 11], ym: .16, pts: [[0, .1], [10, .1]], X: 46, yt: [[.1, '1/10']], xt: [[10, '10']], vl: [10], nm: ['y = f(x)', 7, .118], set: [{ sh: [[0, 10, 'a', '넓이 1', 0, 6]] }, { xt: [[3, '3', GRN], [5, '5', GRN], [10, '10']], sh: [[3, 5, 'g', '1/5', 0, 6]] }] }],
+          ctl: { k: 'tabs', o: ['전체 넓이', '구간의 넓이'], v: 0 },
+          box: ['α ≤ X ≤ β 에서 모든 실수값을 가지는 연속확률변수 X 에 대하여 다음을 만족시키는 함수 f(x) (α ≤ x ≤ β) 를 X 의 <em>확률밀도함수</em>라 한다.', NO('①') + 'f(x) ≥ 0', NO('②') + 'y = f(x) 의 그래프와 x축 및 두 직선 x = α, x = β 로 둘러싸인 도형의 넓이는 1 이다.', NO('③') + 'P(a ≤ X ≤ b) 는 y = f(x) 의 그래프와 x축 및 두 직선 x = a, x = b 로 둘러싸인 도형의 넓이와 같다. ' + NB('(단, α ≤ a ≤ b ≤ β)')],
+          ex: [NB('f(x) = ' + fr(1, 10) + ' (0 ≤ x ≤ 10) 이면'), '전체 넓이는 ' + NB('10 × ' + fr(1, 10) + ' = 1') + ' 이고, ' + NB('P(3 ≤ X ≤ 5) = 2 × ' + fr(1, 10) + ' = ' + fr(1, 5)) + ' 이다.'],
+          t: ['이산확률변수의 ‘확률을 모두 더하면 1’이 연속확률변수에서는 ‘전체 넓이가 1’로 바뀐다.'] },
+        { k: 'see', h: '한 값을 가질 확률은 0 이다',
+          t0: [NB('f(x) = ' + fr(1, 10) + ' (0 ≤ x ≤ 10) 에서') + ' 4 를 가운데에 둔 구간을 점점 좁혀 보자.'],
+          f: ['p5pdf', { x: [0, 11], ym: .16, pts: [[0, .1], [10, .1]], X: 46, yt: [[.1, '1/10']], vl: [10], nm: ['y = f(x)', 7, .118], set: [{ sh: [[3, 5, 'g']], xt: [[3, '3', GRN], [5, '5', GRN], [10, '10']] }, { sh: [[3.5, 4.5, 'g']], xt: [[3.5, '3.5', GRN], [4.5, '4.5', GRN], [10, '10']] }, { sh: [[3.9, 4.1, 'g']], xt: [[4, '4', GRN], [10, '10']] }] }],
+          ctl: { k: 'step', min: 0, max: 2, v: 0 },
+          cap: function (v) { return [NB('P(3 ≤ X ≤ 5) = 2 × 0.1 = 0.2'), NB('P(3.5 ≤ X ≤ 4.5) = 1 × 0.1 = 0.1'), NB('P(3.9 ≤ X ≤ 4.1) = 0.2 × 0.1 = 0.02')][v]; },
+          t: ['폭이 줄면 넓이도 줄어 0 에 가까워진다. 구간이 한 점이 되면 넓이는 0 이므로 P(X = 4) = 0 이다.', '그래서 연속확률변수에서는 끝값이 들어가든 빠지든 확률이 같다.', [J('P(3 ≤ X ≤ 5) =', 'P(3 ≤ X &lt; 5) =', 'P(3 &lt; X ≤ 5) =', 'P(3 &lt; X &lt; 5)')], '값을 하나씩 세는 이산확률변수에서는 그렇지 않다.'] },
+        { k: 'walk', h: '전체 넓이로 상수 구하기', q: '연속확률변수 X 의 확률밀도함수가 f(x) = kx (0 ≤ x ≤ 4) 일 때, 상수 k 의 값과 P(X ≥ 2) 의 값은?',
+          steps: [['직각삼각형의 넓이가 1 이다.', '그래프와 x축 및 직선 x = 4 로 둘러싸인 도형은 밑변의 길이가 4, 높이가 4k 인 직각삼각형이다.', ['p5pdf', { x: [0, 4.6], ym: .62, pts: [[0, 0], [4, .5]], X: 40, yt: [[.5, '4k', 4]], xt: [[4, '4']], vl: [4], sh: [[0, 4, 'a', '넓이 1', 24, 2]], nm: ['y = kx', 1.1, .32, 'e'] }]],
+            [NB(fr(1, 2) + ' × 4 × 4k = 8k = 1, k = ' + fr(1, 8)), 'k &gt; 0 이므로 f(x) ≥ 0 도 만족시킨다.'],
+            [NB('P(0 ≤ X ≤ 2) = ' + fr(1, 2) + ' × 2 × ' + fr(1, 4) + ' = ' + fr(1, 4)), 'f(2) = ' + NB(fr(2, 8) + ' = ' + fr(1, 4)) + ' 이므로 0 부터 2 까지는 밑변의 길이가 2, 높이가 ' + fr(1, 4) + ' 인 직각삼각형이다.', ['p5pdf', { x: [0, 4.6], ym: .62, pts: [[0, 0], [4, .5]], X: 46, yt: [[.25, '1/4', 2], [.5, '1/2', 4]], xt: [[2, '2', AMB], [4, '4']], vl: [2, 4], sh: [[0, 2, 'c'], [2, 4, 'g', '3/4', 4, 6]] }]],
+            [NB('P(X ≥ 2) = 1 − ' + fr(1, 4) + ' = ' + fr(3, 4)), '사다리꼴의 넓이는 전체 1 에서 작은 삼각형을 뺀 것이다.']], a: NB('k = ' + fr(1, 8)) + ', ' + NB('P(X ≥ 2) = ' + fr(3, 4)) },
+        { k: 'walk', h: '꺾은선 그래프에서 확률 구하기', q: '연속확률변수 X 가 가지는 값의 범위는 0 ≤ X ≤ 6 이고, 확률밀도함수의 그래프가 그림과 같다. P(X ≥ 4) 의 값은?',
+          f: ['p5pdf', { x: [0, 6.8], ym: .44, pts: [[0, 0], [2, 1 / 3], [6, 0]], X: 40, yt: [[1 / 3, 'k', 2]], xt: [[2, '2'], [4, '4'], [6, '6']], vl: [2] }],
+          steps: [[NB(fr(1, 2) + ' × 6 × k = 1, k = ' + fr(1, 3)), '전체는 밑변의 길이가 6, 높이가 k 인 삼각형이고 그 넓이는 1 이다.', ['p5pdf', { x: [0, 6.8], ym: .44, pts: [[0, 0], [2, 1 / 3], [6, 0]], X: 46, yt: [[1 / 3, '1/3', 2]], xt: [[2, '2'], [4, '4'], [6, '6']], vl: [2], sh: [[0, 6, 'a', '넓이 1', -14, 4]] }]],
+            [NB('f(4) = ' + fr(1, 2) + ' × ' + fr(1, 3) + ' = ' + fr(1, 6)), '2 부터 6 까지는 곧게 내려가 0 이 된다. 4 는 그 한가운데이므로 높이도 절반이다.'],
+            [NB('P(X ≥ 4) = ' + fr(1, 2) + ' × 2 × ' + fr(1, 6) + ' = ' + fr(1, 6)), '밑변의 길이가 2, 높이가 ' + fr(1, 6) + ' 인 삼각형의 넓이다.', ['p5pdf', { x: [0, 6.8], ym: .44, pts: [[0, 0], [2, 1 / 3], [6, 0]], X: 46, yt: [[1 / 6, '1/6', 4], [1 / 3, '1/3', 2]], xt: [[2, '2'], [4, '4'], [6, '6']], vl: [2, 4], sh: [[4, 6, 'g']] }]]], a: fr(1, 6) },
+        { k: 'walk', h: '대칭인 그래프', q: '0 ≤ X ≤ 6 에서 모든 실수값을 가지는 연속확률변수 X 의 확률밀도함수의 그래프가 직선 x = 3 에 대하여 대칭이다. ' + NB('P(2 ≤ X ≤ 3) = ' + fr(1, 5)) + ' 일 때, P(X ≥ 4) 의 값은?',
+          f: ['p5pdf', { x: [0, 6.8], ym: .27, fn: function (t) { return .2 * (1 - Math.pow(Math.abs(t - 3) / 3, 5)); }, d: [0, 6], X: 30, xt: [[2, '2'], [3, '3', RED], [4, '4'], [6, '6']], vl: [2, 3, 4], sh: [[2, 3, 'a', '1/5', 0, 2]] }],
+          steps: [[NB('P(3 ≤ X ≤ 6) = ' + fr(1, 2)), '대칭축 x = 3 이 전체 넓이 1 을 절반으로 나눈다.', ['p5pdf', { x: [0, 6.8], ym: .27, fn: function (t) { return .2 * (1 - Math.pow(Math.abs(t - 3) / 3, 5)); }, d: [0, 6], X: 30, xt: [[2, '2'], [3, '3', RED], [4, '4'], [6, '6']], vl: [2, 3, 4], sh: [[3, 6, 'g', '1/2', 14, 2]] }]],
+            [NB('P(3 ≤ X ≤ 4) = P(2 ≤ X ≤ 3) = ' + fr(1, 5)), '2 와 4 는 3 에서 같은 거리만큼 떨어져 있다.'],
+            [NB('P(X ≥ 4) = ' + fr(1, 2) + ' − ' + fr(1, 5) + ' = ' + fr(3, 10)), '오른쪽 절반에서 3 부터 4 까지를 뺀다.', ['p5pdf', { x: [0, 6.8], ym: .27, fn: function (t) { return .2 * (1 - Math.pow(Math.abs(t - 3) / 3, 5)); }, d: [0, 6], X: 30, xt: [[2, '2'], [3, '3', RED], [4, '4'], [6, '6']], vl: [2, 3, 4], sh: [[3, 4, 'a', '1/5', 0, 2], [4, 6, 'g', '3/10', -8, 0]] }]]], a: fr(3, 10) },
+        { k: 'trap', h: '함숫값을 확률로 읽었다', q: '연속확률변수 X 의 확률밀도함수가 f(x) = 2x (0 ≤ x ≤ 1) 일 때, P(X = 1) 의 값은?',
+          f: ['p5pdf', { x: [0, 1.25], ym: 2.4, pts: [[0, 0], [1, 2]], X: 36, yt: [[2, '2', 1]], xt: [[1, '1']], vl: [1], sh: [[0, 1, 'a', '넓이 1', 26, 4]], nm: ['y = 2x', .42, 1.25, 'e'] }],
+          bad: 'f(1) = 2 이므로 P(X = 1) = 2 이다.',
+          good: 'P(X = 1) = 0 이다.',
+          t: ['확률은 1 을 넘을 수 없으므로 2 는 확률일 수 없다. f(1) 은 그래프의 높이일 뿐이다.', '연속확률변수에서 확률은 언제나 <em>넓이</em>다. 한 점의 폭은 0 이므로 넓이도 0 이다. 그래서 확률밀도함수의 값은 1 보다 커도 된다.'] }
+      ] },
+    // ───────── 10. 정규분포 ─────────
+    { id: 'norm', n: '정규분포와 정규분포곡선', s: '평균에서 가장 높은 종 모양의 곡선', ty: [], chk: [],
+      gist: { f: ['p5norm', { c: [{ m: 50, s: 10 }], x: [14, 86], ax: [50], xt: [[40, 'm − σ'], [50, 'm', RED], [60, 'm + σ']], sd: [[50, 60, 'σ']] }], box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 확률변수 X 의 정규분포곡선은 (단, σ &gt; 0)', '① 직선 x = m 에 대하여 대칭인 종 모양의 곡선이다.', '② 곡선과 x축 사이의 넓이는 1 이다.', NO('③') + 'σ 의 값이 일정할 때 m 의 값이 달라지면 모양은 같고 대칭축의 위치만 바뀐다.', NO('④') + 'm 의 값이 일정할 때 σ 의 값이 커지면 가운데 부분의 높이는 낮아지고 양쪽으로 넓게 퍼진다.'],
+        t: ['평균 m 이 자리를, 표준편차 σ 가 퍼진 정도를 정한다. 기호 ' + NM('m', 'σ') + ' 의 둘째 자리는 분산이다. 예를 들어 ' + NB(NM(50, 10) + ' 은') + ' 평균이 50, 표준편차가 10 인 정규분포다.'] },
+      cards: [
+        { k: 'hook', h: '막대의 폭을 좁혀 가면',
+          t0: ['키나 몸무게처럼 많은 사람을 조사한 자료의 상대도수를 히스토그램으로 나타냈다. 각 직사각형의 넓이가 그 계급의 상대도수와 같게 그렸다.'],
+          f: ['p5hist', { m: 170, s: 6, lo: 150, hi: 190, tk: 10, un: 'cm', set: [{ w: 5 }, { w: 2.5 }, { w: 1 }, { w: 1, cv: 1 }] }],
+          ctl: { k: 'step', min: 0, max: 3, v: 0 },
+          cap: function (v) { return ['계급의 크기 ' + UN(5, 'cm'), '계급의 크기 ' + UN(2.5, 'cm'), '계급의 크기 ' + UN(1, 'cm'), '윗부분을 이으면 매끄러운 종 모양의 곡선에 가까워진다'][v]; },
+          t: ['자료의 수를 늘리고 계급의 크기를 줄이면 히스토그램은 좌우가 대칭인 종 모양의 곡선에 가까워진다.', '키, 몸무게, 측정한 값의 오차처럼 자연이나 사회에서 얻는 자료에는 이런 모양이 많다. 이 곡선으로 나타나는 분포가 정규분포다. (이 그림은 평균이 ' + UN(170, 'cm') + ', 표준편차가 ' + UN(6, 'cm 인') + ' 자료를 본떠 그린 것이다.)'] },
+        { k: 'word', h: '정규분포와 그 기호',
+          f: ['p5name', { s: 'N', a: 'm', b: 'σ^2', ta: '평균', tb: '분산' }],
+          box: ['실수 전체의 집합에서 정의된 연속확률변수 X 의 확률밀도함수 f(x) 가 두 상수 ' + NB('m, σ (σ &gt; 0) 에') + ' 대하여', J('f(x) =', fr(1, rt('2π') + 'σ') + ' ' + sp('e', '−' + fr('(x − m)<sup>2</sup>', '2σ<sup>2</sup>'))) + ' ' + NB('(단, e = 2.718281…)'), '일 때, X 의 확률분포를 <em>정규분포</em>라 하고, 곡선 y = f(x) 를 정규분포곡선이라 한다.', '평균이 m, 표준편차가 σ 인 정규분포를 기호로 ' + NB(NM('m', 'σ') + ' 과') + ' 같이 나타내고, X 는 정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따른다고 한다.'],
+          ex: ['평균이 50, 표준편차가 10 인 정규분포는 ' + NB(NM(50, 10)) + ' 이다.'],
+          t: ['식을 외울 필요는 없다. 평균 m 과 표준편차 σ 두 수만 정해지면 곡선이 하나로 정해진다는 것이 중요하다.', '둘째 자리에는 표준편차가 아니라 <em>분산</em>을 쓴다.'] },
+        { k: 'rule', h: '정규분포곡선의 성질',
+          f: ['p5norm', { c: [{ m: 50, s: 10 }], x: [14, 86], ax: [50], xt: [[50, 'm', RED]], set: [{}, { sh: [[14, 86, 'a', '넓이 1', -23, 0]] }, { sh: [[14, 50, 'a', '1/2'], [50, 86, 'g', '1/2']] }] }],
+          ctl: { k: 'tabs', o: ['대칭', '넓이 1', '절반씩'], v: 0 },
+          box: ['정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르는 확률변수 X 의 정규분포곡선은 (단, σ &gt; 0)', '① 직선 x = m 에 대하여 대칭인 종 모양의 곡선이다.', '② 곡선과 x축 사이의 넓이는 1 이다.', NO('③') + 'σ 의 값이 일정할 때 m 의 값이 달라지면 모양은 같고 대칭축의 위치만 바뀐다.', NO('④') + 'm 의 값이 일정할 때 σ 의 값이 커지면 가운데 부분의 높이는 낮아지고 양쪽으로 넓게 퍼진다.'],
+          ex: ['정규분포 ' + NB(NM(50, 10) + ' 을') + ' 따르는 확률변수 X 의 정규분포곡선은 직선 x = 50 에 대하여 대칭이고, 곡선과 x축 사이의 넓이는 1 이다.'],
+          t: ['①과 ②를 합치면 대칭축의 왼쪽과 오른쪽의 넓이는 각각 ' + fr(1, 2) + ' 이다.', '곡선은 x축에 한없이 가까워지지만 만나지는 않는다.'] },
+        { k: 'see', h: '평균 m 이 바뀌면 옆으로 옮겨 간다',
+          t0: ['표준편차가 10 으로 같고 평균만 다른 세 정규분포곡선이다.'],
+          f: ['p5norm', { x: [6, 94], set: [{ c: [{ m: 40, s: 10, k: 'a', t: 'm = 40' }], ax: [40], xt: [[40, '40', BLU]] }, { c: [{ m: 40, s: 10, k: 'x', dash: 1 }, { m: 50, s: 10, k: 'a', t: 'm = 50' }], ax: [50], xt: [[40, '40'], [50, '50', BLU]] }, { c: [{ m: 40, s: 10, k: 'x', dash: 1 }, { m: 50, s: 10, k: 'x', dash: 1 }, { m: 60, s: 10, k: 'a', t: 'm = 60' }], ax: [60], xt: [[40, '40'], [50, '50'], [60, '60', BLU]] }] }],
+          ctl: { k: 'tabs', o: [NM(40, 10), NM(50, 10), NM(60, 10)], v: 0 },
+          t: ['모양과 높이는 그대로이고 대칭축만 40, 50, 60 으로 옮겨 간다.', '학급마다 점수가 퍼진 정도는 비슷한데 평균만 다른 경우를 떠올리면 된다.'] },
+        { k: 'see', h: '표준편차 σ 가 바뀌면 폭이 달라진다',
+          t0: ['평균이 50 으로 같고 표준편차만 다른 세 정규분포곡선이다.'],
+          f: ['p5norm', { x: [0, 100], ym: .2, ax: [50], xt: [[50, '50', RED]], set: [{ c: [{ m: 50, s: 5, k: 'a', t: 'σ = 5', at: [55, 6, 's'] }] }, { c: [{ m: 50, s: 5, k: 'x', dash: 1 }, { m: 50, s: 10, k: 'a', t: 'σ = 10', at: [60, 6, 's'] }] }, { c: [{ m: 50, s: 5, k: 'x', dash: 1 }, { m: 50, s: 10, k: 'x', dash: 1 }, { m: 50, s: 20, k: 'a', t: 'σ = 20', at: [70, 8, 's'] }] }] }],
+          ctl: { k: 'tabs', o: [NM(50, 5), NM(50, 10), NM(50, 20)], v: 0 },
+          t: ['σ 가 커질수록 가운데가 낮아지고 옆으로 퍼진다. 넓이는 언제나 1 이어야 하므로 퍼진 만큼 낮아지는 것이다.', 'σ 가 작다는 것은 값들이 평균 가까이에 모여 있다는 뜻이다. 이때 곡선은 높고 뾰족하다.'] },
+        { k: 'walk', h: '세 곡선 견주기', q: '세 정규분포곡선 ①, ②, ③의 평균을 각각 ' + NB('m<sub>1</sub>, m<sub>2</sub>, m<sub>3</sub>') + ', 표준편차를 각각 ' + NB('σ<sub>1</sub>, σ<sub>2</sub>, σ<sub>3</sub>') + ' 이라 하자. 그림을 보고 평균끼리, 표준편차끼리 크기를 비교하면?',
+          f: ['p5norm', { x: [0, 60], c: [{ m: 18, s: 4, k: 'a', t: '①', at: [9.6, 16, 'e'] }, { m: 38, s: 4, k: 'g', t: '②', at: [44, 12, 's'] }, { m: 38, s: 8, k: 'b', t: '③', at: [52, 14, 's'] }], ax: [18, 38], xt: [] }],
+          steps: [[NB('m<sub>1</sub> &lt; m<sub>2</sub> = m<sub>3</sub>'), '평균은 대칭축의 자리다. ②와 ③은 대칭축이 같고, ①의 대칭축이 가장 왼쪽에 있다.', ['p5norm', { x: [0, 60], c: [{ m: 18, s: 4, k: 'a' }, { m: 38, s: 4, k: 'g' }, { m: 38, s: 8, k: 'b' }], ax: [18, 38], xt: [[18, 'm_1', BLU], [38, 'm_2 = m_3', GRN]] }]],
+            [NB('σ<sub>1</sub> = σ<sub>2</sub> &lt; σ<sub>3</sub>'), '표준편차는 퍼진 정도다. ①과 ②는 모양이 같고, ③은 더 낮고 넓게 퍼져 있다.']], a: NB('m<sub>1</sub> &lt; m<sub>2</sub> = m<sub>3</sub>') + ', ' + NB('σ<sub>1</sub> = σ<sub>2</sub> &lt; σ<sub>3</sub>') },
+        { k: 'trap', h: '분산을 표준편차로 읽었다', q: '확률변수 X 가 정규분포 N(20, 9) 를 따를 때, X 의 표준편차는?',
+          f: ['p5norm', { c: [{ m: 20, s: 3 }], x: [9, 31], ax: [20], xt: [[14, '14'], [17, '17'], [20, '20', RED], [23, '23'], [26, '26']], sd: [[20, 23, '3']] }],
+          bad: '기호의 둘째 자리가 9 이므로 표준편차는 9 이다.',
+          good: '9 는 분산이다. ' + NB('9 = 3<sup>2</sup>') + ' 이므로 표준편차는 3 이다.',
+          t: ['정규분포의 기호 ' + NB(NM('m', 'σ') + ' 에서') + ' 둘째 자리는 언제나 표준편차를 <em>제곱한</em> 값이다. 숫자로 적혀 있으면 어떤 수의 제곱인지 먼저 바꾸어 적는다.'] }
+      ] },
+    // ───────── 11. 대칭으로 구하는 확률 ─────────
+    { id: 'sym', n: '정규분포곡선의 대칭과 확률', s: '평균을 기준으로 양쪽을 옮겨 가며 구한다', ty: ['gnorm'], chk: ['P5.gnorm'],
+      gist: { f: ['p5norm', NC(50, 4, [-1, 0, 1], [[0, 1, 'a', '0.3413', 0, 4], [1, 3.4, 'g']], { xt: [[46, 'm − a'], [50, 'm', RED], [54, 'm + a']] })], box: ['확률변수 X 가 정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르고 a &gt; 0 일 때', NB('P(X ≤ m) = P(X ≥ m) = ' + fr(1, 2)), NB('P(m − a ≤ X ≤ m) = P(m ≤ X ≤ m + a)'), NB('P(X ≥ m + a) = ' + fr(1, 2) + ' − P(m ≤ X ≤ m + a)')],
+        t: ['정규분포곡선이 직선 x = m 에 대하여 대칭이기 때문이다. 그림처럼 가운데의 확률이 0.3413 이면 오른쪽 끝의 확률은 ' + NB('0.5 − 0.3413 = 0.1587') + ' 이다.'] },
+      cards: [
+        { k: 'hook', h: '평균보다 클 확률',
+          t0: ['어느 공장에서 만드는 과자 한 봉지의 무게 X 가 정규분포 ' + NB(NM(50, 4) + ' 을') + ' 따른다고 한다. ' + NB('(단위: ' + TX('g') + ')') + ' 임의로 고른 한 봉지의 무게가 ' + UN(50, 'g') + ' 이상일 확률은 얼마일까?'],
+          f: ['p5norm', NC(50, 4, [-2, -1, 0, 1, 2], [], { set: [{}, { sh: [[50, 63.6, 'g', '0.5', -14, 6]] }] })],
+          ctl: { k: 'tabs', o: ['곡선', '50 이상'], v: 0 },
+          t: ['표도 계산도 필요 없다. 곡선이 평균 50 을 기준으로 대칭이고 전체 넓이가 1 이므로 오른쪽 절반의 넓이는 ' + fr(1, 2) + ' 이다.', '정규분포의 확률 문제는 이 절반에서 출발하는 것이 많다.'] },
+        { k: 'rule', h: '대칭으로 확률 옮기기',
+          f: ['p5norm', { c: [{ m: 50, s: 4 }], x: [36.4, 63.6], ax: [50], xt: [[45, 'm − a'], [50, 'm', RED], [55, 'm + a']], set: [{ sh: [[45, 50, 'a'], [50, 55, 'c']] }, { sh: [[36.4, 45, 'g'], [55, 63.6, 'g']] }] }],
+          ctl: { k: 'tabs', o: ['가운데 둘', '양 끝 둘'], v: 0 },
+          box: ['확률변수 X 가 정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따르고 a &gt; 0 일 때', NB('P(X ≤ m) = P(X ≥ m) = ' + fr(1, 2)), NB('P(m − a ≤ X ≤ m) = P(m ≤ X ≤ m + a)'), NB('P(X ≤ m − a) = P(X ≥ m + a)'), NB('P(X ≥ m + a) = ' + fr(1, 2) + ' − P(m ≤ X ≤ m + a)')],
+          ex: ['X 가 정규분포 ' + NB(NM(50, 4) + ' 을') + ' 따르고 ' + NB('P(50 ≤ X ≤ 54) = 0.3413') + ' 이면', J('P(X ≥ 54) =', '0.5 − 0.3413 = 0.1587')],
+          t: ['평균에서 <em>같은 거리</em>만큼 떨어진 두 자리는 서로 거울에 비친 모습이다. 왼쪽의 확률을 오른쪽으로 옮겨 생각해도 값이 같다.'] },
+        { k: 'see', h: '확률 하나로 여러 구간 구하기',
+          t0: ['X 가 정규분포 ' + NB(NM(50, 4) + ' 을') + ' 따르고 P(50 ≤ X ≤ 54) = 0.3413 이다. 이 값 하나로 여러 구간의 확률을 구할 수 있다.'],
+          f: ['p5norm', NC(50, 4, [-1, 0, 1], [], { set: [{ sh: [[36.4, 50, 'c', '0.5', 12, 4], [50, 54, 'a', '0.3413', 0, 4]] }, { sh: [[54, 63.6, 'g', '0.1587', 4, -22]] }, { sh: [[46, 50, 'a', '0.3413', 0, 4], [50, 54, 'a', '0.3413', 0, 4]] }] })],
+          ctl: { k: 'tabs', o: ['54 이하', '54 이상', '46 부터 54'], v: 0 },
+          cap: function (v) { return [NB('P(X ≤ 54) = 0.5 + 0.3413 = 0.8413'), NB('P(X ≥ 54) = 0.5 − 0.3413 = 0.1587'), NB('P(46 ≤ X ≤ 54) = 2 × 0.3413 = 0.6826')][v]; },
+          t: ['평균을 넘어가는 구간은 절반을 <em>더하고</em>, 평균에서 떨어진 바깥쪽은 절반에서 <em>뺀다</em>. 평균에서 양쪽으로 같은 거리만큼 펼친 구간은 2배를 한다.', '어느 쪽인지 헷갈리면 그림부터 그린다. 칠한 부분이 절반보다 넓으면 답도 0.5 보다 커야 한다.'] },
+        { k: 'walk', h: '같은 확률에서 평균 구하기', q: '정규분포를 따르는 확률변수 X 에 대하여 P(X ≤ 14) = P(X ≥ 26) 일 때, X 의 평균은?',
+          steps: [['두 넓이가 같다.', '14 의 왼쪽과 26 의 오른쪽의 넓이가 같으므로 14 와 26 은 평균에서 같은 거리에 있다.', ['p5norm', { c: [{ m: 20, s: 5 }], x: [3, 37], ax: [20], xt: [[14, '14'], [20, 'm', RED], [26, '26']], sh: [[3, 14, 'g'], [26, 37, 'g']] }]],
+            [NB('m = ' + fr('14 + 26', 2) + ' = 20'), '평균은 두 수의 한가운데다.']], a: '20' },
+        { k: 'walk', h: '방향이 다른 두 확률', q: '확률변수 X 가 정규분포 ' + NB('N(m, 4<sup>2</sup>) 을') + ' 따르고 P(X ≥ 12) = P(X ≤ 20) 일 때, 상수 m 의 값은?',
+          steps: [['두 넓이가 같다.', '12 의 오른쪽 전체와 20 의 왼쪽 전체의 넓이가 같다. 겹치는 부분이 있어도 괜찮다.', ['p5norm', { c: [{ m: 16, s: 4 }], x: [2.4, 29.6], ax: [16], xt: [[12, '12'], [16, 'm', RED], [20, '20']], set: [{ sh: [[12, 29.6, 'a']] }] }]],
+            [NB('P(X ≤ 12) = P(X ≥ 20)'), '전체 1 에서 각각을 빼면 양 끝의 넓이도 같다. 끝값은 넣든 빼든 확률이 같다.', ['p5norm', { c: [{ m: 16, s: 4 }], x: [2.4, 29.6], ax: [16], xt: [[12, '12'], [16, 'm', RED], [20, '20']], sh: [[2.4, 12, 'g'], [20, 29.6, 'g']] }]],
+            [NB('m = ' + fr('12 + 20', 2) + ' = 16'), '12 와 20 이 평균에서 같은 거리에 있다.']], a: '16' },
+        { k: 'walk', h: '가운데의 확률에서 끝의 확률로', q: '확률변수 X 가 정규분포 ' + NB(NM(50, 5) + ' 을') + ' 따르고 P(45 ≤ X ≤ 55) = 0.6826 일 때, P(X ≥ 55) 의 값은?',
+          f: ['p5norm', NC(50, 5, [-1, 0, 1], [[-1, 1, 'a', '0.6826', 0, 4]], { ab: 22 })],
+          steps: [[NB('P(50 ≤ X ≤ 55) = ' + fr(1, 2) + ' × 0.6826 = 0.3413'), '45 와 55 는 평균 50 에서 같은 거리에 있으므로 절반이 오른쪽에 있다.', ['p5norm', NC(50, 5, [-1, 0, 1], [[0, 1, 'a', '0.3413', 0, 4]])]],
+            [NB('P(X ≥ 55) = 0.5 − 0.3413 = 0.1587'), '오른쪽 절반에서 뺀다.', ['p5norm', NC(50, 5, [-1, 0, 1], [[0, 1, 'a', '0.3413', 0, 4], [1, 3.4, 'g', '0.1587', 4, -22]])]]], a: '0.1587' },
+        { k: 'walk', h: '표준편차가 다른 두 분포', q: '두 확률변수 X, Y 가 각각 정규분포 ' + NB(NM(10, 2)) + ', ' + NB(NM(10, 4) + ' 을') + ' 따를 때, P(X ≥ 14) 와 P(Y ≥ 14) 중에서 더 큰 것은?',
+          f: ['p5norm', { x: [-4, 24], c: [{ m: 10, s: 2, k: 'a', t: 'X', at: [12.6, 8, 's'] }, { m: 10, s: 4, k: 'b', t: 'Y', at: [17, 12, 's'] }], ax: [10], xt: [[10, '10', RED], [14, '14']] }],
+          steps: [['두 곡선은 대칭축이 같다.', '평균이 10 으로 같다. 표준편차가 큰 Y 의 곡선이 더 낮고 넓게 퍼져 있다.'],
+            [NB('P(X ≥ 14) &lt; P(Y ≥ 14)'), '14 보다 오른쪽에서 곡선과 x축 사이의 넓이를 견준다. 넓게 퍼진 Y 쪽이 더 크다.', ['p5norm', { x: [-4, 24], c: [{ m: 10, s: 2, k: 'a', t: 'X', at: [12.6, 8, 's'] }, { m: 10, s: 4, k: 'b', t: 'Y', at: [17, 14, 's'] }], ax: [10], xt: [[10, '10', RED], [14, '14']], sh: [[14, 24, 'b', '', 0, 0, 1], [14, 24, 'a', '', 0, 0, 0]] }]]], a: NB('P(Y ≥ 14)') },
+        { k: 'trap', h: '대칭의 기준을 0 으로 생각했다', q: '확률변수 X 가 정규분포 ' + NB(NM(5, 2) + ' 을') + ' 따를 때, P(X ≤ 3) = P(X ≥ a) 를 만족시키는 상수 a 의 값은?',
+          f: ['p5norm', { c: [{ m: 5, s: 2 }], x: [-1.8, 11.8], ax: [5], xt: [[0, '0'], [3, '3', GRN], [5, '5', RED], [7, '7', GRN]], sh: [[-1.8, 3, 'g'], [7, 11.8, 'g']] }],
+          bad: NB('a = −3 이다.') + ' 3 의 부호를 바꾸면 반대쪽이 된다.',
+          good: NB('a = 7 이다.') + ' 3 은 평균 5 에서 2 만큼 왼쪽에 있으므로 반대쪽은 5 에서 2 만큼 오른쪽인 7 이다.',
+          t: ['거울은 0 이 아니라 <em>평균</em>에 서 있다. 평균이 0 일 때에만 부호를 바꾸는 것으로 반대쪽을 찾을 수 있다.'] }
+      ] },
+    // ───────── 12. 표준정규분포 ─────────
+    { id: 'std', n: '표준정규분포', s: '평균이 0, 표준편차가 1 인 기준 분포', ty: [], chk: [],
+      gist: { f: ['p5zt', { a: 0, b: 1, hot: ['1.0'], xt: [[0, '0'], [1, '1']], t: '0.3413', dx: 14 }], box: ['평균이 0, 분산이 1 인 정규분포 N(0, 1) 을 표준정규분포라 한다. 확률변수 Z 가 표준정규분포를 따르고 a &gt; 0 일 때', NB('P(Z ≤ 0) = P(Z ≥ 0) = 0.5'), NB('P(−a ≤ Z ≤ 0) = P(0 ≤ Z ≤ a)'), NB('P(Z ≤ a) = 0.5 + P(0 ≤ Z ≤ a)'), NB('P(Z ≥ a) = 0.5 − P(0 ≤ Z ≤ a)')],
+        t: ['표준정규분포표에는 0 부터 z 까지의 확률 P(0 ≤ Z ≤ z) 가 적혀 있다. 나머지는 절반 0.5 와 대칭으로 구한다. 예를 들어 ' + J('P(Z ≥ 1) =', '0.5 − 0.3413 = 0.1587 이다.')] },
+      cards: [
+        { k: 'word', h: '표준정규분포',
+          f: ['p5norm', ZC([-3, -2, -1, 0, 1, 2, 3], [], { sd: [[0, 1, '표준편차 1']] })],
+          box: ['평균이 0, 분산이 1 인 정규분포 N(0, 1) 을 <em>표준정규분포</em>라 한다.', '확률변수 Z 가 표준정규분포를 따를 때 Z 의 확률밀도함수는', J('f(z) =', fr(1, rt('2π')) + ' ' + sp('e', '−' + fr('z<sup>2</sup>', 2))) + ' ' + NB('(단, z 는 모든 실수)')],
+          ex: ['확률변수 Z 가 N(0, 1) 을 따르면 ' + NB('E(Z) = 0') + ', ' + NB('σ(Z) = 1') + ' 이고 ' + NB('P(Z ≥ 0) = 0.5') + ' 이다.'],
+          t: ['정규분포곡선과 가로축 사이의 넓이는 직접 계산하기 어렵다. 그래서 기준이 되는 분포 하나를 정해 두고 넓이를 미리 구해 표로 만들었다. 이 표가 표준정규분포표다.', '표준정규분포를 따르는 확률변수는 보통 Z 로 나타낸다.'] },
+        { k: 'see', h: '표준정규분포표 읽기',
+          t0: ['표에는 0 부터 z 까지의 확률 P(0 ≤ Z ≤ z), 곧 칠한 부분의 넓이가 적혀 있다.'],
+          f: ['p5zt', { a: 0, set: [{ b: 1, hot: ['1.0'], xt: [[0, '0'], [1, '1']] }, { b: 1.5, hot: ['1.5'], xt: [[0, '0'], [1.5, '1.5']] }, { b: 2, hot: ['2.0'], xt: [[0, '0'], [2, '2']] }] }],
+          ctl: { k: 'tabs', o: ['z = 1', 'z = 1.5', 'z = 2'], v: 0 },
+          cap: function (v) { return [ZV(1, '0.3413'), ZV('1.5', '0.4332'), ZV(2, '0.4772')][v]; },
+          t: ['z 가 커질수록 칠한 부분이 넓어져 0.5 에 가까워진다. 오른쪽 절반의 넓이가 0.5 이므로 표의 값은 0.5 를 넘지 못한다.', '표의 값은 소수점 아래 다섯째 자리에서 반올림한 값이다. 문제에서는 표의 값을 그대로 써서 계산한다.'] },
+        { k: 'rule', h: '0 을 기준으로 나누기',
+          f: ['p5norm', { c: [{ m: 0, s: 1 }], x: [-3.4, 3.4], xn: 'z', ax: [0], set: [{ sh: [[-1.4, 0, 'c'], [0, 1.4, 'a']], xt: [[-1.4, '−a'], [0, '0', RED], [1.4, 'a']] }, { sh: [[-3.4, 0, 'c', '0.5', 14, 6], [0, 1.4, 'a']], xt: [[0, '0', RED], [1.4, 'a']] }, { sh: [[0, 1.4, 'a'], [1.4, 3.4, 'g']], xt: [[0, '0', RED], [1.4, 'a']] }] }],
+          ctl: { k: 'tabs', o: ['대칭', 'a 이하', 'a 이상'], v: 0 },
+          box: ['확률변수 Z 가 표준정규분포를 따르고 a &gt; 0 일 때', NB('P(−a ≤ Z ≤ 0) = P(0 ≤ Z ≤ a)'), NB('P(Z ≤ a) = 0.5 + P(0 ≤ Z ≤ a)'), NB('P(Z ≥ a) = 0.5 − P(0 ≤ Z ≤ a)')],
+          ex: [ZV(1, '0.3413') + ' 일 때', NB('P(−1 ≤ Z ≤ 0) = 0.3413'), NB('P(Z ≤ 1) = 0.5 + 0.3413 = 0.8413'), NB('P(Z ≥ 1) = 0.5 − 0.3413 = 0.1587')],
+          t: ['어떤 구간이든 표에 있는 모양, 곧 0 부터 시작하는 구간으로 쪼개서 더하거나 뺀다.'] },
+        { k: 'see', h: '구간의 4가지 모양',
+          t0: ['표의 값 P(0 ≤ Z ≤ z) 는 z 가 0.5, 1, 1.5, 2, 2.5 일 때 차례로 0.1915, 0.3413, 0.4332, 0.4772, 0.4938 이다.'],
+          f: ['p5norm', ZC([], [], { set: [{ xt: [[0, '0', RED], [1.5, '1.5']], sh: [[-3.4, 0, 'c', '0.5', 14, 6], [0, 1.5, 'a', '0.4332', 0, 4]] }, { xt: [[-1, '−1'], [0, '0', RED], [2, '2']], sh: [[-1, 0, 'c', '0.3413', 0, 4], [0, 2, 'a', '0.4772', -6, 4]] }, { xt: [[0, '0', RED], [2.5, '2.5']], sh: [[0, 2.5, 'x', '0.4938', -14, 4], [2.5, 3.4, 'g']] }, { xt: [[0, '0', RED], [.5, '0.5'], [1.5, '1.5']], sh: [[0, .5, 'x'], [.5, 1.5, 'g', '0.2417', 0, 4]] }] })],
+          ctl: { k: 'tabs', o: ['한쪽 전체', '0 을 낀다', '끝쪽', '한쪽 가운데'], v: 0 },
+          cap: function (v) { return [NB('P(Z ≤ 1.5) = 0.5 + 0.4332 = 0.9332'), NB('P(−1 ≤ Z ≤ 2) = 0.3413 + 0.4772 = 0.8185'), NB('P(Z ≥ 2.5) = 0.5 − 0.4938 = 0.0062'), NB('P(0.5 ≤ Z ≤ 1.5) = 0.4332 − 0.1915 = 0.2417')][v]; },
+          t: ['0 이 구간 안에 들어 있으면 두 넓이를 더하고, 0 이 구간 밖에 있으면 뺀다.'] },
+        { k: 'walk', h: '0 을 끼고 있는 구간', q: '확률변수 Z 가 표준정규분포를 따를 때, P(−1.5 ≤ Z ≤ 0.5) 의 값은? ' + NB('(단, P(0 ≤ Z ≤ 0.5) = 0.1915,') + ' ' + NB('P(0 ≤ Z ≤ 1.5) = 0.4332)'),
+          steps: [[NB('P(−1.5 ≤ Z ≤ 0) + P(0 ≤ Z ≤ 0.5)'), '0 에서 둘로 나눈다.', ['p5norm', ZC([], [[-1.5, 0, 'c'], [0, .5, 'a']], { xt: [[-1.5, '−1.5'], [0, '0', RED], [.5, '0.5']] })]],
+            [NB('P(−1.5 ≤ Z ≤ 0) = P(0 ≤ Z ≤ 1.5) = 0.4332'), '왼쪽 구간은 대칭으로 옮겨서 표의 값을 쓴다.'],
+            [NB('0.4332 + 0.1915 = 0.6247'), '두 넓이를 더한다.']], a: '0.6247' },
+        { k: 'walk', h: '음수가 있는 구간과 절댓값', q: '확률변수 Z 가 표준정규분포를 따를 때, P(Z ≤ −1) 과 P(|Z| ≤ 2) 의 값은? ' + NB('(단, P(0 ≤ Z ≤ 1) = 0.3413,') + ' ' + NB('P(0 ≤ Z ≤ 2) = 0.4772)'),
+          steps: [[J('P(Z ≤ −1) = P(Z ≥ 1) =', '0.5 − 0.3413 = 0.1587'), '−1 의 왼쪽은 1 의 오른쪽과 넓이가 같다.', ['p5norm', ZC([-1, 0, 1], [[-3.4, -1, 'g'], [1, 3.4, 'g']])]],
+            [NB('P(|Z| ≤ 2) = P(−2 ≤ Z ≤ 2)'), '|Z| ≤ 2 는 −2 ≤ Z ≤ 2 와 같은 말이다.', ['p5norm', ZC([-2, 0, 2], [[-2, 0, 'a'], [0, 2, 'a']])]],
+            [NB('2 × 0.4772 = 0.9544'), '0 에서 양쪽으로 같은 거리만큼 펼친 구간이므로 2배를 한다.']], a: NB('P(Z ≤ −1) = 0.1587') + ', ' + NB('P(|Z| ≤ 2) = 0.9544') },
+        { k: 'walk', h: '확률에서 거꾸로 z 찾기', q: '확률변수 Z 가 표준정규분포를 따를 때, P(Z ≤ a) = 0.9332 와 P(Z ≥ b) = 0.0228 을 만족시키는 상수 a, b 의 값은? ' + NB('(단, P(0 ≤ Z ≤ 1.5) = 0.4332,') + ' ' + NB('P(0 ≤ Z ≤ 2) = 0.4772)'),
+          steps: [['a &gt; 0', '0.9332 는 0.5 보다 크다. a 의 왼쪽 넓이가 절반보다 넓으므로 a 는 0 의 오른쪽에 있다.', ['p5norm', ZC([], [[-3.4, 0, 'c', '0.5', 14, 6], [0, 1.5, 'a']], { xt: [[0, '0', RED], [1.5, 'a']] })]],
+            [J('P(0 ≤ Z ≤ a) =', '0.9332 − 0.5 = 0.4332') + ', ' + NB('a = 1.5'), '0.5 를 빼면 표에서 찾을 수 있는 모양이 된다.'],
+            [J('P(0 ≤ Z ≤ b) =', '0.5 − 0.0228 = 0.4772') + ', ' + NB('b = 2'), '0.0228 은 0.5 보다 작으므로 b 도 0 의 오른쪽에 있다. 절반에서 뺀다.', ['p5norm', ZC([], [[0, 2, 'a'], [2, 3.4, 'g']], { xt: [[0, '0', RED], [2, 'b']] })]]], a: NB('a = 1.5') + ', ' + NB('b = 2') },
+        { k: 'trap', h: '표의 값을 그대로 답으로 썼다', q: '확률변수 Z 가 표준정규분포를 따를 때, P(Z ≥ 1) 의 값은? ' + NB('(단, P(0 ≤ Z ≤ 1) = 0.3413)'),
+          f: ['p5norm', ZC([0, 1], [[0, 1, 'x', '0.3413', 0, 4], [1, 3.4, 'g', '구하는 곳', 6, -30]])],
+          bad: '표에서 z = 1 을 찾아 0.3413 이라고 답했다.',
+          good: J('P(Z ≥ 1) =', '0.5 − 0.3413 = 0.1587 이다.'),
+          t: ['표의 0.3413 은 0 부터 1 까지의 넓이다. 묻는 것은 1 의 오른쪽이므로 절반에서 빼야 한다. 곡선을 그리고 묻는 곳을 칠해 보면 이런 실수를 막을 수 있다.'] }
+      ] },
+    // ───────── 13. 정규분포의 표준화 ─────────
+    { id: 'zsc', n: '정규분포의 표준화', s: '평균을 빼고 표준편차로 나눈다', ty: ['norm'], chk: ['P5.norm'],
+      gist: { f: ['p5norm', NC(50, 10, [-2, -1, 0, 1, 2], [[-2, 2, 'a']], { zr: 1 })], box: ['확률변수 X 가 정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따를 때 (단, σ &gt; 0)', '① 확률변수 ' + NB('Z = ' + ZF + ' 은') + ' 표준정규분포 N(0, 1) 을 따른다.', '② ' + J('P(a ≤ X ≤ b) =', 'P(' + fr('a − m', 'σ') + ' ≤ Z ≤ ' + fr('b − m', 'σ') + ')') + ' ' + NB('(단, a ≤ b)')],
+        t: ['그림은 X 가 정규분포 ' + NB(NM(50, 10) + ' 을') + ' 따를 때다. 30 은 −2, 70 은 2 가 되므로 ' + J('P(30 ≤ X ≤ 70) =', 'P(−2 ≤ Z ≤ 2) 이다.')] },
+      cards: [
+        { k: 'hook', h: '어느 과목을 더 잘 본 걸까',
+          t0: ['수학은 평균 60점, 표준편차 5점이고 국어는 평균 75점, 표준편차 8점이다. 수학 70점과 국어 87점 가운데 다른 학생들에 견주어 더 높은 성적은 어느 쪽일까? (단, 두 과목의 점수는 각각 정규분포를 따른다.)'],
+          f: ['p5norm', { set: [NC(60, 5, [0, 1, 2], [[2, 3.4, 'g']], { zr: 1, sd: undefined }), NC(75, 8, [0, 1, 1.5], [[1.5, 3.4, 'g']], { zr: 1 })] }],
+          ctl: { k: 'tabs', o: ['수학 70점', '국어 87점'], v: 0 },
+          cap: function (v) { return [NB(fr('70 − 60', 5) + ' = 2'), NB(fr('87 − 75', 8) + ' = 1.5')][v]; },
+          t: ['평균보다 얼마나 높은지는 수학이 10점, 국어가 12점이다. 그러나 점수가 퍼진 정도가 다르므로 그대로 견줄 수 없다.', '표준편차로 나누면 수학은 평균에서 표준편차의 2배, 국어는 1.5배만큼 떨어져 있다. 자기보다 점수가 높은 학생의 비율(칠한 부분)은 수학 쪽이 더 작다. 수학 70점이 더 높은 성적이다.', '이렇게 <em>평균을 빼고 표준편차로 나누는</em> 것을 표준화라 한다.'] },
+        { k: 'rule', h: '정규분포의 표준화',
+          f: ['p5norm', NC(50, 10, [-2, -1, 0, 1, 2], [[-2, 2, 'a']], { zr: 1 })],
+          box: ['확률변수 X 가 정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따를 때 (단, σ &gt; 0)', '① 확률변수 ' + NB('Z = ' + ZF + ' 은') + ' 표준정규분포 N(0, 1) 을 따른다.', '② ' + J('P(a ≤ X ≤ b) =', 'P(' + fr('a − m', 'σ') + ' ≤ Z ≤ ' + fr('b − m', 'σ') + ')') + ' ' + NB('(단, a ≤ b)')],
+          ex: ['X 가 정규분포 ' + NB(NM(50, 10) + ' 을') + ' 따르면 ' + NB('Z = ' + fr('X − 50', 10)) + ' 이고', J('P(30 ≤ X ≤ 70) =', 'P(' + fr('30 − 50', 10) + ' ≤ Z ≤ ' + fr('70 − 50', 10) + ') =', 'P(−2 ≤ Z ≤ 2)'), ZV(2, '0.4772') + ' 이면 ' + NB('2 × 0.4772 = 0.9544') + ' 이다.'],
+          t: ['Z 의 값은 ‘평균에서 표준편차의 몇 배만큼 떨어져 있는가’를 나타낸다. 평균은 0, 평균에서 표준편차만큼 오른쪽은 1 이 된다.', '모든 정규분포가 하나의 표준정규분포로 바뀌므로 표 하나로 모든 확률을 구할 수 있다.'] },
+        { k: 'see', h: '옮기고, 폭을 맞춘다',
+          t0: ['정규분포 ' + NB(NM(6, 2) + ' 을') + ' 따르는 확률변수 X 를 표준화하는 과정을 그래프로 보자.'],
+          f: ['p5norm', { x: [-5, 13], ym: 1, xn: '', yax: 1, set: [{ c: [{ m: 6, s: 2, k: 'a', t: 'X', at: [8.6, 10, 's'] }], ax: [6], xt: [[4, '4'], [6, '6', BLU], [8, '8']], sh: [[6, 8, 'a']] }, { c: [{ m: 6, s: 2, k: 'x', dash: 1 }, { m: 0, s: 2, k: 'a', t: 'X − 6', at: [-2, 8, 'e'] }], ax: [0], xt: [[-2, '−2'], [0, '0', BLU], [2, '2'], [6, '6']], sh: [[0, 2, 'a', '', 0, 0, 1]] }, { c: [{ m: 0, s: 2, k: 'x', dash: 1 }, { m: 0, s: 1, k: 'b', t: 'Z', at: [1.6, 14, 's'] }], ax: [0], xt: [[-1, '−1'], [0, '0', RED], [1, '1']], sh: [[0, 1, 'b', '', 0, 0, 1]] }] }],
+          ctl: { k: 'step', min: 0, max: 2, v: 0 },
+          cap: function (v) { return ['X 는 평균 6, 표준편차 2 이다', '평균 6 을 빼면 X − 6 은 평균 0, 표준편차 2 이다', NB('표준편차 2 로 나누면 ' + fr('X − 6', 2) + ' 은') + ' 평균 0, 표준편차 1 이다'][v]; },
+          t: ['평균과 표준편차의 성질로 확인해 보면, ' + NB('Z = ' + fr('X − m', 'σ') + ' 일') + ' 때', [NB('E(Z) = ' + fr('E(X) − m', 'σ') + ' = 0') , NB('σ(Z) = ' + fr('σ(X)', 'σ') + ' = 1')], '칠한 부분의 넓이는 세 그림에서 모두 같다. 자리와 폭이 바뀌어도 확률은 그대로다.'] },
+        { k: 'walk', h: '표준화해서 확률 구하기', q: '확률변수 X 가 정규분포 ' + NB(NM(40, 6) + ' 을') + ' 따를 때, P(34 ≤ X ≤ 49) 의 값은? ' + NB('(단, P(0 ≤ Z ≤ 1) = 0.3413,') + ' ' + NB('P(0 ≤ Z ≤ 1.5) = 0.4332)'),
+          steps: [[NB('Z = ' + fr('X − 40', 6)), '평균 40 을 빼고 표준편차 6 으로 나눈다.', ['p5norm', NC(40, 6, [-1, 0, 1.5], [[-1, 1.5, 'a']])]],
+            [J('P(34 ≤ X ≤ 49) =', 'P(' + fr('34 − 40', 6) + ' ≤ Z ≤ ' + fr('49 − 40', 6) + ') =', 'P(−1 ≤ Z ≤ 1.5)'), '양 끝을 모두 같은 식으로 바꾼다.', ['p5norm', NC(40, 6, [-1, 0, 1.5], [[-1, 0, 'c'], [0, 1.5, 'a']], { zr: 1 })]],
+            [NB('0.3413 + 0.4332 = 0.7745'), '0 을 끼고 있으므로 두 넓이를 더한다.']], a: '0.7745' },
+        { k: 'see', h: '평균에서 표준편차의 1배, 2배, 3배',
+          t0: ['X 가 정규분포 ' + NB(NM('m', 'σ') + ' 을') + ' 따를 때, 평균에서 양쪽으로 표준편차의 k배만큼 펼친 구간의 확률을 구해 보자.'],
+          f: ['p5norm', { c: [{ m: 0, s: 1 }], x: [-3.6, 3.6], ax: [0], ab: 24, set: [{ sh: [[-1, 1, 'a', '0.6826', 0, 2]], xt: [[-1, 'm − σ'], [0, 'm', RED], [1, 'm + σ']] }, { sh: [[-2, 2, 'a', '0.9544', 0, 2]], xt: [[-2, 'm − 2σ'], [0, 'm', RED], [2, 'm + 2σ']] }, { sh: [[-3, 3, 'a', '0.9974', 0, 2]], xt: [[-3, 'm − 3σ'], [0, 'm', RED], [3, 'm + 3σ']] }] }],
+          ctl: { k: 'tabs', o: ['σ 만큼', '2σ 만큼', '3σ 만큼'], v: 0 },
+          cap: function (v) { return [NB('P(−1 ≤ Z ≤ 1) = 2 × 0.3413 = 0.6826'), NB('P(−2 ≤ Z ≤ 2) = 2 × 0.4772 = 0.9544'), NB('P(−3 ≤ Z ≤ 3) = 2 × 0.4987 = 0.9974')][v]; },
+          t: ['표준화하면 m 과 σ 가 지워지므로 <em>어떤 정규분포에서나</em> 값이 같다. 평균에서 표준편차의 3배가 넘게 떨어진 값은 거의 나오지 않는다.'] },
+        { k: 'trap', h: '분산으로 나누었다', q: '확률변수 X 가 정규분포 N(50, 16) 을 따를 때, P(X ≥ 58) 의 값은? ' + NB('(단, P(0 ≤ Z ≤ 0.5) = 0.1915,') + ' ' + NB('P(0 ≤ Z ≤ 2) = 0.4772)'),
+          f: ['p5norm', NC(50, 4, [-1, 0, 1, 2], [[2, 3.4, 'g']], { zr: 1 })],
+          bad: NB(fr('58 − 50', 16) + ' = 0.5') + ' 이므로 ' + NB('0.5 − 0.1915 = 0.3085') + ' 이다.',
+          good: '16 은 분산이고 표준편차는 4 이다. ' + NB(fr('58 − 50', 4) + ' = 2') + ' 이므로 ' + NB('0.5 − 0.4772 = 0.0228') + ' 이다.',
+          t: ['표준화는 <em>표준편차</em>로 나눈다. 문제에 분산이 주어졌는지 표준편차가 주어졌는지 먼저 확인한다.'] },
+        { k: 'trap', h: '음수가 나왔는데 더했다', q: '확률변수 X 가 정규분포 ' + NB(NM(50, 4) + ' 을') + ' 따를 때, P(X ≤ 44) 의 값은? ' + NB('(단, P(0 ≤ Z ≤ 1.5) = 0.4332)'),
+          f: ['p5norm', NC(50, 4, [-1.5, 0], [[-3.4, -1.5, 'g']], { zr: 1 })],
+          bad: NB(fr('44 − 50', 4) + ' = −1.5') + ' 이고 ‘이하’이므로 ' + NB('0.5 + 0.4332 = 0.9332') + ' 이다.',
+          good: J('P(Z ≤ −1.5) = P(Z ≥ 1.5) =', '0.5 − 0.4332 = 0.0668') + ' 이다.',
+          t: ['‘이하이면 더한다’처럼 외우면 음수에서 틀린다. 44 는 평균 50 보다 작으므로 44 이하는 왼쪽 끝의 좁은 부분이다. 답이 0.5 보다 작아야 한다.'] }
+      ] },
+    // ───────── 14. 정규분포의 활용 ─────────
+    { id: 'nuse', n: '정규분포의 활용', s: '확률변수를 정하고 표준화한다', ty: [], chk: ['P5.norm'],
+      gist: { f: ['p5norm', NC(300, 20, [-1.5, 0], [[-3.4, -1.5, 'g']], { zr: 1 })], box: ['자료가 정규분포를 따른다고 할 때', '① 무엇을 확률변수 X 라 할지 정하고 ' + NB(NM('m', 'σ') + ' 의') + ' m 과 σ 를 읽는다. ' + NB('(단, σ &gt; 0)'), '② 구하는 것을 X 의 부등식으로 쓴다.', '③ ' + NB('Z = ' + ZF + ' 으로') + ' 표준화하고 표의 값을 쓴다.', '④ 개수나 인원은 전체 수에 확률을 곱한다.'],
+        t: ['그림은 무게가 정규분포 ' + NB(NM(300, 20) + ' 을') + ' 따를 때 ' + UN(270, 'g') + ' 이하인 부분이다. 표준화하면 ' + NB('P(Z ≤ −1.5)') + ' 가 된다.'] },
+      cards: [
+        { k: 'see', h: '글에서 확률까지 가는 차례',
+          t0: ['어느 학교 학생들이 등교하는 데 걸리는 시간은 평균이 25분, 표준편차가 6분인 정규분포를 따른다고 한다. 이 학교 학생 중에서 임의로 뽑은 한 명이 등교하는 데 ' + NB('34분 이상') + ' 걸릴 확률을 구해 보자.'],
+          f: ['p5norm', { set: [NC(25, 6, [-1, 0, 1], []), NC(25, 6, [0, 1.5], [[1.5, 3.4, 'g']]), NC(25, 6, [0, 1.5], [[1.5, 3.4, 'g']], { zr: 1 })] }],
+          ctl: { k: 'step', min: 0, max: 2, v: 0 },
+          cap: function (v) { return ['등교하는 데 걸리는 시간을 X분이라 하면 X 는 ' + NB(NM(25, 6) + ' 을') + ' 따른다', '구하는 확률은 P(X ≥ 34) 이다', NB('P(Z ≥ ' + fr('34 − 25', 6) + ') = P(Z ≥ 1.5)')][v]; },
+          t: [ZV('1.5', '0.4332') + ' 이므로 구하는 확률은 ' + NB('0.5 − 0.4332 = 0.0668') + ' 이다.', '글이 길어도 하는 일은 같다. 확률변수를 정하고, 부등식으로 쓰고, 표준화한다.'] },
+        { k: 'walk', h: '비율과 개수 구하기', q: '어느 과수원에서 수확한 사과 5000개의 무게는 평균이 ' + UN(300, 'g') + ', 표준편차가 ' + UN(20, 'g 인') + ' 정규분포를 따른다고 한다. 무게가 ' + UN(270, 'g') + ' 이하인 사과는 몇 개인가? ' + NB('(단, P(0 ≤ Z ≤ 1.5) = 0.4332)'),
+          steps: [['X 는 ' + NB(NM(300, 20) + ' 을') + ' 따른다.', '사과 한 개의 무게를 ' + UN('X', 'g') + ' 이라 한다.'],
+            [J('P(X ≤ 270) =', 'P(Z ≤ ' + fr('270 − 300', 20) + ') =', 'P(Z ≤ −1.5)'), '평균을 빼고 표준편차로 나눈다.', ['p5norm', NC(300, 20, [-1.5, 0], [[-3.4, -1.5, 'g']], { zr: 1 })]],
+            [NB('0.5 − 0.4332 = 0.0668'), '−1.5 의 왼쪽은 1.5 의 오른쪽과 넓이가 같다. 전체의 6.68 % 이다.'],
+            [NB('5000 × 0.0668 = 334'), '개수는 전체 개수에 확률을 곱한다.']], a: '334개' },
+        { k: 'walk', h: '제품의 기준 안에 들 확률', q: '어느 공장에서 만드는 음료수 한 병의 용량은 평균이 ' + UN(500, 'mL') + ', 표준편차가 ' + UN(4, 'mL 인') + ' 정규분포를 따른다고 한다. 이 공장에서 만든 음료수 중에서 임의로 고른 한 병의 용량이 ' + UN(492, 'mL') + ' 이상 ' + UN(506, 'mL') + ' 이하일 확률은? ' + NB('(단, P(0 ≤ Z ≤ 1.5) = 0.4332,') + ' ' + NB('P(0 ≤ Z ≤ 2) = 0.4772)'),
+          steps: [['X 는 ' + NB(NM(500, 4) + ' 을') + ' 따른다.', '음료수 한 병의 용량을 ' + UN('X', 'mL') + ' 라 한다.'],
+            [J('P(492 ≤ X ≤ 506) =', 'P(' + fr('492 − 500', 4) + ' ≤ Z ≤ ' + fr('506 − 500', 4) + ') =', 'P(−2 ≤ Z ≤ 1.5)'), '양 끝을 표준화한다.', ['p5norm', NC(500, 4, [-2, 0, 1.5], [[-2, 0, 'c'], [0, 1.5, 'a']], { zr: 1 })]],
+            [NB('0.4772 + 0.4332 = 0.9104'), '0 을 끼고 있으므로 더한다.']], a: '0.9104' },
+        { k: 'walk', h: '합격하려면 몇 점이어야 할까', q: '어느 회사의 입사 시험에 2500명이 지원하여 57명을 뽑는다. 지원자의 점수가 평균 60점, 표준편차 12점인 정규분포를 따른다고 할 때, 합격자의 최저 점수는? ' + NB('(단, P(0 ≤ Z ≤ 2) = 0.4772)'),
+          steps: [[NB(fr(57, 2500) + ' = 0.0228'), '점수가 높은 쪽에서 0.0228 의 비율 안에 들어야 한다.'],
+            ['P(X ≥ a) = 0.0228', '점수를 X점, 합격자의 최저 점수를 a점이라 한다. X 는 ' + NB(NM(60, 12) + ' 을') + ' 따른다.', ['p5norm', { c: [{ m: 60, s: 12 }], x: [19.2, 100.8], ax: [60], xt: [[60, '60', RED], [84, 'a']], sh: [[84, 100.8, 'g', '0.0228', 4, -22]] }]],
+            [NB('P(0 ≤ Z ≤ ' + fr('a − 60', 12) + ') = 0.5 − 0.0228 = 0.4772'), '표준화해서 표에 있는 모양으로 바꾼다.'],
+            [NB(fr('a − 60', 12) + ' = 2, a = 84'), '표에서 0.4772 가 되는 z 의 값은 2 이다.', ['p5norm', NC(60, 12, [0, 1, 2], [[2, 3.4, 'g']], { zr: 1 })]]], a: '84점' },
+        { k: 'walk', h: '모르는 표준편차 구하기', q: '확률변수 X 가 정규분포 ' + NB('N(30, σ<sup>2</sup>) 을') + ' 따르고 P(X ≤ 24) = 0.1587 일 때, 양수 σ 의 값은? ' + NB('(단, P(0 ≤ Z ≤ 1) = 0.3413)'),
+          steps: [[NB('P(Z ≤ ' + fr('24 − 30', 'σ') + ') = 0.1587'), '표준화한다. 0.1587 은 0.5 보다 작으므로 왼쪽 끝부분이다.', ['p5norm', { c: [{ m: 30, s: 6 }], x: [9.6, 50.4], ax: [30], xt: [[24, '24'], [30, '30', RED]], sh: [[9.6, 24, 'g', '0.1587', -4, -22]] }]],
+            [NB('0.5 − 0.3413 = 0.1587'), '주어진 값에서 P(Z ≥ 1) = 0.1587 이므로 대칭으로 P(Z ≤ −1) = 0.1587 이다.'],
+            [NB('−' + fr(6, 'σ') + ' = −1, σ = 6'), '두 확률이 같으므로 ' + NB(fr('24 − 30', 'σ') + ' = −1') + ' 이다.']], a: '6' },
+        { k: 'walk', h: '두 정규분포의 확률이 같을 때', q: '두 확률변수 X, Y 가 각각 정규분포 ' + NB(NM(10, 2)) + ', ' + NB('N(m, 3<sup>2</sup>) 을') + ' 따르고 P(X ≥ 14) = P(Y ≤ 9) 일 때, 상수 m 의 값은?',
+          steps: [[NB('P(X ≥ 14) = P(Z ≥ ' + fr('14 − 10', 2) + ') = P(Z ≥ 2)'), 'X 를 표준화한다.', ['p5norm', NC(10, 2, [0, 1, 2], [[2, 3.4, 'g']], { zr: 1 })]],
+            [NB('P(Y ≤ 9) = P(Z ≤ ' + fr('9 − m', 3) + ')'), 'Y 는 평균 m 을 빼고 표준편차 3 으로 나눈다.'],
+            [NB(fr('9 − m', 3) + ' = −2'), '하나는 오른쪽 끝, 하나는 왼쪽 끝이고 넓이가 같으므로 두 자리는 0 에서 같은 거리에 있다.', ['p5norm', ZC([-2, 0, 2], [[-3.4, -2, 'g'], [2, 3.4, 'g']])]],
+            [NB('9 − m = −6, m = 15'), '양변에 3 을 곱한다.']], a: '15' }
+      ] },
+    // ───────── 15. 이항분포와 정규분포의 관계 ─────────
+    { id: 'bn', n: '이항분포와 정규분포의 관계', s: '시행 횟수가 크면 정규분포로 바꾸어 구한다', ty: ['binnorm'], chk: ['P5.binnorm'],
+      gist: { f: ['p5bin', { n: 100, p: .2, x: [4, 36], tk: 4, cv: 1, t: 'B(100, 1/5)' }], box: ['확률변수 X 가 이항분포 ' + NB(BN('n', 'p') + ' 를') + ' 따를 때, n 이 충분히 크면 X 는 근사적으로 정규분포 ' + NB('N(np, npq) 를') + ' 따른다. ' + NB('(단, q = 1 − p)')],
+        t: ['평균 np 와 분산 npq 를 구한 다음 정규분포로 바꾸어 표준화한다. 그림은 ' + NB(BN(100, fr(1, 5)) + ' 과') + ' 정규분포 ' + NB(NM(20, 4) + ' 의') + ' 곡선을 겹쳐 그린 것이다.'] },
+      cards: [
+        { k: 'hook', h: '막대그래프 위에 곡선을 얹으면',
+          t0: ['이항분포 ' + NB(BN('n', fr(1, 5)) + ' 의') + ' 막대그래프에, 평균과 표준편차가 같은 정규분포곡선을 겹쳐 그렸다.'],
+          f: ['p5bin', { p: .2, cv: 1, set: [{ n: 10, x: [0, 10], tk: 2, t: 'n = 10' }, { n: 25, x: [0, 14], tk: 2, t: 'n = 25' }, { n: 50, x: [0, 22], tk: 5, t: 'n = 50' }, { n: 100, x: [4, 36], tk: 4, t: 'n = 100' }] }],
+          ctl: { k: 'tabs', o: ['10번', '25번', '50번', '100번'], v: 0 },
+          t: ['시행 횟수 n 이 작을 때는 막대가 한쪽으로 치우쳐 곡선과 어긋난다. n 이 커질수록 막대그래프가 대칭인 종 모양에 가까워지고 곡선과 거의 겹친다.', 'n 이 크면 ' + NB(Cn(100, 30) + ' × ' + sp('0.2', 30) + ' × ' + sp('0.8', 70)) + ' 같은 계산을 수십 번 하는 대신 정규분포곡선의 넓이로 확률을 구할 수 있다.'] },
+        { k: 'rule', h: '이항분포와 정규분포의 관계',
+          f: ['p5bin', { n: 100, p: .2, x: [4, 36], tk: 4, cv: 1, t: 'B(100, 1/5)' }],
+          box: ['확률변수 X 가 이항분포 ' + NB(BN('n', 'p') + ' 를') + ' 따를 때, n 이 충분히 크면 X 는 근사적으로 정규분포 ' + NB('N(np, npq) 를') + ' 따른다. ' + NB('(단, q = 1 − p)')],
+          ex: ['X 가 이항분포 ' + NB(BN(100, fr(1, 5)) + ' 을') + ' 따를 때', NB('np = 100 × ' + fr(1, 5) + ' = 20') + ', ' + NB('npq = 20 × ' + fr(4, 5) + ' = 16') + ' 이고', '100 은 충분히 큰 수이므로 X 는 근사적으로 정규분포 ' + NB(NM(20, 4) + ' 을') + ' 따른다.'],
+          t: ['이항분포의 평균과 분산을 그대로 정규분포의 평균과 분산으로 쓴다. ‘근사적으로’는 꼭 같지는 않지만 매우 가깝다는 뜻이다.'] },
+        { k: 'see', h: 'n 이 얼마나 커야 충분할까',
+          t0: ['일반적으로 np ≥ 5 이고 nq ≥ 5 이면 n 이 충분히 크다고 본다. (단, q = 1 − p)'],
+          f: ['p5bin', { cv: 1, set: [{ n: 10, p: .2, x: [0, 10], tk: 2, t: 'B(10, 1/5)' }, { n: 50, p: .4, x: [8, 32], tk: 4, t: 'B(50, 2/5)' }] }],
+          ctl: { k: 'tabs', o: [BN(10, fr(1, 5)), BN(50, fr(2, 5))], v: 0 },
+          cap: function (v) { return v ? NB('np = 20') + ', ' + NB('nq = 30') + ' 이므로 충분히 크다' : NB('np = 2') + ', ' + NB('nq = 8') + ' 이므로 충분히 크지 않다'; },
+          t: ['n 만 보는 것이 아니라 p 도 함께 본다. p 가 0 이나 1 에 가까우면 분포가 한쪽으로 치우치므로 n 이 더 커야 한다.'] },
+        { k: 'walk', h: '주사위를 450번 던질 때', q: '한 개의 주사위를 450번 던질 때, 3 의 배수의 눈이 165번 이하로 나올 확률은? ' + NB('(단, P(0 ≤ Z ≤ 1.5) = 0.4332)'),
+          steps: [['X 는 ' + NB(BN(450, fr(1, 3)) + ' 을') + ' 따른다.', '3 의 배수의 눈이 나오는 횟수를 X 라 한다. 한 번에 나올 확률은 ' + NB(fr(2, 6) + ' = ' + fr(1, 3)) + ' 이다.'],
+            [NB('E(X) = 450 × ' + fr(1, 3) + ' = 150') + ', ' + NB('V(X) = 150 × ' + fr(2, 3) + ' = 100'), '평균 np 와 분산 npq 를 구한다.', ['p5bin', { n: 450, p: 1 / 3, x: [115, 185], tk: 10, cv: 1, t: 'B(450, 1/3)' }]],
+            ['X 는 근사적으로 ' + NB(NM(150, 10) + ' 을') + ' 따른다.', '450 은 충분히 큰 수이다. 분산이 100 이므로 표준편차는 10 이다.'],
+            [J('P(X ≤ 165) =', 'P(Z ≤ ' + fr('165 − 150', 10) + ') =', 'P(Z ≤ 1.5)'), '표준화한다.', ['p5norm', NC(150, 10, [0, 1, 1.5], [[-3.4, 0, 'c', '0.5', 14, 6], [0, 1.5, 'a']], { zr: 1, xt: [[150, '150', RED], [165, '165']], z: [[150, '0'], [165, '1.5']] })]],
+            [NB('0.5 + 0.4332 = 0.9332'), '평균의 왼쪽 절반까지 모두 들어간다.']], a: '0.9332' },
+        { k: 'walk', h: '씨앗 400개를 심을 때', q: '발아율이 90 % 인 씨앗 400개를 심을 때, ' + NB('369개 이상') + ' 싹이 틀 확률은? (단, 각 씨앗이 싹트는 것은 서로 독립이고, ' + NB('P(0 ≤ Z ≤ 1.5) = 0.4332') + ' 이다.)',
+          steps: [['X 는 ' + NB(BN(400, fr(9, 10)) + ' 를') + ' 따른다.', '싹이 트는 씨앗의 개수를 X 라 한다. 씨앗 한 개가 싹틀 확률은 0.9 이다.'],
+            [NB('E(X) = 360') + ', ' + NB('V(X) = 360 × ' + fr(1, 10) + ' = 36'), '표준편차는 6 이다. 400 은 충분히 큰 수이므로 X 는 근사적으로 ' + NB(NM(360, 6) + ' 을') + ' 따른다.', ['p5bin', { n: 400, p: .9, x: [340, 380], tk: 10, cv: 1, t: 'B(400, 9/10)' }]],
+            [J('P(X ≥ 369) =', 'P(Z ≥ ' + fr('369 − 360', 6) + ') =', 'P(Z ≥ 1.5)'), '표준화한다.', ['p5norm', NC(360, 6, [0, 1.5], [[1.5, 3.4, 'g']], { zr: 1 })]],
+            [NB('0.5 − 0.4332 = 0.0668'), '오른쪽 끝의 넓이다.']], a: '0.0668' },
+        { k: 'walk', h: '확률이 주어지고 횟수를 구할 때', q: '한 개의 동전을 100번 던질 때 앞면이 나오는 횟수를 X 라 하자. P(X ≥ k) = 0.1587 을 만족시키는 상수 k 의 값은? ' + NB('(단, P(0 ≤ Z ≤ 1) = 0.3413)'),
+          steps: [['X 는 근사적으로 ' + NB(NM(50, 5) + ' 을') + ' 따른다.', 'X 는 ' + NB(BN(100, fr(1, 2)) + ' 을') + ' 따르므로 ' + NB('np = 50') + ', ' + NB('npq = 25') + ' 이다.', ['p5bin', { n: 100, p: .5, x: [32, 68], tk: 5, cv: 1, t: 'B(100, 1/2)' }]],
+            [NB('P(Z ≥ ' + fr('k − 50', 5) + ') = 0.1587'), '표준화한다.'],
+            [NB('0.5 − 0.3413 = 0.1587'), '주어진 값에서 P(Z ≥ 1) = 0.1587 이다.', ['p5norm', ZC([0, 1], [[0, 1, 'x'], [1, 3.4, 'g', '0.1587', 4, -22]])]],
+            [NB(fr('k − 50', 5) + ' = 1, k = 55'), '두 확률이 같으므로 끝값도 같다.']], a: '55' },
+        { k: 'trap', h: '분산으로 나누었다', q: '한 개의 동전을 100번 던질 때, 앞면이 ' + NB('60번 이상') + ' 나올 확률은? ' + NB('(단, P(0 ≤ Z ≤ 2) = 0.4772)'),
+          f: ['p5norm', NC(50, 5, [-1, 0, 1, 2], [[2, 3.4, 'g']], { zr: 1 })],
+          bad: NB('npq = 25') + ' 이므로 ' + NB(fr('60 − 50', 25) + ' = 0.4') + ' 로 표준화한다.',
+          good: '25 는 분산이다. 표준편차 5 로 나누면 ' + NB(fr('60 − 50', 5) + ' = 2') + ' 이므로 ' + NB('0.5 − 0.4772 = 0.0228') + ' 이다.',
+          t: ['정규분포 N(np, npq) 의 둘째 자리는 분산이다. 표준화할 때는 ' + NB(rt('npq') + ' 로') + ' 나눈다.'] },
+        { k: 'see', h: '큰수의 법칙을 다시 보면',
+          t0: ['한 개의 동전을 n번 던질 때 앞면이 나오는 횟수를 X 라 하자. 상대도수 ' + NB(fr('X', 'n') + ' 가') + ' 0.45 이상 0.55 이하일 확률은 n 에 따라 어떻게 달라질까?'],
+          f: ['p5norm', { x: [.33, .67], ym: 1 / .0125, xn: '', note: '가로축은 상대도수', nc: INK, ax: [.5], xt: [[.35, '0.35'], [.4, '0.4'], [.45, '0.45', GRN], [.5, '0.5', RED], [.55, '0.55', GRN], [.6, '0.6'], [.65, '0.65']], set: [{ c: [{ m: .5, s: .05 }], sh: [[.45, .55, 'g']] }, { c: [{ m: .5, s: .025 }], sh: [[.45, .55, 'g']] }, { c: [{ m: .5, s: .0125 }], sh: [[.45, .55, 'g']] }] }],
+          ctl: { k: 'tabs', o: ['100번', '400번', '1600번'], v: 0 },
+          cap: function (v) { return [NB('P(45 ≤ X ≤ 55) = P(−1 ≤ Z ≤ 1) = 0.6826'), NB('P(180 ≤ X ≤ 220) = P(−2 ≤ Z ≤ 2) = 0.9544'), NB('P(720 ≤ X ≤ 880) = P(−4 ≤ Z ≤ 4) = 0.9999')][v]; },
+          t: ['n 이 4배가 될 때마다 상대도수의 표준편차는 절반으로 줄어 0.5 가까이에 모인다. n 을 크게 하면 상대도수가 확률 가까이에 있을 확률이 1 에 가까워진다는 큰수의 법칙을 정규분포로도 확인할 수 있다.', '확률은 X 가 근사적으로 정규분포를 따른다고 보고 구한 값이다. n = 1600 일 때의 값은 소수점 아래 다섯째 자리에서 반올림했다.'] }
+      ] }
+  ];
+  /* 글 다듬기: ① NB 묶음 바로 뒤에 한 칸 띄고 오는 조사·어미("… = 3/5 이다")가 줄 끝에서 혼자 떨어지지 않게 묶음째 한 덩어리(.nbu.mxg)로 싼다.
+     칸보다 넓으면 MX.fit 이 바깥 묶음만 푼다. ② 짧은 따옴표 말(“모두 뒷면”)과 거기 붙은 조사가 줄 사이에서 갈리지 않게 묶는다. 그림에 넘기는 글은 건드리지 않는다. */
+  var JOSA = {};
+  '의 일 인 에 에서 에서의 에서는 에서도 에는 에도 가 이 은 는 을 를 와 과 로 으로 로의 도 만 다 이다 이고 고 이며 며 이므로 므로 이면 면 이라 라 이라고 라고 이라는 라는 이야 야 이어야 여야 이니까 이지만 인데 인지 인가 임을 까지 까지의 부터 보다 만큼 씩 처럼 마다 뿐이다'.split(' ').forEach(function (w) { JOSA[w] = 1; });
+  function glue(s) {
+    var OP = '<span class="nbu">', out = '', i = 0, j, k, d, a, b, m;
+    // 동전의 결과를 적은 순서쌍 (앞, 뒤) 는 쉼표 뒤에서 줄이 바뀌지 않게 통째로 묶는다.
+    s = s.replace(/\((?:앞|뒤)(?:, (?:앞|뒤))+\)/g, function (q) { return OP + q + '</span>'; });
+    while ((j = s.indexOf(OP, i)) >= 0) {
+      d = 1; k = j + OP.length;
+      while (d && k < s.length) { a = s.indexOf('<span', k); b = s.indexOf('</span>', k); if (b < 0) { k = s.length; break; } if (a >= 0 && a < b) { d++; k = a + 5; } else { d--; k = b + 7; } }
+      m = d ? null : /^ ([가-힣]+)(?![가-힣])/.exec(s.slice(k, k + 12));
+      if (m && JOSA[m[1]]) { out += s.slice(i, j) + '<span class="nbu mxg">' + s.slice(j, k) + '\u00A0' + m[1] + '</span>'; i = k + m[0].length; }
+      else { out += s.slice(i, k); i = k; }
+    }
+    // 닫는 따옴표와 거기 붙은 조사 사이에서도 줄이 바뀔 수 있다(“모두 뒷면” / 의). 짧은 따옴표 말(‘~일 때’가)은 통째로, 긴 것은 끝 낱말부터 조사까지 묶는다.
+    return (out + s.slice(i)).replace(/“[^”<>]{1,9}”[가-힣]*|‘[^’<>]{1,9}’[가-힣]*|[^\s“”‘’<>]+[”’][가-힣]+/g, function (q) { return '<span class="nbu">' + q + '</span>'; });
+  }
+  function tidy(x) {
+    if (typeof x === 'string') return glue(x);
+    if (typeof x === 'function') return function () { return tidy(x.apply(this, arguments)); };
+    if (x && x.map) return x.map(tidy);
+    return x;
+  }
+  function tidyCard(c) {
+    ['t0', 't', 'cap', 'q', 'bad', 'good', 'box', 'ex', 'rows', 'a'].forEach(function (k) { if (c[k] !== undefined) c[k] = tidy(c[k]); });
+    if (c.steps) c.steps = c.steps.map(function (st) { return [tidy(st[0]), tidy(st[1])].concat(st.slice(2)); });
+  }
+  P5T.forEach(function (T) { T.cards.forEach(tidyCard); if (T.gist) tidyCard(T.gist); Object.keys(T.gk || {}).forEach(function (k) { tidyCard(T.gk[k]); }); });
+  L.add('P5', P5T);
+  })();
 })();
