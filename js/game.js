@@ -779,9 +779,13 @@
     SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, side: !!o.side, last: null, bg: o.bg || 'class', abort: o.abort || null, wov: o.wov || null, who: o.who || null };   // side: 이야기 밖의 장면(말 걸기). 여기서 고른 대답은 이야기 몫으로 세지 않는다
     /* 장면 중간 저장: 도중에 페이지를 떠났다가 돌아오면 보던 줄부터 이어진다. */
     SV.key = (o.replay || o.keep === false || !S) ? null : [S.ch, S.node, lines.length, String((lines[0] && lines[0].t) || '').slice(0, 14)].join('|');
+    if (SV.key && S.rs && S.rs.key === SV.key && S.rs.q && S.rs.i > 0) {      // 그사이에 대사가 바뀐 장면이면(지금 글에만 있는 줄이 있다) 보던 자리를 버리고 처음부터 본다
+      var had = {}; S.rs.q.forEach(function (l) { if (l && l.t) had[l.t] = 1; });
+      if (lines.some(function (l) { return l.t && !had[l.t]; })) delete S.rs;
+    }
     if (SV.key && S.rs && S.rs.key === SV.key && S.rs.q && S.rs.i > 0 && S.rs.i < S.rs.q.length) { SV.q = S.rs.q.slice(); SV.i = S.rs.i - 1; if (S.rs.bg) SV.bg = S.rs.bg; toast('보던 곳부터 이어서 봅니다'); }
     SV.mus = o.music || 'story'; SV.mi = -1; syncMusic();
-    SV.pl = {}; SV.pseen = {}; SV.pi = -1; SV.pn = 1; SV.at = o.at && o.at.length === 2 ? [o.at[0], o.at[1]] : null; if (o.pets) Object.keys(o.pets).forEach(function (k) { var pid = whoId(k); if (pid) SV.pl[pid] = o.pets[k]; }); petHide(true); PT.id = null;
+    SV.pl = {}; SV.pv = {}; SV.pseen = {}; SV.pi = -1; SV.pn = 1; SV.at = o.at && o.at.length === 2 ? [o.at[0], o.at[1]] : null; if (o.pets) Object.keys(o.pets).forEach(function (k) { var pid = whoId(k); if (pid) SV.pl[pid] = o.pets[k]; }); petHide(true); PT.id = null;
     $('#schip').textContent = o.chip || ''; $('#schip').style.display = o.chip ? '' : 'none';
     setBg(SV.bg); $('#who').className = 'who off'; $('#sauto').textContent = '자동'; $('#stext').textContent = ''; $('#sname').textContent = '';
     var me = SV, ids = Object.keys(speakers(SV.q)), started = false;
@@ -1014,13 +1018,27 @@
   /* 지나온 줄의 pet 표시를 따라잡는다(건너뛰거나 보던 곳부터 이어 볼 때도 같은 결과가 되게). */
   function petFlags() {
     if (!SV) return;
-    for (var k = SV.pi + 1; k <= SV.i && k < SV.q.length; k++) { var f = SV.q[k] && SV.q[k].pet; if (f && typeof f === 'object') for (var key in f) { var id = whoId(key); if (id && typeof f[key] === 'number') SV.pl[id] = Math.max(-5, Math.min(5, Math.round(f[key]))); } }
+    for (var k = SV.pi + 1; k <= SV.i && k < SV.q.length; k++) { var f = SV.q[k] && SV.q[k].pet; if (f && typeof f === 'object') for (var key in f) { var id = whoId(key); if (id && typeof f[key] === 'number') SV.pl[id] = Math.max(-5, Math.min(5, Math.round(f[key]))); } var pv = SV.q[k] && SV.q[k].pv; if (pv && typeof pv === 'object') for (var kv in pv) if (PETVP[kv] && PETVP[kv].length > pv[kv] && pv[kv] >= 0) SV.pv[kv] = pv[kv]; }
     if (SV.i > SV.pi) SV.pi = SV.i;
   }
   function petClear() { PT.tm.forEach(clearTimeout); PT.tm = []; }
   function petLater(fn, ms) { var g = PT.gen; PT.tm.push(setTimeout(function () { if (g === PT.gen && SV) fn(); }, ms)); }
   function petRow(id) { var P = window.PETS || {}, h = id === S.av ? 'h' : ''; return P[id + '_' + wearOf(id) + h] || P[id + '_0' + h] || null; }
-  function petImg(id) { return id === S.av ? (PT.boss || (PT.boss = bossSprite())) : 'img/mon/' + id + '.png'; }
+  /* 유건의 문은 이야기를 따라 네 모습으로 바뀐다: 0 잠김 · 1 문틈으로 불빛 · 2 열려서 안에 만화를 그리는 건이 보임 · 3 활짝 열리고 비어 있음.
+     줄의 pv {c15: 번호} 가 그 장면이 끝날 때까지 바꾸고, 표시가 없으면 그 장의 단계(PETVN)를 따른다. 장을 마친 뒤에는 늘 3.
+     그림은 tools/doorspr.py 가 만든다: 앞의 것은 인물 뒤에 설 때(16칸), 뒤의 것은 문만 크게 비출 때(32칸). */
+  var PETVN = { c15: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2] }, PETVP = { c15: /*DOOR*/[null, ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAA8klEQVR42mNgGGDAiC4gK6X0H5+Gx8/uMdLMAbJSSv9zHfhwKi7tiGJg4DNhYBRwwukIUj3Agk3RpYfvGBgYGBj05IVQ+DDw/1peBaPWpA5sluPzAMQTXf8Z5crgjmCiRbxeevgOxdHo/P/X8irwhgDM57j41ARYQyBr+jaGyQc+4eQTAnryQiiORucTdICmpg1ePiFAigewRgF6Qsp14GPIqNIh2gGkeIDoXJCVfohh8XI9ohyAzQMMDAxYPUHXXDCj7QpxIUDPXIDhAHypvRRWfGIphEjxALJ+nHUBepGJS5yUYphW9QmGI7A5BJf4gAMAc+Bu37IXQZ8AAAAASUVORK5CYII='], ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAABMElEQVR42mNgGGDAyMDAwCArpfQfJvD42T1GZD428PjZPUZqOYAFxsh14GNgYGBgmHwAYvmjExk4NclZzPiP7AhKPMCCLHHp4TuGXAchhskHPiEE+UwQ7E9ncBpKrgeYiAkmT5s8ooIT4gE+VEE+EwTGAlAcoCcvhNNyT5s8Bk+vRWTFMz4PwB2QNX0batBDwfZVf4i2iBwPwB2gqWmD3fVhLERZTq4HMHJBRpUOw+QDx+AKlm2bA2cLMhzCaRC5HsDIBTParjAwMDAwVGYtgIouICoEyPUAXuc9ePUFQ0xBjAdvLiDVAyy4ElH7tAScmpZazCAqVIjxANwBkw98QsnDckRaQqkHUMp09CIVmxy2egAmhygNPxF0LMwcnIaR4gBKPUBVICul9B9bZYRLHADdlZc/JLdyRAAAAABJRU5ErkJggg==', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACyUlEQVR42mNgGOGAkRhFslJK/6lt8eNn9xgHQwCwEOtpe8U/VLP04H0WktTTMgJYCFmS68DHMPnAJwYGBgaGxctzKLY4NnIKWZ6mVQSwoHuWsMtKUfkf9+NXz++IFOzdJMcyrSOAhRxD7t+/zsDAwMCgqKjJ4GmTx8DAwMCgJiXCcOvZG7ia7UcmoahXVNQkaO5ARAALJaGZ744wHNnzalIiDJ42eSiBQE1AzQhgQhe49PAdHOMCioqaDFl+YQwTd2KGPrJDYI4jJvZpEQHEACaKXHBdE24hNoeQA+gdAaRnAWie277qD4NnGAteT6tJiRDOoxRHAAuKp0mNABYGGgJKUwM9IoDsAIBZvn5VH1b5wLAiBgYGBoajWR1wMesOF7q28oiJAIwA0JMXIsrw7UcmIUpglwyGW3tmYLBr9KRo5jlqRQBFheCybXMgIQ31MDIbJocMjlbsIWimnrwQHBOKAHhSd8nAyiYmAjACIGv6NnjLK2v6NoIGfOfhY/jOw8fAoenKwKHpCuczMDAwWE+rYLCeVsFQcQfKpnIWoEYEYASApqYNVjYcfDoDwcgtLCzAL6QOoubTGYQ+IgC9I4CJFvmT88snsvXSOwJQCsGMKh0GBoYrJLXNBWXNMfg/ru9m2LSmacD6+KREAMnVYGXWAigLQrdvvorSNmdgYGDg0HRlaPTVhuuxEYPoa5+WgNfsgYgAlACY0XaF5NCuRPIoPQC1I4AFW1scX5vgwasvNPPcQEQASVng+pYDDHUJOgxNCyAOrUvQIagHWe31LQeI6gzRMwJYGIYQoEUEMDGMcDDiA4DsztCwDYCBBvSOAJwBAGuPw8DB+ywMB1tuoGhzh/MJW+GOpnewAPj0lKyU0n/kMXgYQJ/CQh+/xzfFRapa5JYfujuoDTBmhpAtHch5O3pHAAuxhpGihhy1gyUCBgzQYgKUGAAA1YCKZ8+FIMYAAAAASUVORK5CYII='], ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAABCUlEQVR42mNgGGDAyMDAwCArpfSfgYGB4fGzeyh8fACmllLAAmPkOvAxTD6g9B9m8KMTGTg1yVnMQOFT4gEWdAlZKaX/j05kMDDwmWDX+ekMVmFyPQB3wKWH7xhyHYQYJh/4RFGQkuoBJhhDT16IIoshHuAjWR/cAVnTt1HkAHI9AHeApqYN4bjGEf+UeIAJORFlVOlgWoiM8QByPYCSCGe0XWFgYGBgqMxagNWS9mkJOB0A88DkA8eICjEMB6DHIbpluBxFqQdYqFWkkusBuAMmH/gEz0ZLz/1gWIpW2jEwMGAVo0pdgKtIJVUOUhoSV5DhrEtwleOyUkr/CZXx+NQQo58qgFQHAADVGYr0/jJSWgAAAABJRU5ErkJggg==', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAYAAACinX6EAAACEUlEQVR42mNgGOGAkRhFslJK/6lt8eNn9xgHQwCwEOtpe8U/VLP04H0WktTTMgJYCFmS68DHMPnAJwYGBgaGxctzKLY4NnIKWZ6mVQSwoHuWsMtKUfkf9+NXz++IFOzdJMcyrSOAhRxD7t+/zsDAwMCgqKhJtHpi1A5EBDANxZL7/v3r8EggJcKIKgQvPXwHZ+vJC2HVRGzMk6t+UNQCAwXoHQGkBwChPEep+pGeAugdATQNgKNZHSh86w6XwZ8CcOW7oQiIiQAWelnOwMDAcLRiD0F99I4AmgWA9bQKONvWrYPh8K4KBoZPZxhmRN4YkNjHFQEYAQBrdsKaoBits09nyHMRufpoHAEs+JqjRDVNqQzoHQEoAZBRpcMwo+0KaQbLlqI0NRUVNfF2ekjpD9AjAkguAyqzFqDw2zeXYrS00NXYiEHE2qcl4DV7ICIAJQBItpyBgaHSV5uuWYTaEUByZ+jBqy8089xARABJWeD6lgMMdQk6DE0LIA6tS9BhYGBgYLj1CDNQ1OR4GBgYGFDUXt9ygOLOELUjYEj1BWgRAVQLAJiFuBw02hukMSA3AoZ1Z2hIpoBB0xmCNUlh4OB9FoaDLTdQtLm33CDaCnc0vYMFwKenZKWU/iOPwcMA+hQW+vg9vikuUtUiN33R3UFtgDEzhGzpQM7b0TsCWIg1jBQ15KgdLBEwYIAWE6DEAAAXPg4yt9czbAAAAABJRU5ErkJggg==']]/*DOOR*/ };
+  function petVar(id) {
+    if (!PETVP[id]) return 0;
+    var v = SV && SV.pv ? SV.pv[id] : undefined; if (v !== undefined) return v;
+    var at = SV && SV.at, ch = at ? at[0] : S.ch, node = at ? at[1] : S.node, c = charById(id);
+    return (at ? at[0] >= 17 : S.cleared) || c.ch < ch ? 3 : c.ch > ch ? 0 : PETVN[id][node] || 0;
+  }
+  function petImg(id, m) {
+    if (id === S.av) return PT.boss || (PT.boss = bossSprite());
+    var p = PETVP[id] && PETVP[id][petVar(id)];
+    return p ? (m && m % 32 === 0 && p[1] ? p[1] : p[0]) : 'img/mon/' + id + '.png';
+  }
   /* 선택지가 뜨면 얼굴이 가려지지 않게, 그동안만 인물과 그 뒤의 괴물을 선택지 위로 올린다(#story 의 --lift). 턱 끝이 선택지 위로 나오는 만큼만, 머리 끝이 화면 위로 나가지 않을 만큼만. */
   function whoLift(on) {
     var who = $('#who'), up = 0;
@@ -1074,7 +1092,7 @@
     PT.gen++; petClear();
     var pb = el.firstChild, g = petGeo(), row = petRow(id), side = was ? PT.side : (row ? row[20] : 0), sp = petSpot(id, lv, side, g);
     var speaking = whoId(l.w) === id, e = speaking ? (l.e || 'n') : '';
-    var lit = (l.w === 'sys' && /덮어 둔 문제|다룰 수 있는 크기/.test(t || '')) || (!!l.pet && Object.keys(l.pet).some(function (k) { return whoId(k) === id; }));   // 그 괴물을 말하는 줄에서는 어둡게 하지 않는다
+    var lit = (l.w === 'sys' && /덮어 둔 문제|다룰 수 있는 크기/.test(t || '')) || (!!l.pet && Object.keys(l.pet).some(function (k) { return whoId(k) === id; })) || !!(l.pv && l.pv[id] !== undefined);   // 그 괴물을 말하는 줄에서는 어둡게 하지 않는다
     el.style.setProperty('--pd', side ? -1 : 1);
     el.classList.toggle('ghost', lv < 0); el.classList.toggle('dim', sync ? !!who.style.filter : (!speaking && !lit)); el.classList.remove('grow', 'dust', 'in');
     pb.classList.remove('up', 'dn', 'res', 'res2');
@@ -1092,7 +1110,7 @@
       }
       SV.pseen[id] = SV.pn;
     } else {                                            // 같은 사람 뒤에 그대로 있다: 크기가 바뀌었으면 그만큼 커지거나 줄어든다
-      el.classList.remove('off');
+      el.classList.remove('off'); if (PETVP[id]) pb.firstChild.style.backgroundImage = 'url(' + petImg(id) + ')';
       if (PT.m && sp.m !== PT.m) { el.style.setProperty('--pf', (PT.m / sp.m).toFixed(3)); void pb.offsetWidth; pb.classList.add('res'); }
       petPut(el, sp.x, sp.y, sp.m);
     }
@@ -1129,7 +1147,8 @@
     PT.gen++; petClear();
     var pb = el.firstChild, g = petGeo(true), lv = petLv(id), a = Math.min(5, Math.abs(lv)), same = PT.on && PT.id === id;
     var m = Math.min(Math.floor(g.SW * .7 / 16) * 16, Math.max(3, Math.round(PETK[a] * PETZ * g.H / 16)) * 16);
-    pb.firstChild.style.backgroundImage = 'url(' + petImg(id) + ')';
+    if (l.pv && l.pv[id] > 1) m = Math.min(Math.floor(g.SW * .7 / 32) * 32, Math.max(m, 160));   // 문 안이 보이는 줄에서는 안에 있는 것이 읽히게 더 크게 비춘다
+    pb.firstChild.style.backgroundImage = 'url(' + petImg(id, m) + ')';
     el.classList.remove('dim', 'ghost', 'hop', 'shk', 'in', 'dust', 'grow'); pb.className = 'pb';
     var fl = l.pf ? Math.min(5, l.pf) : (same ? Math.min(5, Math.abs(PT.lv)) : 0), from = fl && fl !== a ? PETK[fl] / PETK[a] : 0;
     if (!same || !PT.solo) { el.classList.add('off'); petPut(el, g.SW / 2, g.T + g.H * .42, m, true); el.classList.remove('off'); }

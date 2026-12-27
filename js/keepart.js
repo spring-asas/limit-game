@@ -508,9 +508,10 @@
         D('M50,82 Q50,64 68,60', 'none', { stroke: '#8a8a96', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: .5 }) + D('M54,88 Q56,72 66,66', 'none', { stroke: '#8a8a96', 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: .4 }) +
         R(86, 54, 70, 44, '#3d6fb5', { rx: 2 }) + R(86, 62, 70, 5, '#fff', { opacity: .9 }) + R(86, 86, 70, 3, '#fff', { opacity: .9 }) + T(121, 81, 'ERASER', 9, { f: PX, c: '#fff', a: 'middle' }));
     },
-    function () {   // 별표가 있는 지도 (별표 옆에 새로 그린 방)
+    function () {   // 별표가 있는 지도 (별표 옆에 새로 그린 방. 의자 둘, 문은 없이 트여 있음)
       var s = sheet(26, 12, 148, 126, { f: '#f4eedd' }) + mazeMap(36, 22, 128, 100, [21, 22], 33, '#4a4a5c');
-      s += R(118, 54, 34, 30, '#f4eedd') + D('M120,56 L150,56 L150,82 L136,82 M128,82 L120,82 Z', 'none', { stroke: PEN, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }) +
+      s += R(118, 54, 34, 30, '#f4eedd') + D('M136,82 L150,82 L150,56 L120,56 L120,82 L128,82', 'none', { stroke: PEN, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }) +
+        R(125, 64, 7, 7, 'none', { stroke: PEN, 'stroke-width': 1.1 }) + L(125, 62, 132, 62, PEN, 1.3) + R(138, 64, 7, 7, 'none', { stroke: PEN, 'stroke-width': 1.1 }) + L(138, 62, 145, 62, PEN, 1.3) +
         D('M106,60 l3.2,6.6 7.2,1 -5.2,5 1.3,7.2 -6.5,-3.5 -6.5,3.5 1.3,-7.2 -5.2,-5 7.2,-1 Z', RED, { stroke: '#8f1722', 'stroke-width': .6 });
       return rot(2, s);
     }

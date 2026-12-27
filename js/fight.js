@@ -567,7 +567,7 @@
           if (GM === 'letter') { GS.lines = (GS.lines || 0) + 1; if (GS.lines >= 3) { GS.lines = 0; ghit('letter', .08, '부쳤다!'); } }
           if (e.trio && trios[e.trio] && !e.key) { var tr = trios[e.trio]; tr.d++; if (tr.ok && tr.n >= tr.size && tr.d >= tr.n) ghit('tails', .05, '꼬리 잡았다!'); }
           if (e.key && !kst) keyHit(e);
-          if (e.door) ghit('door', .08, '그 방을 찾았다!');
+          if (e.door) ghit('door', .08, '문을 붙잡았다!');
           if (e.ball) dropBall(e);
           if (e.last) { if (!lm().length && spawned >= N && !extra.length) ghit('last', .1, '완성!'); else banner('아직 칸이 남았다', 'sky'); }
           if (e.pair) (byp[e.pair] = byp[e.pair] || []).push(e);
