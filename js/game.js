@@ -1885,12 +1885,14 @@
   }
   function scopeName(cur) { var u = MG.unit(cur); return u ? u.s + ' · ' + u.n : cur; }
   function scopeBar() { return scopeHtml(BT.scope, BT.rec, !BT.o.story && !BT.o.boss && BT.rec === BT.home && met(BT.o.owner)); }
+  /* 마지막 전투의 한마디: 그 사람이 맡은 단원(REC)의 풀이 요령. 대수 · 확률과 통계는 talk.js 의 tips 첫 줄, 미적분은 story.json 의 idle(현우만 연속을 말하는 셋째 줄) */
+  function unitTip(c) { var u = (REC[c.id] || 'C').charAt(0), t = TK[c.id] || {}, x = u !== 'C' && t.tips && t.tips[u] ? t.tips[u][0] : c.idle[c.id === 'c07' ? 2 : 0]; return x.replace(/ *\/\/ */g, ' '); }
   function chooseAct(msg) {
     stopTimer(); BT.q = null; $('#btimer i').style.width = '100%'; $('#battle').classList.remove('figq');
     var owner = BT.o.owner, cheer = '', zf = zfit(BT.scope), fitT = Math.min(2, zf);
     if (BT.fl >= 2 && BT.lastT < 2) { msg = (msg ? msg + ' ' : '') + '거뜬하다. 한 단계 올려도 되겠다.'; BT.fl = 0; } else if (BT.fl <= -2 && BT.lastT > 1) { msg = (msg ? msg + ' ' : '') + '한 단계 내려서 감을 잡고 다시 오자.'; BT.fl = 0; }
     if (BT.say) cheer = '<div class="line" style="display:flex;gap:8px;align-items:center">' + face(BT.say.id, BT.say.e) + '<span><b>' + esc(nameOf(BT.say.id)) + '</b> · ' + esc(BT.say.t) + '</span></div>';
-    else if (BT.o.boss && BT.solved > 0) { var fr = D.chars[(BT.cheer++) % D.chars.length]; cheer = '<div class="line" style="display:flex;gap:8px;align-items:center">' + face(fr.id, 's') + '<span><b>' + esc(fr.name) + '</b> · ' + esc(fr.idle[0]) + '</span></div>'; }
+    else if (BT.o.boss && BT.solved > 0) { var fr = D.chars[(BT.cheer++) % D.chars.length]; cheer = '<div class="line" style="display:flex;gap:8px;align-items:center">' + face(fr.id, 's') + '<span><b>' + esc(fr.name) + '</b> · ' + esc(unitTip(fr)) + '</span></div>'; }
     if (BT.missHtml) cheer += BT.missHtml;
     /* 공격 단추는 맨 아래(엄지가 닿는 곳), 범위 고르기는 그 바로 위. 제출을 누르던 자리에 뒤로 가는 단추가 오지 않게 한다.
        공격은 암산 · 개념 둘뿐이다: 전투에는 시간제한이 있고 휴대폰으로는 받아 적기 어려워, 써서 풀어야 하는 계산 단계는 시간제한이 없는 곳(맞춤 연습 · 수능 기출)에서만 낸다. */
@@ -2470,7 +2472,7 @@
   function activity(c, done, re) {   // re: 인연 화면에서 다시 해 보기. 앞뒤 대화 없이 놀이만 하고, 분필 · 인연 · 경험치는 주지 않는다
     var a = c.act, ep = EP;
     if (re) setTimeout(function () { play(); }, 0); else story(a.intro, function () { play(); }, { chip: chip() + ' · 활동', bg: LOC[c.id], who: c.id });
-    var mistakes = 0, allowed = a.type === 'graph' ? 1 : /^(order|dial|relay|court|link|span|paint|beam)$/.test(a.type) ? 3 : 2, ri = 0, puzDone = false;
+    var mistakes = 0, allowed = a.type === 'graph' ? 1 : /^(order|dial|bag|join|court|link|span|paint|beam)$/.test(a.type) ? 3 : 2, ri = 0, puzDone = false;
     if (DEV) window.__act = function () { return { type: a.type, ri: ri, r: a.rounds[ri] || null, pz: !!$('#pz') }; };
     function finish() {
       if (re) { toast(mistakes === 0 ? '완벽! 실수 없이 끝냈다' : '끝까지 해냈다'); return done(); }
@@ -2484,7 +2486,7 @@
       MX.fit($('#play'));
     }
     function cq(t, st) { return '<div class="cardq"' + (st ? ' style="' + st + '"' : '') + '><div>' + MX.html(t) + '</div></div>'; }
-    function why(head, t, btn) { $('#why').innerHTML = '<div class="sol"><h4>' + head + '</h4>' + (t ? MX.sol([t]) : '') + '</div>' + (btn === false ? '' : '<div style="padding:12px"><button class="btn y" id="nx" style="width:100%">다음</button></div>'); MX.fit($('#why')); if (btn !== false) { $('#nx').onclick = nextRound; $('#nx').scrollIntoView({ block: 'nearest' }); } }
+    function why(head, t, btn) { var no = btn === false && !t && head !== '정확해!'; $('#why').innerHTML = '<div class="sol"' + (no ? ' style="background:#2b1524;border-color:#a8405a"' : '') + '><h4' + (no ? ' style="color:#ff9db0"' : '') + '>' + head + '</h4>' + (t ? MX.sol([t]) : '') + '</div>' + (btn === false ? '' : '<div style="padding:12px"><button class="btn y" id="nx" style="width:100%">다음</button></div>'); MX.fit($('#why')); if (btn !== false) { $('#nx').onclick = nextRound; $('#nx').scrollIntoView({ block: 'nearest' }); } }
     function count() { var m = $('#actm'); if (m) m.textContent = '실수 ' + mistakes + '/' + allowed; }
     function miss(cb) {
       mistakes++; SND.sfx('bad'); buzz(40);
@@ -2505,9 +2507,6 @@
           var bad = 0; [].slice.call($('#dl').children).forEach(function (el, k) { var ok = +el.dataset.i === k; el.classList.toggle('done', ok); if (!ok) { bad++; el.classList.add('no'); setTimeout(function () { el.classList.remove('no'); }, 300); } });
           if (!bad) { SND.sfx('ok'); buzz(25); $('#chk').disabled = true; setTimeout(nextRound, 800); } else if (!miss()) toast('초록 줄은 제자리다. 나머지를 다시 놓아 보자');
         };
-      } else if (a.type === 'error') {
-        shell(cq(r.q) + '<div class="items">' + r.items.map(function (t, i) { return '<button data-i="' + i + '"><span class="n">' + (i + 1) + '</span>' + MX.html(t) + '</button>'; }).join('') + '</div><div id="why"></div>');
-        $('#pbody').querySelectorAll('.items button').forEach(function (b) { b.onclick = function () { if ($('#nx')) return; if (+b.dataset.i === r.ans) { SND.sfx('ok'); buzz(25); b.classList.add('done', 'hit'); why('틀린 줄 찾음', r.why); } else { b.classList.add('no'); setTimeout(function () { b.classList.remove('no'); }, 300); miss(); } }; });
       } else if (a.type === 'sort') {
         var V = a.swipe === 'v', lab = function (i) { return esc(a.bins[i]); };
         shell('<div class="small" style="padding:0 14px">' + (ri + 1) + ' / ' + a.rounds.length + '</div><div class="swz' + (V ? ' v' : '') + '"><span class="sw0">' + (V ? '▲ ' : '◀ ') + lab(0) + '</span><div class="cardq swc" id="swc"><div>' + MX.html(r.q) + '</div></div><span class="sw1">' + (V ? '▼ ' + lab(1) : lab(1) + ' ▶') + '</span></div><div class="bins">' + a.bins.map(function (b, i) { return '<button class="btn" data-i="' + i + '">' + esc(b) + '</button>'; }).join('') + '</div><div id="why"></div>', a.how + ' 카드를 그쪽으로 밀어도 되고 단추를 눌러도 된다.');
@@ -2545,7 +2544,8 @@
           if (DEV) window.__mark = function (i) { choose(i, null); };
         } else $('#pbody').querySelectorAll('.bins button').forEach(function (b) { b.onclick = function () { choose(+b.dataset.i, b); }; });
       } else if (a.type === 'dial') { dialRound(r);
-      } else if (a.type === 'relay') { relayRound(r);
+      } else if (a.type === 'bag') { bagRound(r);
+      } else if (a.type === 'join') { joinRound(r);
       } else if (a.type === 'court') { courtRound(r);
       } else if (a.type === 'link') { linkRound(r);
       } else if (a.type === 'span') { spanRound(r);
@@ -2619,77 +2619,268 @@
       if (DEV) window.__dial = function (v) { if (v != null && !res) { raw = v; th = Math.round(v / 15) * 15; draw(); } return { th: th, t: tgt, deg: r.deg, res: res }; };
       draw();
     }
-    // ── 바통 존: 받는 주자가 나갈 때를 정한다 ──
-    /* 가로는 시간, 세로는 위치(왼쪽 세로 줄이 트랙이다). 1번 주자(하늘색)는 정해진 대로 달려오고, 나래(분홍)는 기다리던 자리 r.s0 에서 정한 때 t0 에 나간다.
-       출발 표시를 좌우로 끌어 놓고 「출발!」을 누르면 두 사람이 실제로 달린다. 따라잡히는 자리(두 그래프가 만나는 점)가 바통 존(노란 띠) 안이면 성공이다.
-       나래의 그래프는 r.see 만큼만 미리 보인다. 꺾이는 직선으로만 달리므로 모눈을 세면 정확히 풀린다.
-       r = { q, T, S, f: [[시각, 위치]…] 1번 주자, g: [[나간 뒤 시간, 간 거리]…] 나래, s0, zone: [z0, z1], see, t0 처음 자리, tmax, why } */
-    function relayRound(r) {
-      shell(cq(r.q, 'min-height:0;word-break:keep-all') + '<canvas class="plot" id="pl" width="320" height="250" style="touch-action:none"></canvas><div style="padding:4px 12px 12px"><button class="btn y" id="rgo" style="width:100%;min-height:54px;font-size:18px">출발!</button></div><div id="why"></div>');
-      $('#play .actq').style.wordBreak = 'keep-all';
-      var cv = $('#pl'), g = hiDpi(cv), W = 320, H = 250, PL = 44, PR = 12, PT = 18, PB = 34, T = r.T, SM = r.S, z0 = r.zone[0], z1 = r.zone[1], s0 = r.s0, t0 = r.t0, now = -1, res = null, dn = false, okT = [], SPD = 4.5;
-      function X(t) { return PL + t / T * (W - PL - PR); }
-      function Y(s) { return H - PB - s / SM * (H - PT - PB); }
-      function lin(pts, t) { var n = pts.length, i = 0; if (t >= pts[n - 1][0]) i = n - 2; else while (i < n - 2 && t > pts[i + 1][0]) i++; var p0 = pts[i], p1 = pts[i + 1]; return p0[1] + (p1[1] - p0[1]) * (t - p0[0]) / (p1[0] - p0[0]); }
-      function pf(t) { return lin(r.f, t); }
-      function qf(t, st) { return t <= st ? s0 : s0 + lin(r.g, t - st); }
-      // 따라잡히는 때와 자리. 못 따라잡으면 none.
-      function sim(st) {
-        var h = function (t) { return pf(t) - qf(t, st); };
-        for (var k = 1; k <= T * 100; k++) { if (h(k / 100) < 0) continue; var lo = (k - 1) / 100, hi = k / 100; for (var i = 0; i < 30; i++) { var m = (lo + hi) / 2; if (h(m) >= 0) hi = m; else lo = m; } var s = pf(hi); return { t: hi, s: s, k: s < z0 - 1e-6 ? 'late' : s <= z1 + 1e-6 ? 'ok' : 'early' }; }
-        return { t: T, s: pf(T), k: 'early', none: true };
-      }
-      for (var v0 = 0; v0 <= r.tmax + 1e-9; v0 += .25) if (sim(v0).k === 'ok') okT.push(v0);
-      function line(fn, ta, tb, col, lw, dash) { if (tb <= ta) return; g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = 'round'; g.setLineDash(dash || []); g.beginPath(); var n = Math.max(1, Math.ceil((tb - ta) * 8)); for (var i = 0; i <= n; i++) { var t = ta + (tb - ta) * i / n; if (i) g.lineTo(X(t), Y(fn(t))); else g.moveTo(X(t), Y(fn(t))); } g.stroke(); g.setLineDash([]); }
-      function dot(x, y, col, rad) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, rad + 3, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); }
-      function draw() {
-        var i, run = now >= 0, tn = run ? now : 0, qn = function (t) { return qf(t, t0); }, hx = Math.max(PL + 22, Math.min(W - PR - 22, X(t0)));
-        g.fillStyle = '#0f0e26'; g.fillRect(0, 0, W, H);
-        g.strokeStyle = '#1f1d4a'; g.lineWidth = 1; g.beginPath(); for (i = 0; i <= T; i++) { g.moveTo(X(i), Y(0)); g.lineTo(X(i), Y(SM)); } for (i = 0; i <= SM; i++) { g.moveTo(X(0), Y(i)); g.lineTo(X(T), Y(i)); } g.stroke();
-        // 바통 존(띠)과 왼쪽의 트랙
-        g.fillStyle = '#f2d45c30'; g.fillRect(X(0), Y(z1), X(T) - X(0), Y(z0) - Y(z1));
-        g.fillStyle = '#1a1840'; g.fillRect(12, Y(SM), 16, Y(0) - Y(SM)); g.fillStyle = '#f2d45c66'; g.fillRect(12, Y(z1), 16, Y(z0) - Y(z1)); g.strokeStyle = '#3b3770'; g.lineWidth = 1.5; g.strokeRect(12, Y(SM), 16, Y(0) - Y(SM));
-        g.font = '11px Galmuri11'; g.fillStyle = '#f2d45c'; g.textAlign = 'left'; g.fillText('바통 존', X(0) + 6, Y(z1) + 14);
-        // 축
-        g.strokeStyle = '#a7a3e0'; g.fillStyle = '#a7a3e0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(T) + 6, Y(0)); g.moveTo(X(0), Y(0)); g.lineTo(X(0), Y(SM) - 6); g.stroke();
-        g.textAlign = 'right'; g.fillText('시간', W - 4, Y(0) + 14); g.textAlign = 'left'; g.fillText('위치', X(0) + 6, PT - 5);
-        g.fillStyle = '#7fd3f5'; g.fillText('━ 1번 주자', X(0) + 44, PT - 5); g.fillStyle = '#ff9ec7'; g.fillText('━ 나래', X(0) + 124, PT - 5);
-        g.save(); g.beginPath(); g.rect(X(0), Y(SM) - 1, X(T) - X(0) + 1, Y(0) - Y(SM) + 2); g.clip();
-        // 1번 주자: 달리기 전에는 온 길 전체가 보인다. 달리는 동안에는 지나온 만큼만 진하게.
-        line(pf, 0, T, run ? '#7fd3f555' : '#7fd3f5', 3); if (run) line(pf, 0, tn, '#7fd3f5', 3);
-        // 나래: 기다리는 동안은 가로선, 나간 뒤는 미리 보이는 만큼만 점선
-        if (run) { line(qn, 0, tn, '#ff9ec7', 3); }
-        else { line(qn, 0, t0, '#ff9ec7', 3); line(qn, t0, Math.min(T, t0 + r.see), '#ff9ec7', 2.5, [6, 5]); }
-        g.restore();
-        if (res) { g.strokeStyle = res.k === 'ok' ? '#6fe3a5' : '#ff5a6e'; g.lineWidth = 3; g.beginPath(); g.arc(X(res.t), Y(Math.min(SM, res.s)), 11, 0, 7); g.stroke(); }
-        if (run) { if (pf(tn) >= 0 && pf(tn) <= SM) dot(X(tn), Y(pf(tn)), '#2f9fd0', 5); if (qn(tn) <= SM) dot(X(tn), Y(qn(tn)), '#e0559a', 5); }
-        // 트랙 위의 두 사람
-        dot(20, Y(Math.max(0, Math.min(SM, pf(tn)))), '#2f9fd0', 4); dot(20, Y(Math.min(SM, qn(tn))), '#e0559a', 4);
-        // 출발 표시
-        g.strokeStyle = '#ff9ec7'; g.lineWidth = 1.5; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(X(t0), Y(0)); g.lineTo(X(t0), Y(s0)); g.stroke(); g.setLineDash([]);
-        g.fillStyle = run ? '#5b3a5e' : '#e0559a'; g.beginPath(); g.moveTo(X(t0), Y(0) + 2); g.lineTo(X(t0) - 6, Y(0) + 10); g.lineTo(X(t0) + 6, Y(0) + 10); g.fill();
-        g.beginPath(); if (g.roundRect) g.roundRect(hx - 22, Y(0) + 10, 44, 20, 6); else g.rect(hx - 22, Y(0) + 10, 44, 20); g.fill();
-        g.fillStyle = '#fff'; g.font = '12px Galmuri11'; g.textAlign = 'center'; g.fillText('출발', hx, Y(0) + 24);
-      }
-      function setT(e) { var q = cv.getBoundingClientRect(), v = Math.max(0, Math.min(r.tmax, Math.round(((e.clientX - q.left) / q.width * W - PL) / (W - PL - PR) * T * 4) / 4)); if (v !== t0) { t0 = v; SND.sfx('tick', 1, .8); buzz(5); draw(); } }
-      cv.onpointerdown = function (e) { if (now >= 0 || res) return; dn = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} setT(e); };
-      cv.onpointermove = function (e) { if (dn && now < 0 && !res) setT(e); };
-      cv.onpointerup = cv.onpointercancel = function () { dn = false; };
-      function end(sm) {
-        var ok = sm.k === 'ok';
-        if (!ok && miss()) return;
-        res = sm; draw();
-        if (ok) { SND.sfx('ok'); buzz([15, 30, 40]); $('#rgo').parentNode.style.display = 'none'; why('넘겼다!', r.why || ''); return; }
-        why(sm.k === 'late' ? '늦게 나갔다 · 존에 닿기 전에 따라잡혔다' : sm.none ? '일찍 나갔다 · 따라잡히지 않았다' : '일찍 나갔다 · 존을 지나서야 따라잡혔다', '', false);
-        setTimeout(function () { if (ep !== EP || $('#pl') !== cv) return; res = null; now = -1; $('#rgo').disabled = false; $('#why').innerHTML = ''; draw(); }, 1700);
-      }
-      $('#rgo').onclick = function () {
-        if (now >= 0 || res) return; var sm = sim(t0), t1 = sm.t, st = performance.now(); dn = false; $('#rgo').disabled = true; SND.sfx('tap');
-        (function loop(tn) { if (ep !== EP || $('#pl') !== cv) return; now = Math.min(t1, Math.max(0, tn - st) / 1000 * SPD); draw(); if (now < t1) requestAnimationFrame(loop); else end(sm); })(st);
-      };
-      if (DEV) window.__relay = function (v) { if (v != null && now < 0 && !res) { t0 = v; draw(); } return { t0: t0, ok: okT, now: now, res: res && res.k, tmax: r.tmax }; };
-      draw();
+    /*ACT3*/
+    // 캔버스에 글과 수를 한 줄로 쓴다. 수는 [분자, 분모] 로 준다. 분모가 1 이 아니면 위아래로 쌓는다. al: l 왼쪽 · c 가운데 · r 오른쪽 맞춤
+    function cvTok(g, toks, x, y, al) {
+      var F = '13px Galmuri11', f = '11px Galmuri11', tot = 0, mw = function () { g.font = F; return g.measureText('−').width; };
+      var ws = toks.map(function (t) {
+        var w; g.font = F;
+        if (typeof t === 'string') w = g.measureText(t).width;
+        else if (t[1] === 1) w = g.measureText(String(Math.abs(t[0]))).width + (t[0] < 0 ? mw() : 0);
+        else { g.font = f; w = Math.max(g.measureText(String(Math.abs(t[0]))).width, g.measureText(String(t[1])).width) + 5; if (t[0] < 0) w += mw(); }
+        tot += w; return w;
+      }), cx = al === 'r' ? x - tot : al === 'c' ? x - tot / 2 : x;
+      toks.forEach(function (t, i) {
+        var bx = cx, bw = ws[i]; g.font = F; g.textAlign = 'left';
+        if (typeof t === 'string') g.fillText(t, bx, y + 5);
+        else {
+          if (t[0] < 0) { g.fillText('−', bx, y + 5); bx += mw(); bw -= mw(); }
+          if (t[1] === 1) g.fillText(String(Math.abs(t[0])), bx, y + 5);
+          else { g.font = f; g.textAlign = 'center'; g.fillText(String(Math.abs(t[0])), bx + bw / 2, y - 2); g.fillText(String(t[1]), bx + bw / 2, y + 13); g.fillRect(bx + 1, y + 1, bw - 2, 1.5); }
+        }
+        cx += ws[i];
+      });
+      return tot;
     }
+    function toFr(v) { for (var q = 1; q < 13; q++) { var p = Math.round(v * q); if (Math.abs(v * q - p) < 1e-6) return [p, q]; } return [Math.round(v * 100), 100]; }
+    function rrect(g, x, y, w, h, q) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, q); else g.rect(x, y, w, h); }
+    // 낮은 화면에서는 그림을 조금 줄여 단추까지 한눈에 들게 한다. 누르는 자리는 그림의 비율로 셈하므로 줄여도 그대로 맞는다
+    function fitCv(cv) {
+      var pb = $('#pbody'), ov = function () { return pb.scrollHeight - pb.clientHeight; }, h = cv.getBoundingClientRect().height, o = ov(), q;
+      if (o > h * .28) { q = $('#play .actq').style; q.margin = '6px 12px'; q.padding = '8px 12px'; cv.style.margin = '4px auto'; q = $('#xgo'); q.style.minHeight = '46px'; q.parentNode.style.padding = '2px 12px 6px'; o = ov(); }
+      if (o > 0) cv.style.width = Math.round(cv.getBoundingClientRect().width * Math.max(.68, (h - o) / h)) + 'px';
+    }
+    function sayHow(r) { return (r.say || a.how) + (lvAt(REC[c.id]) === 1 && r.tip ? ' ' + r.tip : ''); }
+    // ── 바통 뽑기: 통에 바통을 채워 사건의 확률을 맞춘다 ──
+    /* 아래 칸의 바통을 통으로 끌어 넣고(톡 눌러도 들어간다), 통의 바통을 밖으로 끌어 뺀다(톡 눌러도 빠진다). 「흔들어 뽑는다」를 누르면 정말로 하나씩(또는 2개씩) 뽑고
+       다시 넣기를 1000번 하고, 그 사건의 상대도수를 오른쪽에 그린다. 점선이 맞출 확률이다. 맞았는지는 그림이 아니라 개수로 따진다. 답이 되는 개수는 여럿이다.
+       r = { q, say, tip, cs: 칸에 놓을 색, s0: { 색: 처음 개수 }, n: 한 번에 뽑는 개수, ev: [[사건, 분자, 분모] …], see: 그래프로 주는 판의 씨앗, ok, why }
+       사건: r · y 그 색이 나온다 · !r 빨간 바통이 나오지 않는다 · r1 적어도 1개가 빨간 바통이다 */
+    function bagRound(r) {
+      shell(cq(r.q, 'min-height:0;word-break:keep-all') + '<canvas class="plot" id="pl" width="320" height="250" style="touch-action:none"></canvas><div style="padding:4px 12px 12px"><button class="btn y" id="xgo" style="width:100%;min-height:54px;font-size:18px">흔들어 뽑는다</button></div><div id="why" class="solk"></div>', sayHow(r));
+      $('#play .actq').style.wordBreak = 'keep-all';
+      var cv = $('#pl'), g = hiDpi(cv), W = 320, H = 250, OD = ['r', 'y', 'b'], CO = { r: '#ff5a6e', y: '#f2d45c', b: '#4f9dff' }, NM = { r: '빨간 바통', y: '노란 바통', b: '파란 바통' };
+      var bag = [], hold = null, drop = null, busy = false, done = false, sh = 0, pop = null, run = null, tm = 0, hint = ri === 0 ? performance.now() : 0, CAP = 10, N = 1000, TW = (W - 8 * (r.cs.length + 1)) / r.cs.length, TY = 194, TH = 50;
+      var AX = 204, AR = 306, AT = 24, AB = 150, given = null;
+      function sort() { bag.sort(function (p, q) { return OD.indexOf(p) - OD.indexOf(q); }); }
+      OD.forEach(function (k) { for (var i = 0; i < (r.s0[k] || 0); i++) bag.push(k); });
+      function cnt() { var k = { r: 0, y: 0, b: 0 }; bag.forEach(function (q) { k[q]++; }); return k; }
+      function two(n) { return n * (n - 1) / 2; }
+      function prob(e, k) { var t = k.r + k.y + k.b; return e === '!r' ? [t - k.r, t] : e === 'r1' ? [two(t) - two(t - k.r), two(t)] : [k[e], t]; }
+      function right(k) { return k.r + k.y + k.b >= r.n && r.ev.every(function (v) { var p = prob(v[0], k); return p[0] * v[2] === v[1] * p[1]; }); }
+      function hit(e, got) { return e === 'r1' ? got.indexOf('r') >= 0 : e === '!r' ? got[0] !== 'r' : got[0] === e; }
+      // 정말로 N 번 뽑는다. 여러 번 해서 끝의 상대도수가 제 확률에 가장 가까운 기록을 보인다(선이 어느 쪽으로 가는지 헷갈리지 않게).
+      function draws() {
+        var k = cnt(), t = bag.length, best = null, bd = 9;
+        for (var go = 0; go < 60 && bd > .008; go++) {
+          var acc = r.ev.map(function () { return new Uint16Array(N + 1); }), first = [], d = 0, i, j;
+          for (i = 1; i <= N; i++) {
+            var x = Math.floor(Math.random() * t), y = Math.floor(Math.random() * (t - 1)), got = [bag[x]]; if (r.n === 2) got.push(bag[y >= x ? y + 1 : y]);
+            if (i <= 6) first.push(got);
+            for (j = 0; j < acc.length; j++) acc[j][i] = acc[j][i - 1] + (hit(r.ev[j][0], got) ? 1 : 0);
+          }
+          r.ev.forEach(function (v, j2) { var p = prob(v[0], k); d = Math.max(d, Math.abs(acc[j2][N] / N - p[0] / p[1])); });
+          if (d < bd) { bd = d; best = { acc: acc, first: first }; }
+        }
+        return best;
+      }
+      if (r.see) { given = new Uint16Array(N + 1); for (var gi = 1, sd = r.see; gi <= N; gi++) { sd = sd * 48271 % 2147483647; given[gi] = given[gi - 1] + (sd / 2147483647 * r.ev[0][2] < r.ev[0][1] ? 1 : 0); } }
+      function CX(i) { return AX + i / N * (AR - AX); }
+      function CY(v) { return AB - v * (AB - AT); }
+      function curve(acc, m, col, lw) { if (m < 1) return; g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = 'round'; g.beginPath(); for (var i = 1; i <= m; i += i < 60 ? 1 : 4) { if (i === 1) g.moveTo(CX(i), CY(acc[i] / i)); else g.lineTo(CX(i), CY(acc[i] / i)); } g.lineTo(CX(m), CY(acc[m] / m)); g.stroke(); }
+      function evCol(e) { return e === 'y' ? CO.y : e === '!r' ? '#e9e4ff' : CO.r; }
+      function chart() {
+        var i; g.font = '11px Galmuri11';
+        g.strokeStyle = '#2a2758'; g.lineWidth = 1; g.beginPath(); for (i = 1; i <= 5; i++) { if (!given && i < 5) continue; g.moveTo(AX, CY(i / 5)); g.lineTo(AR, CY(i / 5)); } g.stroke();
+        g.strokeStyle = '#a7a3e0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(AX, AT - 8); g.lineTo(AX, AB); g.lineTo(AR + 6, AB); g.stroke();
+        g.fillStyle = '#a7a3e0'; g.textAlign = 'left'; g.fillText('상대도수', AX - 26, 11); g.textAlign = 'center'; g.fillText('0', AX, AB + 13); g.fillText('1000번', AR - 8, AB + 13);
+        g.textAlign = 'right'; if (!r.ev.some(function (v) { return v[1] === v[2]; })) g.fillText('1', AX - 5, CY(1) + 4);
+        if (given) { for (i = 1; i < 5; i++) g.fillText('0.' + i * 2, AX - 5, CY(i / 5) + 4); curve(given, N, '#e9e4ff', 2); g.fillStyle = '#e9e4ff'; g.fillText('작년 기록', AR + 6, CY(.8) + 4); }
+        else r.ev.forEach(function (v, j) { var y = CY(v[1] / v[2]), col = evCol(v[0]), up = r.ev.length > 1 ? (j ? 4 : -4) : 0; g.strokeStyle = col; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(AX, y); g.lineTo(AR, y); g.stroke(); g.setLineDash([]); g.fillStyle = col; cvTok(g, [[v[1] === v[2] ? 1 : v[1], v[1] === v[2] ? 1 : v[2]]], AX - 13, y + up, 'c'); });
+        if (run) {
+          run.acc.forEach(function (acc, j) { curve(acc, run.m, evCol(r.ev[j][0]), 2.5); if (run.m > 0) { g.fillStyle = evCol(r.ev[j][0]); g.beginPath(); g.arc(CX(run.m), CY(acc[run.m] / run.m), 4, 0, 7); g.fill(); } });
+          if (r.ev.length === 1 && run.m > 0) { g.font = '11px Galmuri11'; g.textAlign = 'right'; g.fillStyle = '#e9e4ff'; g.fillText(run.m + '번 중 ' + run.acc[0][run.m] + '번', AR + 8, AB + 31); }
+        }
+      }
+      function baton(x, y, h, k, rot, al) {   // 색을 못 가려도 알 수 있게 띠의 수가 다르다: 빨강 1 · 파랑 2 · 노랑 0
+        g.save(); g.globalAlpha = al == null ? 1 : al; g.translate(x, y); if (rot) g.rotate(rot);
+        g.fillStyle = CO[k]; rrect(g, -5.5, -h / 2, 11, h, 4); g.fill(); g.fillStyle = '#ffffff59'; g.fillRect(-3, -h / 2 + 4, 2, h - 8);
+        g.fillStyle = '#0f0e2688'; if (k !== 'y') g.fillRect(-5.5, -h / 2 + 8, 11, 2.5); if (k === 'b') g.fillRect(-5.5, -h / 2 + 13, 11, 2.5);
+        g.strokeStyle = '#0f0e26'; g.lineWidth = 1.5; rrect(g, -5.5, -h / 2, 11, h, 4); g.stroke(); g.restore();
+      }
+      function BX(i, n) { return 86 + (i - (n - 1) / 2) * Math.min(19, 136 / n); }
+      function tray(j) { return 8 + j * (TW + 8); }
+      function draw(now) {
+        var i, n = bag.length, k = cnt(), q, u;
+        g.fillStyle = '#0f0e26'; g.fillRect(0, 0, W, H); chart();
+        // 통 뒤의 바통, 뽑혀 나온 바통, 통 앞면
+        for (i = 0; i < n; i++) { u = 0; if (drop && drop.i === i) { u = Math.min(1, ((now || performance.now()) - drop.t) / 170); u = -46 * (1 - u * u); } baton(BX(i, n) + sh, 92 + (i % 2) * 4 + u + (pop || (run && !done && busy) ? Math.sin((now || 0) / 28 + i * 2) * 2 : 0), 66, bag[i], sh / 60); }
+        if (pop) pop.got.forEach(function (c2, j) { var s = Math.sin(Math.PI * Math.min(1, pop.p)), px = 86 + (pop.got.length > 1 ? (j ? 16 : -16) : 0), py = 96 - 60 * s; g.fillStyle = '#ffffff' + (s > .5 ? '26' : '12'); g.beginPath(); g.arc(px, py, 30 * s, 0, 7); g.fill(); g.save(); g.translate(px, py); g.scale(1.25, 1.25); baton(0, 0, 50, c2, (j ? .3 : -.25) * s); g.restore(); });
+        g.fillStyle = '#39356f'; g.beginPath(); g.moveTo(10 + sh, 108); g.lineTo(162 + sh, 108); g.lineTo(151 + sh * .6, 178); g.lineTo(21 + sh * .6, 178); g.closePath(); g.fill(); g.fillStyle = '#5a55a3'; rrect(g, 6 + sh, 102, 160, 10, 5); g.fill();
+        r.cs.forEach(function (c2, j) { var x = 86 + (j - (r.cs.length - 1) / 2) * 46 + sh * .8; baton(x - 9, 145, 26, c2); g.fillStyle = '#fff'; g.font = '16px Galmuri11'; g.textAlign = 'left'; g.fillText(String(k[c2]), x + 2, 151); });
+        // 아래 칸
+        r.cs.forEach(function (c2, j) { var x = tray(j); g.fillStyle = '#1a1840'; rrect(g, x, TY, TW, TH, 8); g.fill(); g.strokeStyle = CO[c2] + '99'; g.lineWidth = 1.5; g.stroke(); var mid = x + TW / 2; baton(mid - 31, TY + TH / 2, 34, c2, .35); g.fillStyle = '#e9e4ff'; g.font = '11px Galmuri11'; g.textAlign = 'left'; g.fillText(NM[c2], mid - 16, TY + TH / 2 + 4); });
+        // 처음 판에서만, 손을 대기 전까지: 바통 하나가 칸에서 통으로 옮겨 가는 모습을 흐리게 보인다
+        if (hint) { q = ((now || 0) - hint) % 2000 / 1500; if (q > 0 && q < 1) { var hx = tray(r.cs.length - 1) + TW / 2 - 31, e = q * q * (3 - 2 * q); baton(hx + (110 - hx) * e, TY + 25 + (64 - TY - 25) * e, 50, r.cs[r.cs.length - 1], 0, .5 * Math.min(1, (1 - q) * 4)); } }
+        if (hold) baton(hold.x, hold.y - 34, 58, hold.k, .12);
+      }
+      function sync() { $('#xgo').disabled = busy || bag.length < r.n; }
+      function put(k) {
+        if (bag.length >= CAP) { SND.sfx('miss'); toast('통이 꽉 찼다'); return draw(); }
+        bag.push(k); sort(); drop = { i: bag.lastIndexOf(k), t: performance.now() }; SND.sfx('tap', 1.1); buzz(8); sync();
+        (function fall(now) { if ($('#pl') !== cv) return; draw(now); if (drop && now - drop.t < 170) requestAnimationFrame(fall); else { drop = null; draw(); } })(performance.now());
+      }
+      function at(e) { var q = cv.getBoundingClientRect(); return { x: (e.clientX - q.left) / q.width * W, y: (e.clientY - q.top) / q.height * H }; }
+      function inBag(p) { return p.x < 174 && p.y > 34 && p.y < TY - 6; }
+      ownTouch(cv);
+      cv.onpointerdown = function (e) {
+        if (busy || done) return; var p = at(e), k = null, from = '', i; hint = 0; drop = null;
+        if (p.y >= TY - 4) { r.cs.forEach(function (c2, j) { if (p.x >= tray(j) - 4 && p.x < tray(j) + TW + 4) k = c2; }); from = 'tray'; }
+        else if (inBag(p) && bag.length) { var bi = 0; for (i = 1; i < bag.length; i++) if (Math.abs(BX(i, bag.length) - p.x) < Math.abs(BX(bi, bag.length) - p.x)) bi = i; k = bag[bi]; bag.splice(bi, 1); from = 'bag'; sync(); }
+        if (!k) return draw(); hold = { k: k, from: from, x: p.x, y: p.y, sx: p.x, sy: p.y, mv: 0 }; SND.sfx('tick', 1, .8); buzz(5); try { cv.setPointerCapture(e.pointerId); } catch (x) {} draw();
+      };
+      cv.onpointermove = function (e) { if (!hold) return; var p = at(e); hold.x = p.x; hold.y = p.y; hold.mv = Math.max(hold.mv, Math.hypot(p.x - hold.sx, p.y - hold.sy)); if (!hint) draw(); };
+      cv.onpointerup = cv.onpointercancel = function (e) {
+        if (!hold) return; var q = hold, tap = q.mv < 9, p = { x: q.x, y: q.y }; hold = null;
+        if (e.type === 'pointercancel') { if (q.from === 'bag') { bag.push(q.k); sort(); } sync(); return draw(); }
+        if (q.from === 'tray' ? tap || inBag(p) : !tap && inBag(p)) return put(q.k);
+        if (q.from === 'bag') { SND.sfx('pop', .8, .8); buzz(8); }
+        sync(); draw();
+      };
+      if (hint) (function wave(now) { if (!hint || $('#pl') !== cv) return; draw(now); requestAnimationFrame(wave); })(performance.now());
+      $('#xgo').onclick = function () {
+        if (busy || done || bag.length < r.n) return; busy = true; hold = null; hint = 0; drop = null; clearTimeout(tm); $('#why').innerHTML = ''; sync(); SND.sfx('tap');
+        var k = cnt(), good = right(k), sim = draws(), st = performance.now(), SK = 420, ONE = 165, T1 = SK + 6 * ONE, T2 = 1400, li = -1, lt = 0;
+        run = { acc: sim.acc, m: 0 };
+        (function loop(now) {
+          if (ep !== EP || $('#pl') !== cv) return;
+          var t = Math.max(0, now - st), i, u; sh = 0; pop = null;
+          if (t < SK) { sh = Math.sin(t / 21) * 6 * (1 - t / SK * .5); if (now - lt > 90) { lt = now; SND.sfx('tick', .7 + Math.random() * .3); } }
+          else if (t < T1) { i = Math.floor((t - SK) / ONE); u = (t - SK) / ONE - i; pop = { got: sim.first[i], p: u }; run.m = i + (u > .45 ? 1 : 0); if (i !== li) { li = i; SND.sfx('pop', hit(r.ev[0][0], sim.first[i]) ? 1.25 : .9, .8); } }
+          else { u = Math.min(1, (t - T1) / T2); run.m = Math.round(6 + (N - 6) * u * u); if (now - lt > 70 && u < 1) { lt = now; SND.sfx('tick', .8 + .7 * u, .7); } }
+          if (t < T1 + T2) { draw(now); return requestAnimationFrame(loop); }
+          busy = false; if (good) { done = true; SND.sfx('ok'); buzz([15, 30, 40]); $('#xgo').parentNode.style.display = 'none'; draw(); return why(r.ok || '점선에 딱 붙었다', r.why || ''); }
+          busy = true; draw(); if (miss()) return;
+          var bad = r.ev.filter(function (v) { var p = prob(v[0], k); return p[0] * v[2] !== v[1] * p[1]; })[0], pb = prob(bad[0], k);
+          why((r.ev.length > 1 ? NM[bad[0]] + '의 ' : '') + '상대도수가 ' + (given ? '작년 기록' : '점선') + '보다 ' + (pb[0] * bad[2] > bad[1] * pb[1] ? '높다' : '낮다'), '', false);
+          tm = setTimeout(function () { if (ep !== EP || $('#pl') !== cv) return; run = null; busy = false; sync(); $('#why').innerHTML = ''; draw(); }, 1900);
+        })(st);
+      };
+      if (DEV) window.__bag = function (k) {
+        if (k && !busy && !done) { hint = 0; bag = []; OD.forEach(function (q) { for (var i = 0; i < (k[q] || 0); i++) bag.push(q); }); sync(); draw(); }
+        var al = []; for (var x = 0; x <= CAP; x++) for (var y = 0; x + y <= CAP; y++) for (var z = 0; x + y + z <= CAP; z++) { var w = { r: x, y: y, b: z }; if (r.cs.every(function (q) { return OD.indexOf(q) >= 0; }) && (r.cs.indexOf('y') >= 0 || !y) && right(w)) al.push(w); }
+        return { k: cnt(), all: al, busy: busy, done: done, m: run ? run.m : 0, f: run ? run.acc.map(function (q) { return q[run.m] / Math.max(1, run.m); }) : [], given: given ? given[N] / N : null };
+      };
+      sync(); draw(); fitCv(cv);
+    }
+    // ── 이어지는 수: 끊긴 그래프를 끌어 이은 다음, 기사를 달리게 한다 ──
+    /* 함수가 자리에 따라 다른 식으로 주어진다. 식이 바뀌는 자리에서 좌극한과 우극한과 함숫값이 모두 같아야 기사가 떨어지지 않고 끝까지 간다.
+       k: sw 식이 바뀌는 자리 x = a 를 좌우로 옮긴다 · up 오른쪽 그래프를 위아래로 옮긴다 · pt 빠진 점 하나를 위아래로 옮긴다 · br 두 그래프 사이의 선분, 양 끝의 높이를 옮긴다
+       정해진 그래프에서 이을 자리 둘레는 r.cov 로 덮는다(기사가 그 앞에 오면 열린다). 그래서 높이는 식으로 구해야 한다.
+       r = { q, say, tip, k, x: [왼쪽 끝, 오른쪽 끝], y: [아래, 위], p: [식의 계수를 낮은 차수부터 …], c: [식이 바뀌는 자리 …], v0: [처음 값 …], lo, hi, st: 한 칸, sol: [답 …], cov: [[왼쪽, 오른쪽] …], why } */
+    function joinRound(r) {
+      shell(cq(r.q, 'min-height:0;word-break:keep-all') + '<canvas class="plot" id="pl" width="320" height="240" style="touch-action:none"></canvas><div style="padding:4px 12px 12px"><button class="btn y" id="xgo" style="width:100%;min-height:54px;font-size:18px">출발!</button></div><div id="why" class="solk"></div>', sayHow(r));
+      $('#play .actq').style.wordBreak = 'keep-all';
+      var cv = $('#pl'), g = hiDpi(cv), W = 320, H = 240, PL = 16, PR = 16, PT = 12, PB = r.k === 'sw' ? 40 : 10, v = r.v0.slice(), x0 = r.x[0], x1 = r.x[1], y0 = r.y[0], y1 = r.y[1], dn = null, busy = false, done = false, res = null, kn = null, cov = (r.cov || []).map(function (q) { return { a: q[0], b: q[1], o: 0 }; });
+      var CL = '#7fd3f5', CR = '#ff9ec7', CM = '#f2d45c', KN = new Path2D('M6 21h12v-2l-2-2c1-4 1-8-3-11l-1-3-2 2c-3 1-5 4-5 7l3 1 2-2 1 1c-1 2-3 4-5 5z');
+      function X(x) { return PL + (x - x0) / (x1 - x0) * (W - PL - PR); }
+      function Y(y) { return H - PB - (y - y0) / (y1 - y0) * (H - PT - PB); }
+      function P(f, x) { return f.reduceRight(function (s, k) { return s * x + k; }, 0); }
+      // 지금 놓인 값으로 본 그래프 조각들(s)과 식이 바뀌는 자리들(j: 왼쪽에서 다가간 값 L, 함숫값 V)
+      function model() {
+        var f0 = r.p[0], f1 = r.p[r.p.length - 1], c0 = r.c[0], c1 = r.c[1], u, k;
+        if (r.k === 'sw') return { s: [{ a: x0, b: v[0], f: f0, c: CL }, { a: v[0], b: x1, f: f1, c: CR }], j: [{ x: v[0], L: P(f0, v[0]), V: P(f1, v[0]) }] };
+        if (r.k === 'up') { u = f1.slice(); u[0] += v[0]; return { s: [{ a: x0, b: c0, f: f0, c: CL }, { a: c0, b: x1, f: u, c: CM, my: 1 }], j: [{ x: c0, L: P(f0, c0), V: P(u, c0) }] }; }
+        if (r.k === 'pt') return { s: [{ a: x0, b: c0, f: f0, c: CL }, { a: c0, b: x1, f: f0, c: CL }], j: [{ x: c0, L: P(f0, c0), V: v[0] }] };
+        k = (v[1] - v[0]) / (c1 - c0); u = [v[0] - k * c0, k];
+        return { s: [{ a: x0, b: c0, f: f0, c: CL }, { a: c0, b: c1, f: u, c: CM, my: 1 }, { a: c1, b: x1, f: f1, c: CR }], j: [{ x: c0, L: P(f0, c0), V: v[0] }, { x: c1, L: v[1], V: P(f1, c1) }] };
+      }
+      function off(j) { return Math.abs(j.L - j.V) > 1e-9; }
+      // 손잡이: 화면 위의 자리. sw 는 아래의 표시, 나머지는 옮기는 점
+      function knobs() { return r.k === 'sw' ? [] : r.k === 'up' ? [{ x: r.c[0], y: P(r.p[1], r.c[0]) + v[0] }] : r.k === 'pt' ? [{ x: r.c[0], y: v[0] }] : [{ x: r.c[0], y: v[0] }, { x: r.c[1], y: v[1] }]; }
+      function path(f, a0, b0, col, lw, dash) { if (b0 <= a0) return; var n = Math.max(1, Math.ceil((b0 - a0) * 12)); g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = 'round'; g.setLineDash(dash || []); g.beginPath(); for (var i = 0; i <= n; i++) { var x = a0 + (b0 - a0) * i / n; if (i) g.lineTo(X(x), Y(P(f, x))); else g.moveTo(X(x), Y(P(f, x))); } g.stroke(); g.setLineDash([]); }
+      function ring(x, y, col, full) { g.beginPath(); g.arc(X(x), Y(y), 4.5, 0, 7); g.fillStyle = full ? col : '#0f0e26'; g.fill(); g.strokeStyle = col; g.lineWidth = 2; g.stroke(); }
+      function clip() { g.save(); g.beginPath(); g.rect(X(x0) - 6, PT, X(x1) - X(x0) + 12, H - PT - PB); g.clip(); }
+      function draw() {
+        var M = model(), i, j, q, s;
+        // 바탕은 체스판이다. 한 칸이 1 이다
+        g.fillStyle = '#0f0e26'; g.fillRect(0, 0, W, H);
+        g.fillStyle = '#1b1944'; for (i = x0; i < x1; i++) for (j = y0; j < y1; j++) if ((i + j) % 2 === 0) g.fillRect(X(i), Y(Math.min(y1, j + 1)), X(i + 1) - X(i), Y(j) - Y(Math.min(y1, j + 1)));
+        clip();
+        if (r.k === 'sw') { path(r.p[0], x0, x1, CL + '55', 2, [4, 5]); path(r.p[1], x0, x1, CR + '55', 2, [4, 5]); }
+        M.s.forEach(function (q2) { if (!q2.my) path(q2.f, q2.a, q2.b, q2.c, 3); });
+        // 정해진 조각의 끝: 왼쪽 조각은 빈 점, 오른쪽 조각은 찬 점
+        q = M.j[0]; if (off(q) || r.k === 'pt') ring(q.x, q.L, CL, false); if (r.k === 'sw') ring(q.x, q.V, CR, true); if (r.k === 'br') ring(M.j[1].x, M.j[1].V, CR, true);
+        cov.forEach(function (w) {
+          if (w.o >= 1) return; var xa = X(w.a), xb = X(w.b); g.save(); g.globalAlpha = 1 - w.o; g.beginPath(); g.rect(xa, PT, xb - xa, H - PT - PB); g.clip(); g.fillStyle = '#2c2866'; g.fillRect(xa, PT, xb - xa, H);
+          g.strokeStyle = '#3b3680'; g.lineWidth = 3; g.beginPath(); for (var h = xa - H; h < xb; h += 12) { g.moveTo(h, H); g.lineTo(h + H, 0); } g.stroke(); g.strokeStyle = '#6c66c4'; g.lineWidth = 2; g.strokeRect(xa + 1, PT + 1, xb - xa - 2, H - PT - PB - 2); g.restore();
+        });
+        g.restore();
+        // 축과 눈금은 덮개 위에 그려 높이를 읽을 수 있게 한다
+        g.strokeStyle = '#ffffff14'; g.lineWidth = 1; g.beginPath(); for (j = Math.ceil(y0); j <= y1; j++) { g.moveTo(X(x0), Y(j)); g.lineTo(X(x1), Y(j)); } g.stroke();
+        g.strokeStyle = '#a7a3e0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(x0) - 8, Y(0)); g.lineTo(X(x1) + 10, Y(0)); g.moveTo(X(0), Y(y0)); g.lineTo(X(0), PT - 4); g.stroke();
+        g.font = '11px Galmuri11'; g.lineWidth = 3; g.strokeStyle = '#0f0e26'; g.fillStyle = '#c9c5f0';
+        var tx = function (t, x, y, al) { g.textAlign = al; g.strokeText(t, x, y); g.fillText(t, x, y); };
+        for (i = Math.ceil(x0); i <= x1; i++) if (i) tx(i < 0 ? '−' + -i : String(i), X(i), Y(0) + 13, 'center'); for (j = Math.ceil(y0); j <= y1 - .4; j++) if (j) tx(j < 0 ? '−' + -j : String(j), X(0) - 5, Y(j) + 4, 'right'); tx('O', X(0) - 5, Y(0) + 13, 'right');
+        // 끝의 깃발
+        s = Y(P(M.s[M.s.length - 1].f, x1)); if (!M.s[M.s.length - 1].my || !off(M.j[0])) { g.strokeStyle = '#e9e4ff'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(x1), s); g.lineTo(X(x1), s - 24); g.stroke(); g.fillStyle = done ? '#6fe3a5' : '#ff5a6e'; g.beginPath(); g.moveTo(X(x1), s - 25); g.lineTo(X(x1) - 14, s - 19); g.lineTo(X(x1), s - 13); g.fill(); }
+        // 지나온 길, 옮기는 조각
+        clip();
+        M.s.forEach(function (q2) { if (q2.my) { path(q2.f, q2.a, q2.b, q2.c, 3); } if (kn && kn.x > q2.a) path(q2.f, q2.a, Math.min(q2.b, kn.x), '#ffffff', 1.5); });
+        if (r.k === 'up') ring(M.j[0].x, M.j[0].V, CM, true); if (r.k === 'pt') ring(M.j[0].x, M.j[0].V, CM, true); if (r.k === 'br') { ring(M.j[0].x, M.j[0].V, CM, true); ring(M.j[1].x, M.j[1].L, CM, !off(M.j[1])); }
+        g.restore();
+        if (r.k === 'sw') {   // 식이 바뀌는 자리의 표시
+          s = X(v[0]); g.strokeStyle = CM; g.lineWidth = 1.5; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(s, PT); g.lineTo(s, H - PB + 4); g.stroke(); g.setLineDash([]);
+          i = Math.max(PL + 32, Math.min(W - PR - 32, s)); g.fillStyle = busy ? '#8a7a3c' : CM; g.beginPath(); g.moveTo(s, H - PB + 1); g.lineTo(s - 6, H - PB + 8); g.lineTo(s + 6, H - PB + 8); g.fill(); rrect(g, i - 32, H - PB + 7, 64, 31, 7); g.fill(); g.fillStyle = '#1e1a33'; cvTok(g, ['a = ', toFr(v[0])], i, H - PB + 22, 'c');
+        } else {
+          if (!busy && !done) knobs().forEach(function (q3) { var kx = X(q3.x), ky = Y(q3.y); g.strokeStyle = '#fff6d0'; g.lineWidth = 1.5; g.beginPath(); g.arc(kx, ky, 11, 0, 7); g.stroke(); g.fillStyle = '#fff6d0'; g.beginPath(); g.moveTo(kx, ky - 21); g.lineTo(kx - 5, ky - 14); g.lineTo(kx + 5, ky - 14); g.fill(); g.beginPath(); g.moveTo(kx, ky + 21); g.lineTo(kx - 5, ky + 14); g.lineTo(kx + 5, ky + 14); g.fill(); });
+          q = r.k === 'br' ? ['a = ', toFr((v[1] - v[0]) / (r.c[1] - r.c[0])), ',  b = ', toFr(v[0] - (v[1] - v[0]) / (r.c[1] - r.c[0]) * r.c[0])] : ['a = ', toFr(v[0])];
+          g.fillStyle = '#0f0e26d0'; g.font = '13px Galmuri11'; i = r.k === 'br' ? 112 : 62; j = r.k === 'pt' ? 6 : W - i - 6; rrect(g, j, 5, i, 31, 7); g.fill(); g.strokeStyle = CM; g.lineWidth = 1; g.stroke(); g.fillStyle = CM; cvTok(g, q, j + i / 2, 20, 'c');
+        }
+        // 끊긴 자리
+        if (res) { g.strokeStyle = '#ff5a6e'; g.lineWidth = 3; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(res.x), Y(Math.max(y0, Math.min(y1, res.L)))); g.lineTo(X(res.x), Y(Math.max(y0, Math.min(y1, res.V)))); g.stroke(); g.setLineDash([]); g.lineWidth = 2.5; g.beginPath(); g.arc(X(res.x), Y(Math.max(y0, Math.min(y1, res.L))), 10, 0, 7); g.stroke(); }
+        if (done) M.j.forEach(function (q4) { g.strokeStyle = '#6fe3a5'; g.lineWidth = 3; g.beginPath(); g.arc(X(q4.x), Y(q4.L), 11, 0, 7); g.stroke(); });
+        // 기사: 원래 왼쪽을 보는 그림이라 뒤집어 그린다
+        var kx0 = kn ? kn.px : X(x0), ky0 = kn ? kn.py : Y(P(M.s[0].f, x0)); g.save(); g.translate(kx0, ky0 - 3); if (kn && kn.rot) { g.translate(0, -9); g.rotate(kn.rot); g.translate(0, 9); } g.scale(-1.35, 1.35); g.translate(-12, -21); g.fillStyle = '#fff6d8'; g.fill(KN); g.strokeStyle = '#16142e'; g.lineWidth = 1.3; g.lineJoin = 'round'; g.stroke(KN); g.restore();
+      }
+      function at(e) { var q = cv.getBoundingClientRect(); return { x: (e.clientX - q.left) / q.width * W, y: (e.clientY - q.top) / q.height * H }; }
+      function snap(t) { return Math.max(r.lo, Math.min(r.hi, Math.round(t / r.st) * r.st)); }
+      function set(i, t) { t = snap(t); if (t !== v[i]) { v[i] = t; SND.sfx('tick', 1, .8); buzz(5); draw(); } }
+      function mv(p) { if (r.k === 'sw') set(0, x0 + (p.x - PL) / (W - PL - PR) * (x1 - x0)); else set(dn.i, dn.v + (dn.y - p.y) / (H - PT - PB) * (y1 - y0)); }
+      ownTouch(cv);
+      cv.onpointerdown = function (e) { if (busy || done) return; var p = at(e), i = r.k === 'br' && Math.abs(p.x - X(r.c[1])) < Math.abs(p.x - X(r.c[0])) ? 1 : 0; dn = { i: i, v: v[i], y: p.y }; try { cv.setPointerCapture(e.pointerId); } catch (x) {} if (r.k === 'sw') mv(p); };
+      cv.onpointermove = function (e) { if (dn && !busy && !done) mv(at(e)); };
+      cv.onpointerup = cv.onpointercancel = function () { dn = null; };
+      function num(t) { var q = toFr(t), s = q[0] < 0 ? '−' : ''; return q[1] === 1 ? s + Math.abs(q[0]) : s + '<span class="fr"><span>' + Math.abs(q[0]) + '</span><span>' + q[1] + '</span></span>'; }
+      $('#xgo').onclick = function () {
+        if (busy || done) return; busy = true; dn = null; $('#xgo').disabled = true; $('#why').innerHTML = ''; SND.sfx('tap');
+        var M = model(), bad = M.j.filter(off)[0] || null, xe = bad ? bad.x : x1, sp = (x1 - x0) / 2400, st = performance.now(), step = Math.ceil(x0), tf = 0, fx = 0, fy = 0;
+        (function loop(now) {
+          if (ep !== EP || $('#pl') !== cv) return;
+          var x = x0 + sp * Math.max(0, now - st), seg, y;
+          cov.forEach(function (w) { w.o = Math.max(w.o, Math.min(1, (Math.min(x, xe) - w.a + .5) / .5)); });
+          if (x < xe) {
+            seg = M.s.filter(function (q) { return x >= q.a && x < q.b; })[0] || M.s[M.s.length - 1]; y = P(seg.f, x);
+            if (x >= step) { step++; SND.sfx('tick', .8 + .8 * (y - y0) / (y1 - y0), 1); }
+            kn = { x: x, px: X(x), py: Y(y) - 5 * Math.abs(Math.sin(Math.PI * (x - x0))), rot: 0 }; draw(); return requestAnimationFrame(loop);
+          }
+          if (!bad) {
+            var fy1 = Y(P(M.s[M.s.length - 1].f, x1)); if (!done) { done = true; tf = now; SND.sfx('ok'); buzz([15, 30, 40]); }
+            var h1 = Math.min(1, (now - tf) / 640); kn = { x: x1, px: X(x1), py: fy1 - 15 * (1 - h1 * .5) * Math.abs(Math.sin(2 * Math.PI * h1)), rot: 0 }; draw(); if (h1 < 1) return requestAnimationFrame(loop);
+            $('#xgo').parentNode.style.display = 'none'; return why('끝까지 갔다', r.why || '');
+          }
+          // 떨어진다: 달리던 빠르기 그대로 살짝 떴다가 돌면서 판 아래로
+          if (!tf) { tf = now; fx = X(bad.x); fy = Y(bad.L); SND.sfx('miss'); buzz(30); }
+          var d = (now - tf) / 1000; kn = { x: bad.x, px: fx + 46 * d, py: fy - 95 * d + 520 * d * d, rot: 7 * d }; draw(); if (kn.py < H + 34) return requestAnimationFrame(loop);
+          kn = { x: bad.x, px: -60, py: -60, rot: 0 }; res = bad; draw(); if (miss()) return;
+          why(MX.html('<i>x</i> = ' + num(bad.x)) + ' 에서 떨어졌다 · ' + (r.k === 'pt' ? '점이 더 ' + (bad.V > bad.L ? '높은' : '낮은') + ' 곳에 있다' : '오른쪽 그래프가 더 ' + (bad.V > bad.L ? '높다' : '낮다')), '', false);
+          setTimeout(function () { if (ep !== EP || $('#pl') !== cv) return; res = null; kn = null; busy = false; cov.forEach(function (w) { w.o = 0; }); $('#xgo').disabled = false; $('#why').innerHTML = ''; draw(); }, 2000);
+        })(st);
+      };
+      if (DEV) window.__join = function (nv) { if (nv && !busy && !done) { v = nv.slice(); draw(); } return { v: v.slice(), sol: r.sol, busy: busy, done: done, res: res, k: r.k, lo: r.lo, hi: r.hi, st: r.st, ok: !model().j.some(off), P: { PL: PL, PR: PR, PT: PT, PB: PB } }; };
+      draw(); fitCv(cv);
+    }
+    /*ACT3 끝*/
     /* 끄는 자리의 손짓은 게임이 가져간다. touch-action:none 만 두면 화면은 안 밀려도, 손가락을 튕기듯 떼었을 때 Chrome 이 '밀던 화면'으로 여겨
        0.3초쯤 그 뒤의 누름을 삼킨다(바로 아래 단추가 한 번 안 먹는다). touchmove 를 막으면 그 손짓이 아예 생기지 않는다. 포인터 사건은 그대로 온다. */
     function ownTouch(el) { el.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); }
