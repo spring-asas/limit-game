@@ -513,10 +513,33 @@
   function ready(src) { return !!(IMG[src] && IMG[src].ok); }
   /* 옷장에 걸리는 그림을 미리 읽어 둔다 (옷장을 열었을 때 늦게 뜨지 않게) */
   function closetIds() { return [S.av, rival()].concat(D.chars.filter(function (c) { return began(c.id); }).map(function (c) { return c.id; })); }
-  function preCloset(id) {
-    if (id) { for (var k = 0; k <= 6; k++) if (owns(id, k)) pre(stand(id, k)); return; }
-    if (!S.av) return;                // 주인공을 고르기 전에는 걸어 둘 옷이 없다(빈 값으로 자기를 다시 부르지 않게)
-    closetIds().forEach(function (x) { pre(stand(x)); }); preCloset(S.av); preCloset(rival());
+  function preCloset() { if (S.av) closetIds().forEach(function (x) { pre(stand(x)); }); }
+  /* ── 전신 자세 ── 옷마다 따로 그려진 자세가 다섯: f 서기 · s 옆 · b 뒤 · F 앉기 · S 앉아서 옆. 사람마다 한 장(img/pose)에 모아 두었고 자리는 sheets.js 의 PZ.
+     옷을 입히면 그 옷의 자세(PWEAR, 옷 0~6 의 차례)로 서거나 앉고, 거울을 누르면 PSEQ 차례로 돈다. 학교 화면·인연 화면은 서 있는 정면(stand)만 쓴다. */
+  var PSEQ = 'fsbFS', PWEAR = { c01: 'fSFsSfF', c02: 'SfsFfSs', c03: 'sFfSFsf', c04: 'fFsSFfs', c05: 'fsSFfsS', c06: 'fSsFfSF', c07: 'sFfSsFS', c08: 'FsSfsFS', c09: 'fSFsSfF', c10: 'sFfSFsf', c11: 'SfsFfSs', c12: 'fsSFfsS', c13: 'fFsSFfs', c14: 'FSfsFSf', c15: 'SFsfSFs', c16: 'fsFSfsF' }, PKEEP = [];
+  function poseSrc(id) { return 'img/pose/' + id + '.webp'; }
+  function poseOf(id, k) { return (PWEAR[id] || '').charAt(k) || 'f'; }
+  function imOf(src) { var o = IMG[src]; return o && o.ok && o.im.naturalWidth ? o.im : null; }
+  /* 자세 묶음은 한 장이 크므로 요즘 본 네 사람 것만 쥐고 있는다. 못 받은 것은 잊어버려서 다음에 다시 받게 한다 */
+  function prePose(id) {
+    var src = poseSrc(id), i = PKEEP.indexOf(id); if (i >= 0) PKEEP.splice(i, 1); PKEEP.push(id); if (PKEEP.length > 4) delete IMG[poseSrc(PKEEP.shift())];
+    return pre(src).then(function () { if (!imOf(src)) delete IMG[src]; });
+  }
+  /* 전신 한 사람을 box 바닥 가운데에 세울 캔버스. 서 있는 키가 box 높이(--fh)다. 자세 묶음이 아직이면 서 있는 그림으로 대신하고, 그것도 없으면 null */
+  function figure(box, id, k, p) {
+    var Z = window.PZ || {}, r = Z[id] && Z[id][k + p], im = r ? imOf(poseSrc(id)) : null, u = Z.u, fh = box.clientHeight, d = Math.min(3, window.devicePixelRatio || 1), c, g;
+    if (!im) { im = imOf(stand(id, k)); if (!im) return null; u = im.naturalHeight; r = [0, 0, im.naturalWidth, u]; p = 'f'; }
+    c = document.createElement('canvas'); c.className = 'fig'; c.setAttribute('data-p', p);
+    c.width = Math.max(1, Math.round(r[2] / u * fh * d)); c.height = Math.max(1, Math.round(r[3] / u * fh * d));
+    c.style.width = 'calc(var(--fh)*' + (r[2] / u).toFixed(4) + ')'; c.style.height = 'calc(var(--fh)*' + (r[3] / u).toFixed(4) + ')';
+    g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, r[0], r[1], r[2], r[3], 0, 0, c.width, c.height);
+    return c;
+  }
+  /* 칸에 그림을 건다. how: 없으면 바로 · 'in' 갈아입을 때 · 'turn' 돌아설 때. 앞의 그림은 짧게 물러난다 */
+  function hang(box, id, k, p, how) {
+    var c = figure(box, id, k, p), old = box.querySelectorAll('.fig'); if (!c) return;
+    Array.prototype.forEach.call(old, function (o) { if (!how) { o.remove(); return; } o.className = 'fig ' + (how === 'turn' ? 'tout' : 'out'); setTimeout(function () { o.remove(); }, 120); });
+    if (how) c.className = 'fig ' + (how === 'turn' ? 'tin' : 'in'); box.appendChild(c);
   }
   function preChar(id) { return pre(bust(id)); }
   function speakers(lines, out) { out = out || {}; (lines || []).forEach(function (l) { var id = l.w === 'me' ? S.av : l.w === 'rv' ? rival() : l.w; if (charById(id)) out[id] = 1; (l.opts || []).forEach(function (o) { speakers(o.r, out); }); }); return out; }
@@ -1034,10 +1057,11 @@
     var at = SV && SV.at, ch = at ? at[0] : S.ch, node = at ? at[1] : S.node, c = charById(id);
     return (at ? at[0] >= 17 : S.cleared) || c.ch < ch ? 3 : c.ch > ch ? 0 : PETVN[id][node] || 0;
   }
+  function monSrc(id) { return (window.MI && window.MI[id]) || 'img/mon/' + id + '.png'; }
   function petImg(id, m) {
     if (id === S.av) return PT.boss || (PT.boss = bossSprite());
     var p = PETVP[id] && PETVP[id][petVar(id)];
-    return p ? (m && m % 32 === 0 && p[1] ? p[1] : p[0]) : 'img/mon/' + id + '.png';
+    return p ? (m && m % 32 === 0 && p[1] ? p[1] : p[0]) : monSrc(id);
   }
   /* 선택지가 뜨면 얼굴이 가려지지 않게, 그동안만 인물과 그 뒤의 괴물을 선택지 위로 올린다(#story 의 --lift). 턱 끝이 선택지 위로 나오는 만큼만, 머리 끝이 화면 위로 나가지 않을 만큼만. */
   function whoLift(on) {
@@ -1650,32 +1674,37 @@
     if (!stay) {                      // 옷장에 들어오면 학교 화면의 표시는 지운다. 어느 칸이 새것인지는 이번 방문 동안만 기억
       clNew = {}; ids.forEach(function (x) { if (S.fresh[x]) { clNew[x] = 1; delete S.fresh[x]; } });
       if (!(id && ids.indexOf(id) >= 0)) { var f = ids.filter(function (x) { return clNew[x]; }); id = clNew[S.av] || !f.length ? S.av : f[0]; }
-      save(); preCloset();
+      save();
     }
-    id = id && ids.indexOf(id) >= 0 ? id : S.av; delete clNew[id]; delete S.fresh[id]; preCloset(id);
+    id = id && ids.indexOf(id) >= 0 ? id : S.av; delete clNew[id]; delete S.fresh[id];
     var total = 0, got = 0; Object.keys(OUT).forEach(function (o) { for (var k = 1; k <= 6; k++) { total++; if (owns(o, k)) got++; } });
-    var wk = wearOf(id);
+    var wk = wearOf(id), ps = poseOf(id, wk), tok = closet.tok = (closet.tok || 0) + 1, src = poseSrc(id), el;
+    function name(k) { return k ? OUT[id][k] : '교복'; }
+    function here() { return closet.tok === tok && el && el.classList.contains('on') && !!$('#mfig', el); }
+    function dress(how) { hang($('#mfig', el), id, wk, ps, how); el.querySelectorAll('[data-f]').forEach(function (b) { hang(b, id, +b.dataset.f, poseOf(id, +b.dataset.f), how); }); }
     function draw() {
       var body = '<div class="chips">' + ids.map(function (x) { return '<button data-p="' + x + '" class="' + (x === id ? 'on' : '') + '">' + esc(x === S.av ? '나' : given(x)) + (clNew[x] ? '<i class="dot"></i>' : '') + '</button>'; }).join('') + '</div>' +
-        '<div class="closet"><div class="mirror"><img id="mimg" src="' + stand(id, wk) + '" alt="" decoding="sync"><div class="nm">' + esc(nameOf(id)) + '<br><span class="small" id="mnm">' + esc(wk ? OUT[id][wk] : '교복') + '</span></div></div><div class="racks">' +
-        [0, 1, 2, 3, 4, 5, 6].map(function (k) { var own = owns(id, k); return '<button class="rack' + (k === wk ? ' on' : '') + (own ? '' : ' lock') + '" data-k="' + k + '">' + (own ? '<img src="' + stand(id, k) + '" alt="" decoding="sync">' : '<span class="q">?</span>') + '<span class="nm">' + esc(own ? (k ? OUT[id][k] : '교복') : howTo(id, k)) + '</span></button>'; }).join('') +
+        '<div class="closet"><div class="mirror"><div class="nm"><svg class="hgr" viewBox="0 0 40 30" aria-hidden="true"><path d="M16 7a4 4 0 1 1 5 4c-1 .3-1 1-1 2L4 23c-1.5 1-1 3 1 3h30c2 0 2.5-2 1-3L20 13"/></svg>' + esc(nameOf(id)) + '<br><span class="small" id="mnm">' + esc(name(wk)) + '</span></div><button class="stg" id="mfig" aria-label="돌아서기"></button><svg class="trn" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c0-2.8 3.6-5 8-5s8 2.2 8 5-3.6 5-8 5"/><path d="M14.5 13.5 11 17l3.5 3.5"/></svg></div><div class="racks">' +
+        [0, 1, 2, 3, 4, 5, 6].map(function (k) { var own = owns(id, k); return '<button class="rack' + (k === wk ? ' on' : '') + (own ? '' : ' lock') + '" data-k="' + k + '">' + (own ? '<span class="rf" data-f="' + k + '"></span>' : '<span class="q">?</span>') + '<span class="nm">' + esc(own ? name(k) : howTo(id, k)) + '</span></button>'; }).join('') +
         '</div></div><p class="small" style="padding:4px 14px 18px">모은 옷 ' + got + ' / ' + total + '</p>';
-      var el = page('옷장', body); rowShow($('.chips', el), $('.chips .on', el), 14);
+      el = page('옷장', body); rowShow($('.chips', el), $('.chips .on', el), 14); dress();
       el.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { closet(b.dataset.p, true); }; });
+      $('#mfig', el).onclick = function () { if (!imOf(src)) return; ps = PSEQ.charAt((PSEQ.indexOf(ps) + 1) % 5); SND.sfx('tap'); hang(this, id, wk, ps, 'turn'); };
       el.querySelectorAll('[data-k]').forEach(function (b) {
         b.onclick = function () {
           var k = +b.dataset.k; if (!owns(id, k)) { toast(howTo(id, k)); return; }
-          S.wear[id] = k; wk = k; save(); SND.sfx('select'); preChar(id);
+          S.wear[id] = k; wk = k; ps = poseOf(id, k); save(); SND.sfx('select'); preChar(id); $('#mnm', el).textContent = name(k);
           el.querySelectorAll('.rack').forEach(function (r) { r.classList.toggle('on', r === b); });
-          var src = stand(id, k), put = function () { if (wk !== k) return; var m = $('#mimg'), n = $('#mnm'); if (m) m.src = src; if (n) n.textContent = k ? OUT[id][k] : '교복'; };
-          if (ready(src)) put(); else pre(src).then(put);   // 다 읽힌 뒤에 바꿔 끼운다 (빈 거울이 보이지 않게)
+          if (imOf(src)) hang($('#mfig', el), id, k, ps, 'in'); else pre(stand(id, k)).then(function () { if (here() && wk === k) hang($('#mfig', el), id, k, ps, 'in'); });
         };
       });
     }
-    /* 거울에 걸 그림이 아직 안 읽혔으면 잠깐(길어야 0.6초) 기다렸다가 한 번에 그린다 */
-    var src0 = stand(id, wk), tok = closet.tok = (closet.tok || 0) + 1;
-    if (ready(src0)) draw();
-    else { var done = false, go = function () { if (done || closet.tok !== tok) return; done = true; draw(); }; pre(src0).then(go); setTimeout(go, 600); }
+    /* 자세 묶음이 벌써 있으면 바로, 아니면 아주 잠깐(0.25초) 기다렸다가 그린다. 그래도 안 왔으면 옷걸이만 걸어 두고, 오는 대로 옷을 건다 */
+    var done = false, go = function () { if (done || closet.tok !== tok) return; done = true; draw(); };
+    if (imOf(src)) { prePose(id); go(); return; }
+    prePose(id).then(function () {        // 묶음을 못 받았으면(끊긴 연결) 서 있는 그림으로라도 건다
+      return imOf(src) ? 0 : Promise.all([0, 1, 2, 3, 4, 5, 6].filter(function (k) { return owns(id, k); }).map(function (k) { return pre(stand(id, k)); }));
+    }).then(function () { if (!done) go(); else if (here()) dress('in'); }); pre(stand(id, wk)).then(function () { setTimeout(go, 250); });
   }
 
   // ════════ 챕터 흐름 ════════
@@ -1797,6 +1826,7 @@
     var heroId = (S.ch <= 15 && c) ? c.id : S.av;
     if (pruneOutfits() | grantPlayerOutfits() | grantKiceOutfits() | grantExOutfits() | grantSceneOutfits() | grantExGifts(true) | bondBank()) save();   // 예전 저장에서 못 받은 옷이 있으면 여기서 준다
     setTimeout(preCloset, 400);
+    clearTimeout(hub.pt); hub.pt = setTimeout(function () { var n = navigator.connection; if ($('#hub').classList.contains('on') && !(n && n.saveData) && !imOf(poseSrc(heroId))) prePose(heroId); }, 1600);
     if (S.ch <= 14 && c && !S.cl[c.id]) { S.cl[c.id] = 1; S.fresh[c.id] = 1; save(); toast('옷장에 ' + given(c.id) + '의 칸이 생겼다'); }
     var nextName = S.ch <= 16 ? KIND_NAME[L.charAt(S.node)] : '엔딩 다시 보기';
     /* 그 과목을 「차근차근」으로 고른 학생에게는 이 장의 단원에서 아직 안 익힌 그림 설명을 먼저 권한다 */
@@ -1864,7 +1894,7 @@
   function monInfo(owner) {
     if (owner === 'boss') return { name: '백지', sub: '나의 덮어 둔 문제', img: bossSprite(), bg: 'night' };
     var c = charById(owner), r = owner === rival() ? rivalDef() : null;
-    return { name: (r || c).mon || '덮어 둔 문제', sub: (r || c).name + '의 덮어 둔 문제', img: 'img/mon/' + owner + '.png', bg: LOC[owner] || 'hall' };
+    return { name: (r || c).mon || '덮어 둔 문제', sub: (r || c).name + '의 덮어 둔 문제', img: monSrc(owner), bg: LOC[owner] || 'hall' };
   }
   function battle(o) {
     var mi = monInfo(o.owner), rec = o.boss ? '전체' : o.owner === rival() ? REC.rival : (REC[o.owner] || '전체');
@@ -2000,7 +2030,7 @@
     var ids = freeIds(); if (!ids.length) return freeGo();
     var body = '<div class="fwho">' + ids.map(function (id) {
       var u = MG.unit(homeUnit(id)), b = bond(id);
-      return '<button data-f="' + id + '">' + face(id, 'n') + '<b>' + esc(given(id)) + '<em>♥ ' + b + '/' + bondCap(b) + '</em></b><span class="fw2">' + esc(monInfo(id).name) + (u ? ' · ' + esc(u.n) : '') + '</span><u class="fm" style="background-image:url(img/mon/' + id + '.png)"></u></button>';
+      return '<button data-f="' + id + '">' + face(id, 'n') + '<b>' + esc(given(id)) + '<em>♥ ' + b + '/' + bondCap(b) + '</em></b><span class="fw2">' + esc(monInfo(id).name) + (u ? ' · ' + esc(u.n) : '') + '</span><u class="fm" style="background-image:url(' + monSrc(id) + ')"></u></button>';
     }).join('') + '</div>';
     var el = page('자유 전투', body);
     el.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); freeGo(b.dataset.f); }; });
