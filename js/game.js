@@ -764,7 +764,7 @@
   function zfit(scope) { var us = zunits(scope).filter(function (u) { return S.zp[u.id]; }), m = 9; if (!us.length) return 1; us.forEach(function (u) { m = Math.min(m, znext(u.id)); }); return m; }
   function master(u, ok) { var m = S.mastery[u] || (S.mastery[u] = { ok: 0, tot: 0 }); m.tot++; if (ok) m.ok++; }
   function addWrong(q) {
-    if (S.wrong.some(function (w) { return w.q === q.q; })) return;
+    if (S.wrong.some(function (w) { return w.q === q.q && JSON.stringify(w.g || 0) === JSON.stringify(q.g || 0); })) return;      // 물음이 같아도 표·그래프가 다르면 다른 문제다
     S.wrong.unshift({ q: q.q, a: q.a, sol: q.sol, hint: q.hint, u: q.u, t: q.t, gid: q.gid, g: q.g, when: today(), fixed: false });
     if (S.wrong.length > 80) S.wrong.pop();
   }

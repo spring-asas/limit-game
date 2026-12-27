@@ -94,7 +94,7 @@
   var OPEN = { '(': ')', '[': ']', '{': '}' }, CLOSE = { ')': '(', ']': '[', '}': '{' };
   var FN = ['sin', 'cos', 'tan', 'log', 'lim', 'max', 'min'];
   var OPS = { '−': '-', '-': '-', '+': '+', '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', '≤': '\\le ', '≥': '\\ge ', '≠': '\\ne ', '<': '<', '>': '>', '→': '\\to ', '⇔': '\\Leftrightarrow ', '⇒': '\\Rightarrow ', '∪': '\\cup ', '∩': '\\cap ', '…': '\\cdots ', '±': '\\pm ', '≈': '\\approx ', ',': ',', '/': '/', ':': ':', ';': ';' };
-  var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', 'Δ': '\\Delta ', '∅': '\\varnothing ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '?', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
+  var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', 'Δ': '\\Delta ', '∅': '\\varnothing ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '{?}', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
   function conv(items, o) {
     o = o || {}; items = slash(items);
     var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null, big = false, fnb = false, tb = -1, lb = false, nb = 0, bo = -1, bars = [];
