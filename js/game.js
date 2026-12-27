@@ -2974,11 +2974,11 @@
     // ── 추리고 도장 찍기: 조건에 안 맞는 것을 밀어 치우면 전체가 줄어든다 ──
     /* 밀면 치우고, 누르면 도장, 빈자리를 누르면 돌아온다. 아래 분수의 분모는 남은 것의 수, 분자는 도장 찍은 것의 수다.
        맞았는지는 분수의 값이 아니라 무엇을 남기고 무엇에 찍었는지로 본다(값만 우연히 같은 것은 맞지 않다).
-       r = { q, say, tip, kd: card · num · coin · tab · box, un: 세는 말, it: [낱개 …], K: 조건에 맞는 것의 번호, E: 그중 사건에 맞는 것의 번호, why }
-       낱개: card { g: 학년, s: 갈래, o: 연체 } · num { n } · coin { a, b: 1 앞면 } · tab { n: 권수 } · box { n: 몇 번째 } */
+       r = { q, say, tip, kd: card · num · coin · tab, un: 세는 말, it: [낱개 …], K: 조건에 맞는 것의 번호, E: 그중 사건에 맞는 것의 번호, why }
+       낱개: card { g: 학년, s: 갈래, o: 연체 } · num { n } · coin { a, b: 1 앞면 } · tab { n: 권수 } */
     function siftRound(r) {
       var cv = cvRound(r, 256, '이 확률이다'), g = hiDpi(cv), W = 320, H = 256, kd = r.kd, N = r.it.length, busy = false, done = false, dn = null, run = 0, gone = 0, m = 0, GC = { 1: '#7fd3f5', 2: '#f2d45c', 3: '#ff9ec7' };
-      var Z = r.it.map(function () { return { out: 0, st: 0, x: 0, y: 0, f: null, p: 0 }; }), cols = kd === 'card' || kd === 'num' ? 4 : kd === 'box' ? 3 : 2, rows = Math.ceil(N / cols), LX = kd === 'tab' ? 58 : 0, TY = kd === 'tab' ? 30 : 6, gp = 6;
+      var Z = r.it.map(function () { return { out: 0, st: 0, x: 0, y: 0, f: null, p: 0 }; }), cols = kd === 'card' || kd === 'num' ? 4 : 2, rows = Math.ceil(N / cols), LX = kd === 'tab' ? 58 : 0, TY = kd === 'tab' ? 30 : 6, gp = 6;
       var CW = (W - LX - gp * (cols + 1)) / cols, CH4 = (186 - TY - gp * (rows - 1)) / rows;
       function box(i) { return { x: LX + gp + (i % cols) * (CW + gp), y: TY + Math.floor(i / cols) * (CH4 + gp), w: CW, h: CH4 }; }
       function wt(i) { return kd === 'tab' ? r.it[i].n : 1; }
@@ -2987,7 +2987,7 @@
       function hit() { return sum(function (z) { return !z.out && z.st; }); }
       // 낱개 하나. s 는 작게 그릴 때(분수로 모을 때)
       function item(i, x, y, w, h, s) {
-        var q = r.it[i], mx = x + w / 2, my = y + h / 2; g.fillStyle = kd === 'box' ? '#c49a5e' : '#f4ecd8'; rrect(g, x, y, w, h, s ? 4 : 6); g.fill(); g.textAlign = 'center';
+        var q = r.it[i], mx = x + w / 2, my = y + h / 2; g.fillStyle = '#f4ecd8'; rrect(g, x, y, w, h, s ? 4 : 6); g.fill(); g.textAlign = 'center';
         if (kd === 'card') {
           g.save(); rrect(g, x, y, w, h, s ? 4 : 6); g.clip(); g.fillStyle = GC[q.g]; g.fillRect(x, y, w, s ? h * .5 : 20); g.restore(); g.fillStyle = '#1e1a33';
           if (s) { g.font = '11px Galmuri11'; g.fillText(q.g + '학년', mx, y + h * .5 - 3); if (q.o) { g.fillStyle = '#d8324a'; g.fillText('연체', mx, y + h - 4); } return; }
@@ -2995,10 +2995,8 @@
           if (q.o) { g.fillStyle = '#d8324a'; rrect(g, x + w - 36, y + 27, 32, 19, 4); g.fill(); g.fillStyle = '#fff'; g.font = '12px Galmuri11'; g.fillText('연체', x + w - 20, y + 41); }
         } else if (kd === 'num') { g.fillStyle = '#1e1a33'; g.font = (s ? 16 : 24) + 'px Galmuri11'; g.fillText(String(q.n), mx - (Z[i].st && m <= 0 ? 15 : 0), my + (s ? 6 : 9)); }
         else if (kd === 'tab') { g.fillStyle = '#1e1a33'; g.font = (s ? 16 : 24) + 'px Galmuri11'; g.fillText(String(q.n), mx, my + (s ? 6 : 9)); }
-        else if (kd === 'coin') {
+        else {
           [[q.a, .3, s ? 8 : 19, '100원'], [q.b, .7, s ? 10 : 24, '500원']].forEach(function (k) { var cx = x + w * k[1], cy = s ? my : y + h * .43; g.fillStyle = k[0] ? '#e7c45c' : '#b9bdd4'; g.beginPath(); g.arc(cx, cy, k[2], 0, 7); g.fill(); g.strokeStyle = '#6b5a2a'; g.lineWidth = s ? 1 : 2; g.stroke(); g.fillStyle = '#1e1a33'; g.font = (s ? 11 : 15) + 'px Galmuri11'; g.fillText(k[0] ? '앞' : '뒤', cx, cy + (s ? 4 : 5)); if (!s) { g.font = '11px Galmuri11'; g.fillStyle = '#6b6350'; g.fillText(k[3], cx, y + h - 7); } });
-        } else {
-          g.fillStyle = '#a87f45'; g.fillRect(x, y + h * .3, w, 2); g.fillStyle = '#e8d3a8'; g.fillRect(mx - (s ? 4 : 8), y, s ? 8 : 16, h * .3); g.fillStyle = '#2a1d0c'; g.font = (s ? 11 : 14) + 'px Galmuri11'; g.fillText(s ? String(q.n) : q.n + '번째', mx, y + h * .75);
         }
       }
       function stamp(x, y, q, a) { g.save(); g.translate(x, y); g.rotate(-.22); g.globalAlpha = a; g.strokeStyle = g.fillStyle = '#d8324a'; g.lineWidth = q > 14 ? 2.5 : 1.5; g.beginPath(); g.arc(0, 0, q, 0, 7); g.stroke(); if (q > 14) { g.lineWidth = 1; g.beginPath(); g.arc(0, 0, q - 4, 0, 7); g.stroke(); } g.font = (q > 14 ? 12 : 8) + 'px Galmuri11'; g.textAlign = 'center'; if (q > 14) g.fillText('반납', 0, 4); g.restore(); }
@@ -3021,7 +3019,7 @@
       }
       function one(i, now) {
         var q = box(i), z = Z[i], k = z.p ? Math.max(0, 1 - (now - z.p) / 180) : 0; g.save(); g.translate(q.x + q.w / 2 + z.x, q.y + q.h / 2 + z.y); g.rotate(z.x / 400); var s = 1 + .08 * k + (dn && dn.i === i && dn.mv ? .04 : 0); g.scale(s, s); if (dn && dn.i === i && dn.mv) { g.shadowColor = '#000'; g.shadowBlur = 10; } item(i, -q.w / 2, -q.h / 2, q.w, q.h); g.shadowBlur = 0;
-        if (z.st) { var so = { card: [-q.w * .2, 10, 21], tab: [q.w * .33, 0, 21], num: [17, 0, 17], box: [q.w * .33, -4, 17], coin: [0, 0, 21] }[kd]; stamp(so[0], so[1], Math.min(so[2], q.h * .4), .85); } g.restore();
+        if (z.st) { var so = { card: [-q.w * .2, 10, 21], tab: [q.w * .33, 0, 21], num: [17, 0, 17], coin: [0, 0, 21] }[kd]; stamp(so[0], so[1], Math.min(so[2], q.h * .4), .85); } g.restore();
       }
       // 맞았을 때: 남은 것들이 분모로, 도장 찍은 것들이 분자로 모인다
       function gather() {
@@ -3151,19 +3149,22 @@
       draw(); fitCv(cv);
     }
     // ── 공 가는 길: 도함수로 길을 정하고 던진다 ──
-    /* k: sign 표시를 f′(x) = 0 인 곳에, 화살표로 증가와 감소 · move 수직선 위의 운동(화살표가 좌우) · ends 최댓값과 최솟값을 갖는 곳 · band 세 실근을 갖는 k 의 범위(가로줄 둘)
+    /* 길게 계산하지 않고 보고 정한다(2026-12-27 23:40 민우: "서준혁은 너무 계산이야. 암산이 잘 안될 거 같아." 23:52 "적당한 계산, 충분히 암산이 가능한 정도는 괜찮아."): 식으로 주는 판은 한 걸음짜리 암산, 나머지는 도함수 · 속도 · 함수의 그래프와 증가와 감소의 표를 읽는다.
+       k: sign 표시를 f′(x) = 0 인 곳에, 화살표로 증가와 감소 · move 속도의 그래프를 보고 수직선 위의 운동을(화살표가 좌우) · ends 표를 보고 최댓값과 최솟값을 갖는 곳을 · band 그래프를 보고 세 실근을 갖는 k 의 범위를(가로줄 둘)
        표시는 옆으로 끈다(한 칸이 st). 화살표는 밀거나 누른다. 가로줄은 위아래로 끈다. 길이 맞으면 공이 진짜 그래프를 타고 가서 골망에 들어간다.
-       r = { q, say, tip, k, x: 범위, y: 범위(band), f: 식의 계수, g: 그림으로 주는 도함수의 계수(있으면), gy: 그 그림의 세로 범위, v0: 표시의 처음 자리, sol: 답, s: 화살표의 답(1 · −1), tag: 표시마다 뜨는 말, st, ok, why } */
+       r = { q, say, tip, k, x: 범위, y: 범위(band), f: 식의 계수, tb: 표 { x: [], y: [] }(ends. 양 끝과 극값), ex: 극점(band), g: 그림으로 주는 도함수 · 속도의 계수(있으면), gy: 그 그림의 세로 범위, gl · gn: 그 이름과 자리, go: 가로축의 수마다 곡선을 비키는 [옆, 위아래], v0: 표시의 처음 자리, sol: 답, s: 화살표의 답(1 · −1), tag: 표시마다 뜨는 말, st, ok, why } */
     function routeRound(r) {
-      var cv = cvRound(r, 250, r.k === 'move' ? '파고든다' : '던진다'), g = hiDpi(cv), W = 320, H = 250, k = r.k, x0 = r.x[0], x1 = r.x[1], st = r.st || 1, p = r.v0.slice(), s = (r.s || []).map(function () { return 0; }), L = 26, R = 258, T = 56, B = 190, AY = 206, HX = 291, HY = 92;
-      var CB = '#ff9d4d', CY = '#f2d45c', CG = '#6fe3a5', CR = '#ff5a6e', CC = '#7fd3f5', busy = false, done = false, dn = null, bad = null, ball = null, mix = 0, upx = null, tags = {}, sw = 0, lk = null, G = k === 'band' ? plane(g, { x: r.x, y: r.y, L: L, R: R, T: 20, B: 230 }) : null;
-      var fa = 1e9, fb = -1e9, i0; for (i0 = 0; i0 <= 200; i0++) { var q0 = pv(r.f, x0 + (x1 - x0) * i0 / 200); fa = Math.min(fa, q0); fb = Math.max(fb, q0); }
+      var cv = cvRound(r, 250, r.k === 'move' ? '파고든다' : '던진다'), g = hiDpi(cv), W = 320, H = 250, k = r.k, x0 = r.x[0], x1 = r.x[1], st = r.st || 1, p = r.v0.slice(), s = (r.s || []).map(function () { return 0; }), L = k === 'ends' ? 62 : 26, R = 258, T = 56, B = 190, AY = 206, HX = 291, HY = 92;
+      var CB = '#ff9d4d', CY = '#f2d45c', CG = '#6fe3a5', CR = '#ff5a6e', CC = '#7fd3f5', CP = '#ff9ec7', TB = [14, 46, 78, 132], busy = false, done = false, dn = null, bad = null, ball = null, mix = 0, upx = null, tags = {}, sw = 0, lk = null, G = k === 'band' ? plane(g, { x: r.x, y: r.y, L: L, R: R, T: 20, B: 230 }) : null;
+      var fa = 1e9, fb = -1e9, i0; for (i0 = 0; i0 <= 200; i0++) { var q0 = fv(x0 + (x1 - x0) * i0 / 200); fa = Math.min(fa, q0); fb = Math.max(fb, q0); }
       function X(x) { return L + (x - x0) / (x1 - x0) * (R - L); }
       function bs() { return [x0].concat(p).concat([x1]); }
-      function tv(x) { return (pv(r.f, x) - fa) / (fb - fa); }   // 진짜 그래프의 높이(0~1)
+      function ez(u, i, n) { return i === 0 ? 1 - (1 - u) * (1 - u) : i === n - 1 ? u * u : u * u * (3 - 2 * u); }   // n 조각 가운데 i 번째: 양 끝은 포물선, 가운데는 멈칫에서 멈칫까지
+      function fv(x) { var t = r.tb, i = 0; if (!t) return pv(r.f, x); while (i < t.x.length - 2 && x > t.x[i + 1]) i++; return t.y[i] + (t.y[i + 1] - t.y[i]) * ez(cl((x - t.x[i]) / (t.x[i + 1] - t.x[i]), 0, 1), i, t.x.length - 1); }
+      function tv(x) { return (fv(x) - fa) / (fb - fa); }   // 진짜 그래프의 높이(0~1)
       function uv(x) {   // 표시와 화살표대로 그린 길의 높이(0~1)
         var b = bs(), h = [0], i, lo, hi, u; for (i = 0; i < s.length; i++) h.push(h[i] + s[i]); lo = Math.min.apply(0, h); hi = Math.max.apply(0, h); if (hi === lo) return .5;
-        for (i = 0; i < s.length - 1 && x > b[i + 1]; i++); u = cl((x - b[i]) / (b[i + 1] - b[i]), 0, 1); u = i === 0 ? 1 - (1 - u) * (1 - u) : i === s.length - 1 ? u * u : u * u * (3 - 2 * u); return (h[i] + s[i] * u - lo) / (hi - lo);
+        for (i = 0; i < s.length - 1 && x > b[i + 1]; i++); u = ez(cl((x - b[i]) / (b[i + 1] - b[i]), 0, 1), i, s.length); return (h[i] + s[i] * u - lo) / (hi - lo);
       }
       function PY(v) { return B - 10 - v * (B - T - 22); }
       function MXp(v) { return 50 + v * 188; }
@@ -3179,12 +3180,28 @@
       function arrow(cx, cy, d, col) {
         g.save(); g.translate(cx, cy); if (k === 'move') g.rotate(d > 0 ? 0 : Math.PI); else g.rotate(d > 0 ? -.75 : .75); g.strokeStyle = g.fillStyle = col; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-11, 0); g.lineTo(5, 0); g.stroke(); g.beginPath(); g.moveTo(14, 0); g.lineTo(3, -7); g.lineTo(3, 7); g.fill(); g.lineCap = 'butt'; g.restore();
       }
+      // 증가와 감소의 표. 칸이 가로축의 수 바로 위에 서고, 표시를 끌면 그 칸의 함숫값이 켜진다
+      function table(al) {
+        var t = r.tb, n = t.x.length, w = (R - L) / (n - 1) / 2, a = 5, b = R + w / 2, i, x; g.save(); g.globalAlpha = al; g.fillStyle = '#1b1942'; g.fillRect(a, TB[0], b - a, TB[3] - TB[0]);
+        p.forEach(function (q, j) { g.fillStyle = j ? CC : CP; g.globalAlpha = al * .3; g.fillRect(X(q) - w / 2, TB[2], w, TB[3] - TB[2]); }); g.globalAlpha = al;
+        for (i = 0; i < 2 * n; i++) { x = i ? X(x0) - w / 2 + (i - 1) * w : a; g.strokeStyle = i < 2 ? '#8480bd' : '#3b3878'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, TB[0]); g.lineTo(x, TB[3]); g.stroke(); }
+        g.strokeStyle = '#8480bd'; g.beginPath(); TB.forEach(function (y) { g.moveTo(a, y); g.lineTo(b, y); }); g.moveTo(b, TB[0]); g.lineTo(b, TB[3]); g.stroke();
+        ['x', 'f′(x)', 'f(x)'].forEach(function (q, j) { tx(g, q, (a + X(x0) - w / 2) / 2, TB[j] + 21, 'center', '#f2d45c', '14px Galmuri11'); });
+        for (i = 0; i < n; i++) {
+          x = X(t.x[i]); tx(g, mn(t.x[i]), x, TB[0] + 21, 'center', '#e9e4ff', '15px Galmuri11'); tx(g, mn(t.y[i]), x, TB[2] + 22, 'center', '#fff6d0', '17px Galmuri11');
+          if (i && i < n - 1) { tx(g, '0', x, TB[1] + 21, 'center', '#e9e4ff', '15px Galmuri11'); tx(g, t.y[i] > t.y[i - 1] ? '극대' : '극소', x, TB[2] + 43, 'center', '#c9c5f0', '12px Galmuri11'); }
+          if (i < n - 1) { x += w; var d = t.y[i + 1] > t.y[i] ? 1 : -1; g.fillStyle = '#a7a3e0'; [-5, 0, 5].forEach(function (k) { g.beginPath(); g.arc(x + k, TB[0] + 16, 1.4, 0, 7); g.fill(); }); tx(g, d > 0 ? '+' : '−', x, TB[1] + 22, 'center', '#e9e4ff', '17px Galmuri11');
+            g.save(); g.translate(x, TB[2] + 18); g.scale(1, -d); g.strokeStyle = g.fillStyle = '#e9e4ff'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(-7, -6); g.lineTo(4, 4); g.stroke(); g.beginPath(); g.moveTo(8, 7.5); g.lineTo(5.5, -.5); g.lineTo(0, 5.5); g.fill(); g.restore(); }
+        }
+        g.restore();
+      }
       function lineAt(j, y, col) { g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(L - 6, y); g.lineTo(R + 4, y); g.stroke(); pill(g, ['k = ' + mn(p[j])], R - 14, y, 52, col, 22); if (!busy && !done) { g.fillStyle = '#fff6d0'; [-1, 1].forEach(function (d) { g.beginPath(); g.moveTo(L + 14, y + d * 16); g.lineTo(L + 8, y + d * 8); g.lineTo(L + 20, y + d * 8); g.fill(); }); } }
       function draw() {
         var i, b, c, x, y, col, q; g.fillStyle = '#0f0e26'; g.fillRect(0, 0, W, H);
         if (k === 'band') {
           G.axes({ sx: 1, sy: 1, xn: 'x', yn: 'y', no: p }); g.fillStyle = '#f2d45c1e'; y = G.Y(Math.max(p[0], p[1])); g.fillRect(L - 6, y, R - L + 10, G.Y(Math.min(p[0], p[1])) - y);
-          if (upx != null) { G.clip(2); G.path(function (t) { return pv(r.f, t); }, x0, upx, CC, 3); g.restore(); }
+          r.ex.forEach(function (q) { g.strokeStyle = '#7fd3f5a0'; g.lineWidth = 1.3; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(G.X(0), G.Y(q[1])); g.lineTo(G.X(q[0]), G.Y(q[1])); g.lineTo(G.X(q[0]), G.Y(0)); g.stroke(); g.setLineDash([]); });
+          G.clip(2); G.path(fv, x0, x1, CC, 3); g.restore(); r.ex.forEach(function (q) { G.ring(q[0], q[1], CC, 1, 4); });
           p.forEach(function (_, j) { lineAt(j, G.Y(p[j]), done ? CG : bad && bad.indexOf(j) >= 0 ? CR : CY); });
           if (lk != null) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(L - 6, G.Y(lk)); g.lineTo(R + 4, G.Y(lk)); g.stroke(); q = roots(lk); q.forEach(function (t) { drawBall({ x: G.X(t), y: G.Y(lk), r: lk }); }); pill(g, ['교점 ' + q.length + '개'], 64, 34, 66, q.length === 3 ? CG : '#e9e4ff', 22); }
           hoop(false); if (ball) drawBall(ball); hoop(true); return;
@@ -3194,24 +3211,24 @@
         // 축과 눈금
         g.strokeStyle = g.fillStyle = '#a7a3e0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L - 10, AY); g.lineTo(R + 10, AY); g.stroke(); g.beginPath(); g.moveTo(R + 15, AY); g.lineTo(R + 8, AY - 4); g.lineTo(R + 8, AY + 4); g.fill(); tx(g, k === 'move' ? 't' : 'x', R + (k === 'ends' ? 26 : 20), AY + (k === 'ends' ? 5 : 14));
         for (x = Math.ceil(x0); x <= x1; x++) { g.strokeStyle = '#a7a3e0'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(x), AY - 3); g.lineTo(X(x), AY + 3); g.stroke(); if (p.indexOf(x) < 0) tx(g, mn(x), X(x), AY + 24); }
-        if (k === 'ends') [x0, x1].forEach(function (t) { g.strokeStyle = '#8480bd'; g.lineWidth = 1.5; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(X(t), T - 30); g.lineTo(X(t), AY); g.stroke(); g.setLineDash([]); });
-        // 그림으로 준 도함수
-        if (r.g && mix < 1) { g.save(); g.globalAlpha = 1 - mix; g.beginPath(); g.rect(L - 6, T - 4, R - L + 14, B - T + 8); g.clip(); var Q = plane(g, { x: r.x, y: r.gy, L: L, R: R, T: T, B: B }); g.strokeStyle = '#a7a3e0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L - 6, Q.Y(0)); g.lineTo(R + 8, Q.Y(0)); if (x0 < 0) { g.moveTo(Q.X(0), T); g.lineTo(Q.X(0), B); } g.stroke(); Q.path(function (t) { return pv(r.g, t); }, x0, x1, '#ff9ec7', 3); tx(g, 'y = f′(x)', Q.X(r.gn[0]), Q.Y(r.gn[1]), 'center', '#ff9ec7', '13px Galmuri11'); for (x = Math.ceil(x0); x <= x1; x++) if (x && r.sol.indexOf(x) >= 0) tx(g, mn(x), Q.X(x) + (r.go || 0), Q.Y(0) + 14); tx(g, 'O', Q.X(0) - 8, Q.Y(0) + 14); g.restore(); }
-        // 수직선
-        if (k === 'move') { g.strokeStyle = g.fillStyle = '#8480bd'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(34, 172); g.lineTo(254, 172); g.stroke(); g.beginPath(); g.moveTo(260, 172); g.lineTo(253, 168); g.lineTo(253, 176); g.fill(); g.beginPath(); g.moveTo(MXp(0), 168); g.lineTo(MXp(0), 176); g.stroke(); tx(g, 'O', MXp(0), 187); tx(g, 'x', 260, 187); if (mix >= 1) { g.beginPath(); g.moveTo(MXp(1), 168); g.lineTo(MXp(1), 176); g.stroke(); tx(g, mn(fb), MXp(1), 187); } }
+        if (k === 'ends') [x0, x1].forEach(function (t) { g.strokeStyle = '#8480bd'; g.lineWidth = 1.5; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(X(t), mix < 1 ? TB[3] : T - 30); g.lineTo(X(t), AY); g.stroke(); g.setLineDash([]); });
+        // 그림으로 준 도함수 · 속도. 틀려서 튕겨 나오는 동안은 흐리게
+        if (r.g && mix < 1) { g.save(); g.globalAlpha = (1 - mix) * (bad ? .3 : 1); var Q = plane(g, { x: r.x, y: r.gy, L: L, R: R, T: T, B: B }); g.strokeStyle = '#a7a3e0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(L - 6, Q.Y(0)); g.lineTo(R + 8, Q.Y(0)); g.moveTo(Q.X(0), T); g.lineTo(Q.X(0), B); g.stroke(); Q.clip(3); Q.path(function (t) { return pv(r.g, t); }, x0, x1, CP, 3); g.restore(); tx(g, r.gl, Q.X(r.gn[0]), Q.Y(r.gn[1]), 'center', CP, '13px Galmuri11'); tx(g, k === 'move' ? 't' : 'x', R + 11, Q.Y(0) + 5); for (x = Math.ceil(x0); x <= x1; x++) if (x && r.sol.indexOf(x) >= 0) { q = r.go[r.sol.indexOf(x)]; tx(g, mn(x), Q.X(x) + q[0], Q.Y(0) + 15 + q[1]); } tx(g, 'O', Q.X(0) - 9, Q.Y(0) + 15); g.restore(); }
+        // 수직선은 길과 함께 나타난다
+        if (k === 'move' && (mix || bad)) { g.save(); g.globalAlpha = bad ? 1 : mix; g.strokeStyle = g.fillStyle = '#8480bd'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(34, 172); g.lineTo(254, 172); g.stroke(); g.beginPath(); g.moveTo(260, 172); g.lineTo(253, 168); g.lineTo(253, 176); g.fill(); g.restore(); }
         // 길: 정한 대로 점선, 맞으면 진짜 그래프로 바뀐다
         if (s.length && !(r.g && mix < 1 && !bad)) { if (s.some(function (t) { return t; })) road(x0, x1, mix, mix >= 1 ? CC : '#e9e4ff', mix >= 1 ? 3 : 2, mix >= 1 ? null : [5, 5]); }
-        if (k === 'ends' && upx != null) road(x0, upx, 1, CC, 3);
+        if (k === 'ends' && upx != null) road(x0, upx, 1, CC, 3); if (k === 'ends' && mix < 1) table(1 - mix);
         // 표시
         p.forEach(function (t, j) {
-          x = X(t); col = done ? CG : bad && bad.p && bad.p.indexOf(j) >= 0 ? CR : k === 'ends' ? (j ? CC : '#ff9ec7') : CY; g.strokeStyle = col; g.lineWidth = 1.5; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(x, k === 'ends' ? T - 6 : 50); g.lineTo(x, AY); g.stroke(); g.setLineDash([]);
+          x = X(t); col = done ? CG : bad && bad.p && bad.p.indexOf(j) >= 0 ? CR : k === 'ends' ? (j ? CC : CP) : CY; g.strokeStyle = col; g.lineWidth = 1.5; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(x, k !== 'ends' ? 50 : mix < 1 ? TB[3] : T - 6); g.lineTo(x, AY); g.stroke(); g.setLineDash([]);
           g.fillStyle = col; if (k === 'ends') { rrect(g, x - 18, AY - 11, 36, 22, 7); g.fill(); g.fillStyle = '#16142e'; g.font = '13px Galmuri11'; g.textAlign = 'center'; g.fillText(j ? '최소' : '최대', x, AY + 5); } else { g.beginPath(); g.arc(x, AY, 10, 0, 7); g.fill(); g.strokeStyle = '#0f0e26'; g.lineWidth = 2; g.stroke(); g.fillStyle = '#16142e'; g.beginPath(); g.moveTo(x - 6, AY); g.lineTo(x - 2, AY - 3); g.lineTo(x - 2, AY + 3); g.moveTo(x + 6, AY); g.lineTo(x + 2, AY - 3); g.lineTo(x + 2, AY + 3); g.fill(); }
           g.fillStyle = col; cvTok(g, [toFr(t)], x, AY + 24, 'c');
         });
         for (i in tags) { q = tags[i]; pill(g, [q.t], cl(q.x, 34, 290), cl(q.y, 62, 184), q.w, q.c || CG, 22); }
         hoop(false); if (ball) drawBall(ball); hoop(true);
       }
-      function roots(c) { var o = [], a, y0 = pv(r.f, x0) - c, y1, x; for (x = x0 + .01; x <= x1 + 1e-9; x += .01) { y1 = pv(r.f, x) - c; if (y0 === 0 || y0 * y1 < 0) { a = x - .005; if (!o.length || a - o[o.length - 1] > .12) o.push(a); } y0 = y1; } return o; }
+      function roots(c) { var o = [], a, y0 = fv(x0) - c, y1, x; for (x = x0 + .01; x <= x1 + 1e-9; x += .01) { y1 = fv(x) - c; if (y0 === 0 || y0 * y1 < 0) { a = x - .005; if (!o.length || a - o[o.length - 1] > .12) o.push(a); } y0 = y1; } return o; }
       function setP(j, t) { var a = x0, b = x1; if (k === 'sign' || k === 'move') { a = j ? p[j - 1] + st : x0 + st; b = j < p.length - 1 ? p[j + 1] - st : x1 - st; } t = cl(Math.round(t / st) * st, a, b); if (t === p[j] || (k === 'ends' && p[1 - j] === t)) return; p[j] = t; SND.sfx('tick', 1, .8); buzz(5); draw(); }
       function flip(i, d) { var t = d || (s[i] === 1 ? -1 : 1); if (t === s[i]) return; s[i] = t; SND.sfx('key', t > 0 ? 1.25 : .8, .8); buzz(8); draw(); }
       cv.onpointerdown = function (e) {
@@ -3241,15 +3258,15 @@
           return (function lp(now) {
             if (ep !== EP || $('#pl') !== cv) return; var e = now - t0;
             if (bp.length) { var q = { x: L + 60, y: G.Y(p[bp[0]]) - 8 }; if (e < 420) { ball = { x: L - 10 + 70 * e / 420, y: q.y - 60 * (1 - e / 420), r: e / 90 }; draw(); return requestAnimationFrame(lp); } if (!drop(now, q, side(bp[0]))) requestAnimationFrame(lp); return; }
-            if (e < 1200) { upx = x0 + (x1 - x0) * e / 1200; if (e / 150 > nx) { nx++; SND.sfx('tick', .9 + .05 * nx, .7); } draw(); return requestAnimationFrame(lp); }
-            upx = x1; var u = (e - 1200) / 3000; if (u < 1) { var c = r.y[1] - .4 - (r.y[1] - r.y[0] - .8) * u, a = roots(lk == null ? c : lk).length; lk = c; if (roots(c).length !== a) SND.sfx('key', .8 + .2 * roots(c).length, .9); draw(); return requestAnimationFrame(lp); }
+            var u = e / 3000; if (u < 1) { var c = r.y[1] - .4 - (r.y[1] - r.y[0] - .8) * u, a = roots(lk == null ? c : lk).length; lk = c; if (roots(c).length !== a) SND.sfx('key', .8 + .2 * roots(c).length, .9); draw(); return requestAnimationFrame(lp); }
             lk = 0; draw(); shot({ x: G.X(roots(0)[2]), y: G.Y(0) });
           })(t0);
         }
         if (k === 'ends') return (function lp(now) {
           if (ep !== EP || $('#pl') !== cv) return; var e = now - t0, u;
           if (bp.length) { xe = X(p[bp[0]]); u = Math.min(1, e / 700); if (u < 1) { ball = { x: L - 14 + (xe - L + 14) * u, y: AY - 20 - 16 * Math.abs(Math.sin(u * 9)), r: u * 9 }; draw(); return requestAnimationFrame(lp); } if (!drop(now, { x: xe, y: AY - 20 }, (bp[0] ? '최솟값보다 더 작은' : '최댓값보다 더 큰').replace(/최.값보다/, '여기보다 ' ) + ' 값을 갖는 곳이 있다')) requestAnimationFrame(lp); return; }
-          u = Math.min(1, e / D); upx = x0 + (x1 - x0) * u; var q = pos(upx, 1); ball = { x: q.x, y: q.y - 8, r: u * 9 }; r.sol.forEach(function (t, j) { if (!tags[j] && upx >= t - 1e-9) { var z = pos(t, 1); tags[j] = { t: r.tag[j], x: z.x + (t === x1 ? -47 : 0), y: z.y + (j ? -24 : 0), w: 74, c: j ? CC : '#ff9ec7' }; SND.sfx('key', j ? .8 : 1.4, 1); } }); draw(); if (u < 1) return requestAnimationFrame(lp); shot({ x: q.x, y: q.y - 8 });
+          if (e < M0) { mix = e / M0; draw(); return requestAnimationFrame(lp); }
+          mix = 1; u = Math.min(1, (e - M0) / D); upx = x0 + (x1 - x0) * u; var q = pos(upx, 1); ball = { x: q.x, y: q.y - 8, r: u * 9 }; r.sol.forEach(function (t, j) { if (!tags[j] && upx >= t - 1e-9) { var z = pos(t, 1); tags[j] = { t: r.tag[j], x: z.x - (j ? 64 : 47), y: z.y - (j ? 4 : 0), w: 74, c: j ? CC : CP }; SND.sfx('key', j ? .8 : 1.4, 1); } }); draw(); if (u < 1) return requestAnimationFrame(lp); shot({ x: q.x, y: q.y - 8 });
         })(t0);
         // sign · move: 처음 틀린 자리(표시가 틀렸으면 그 표시, 아니면 틀린 화살표가 시작되는 곳)에서 튕겨 나온다
         xe = bp.length ? p[bp[0]] : ba.length ? bs()[ba[0]] : null; if (r.g && xe != null) bad = { p: [], a: [] };
