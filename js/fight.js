@@ -170,6 +170,9 @@
         var pi = $('#wvpi', box); if (pi && o.partner) pi.style.cssText = o.partner.css(b.e || 'n');
       }
       function whisper(txt, ms, note) { var w = $('#wvwh', box); if (!w) return; w.innerHTML = esc(txt || '') + (note ? '<small>' + esc(note) + '</small>' : ''); w.classList.toggle('on', !!(txt || note)); fld.classList.toggle('say', !!txt); clearTimeout(whisper.tm); if (txt || note) whisper.tm = setTimeout(function () { w.classList.remove('on'); fld.classList.remove('say'); }, ms || 3400); }
+      /* 새 손동작을 배우는 물결(o.teach): 배우는 글과 겹치지 않게, 버릇 안내는 배우는 식을 받아친 다음에 띄운다. 버릇도 그다음 식부터 시작한다. */
+      var noteQ = o.teach ? o.note || '' : '';
+      function taught() { if (!noteQ) return; var q = noteQ; noteQ = ''; setTimeout(function () { if (!dead && !ended) whisper('', 4600, q); }, 450); }
       function banner(txt, cls) { var b = $('#wvban', box); b.textContent = txt; b.className = 'wvban on ' + (cls || ''); clearTimeout(banner.tm); banner.tm = setTimeout(function () { b.className = 'wvban'; }, 900); }
       function tip(html) { var e = $('#wvtip', box); if (!html) { e.className = 'wvtip'; e.innerHTML = ''; return; } e.innerHTML = html; e.className = 'wvtip on'; }
 
@@ -223,6 +226,7 @@
       function fitGroup(it) {
         if (it.fit || !(it.last || it.pair)) return; it.fit = 1;
         var nb = o.next(spawned + 1); if (!nb || (it.pair && nb.pair !== it.pair)) return; nb.fit = 1;
+        if (it.pair) it.lwm = nb.lwm = Math.max(fallMul(it.card), fallMul(nb.card));      // 펼친 두 쪽은 나란히 내려온다(더 천천히 내려오는 쪽에 맞춘다)
         var nd = depthFor(hOf(it), hOf(nb)); gfit.need.push(Math.round(nd * 100) / 100);
         if (nd <= ROOM) return;
         if (it.last) { it.last = false; if (!nb.elite) nb.last = true; gfit.swap++; }
@@ -242,6 +246,9 @@
           if (to > from + 1) { q.ps = Math.min(6, q.ps * (end - from) / Math.max(6, end - to)); q.py = to; }
         });
       }
+      /* 얼마나 천천히 내려오는가(배수): 한 번 더 생각해야 하는 2 · 3단계 식, 그리고 읽을 글이 긴 식.
+         화면에 두 장이 서 있어도 차례로 읽고 풀 수 있게, 24자를 넘는 글은 한 글자에 2.4%씩 늦춘다(많아야 1.6배). 짧은 식의 빠르기는 그대로다. */
+      function fallMul(c) { var n = c.k === 'x' ? 0 : MG.cardLen(c); return (c.lv >= 3 ? 1.3 : c.lv === 2 ? 1.15 : 1) * Math.min(1.6, 1 + Math.max(0, n - 24) * .024); }
       function mk(it, ex) {
         var c = it.card || { k: 'x', gid: '' }, el = build(it);
         var w = el.offsetWidth, h = el.offsetHeight, lane = -1, cand = null;
@@ -257,13 +264,13 @@
           el.remove(); return null;
         }
         lastLane = lane;
-        var e = { el: el, card: c, w: w, h: h, x: it.kx != null ? it.kx : laneX(lane, w), y: 58, kw: it.kw || 0, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: c.lv >= 3 ? 1.3 : c.lv === 2 ? 1.15 : 1, tx: null, hopAt: t + 2200, enb: el.querySelector('.enb'), id: ++eid,
+        var e = { el: el, card: c, w: w, h: h, x: it.kx != null ? it.kx : laneX(lane, w), y: 58, kw: it.kw || 0, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: it.lwm || fallMul(c), tx: null, hopAt: t + 2200, enb: el.querySelector('.enb'), id: ++eid,
           ask: !!it.ask, rq: it.ask || null, shadow: !!it.shadow, door: !!it.door, last: !!it.last, ball: !!it.ball, key: !!it.key, kfit: !!it.kfit, armor: it.armor || null, kn: !!it.armor, pair: it.pair || 0, trio: it.trio || 0, age: 0, row: 0, kt: 0, ty: null, py: null, ps: 1, sl: 0, sb: null, sw: null, sws: '' };
         el.dataset.e = e.id; bindOx(e);
         if (e.ask) el.querySelector('.ob.no').onclick = function (ev) { ev.stopPropagation(); refuse(e); };
-        if (GM === 'lamp' && !e.ask) badge(e, 'glamp', 'ON AIR');
-        if (GM === 'peek' && !e.ask) badge(e, 'gpk', '<b></b>');
-        if (GM === 'record') e.sw = badge(e, 'gsw', '0.0');
+        if (GM === 'lamp' && !e.ask && !e.tut) badge(e, 'glamp', 'ON AIR');
+        if (GM === 'peek' && !e.ask && !e.tut) badge(e, 'gpk', '<b></b>');
+        if (GM === 'record' && !e.tut) e.sw = badge(e, 'gsw', '0.0');
         if (e.trio) { var tr = trios[e.trio] || (trios[e.trio] = { n: 0, d: 0, ok: true, size: it.tn || 3 }); tr.n++; }
         e.tx = e.x; ens.push(e); place(e); btagYield();
         return e;
@@ -343,7 +350,7 @@
       function kniTab(e) { var tb = e.el.querySelector('.gt.kni'); if (tb) { tb.textContent = e.row >= 3 ? '체크' : e.armor ? '기사 · 2번' : '기사 · 한 번 더'; tb.classList.toggle('chk', e.row >= 3); } }
       function setRow(e) { var span = Math.max(40, H - DESK - 58 - e.h); e.ty = 58 + span * Math.min(1, e.row / 4); kniTab(e); }
       function knock(e) {         // 기사: 한 번 맞으면 식을 바꿔 한 칸 물러난다
-        var c2 = e.armor; e.armor = null; e.card = c2; e.ghosted = false; e.hint = ''; e.ghostAt = 9; e.lw = c2.lv >= 3 ? 1.3 : c2.lv === 2 ? 1.15 : 1;
+        var c2 = e.armor; e.armor = null; e.card = c2; e.ghosted = false; e.hint = ''; e.ghostAt = 9; e.lw = fallMul(c2);
         e.el.className = e.el.className.replace(/ek-\w/, 'ek-' + c2.k);
         e.enb.innerHTML = cardHtml(c2); fitCard(e.el); e.w = e.el.offsetWidth; e.h = e.el.offsetHeight; e.x = Math.max(6, Math.min(W - e.w - 6, e.x)); e.tx = e.x; bindOx(e);
         e.row = Math.max(0, e.row - 1); e.kt = 0; setRow(e);
@@ -524,11 +531,11 @@
           if (!stay) {          // 괴물의 버릇: 이 한 번에 붙는 덤
             if (GM === 'lamp' && e === lampE) { mul = 3; tag = '온 에어!'; }
             else if (GM === 'record' && recBest && e.age < recBest) { mul = 3; tag = '신기록!'; }
-            else if (GM === 'peek' && peekOn) { mul = 3; tag = '빈틈!'; }
+            else if (GM === 'peek' && peekOn && !e.tut) { mul = 3; tag = '빈틈!'; }
             else if (e.shadow) { mul = 2; tag = '떼어 냈다!'; }
             else if (e.kn) { mul = 3; tag = '쓰러뜨렸다!'; }
             else if (stealE === e) tag = '먼저!';               // 그림자가 노리던 식을 먼저 쳤다(덤은 없다: 늦게 치는 버릇이 들지 않게)
-            if (GM === 'record' && (!recBest || e.age < recBest)) recBest = e.age;
+            if (GM === 'record' && !e.tut && (!recBest || e.age < recBest)) recBest = e.age;
             if (GM === 'stars') { var st = { x: e.x + e.w / 2, y: e.y + e.h / 2, t: t }; if (lastStar && t - lastStar.t <= 3000) { links.push({ a: lastStar, b: st }); chain++; mul = 2; tag = '같이!'; } else chain = 1; stars.push(st); lastStar = st; }
           }
           burst(e.x + e.w / 2, e.y + e.h / 2, 14, card.k === 'v' ? '#f2d45c' : card.k === 'c' ? '#7fd3f5' : card.k === 'o' ? '#6fe3a5' : '#ff9ec7');
@@ -540,6 +547,7 @@
           if (stay) { knock(e); return; }
           e.dead = true; e.enb.style.opacity = ''; e.el.classList.add(how === 'g' ? 'cut' : 'pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380);
           if (frozen === e) { frozen = null; tip(''); }
+          if (e.tut) taught();
           if (stealE === e) stealE = null;
           done.push(e);
         });
@@ -555,7 +563,7 @@
         // 괴물의 버릇: 한 번의 받아침이 끝난 뒤에 따지는 것
         var byp = {};
         done.forEach(function (e) {
-          if (GM === 'echo' && !e.shadow) { echoN++; if (echoN === 2 || echoN === 4 || (GL > 1 && echoN === 6)) extra.push({ at: t + 1100, it: { card: e.card, shadow: true, lane: e.lane } }); }
+          if (GM === 'echo' && !e.shadow && !e.tut) { echoN++; if (echoN === 2 || echoN === 4 || (GL > 1 && echoN === 6)) extra.push({ at: t + 1100, it: { card: e.card, shadow: true, lane: e.lane } }); }
           if (GM === 'letter') { GS.lines = (GS.lines || 0) + 1; if (GS.lines >= 3) { GS.lines = 0; ghit('letter', .08, '부쳤다!'); } }
           if (e.trio && trios[e.trio] && !e.key) { var tr = trios[e.trio]; tr.d++; if (tr.ok && tr.n >= tr.size && tr.d >= tr.n) ghit('tails', .05, '꼬리 잡았다!'); }
           if (e.key && !kst) keyHit(e);
@@ -638,7 +646,7 @@
         gauge = o.keepHalf ? Math.floor(need / 2) : 0; setGauge(); SND.sfx('assist'); buzz(30); say('assist', true);
         var a = o.assist.type, l = lm();
         if (a === 'slow') { slowUntil = t + 6500; banner(o.assist.name, 'sky'); }
-        else if (a === 'clear') { l.sort(function (p, q) { return q.y - p.y; }); l.slice(0, 2).forEach(function (e) { e.dead = true; helped++; e.enb.style.opacity = ''; e.el.classList.add('pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380); burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#fff'); if (frozen === e) { frozen = null; tip(''); } if (stealE === e) stealE = null; if (e.trio && trios[e.trio]) trios[e.trio].d++; if (e.key && e.kfit && !kst) { kst = 2; hud(); } if (e.ball) dropBall(e); if (o.onSkip) o.onSkip(e.card); }); banner(o.assist.name, 'sky'); }
+        else if (a === 'clear') { l.sort(function (p, q) { return q.y - p.y; }); l.slice(0, 2).forEach(function (e) { e.dead = true; helped++; e.enb.style.opacity = ''; e.el.classList.add('pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380); burst(e.x + e.w / 2, e.y + e.h / 2, 10, '#fff'); if (frozen === e) { frozen = null; tip(''); } if (e.tut) taught(); if (stealE === e) stealE = null; if (e.trio && trios[e.trio]) trios[e.trio].d++; if (e.key && e.kfit && !kst) { kst = 2; hud(); } if (e.ball) dropBall(e); if (o.onSkip) o.onSkip(e.card); }); banner(o.assist.name, 'sky'); }
         else if (a === 'mark') { l.forEach(ghost); markLeft = 2; banner(o.assist.name, 'sky'); }
         else if (a === 'heal') { if (o.onHeal) o.onHeal(); banner(o.assist.name, 'sky'); }
         else if (a === 'freeze') { freezeUntil = t + 4500; banner(o.assist.name, 'sky'); }
@@ -825,7 +833,8 @@
         window.__wball = function (x, y) { dropBall({ x: x, w: 0, y: y == null ? 120 : y, h: 0 }); };      // 시험: 그 자리에서 공을 하나 떨어뜨린다
       }
       if (!o.quiet) SND.sfx('wstart');
-      if (o.whisper || o.note) setTimeout(function () { if (!dead) whisper(o.whisper, o.note ? 4600 : o.whisper ? 2900 : 3600, o.note); }, 250);
+      var note0 = noteQ ? '' : o.note;
+      if (o.whisper || note0) setTimeout(function () { if (!dead) whisper(o.whisper, note0 ? 4600 : o.whisper ? 2900 : 3600, note0); }, 250);
       setTimeout(function () { if (!dead && !ended && t >= sayUntil) say('start', true); }, o.whisper ? 3300 : 500);
       raf = requestAnimationFrame(frame);
       return { stop: stop, whisper: whisper, gauge: function () { return gauge; }, hearts: hearts, hp: function (pct) { var b = $('#bhp', box); if (b) b.style.width = Math.max(0, pct) + '%'; }, score: function (s) { var e = $('#wvscore', box); if (e) e.textContent = s; }, banner: banner, say: say, state: function () { return { kills: kills, lands: lands, combo: combo, t: t }; } };

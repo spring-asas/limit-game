@@ -76,10 +76,10 @@ window.FIGHTDATA = {
       ['<sub>2</sub>P<sub>3</sub>', null, '2 개에서 3 개를 택해 늘어놓을 수는 없다'],
       ['<sub>4</sub>C<sub>6</sub>', null, '4 개에서 6 개를 택할 수는 없다'],
       ['<sub>3</sub>P<sub>4</sub>', null, '3 개에서 4 개를 택해 늘어놓을 수는 없다'],
-      ['0!', '1', '0! = 1'],
-      ['<sub>5</sub>C<sub>0</sub>', '1', '<sub>5</sub>C<sub>0</sub> = 1'],
-      ['<sub>3</sub>P<sub>0</sub>', '1', '<sub>3</sub>P<sub>0</sub> = 1'],
-      ['<sub>4</sub>C<sub>4</sub>', '1', '<sub>4</sub>C<sub>4</sub> = 1'],
+      ['<sub>3</sub>Π<sub>2</sub>', '9', '<sub>3</sub>Π<sub>2</sub> = 3<sup>2</sup> = 9'],
+      ['<sub>2</sub>Π<sub>4</sub>', '16', '<sub>2</sub>Π<sub>4</sub> = 2<sup>4</sup> = 16'],
+      ['<sub>3</sub>H<sub>2</sub>', '6', '<sub>3</sub>H<sub>2</sub> = <sub>4</sub>C<sub>2</sub> = 6'],
+      ['<sub>2</sub>H<sub>5</sub>', '6', '<sub>2</sub>H<sub>5</sub> = <sub>6</sub>C<sub>5</sub> = 6'],
       ['<sub>2</sub>H<sub>3</sub>', '4', '<sub>2</sub>H<sub>3</sub> = <sub>4</sub>C<sub>3</sub> = 4'],
       ['<sub>2</sub>Π<sub>3</sub>', '8', '<sub>2</sub>Π<sub>3</sub> = 2<sup>3</sup> = 8']
     ]

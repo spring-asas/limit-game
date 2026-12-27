@@ -1224,6 +1224,11 @@
     else { ok = Math.random() < .5; shown = ok ? c.a : wrongVal(c.a); html = F.cardHtml({ k: 'v', c: c.c, q: c.q, a: shown }, true); }
     return { card: c, ok: ok, html: html };
   }
+  /* 속공의 주장 넷과 한 문제 승부의 식은 시작하기 전에 뽑아 둔다: 글이 긴 만큼 더한 시간(readSec)을 시작 화면에 그대로 적기 위해서다. */
+  function oxDraw(u) { var a = [], used = [], i, c; for (i = 0; i < 4; i++) { c = claimOf(u, used); used.push(c.card.gid); a.push(c); } return a; }
+  function oxSec(u, a) { return Math.round(30 * ease(u, 1.5)) + a.reduce(function (s, x) { return s + readSec(MG.cardLen(x.card)); }, 0); }
+  function flDraw(u) { return MG.card(u, { kinds: 'v', lv: function (v) { return Math.min(2, lvCap(v)); } }); }
+  function flSec(u, c) { return Math.round(20 * ease(u, 1.5)) + readSec(MG.cardLen(c)); }
   function mini(l, done) {
     var ep = EP; SND.duck(.45);   /* 곡은 장면의 것을 그대로 잇고 소리만 낮춘다(놀이가 끝나면 되돌린다) */
     var box = document.createElement('div'); box.className = 'mg'; $('#story').appendChild(box);
@@ -1245,10 +1250,11 @@
     if (l.game !== 'pop' && !l.go) {
       var rec0 = l.u0 || l.u, sv0 = S.mgs, cur0 = sv0 && (sv0 === '전체' || MG.unit(sv0) || ['대수', '미적분Ⅰ', '확률과 통계'].indexOf(sv0) >= 0) ? sv0 : l.u;
       var drawPick = function () {
-        var sec = l.game === 'ox' ? '4문제 ' + Math.round(30 * ease(cur0, 1.5)) + '초' : Math.round((!l.sec && !noWave() ? 20 : (l.sec || 25)) * ease(cur0, 1.5)) + '초 · 기회 2번';
+        var ox0 = l.game === 'ox' ? oxDraw(cur0) : null, fl0 = !ox0 && !l.sec && !noWave() ? flDraw(cur0) : null;      // 범위를 바꾸면 다시 뽑는다
+        var sec = ox0 ? '4문제 ' + oxSec(cur0, ox0) + '초' : (fl0 ? flSec(cur0, fl0) : Math.round((l.sec || 25) * ease(cur0, 1.5))) + '초 · 기회 2번';
         box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + sec + '</div><div class="mgsc">' + scopeHtml(cur0, MG.unit(rec0) ? rec0 : null) + '</div><button class="btn y" id="mggo" style="width:100%;margin-top:12px">시작</button></div>';
         scopeBind(box, function (v) { cur0 = v; drawPick(); });
-        $('#mggo', box).onclick = function (e) { e.stopPropagation(); SND.sfx('tap'); S.mgs = cur0 === rec0 ? '' : cur0; save(); var l2 = {}, k2; for (k2 in l) l2[k2] = l[k2]; l2.u0 = rec0; l2.u = cur0; l2.go = 1; box.remove(); mini(l2, done); };
+        $('#mggo', box).onclick = function (e) { e.stopPropagation(); SND.sfx('tap'); S.mgs = cur0 === rec0 ? '' : cur0; save(); var l2 = {}, k2; for (k2 in l) l2[k2] = l[k2]; l2.u0 = rec0; l2.u = cur0; l2.go = 1; l2.ox0 = ox0; l2.fl0 = fl0; box.remove(); mini(l2, done); };
       };
       drawPick(); return;
     }
@@ -1289,11 +1295,11 @@
       }, 100);
     } else if (l.game === 'ox') {
       /* 한눈에 가릴 수 있는 주장 넷(개념 · 값 · 크기 비교). 받아치기 카드에서 뽑는다. 틀리게 가린 것은 끝에 풀이와 함께 보여 주고 「덮어 둔 문제」로 남긴다. */
-      var round = 0, got = 0, N = 4, T2 = Math.round(30 * ease(l.u, 1.5)), t1 = Date.now(), live2 = true, busy = false, used = [], wrongs = [];
+      var cls = l.ox0 || oxDraw(l.u), round = 0, got = 0, N = cls.length, T2 = oxSec(l.u, cls), t1 = Date.now(), live2 = true, busy = false, wrongs = [];
       box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · 4문제 ' + T2 + '초</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div id="mgb"></div></div>';
       var endOx = function (msg) { live2 = false; clearInterval(tk); close(got >= 3, msg, null, missList(wrongs, '틀리게 가린 것')); };
       var ask = function () {
-        var cl = claimOf(l.u, used); used.push(cl.card.gid); busy = false;
+        var cl = cls[round]; busy = false;
         $('#mgb', box).innerHTML = '<div class="small">' + (round + 1) + ' / ' + N + '</div><div class="mgcd" id="mgcd">' + cl.html + '</div><div class="mgq">맞는 말일까?</div><div class="row" style="margin-top:10px"><button class="btn mgo" data-v="1">O</button><button class="btn mgo" data-v="0">X</button></div>';
         fight().fitCard($('#mgcd', box));
         if (DEV) window.__claim = function () { return { ok: cl.ok, gid: cl.card.gid, k: cl.card.k, round: round, got: got }; };
@@ -1307,7 +1313,7 @@
       ask();
     } else if (!l.sec && !noWave()) {
       /* 한 문제 승부: 한 번에 답이 나오는 식 하나를 자판으로 답한다. 틀리면 그 종류가 「덮어 둔 문제」로 남는다. */
-      var fc = MG.card(l.u, { kinds: 'v', lv: function (u) { return Math.min(2, lvCap(u)); } }), T4 = Math.round(20 * ease(l.u, 1.5)), t4 = Date.now(), over4 = false, left4 = 2, F4 = fight();
+      var fc = l.fl0 || flDraw(l.u), T4 = flSec(l.u, fc), t4 = Date.now(), over4 = false, left4 = 2, F4 = fight();
       var keys4 = [['7'], ['8'], ['9'], ['⌫'], ['4'], ['5'], ['6'], ['−'], ['1'], ['2'], ['3'], ['F', '분수'], ['0'], ['.']];
       box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + T4 + '초 · 기회 2번</div><div class="timer" style="margin:8px 0"><i id="mgbar" style="width:100%"></i></div><div class="mgcd" id="mgcd">' + F4.cardHtml(fc) + '</div><div class="ansrow" style="margin:8px 0 0"><div class="ans" id="mgans"></div><div class="tries" id="mgtr">기회 2</div></div>' +
         '<div class="pad wvpad" id="mgpad" style="padding:8px 0 0">' + keys4.map(function (k) { return '<button data-k="' + k[0] + '"' + (k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK">답하기</button></div></div>';
@@ -1888,7 +1894,8 @@
     if (BT.missHtml) cheer += BT.missHtml;
     /* 공격 단추는 맨 아래(엄지가 닿는 곳), 범위 고르기는 그 바로 위. 제출을 누르던 자리에 뒤로 가는 단추가 오지 않게 한다.
        공격은 암산 · 개념 둘뿐이다: 전투에는 시간제한이 있고 휴대폰으로는 받아 적기 어려워, 써서 풀어야 하는 계산 단계는 시간제한이 없는 곳(맞춤 연습 · 수능 기출)에서만 낸다. */
-    $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 둘 다 눈으로 보고 암산으로 풀린다. 한 번 더 생각해야 하는 개념 쪽이 피해가 크다. 문제 범위는 공격 단추 위에서 고른다.</div>' + cheer +
+    var gn = !BT.wn && !noWave() ? gimNote(gimOf()) : '';      // 단원을 골라 들어온 연습은 받아치기에 앞서 문제부터 시작한다. 괴물의 버릇은 그때도 첫 화면에 적는다
+    $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 둘 다 눈으로 보고 암산으로 풀린다. 한 번 더 생각해야 하는 개념 쪽이 피해가 크다. 문제 범위는 공격 단추 위에서 고른다.' + (gn ? '<br><span class="gimn">이 괴물의 버릇 · ' + esc(gn) + '</span>' : '') + '</div>' + cheer +
       '<div class="actdock">' + (zf >= 3 ? '<div class="line" style="min-height:0;padding-top:0;font-size:13px;color:var(--chalk)">' + (zf >= 4 ? '이 범위는 계산 단계까지 찼다. 학교 화면의 「수능 기출」에 도전할 때다.' : '이 범위는 개념 단계까지 찼다. 써서 푸는 문제는 학교 화면의 「예제 풀이」에서 시간제한 없이 푼다.') + '</div>' : '') + scopeBar() +
       '<div class="acts two">' + [1, 2].map(function (t) { return '<button class="act t' + t + (t === fitT ? ' fit' : '') + '" data-t="' + t + '"><b>' + TNAME[t] + '</b><span>피해 ' + DMG[t] + ' · ' + actSec(t) + '초</span>' + (t === fitT ? '<em>지금 딱 맞음</em>' : '') + '</button>'; }).join('') + '</div></div>';
     /* 「계속」을 눌러 막 돌아온 직후 0.4초 동안은 공격 단추가 눌리지 않는다(제출을 연달아 누르던 손이 다음 문제를 열지 않게) */
@@ -1896,10 +1903,12 @@
     scopeBind($('#bbody'), function (v) { BT.scope = v; chooseAct(msg); });
   }
   function stopTimer() { if (BT && BT.tm) { clearInterval(BT.tm); BT.tm = null; } }
-  /* 한 문제에 주는 시간(초). 보스는 0.8배, 그 범위의 수준이 「차근차근」이면 1.5배. 공격 단추에 적히는 초와 실제 시간이 같다. */
+  /* 한 문제에 주는 시간(초). 보스는 0.8배, 그 범위의 수준이 「차근차근」이면 1.5배. 공격 단추에 적히는 초가 기본이고, 글이 긴 문제는 읽는 만큼 더 준다(readSec).
+     readSec: 20자를 넘는 글은 5자에 1초씩, 많아야 15초. 이야기 속 속공 · 한 문제 승부에도 쓴다(거기서는 더한 시간을 화면에 적는다). */
+  function readSec(n) { return Math.min(15, Math.max(0, Math.round((n - 20) / 5))); }
   function actSec(t) { return Math.round(TT[t] * (BT.o.boss ? .8 : 1) * ease(BT.scope, 1.5)); }
   function ask(t) {
-    var q = MG.gen(BT.scope, t, 2); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.hintC = 0; BT.lastT = t; BT.t0 = Date.now(); BT.limit = actSec(t); BT.say = null; BT.missHtml = '';
+    var q = MG.gen(BT.scope, t, 2); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.hintC = 0; BT.lastT = t; BT.t0 = Date.now(); BT.limit = actSec(t) + readSec(MG.textLen(q.q)); BT.say = null; BT.missHtml = '';
     sheet($('#bbody'), q, { tries: 3, hint: true, yes: 'yesbig', onSubmit: grade, onBack: function () { chooseAct(''); } });
     stopTimer();
     var tm = BT.tm = setInterval(function () {
@@ -2012,18 +2021,19 @@
   /* 처음 두 번 만나는 종류는 내려오는 도중에 실마리가 뜬다(실마리를 보고 받아친 것은 '도움 없이'로 세지 않는다) */
   function itemOf(c) { var seen = (S.cd[c.gid] || [])[4] || 0; return { card: c, ghostAt: seen < 2 ? .5 : 9, hint: seen < 2 && c.k === 'v' ? c.why : '' }; }
   function waveItem(scope, kinds, avoid, lv) { return itemOf(MG.card(scope, { kinds: kinds, lv: lv || lvCap, avoid: avoid })); }
+  /* 새 손동작을 배우는 판이면 맨 앞에 배우는 식 하나를 세우고, 괴물의 버릇은 그다음 식부터 시작한다(배우는 판에서도 버릇과 그 안내가 빠지지 않는다). */
   function wavePlan(scope, n, elite, gim, glv) {
-    var tk = tutKind(scope), kinds = learned() + (tk && tk !== 'v' ? tk : ''), plan = [], avoid = [], slots = {}, i, c, it;
-    if (tk === 'v') n = Math.min(n, 4);
-    if (tk || !FD.gim || !FD.gim[gim]) gim = '';          // 손동작을 처음 배우는 판에는 괴물의 버릇을 끈다
+    var tk = tutKind(scope), kinds = learned() + (tk && tk !== 'v' ? tk : ''), plan = [], avoid = [], slots = {}, tut = tk ? tutItem(scope, tk) : null, i, c, it;
+    if (tut) { n--; avoid.push(tut.card.gid); }
+    if (!FD.gim || !FD.gim[gim]) gim = '';
     if (tk !== 'v') shuf(cdDue(kinds)).slice(0, elite).forEach(function (g) { var p, guard = 0; do { p = 1 + Math.floor(Math.random() * (n - 1)); } while (slots[p] && ++guard < 20); if (!slots[p]) slots[p] = g; });
     for (i = 0; i < n; i++) {
-      if (i === 0 && tk) it = tutItem(scope, tk);
-      else if (slots[i] && (c = MG.cardById(slots[i]))) it = { card: c, elite: true };
+      if (slots[i] && (c = MG.cardById(slots[i]))) it = { card: c, elite: true };
       else it = waveItem(scope, kinds, avoid, gim === 'tails' ? 1 : 0);
       plan.push(it); avoid.push(it.card.gid);
     }
     if (gim && gimPlan(plan, scope, kinds, gim, glv || 1, avoid) === false) gim = '';      // 버릇을 차릴 수 없는 물결(열쇠로 세울 식이 모자람)은 버릇 없이 간다
+    if (tut) plan.unshift(tut);
     plan.gim = gim;
     return plan;
   }
@@ -2141,10 +2151,15 @@
   function gimOf(pid) {
     if (DEV && window.__gim != null) return window.__gim;
     var o = BT.o, fd = fdOf(o.boss ? pid || partnerOf() : o.owner);
-    return fd && fd.gim && FD.gim && FD.gim[fd.gim] && !tutKind(BT.scope) ? fd.gim : '';
+    return fd && fd.gim && FD.gim && FD.gim[fd.gim] ? fd.gim : '';
   }
   function gimNote(g, pid) { var G = g && FD.gim ? FD.gim[g] : null; return !G ? '' : (BT.o.boss ? '「' + monInfo(pid || partnerOf()).name + '」 흉내 · ' : '') + G.note; }
-  function waveN(g) { var o = BT.o; return !(S.wt & 1) ? 4 : g === 'tails' ? 6 : o.boss ? 7 : g === 'key' ? (o.strong ? 7 : 6) : o.strong ? 6 : 5; }   // 자물쇠는 맨 앞 셋이 열쇠라 하나 더
+  /* 물결 하나에 오는 식의 수(자물쇠는 맨 앞 셋이 열쇠라 하나 더). 새 손동작을 배우는 식도 이 안에 든다. 셋씩 묶이는 버릇(꼬리 셋 · 열쇠 셋)은 배우는 식을 하나 더 얹어 묶음이 깨지지 않게 한다. */
+  function waveN(g) {
+    var o = BT.o, tk = tutKind(BT.scope);
+    if (tk === 'v') return g === 'key' ? 5 : 4;
+    return (g === 'tails' ? 6 : o.boss ? 7 : g === 'key' ? (o.strong ? 7 : 6) : o.strong ? 6 : 5) + (tk && (g === 'tails' || g === 'key') ? 1 : 0);
+  }
   function preWave(msg) {
     stopTimer(); BT.q = null;
     var gim = gimOf(), note = gimNote(gim);
@@ -2163,7 +2178,7 @@
       box: $('#battle'), n: plan.length, fall: 16.5 * S.pc * wez, gap: 5.3 * S.pc * wez, maxOn: S.pc <= .98 ? 3 : 2, bg: BGs.draw(mi.bg), sub: fill(mi.sub), name: mi.name, hp: BT.hp / BT.max * 100,
       flee: o.story ? '물러나기' : '그만하기', mon: mi.img, hearts: [BT.hearts, BT.maxHearts], gauge: BT.gauge, need: needOf(pid), keepHalf: bondOk(pid) && bond(pid) >= 140,
       partner: fd ? { css: function (e) { return fcss(pid, e); } } : null, assist: fd ? fd.as : null, gim: gim, glv: glv, gst: BT.gst,
-      whisper: o.story && own.w ? own.w[wn % own.w.length] : '', note: gim && (o.boss || wn < 2) ? note : '', first: DEV && window.__wfirst ? window.__wfirst : o.story && own.w ? 2500 : 700,
+      whisper: o.story && own.w ? own.w[wn % own.w.length] : '', note: gim && (o.boss || wn < 2) ? note : '', teach: !!(plan[0] && plan[0].tut), first: DEV && window.__wfirst ? window.__wfirst : o.story && own.w ? 2500 : 700,
       next: function (i) { return plan[i] || null; },
       bark: function (ev) { return barkOf(pid, ev); },
       onFlee: fleeAsk, onFull: function () { fullTip(W); },
