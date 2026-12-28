@@ -659,6 +659,32 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .wvf.bw .wvcombo{bottom:46px}
 .wvgt.why{z-index:6;font-family:inherit;font-size:14px;line-height:1.5;color:#fff;background:#0d0c22f2;border:1px solid var(--sky);border-radius:8px;padding:3px 9px;text-shadow:none;transform:translate(-50%,-50%);animation:wvwhy 2.1s forwards;white-space:normal;width:max-content;max-width:calc(100% - 12px);text-align:center;word-break:keep-all}.wvgt.why.sm{font-size:12.5px;line-height:1.35}#wvf.wy .wvcombo{opacity:0}.wvgt.why.bad{border-color:var(--red)}
 @keyframes wvwhy{0%{opacity:0;margin-top:6px}8%{opacity:1;margin-top:0}82%{opacity:1}100%{opacity:0}}
+/* ── 미사일 전투(마지막 전투) ── */
+#battle .field.msf{cursor:default}
+#battle .field.msf::after{background:linear-gradient(#0d0c2288 0,#0d0c22a8 45%,#0d0c22d0 100%)}
+.msbw{position:absolute;left:0;top:58px;z-index:2;pointer-events:none;will-change:transform}
+.mon.msmon{left:0;top:0;width:100%;height:100%;margin:0;filter:none;animation:monf .6s steps(1) infinite}
+.mon.msmon.spit{animation:monf .6s steps(1) infinite,msspit .35s}.mon.msmon.hit{animation:shake .3s;filter:drop-shadow(0 0 7px #f2d45c)}.mon.msmon.dead{animation:poof .8s forwards}
+@keyframes msspit{40%{transform:scale(1.16)}}
+.msc{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.msq{position:absolute;left:10px;right:10px;z-index:5;padding:4px 10px 6px;text-align:center;background:var(--paper);color:#1e1a33;border-radius:5px;box-shadow:0 3px 0 #0008;pointer-events:none}
+.mst{font:16px/1.5 LimitSerif,serif;word-break:keep-all;text-wrap:balance}.mss{font:12.5px/1.4 LimitSerif,serif;color:#5b5570;word-break:keep-all}
+.msp{display:flex;justify-content:center;gap:4px;margin:4px 0 5px}.msp i{width:20px;height:5px;border-radius:3px;background:#cfc7ae}.msp i.on{background:#d9821f}
+.msq .timer{height:4px;border-radius:2px;overflow:hidden;background:#d9d2bc}.msq .timer i{background:#3f7fb0;transition:none}.msq .timer.warn i{background:#c8324a}
+.msl{position:absolute;inset:0;z-index:5;pointer-events:none}
+.msb{position:absolute;left:0;top:0;padding:7px 10px 10px;border-radius:12px;border:2px solid #8f89d8;background:#221e52;color:#fff;font-family:LimitSerif,serif;line-height:1.35;white-space:nowrap;box-shadow:0 3px 0 #0b0a20}
+.msb.in{animation:msin .18s}@keyframes msin{from{opacity:0}}
+.msb u{position:absolute;left:10px;right:10px;bottom:3px;height:3px;border-radius:2px;background:#ffffff1f;overflow:hidden}.msb u i{display:block;height:100%;background:#7fd3f5}
+.msb em{display:none}.msf.kb .msb em{display:block;position:absolute;left:-8px;top:-9px;width:19px;height:19px;border-radius:50%;background:#8f89d8;color:#14112e;font:12px/19px Galmuri11,sans-serif;text-align:center}
+.msb.yes{border-color:var(--chalk);background:#6a5410;opacity:0;transition:opacity .24s}.msb.no{border-color:var(--red);background:#5a1426;opacity:0;transition:opacity .24s}.msb.out{opacity:0;transition:opacity .18s}
+.mshero{position:absolute;left:0;top:0;z-index:6;width:42px;height:42px;pointer-events:none;will-change:transform}.mshero .fc{--s:42px;box-shadow:0 0 0 2px var(--chalk),0 3px 0 2px #0008}.mshero.inv{opacity:.55}.mshero.up .fc{box-shadow:0 0 0 3px #fff,0 0 16px var(--chalk)}
+.msmate{position:absolute;z-index:6;opacity:0;pointer-events:none}.msmate .fc{--s:40px;box-shadow:0 0 0 2px var(--sky)}.msmate.on{animation:msmate 1.5s forwards}@keyframes msmate{0%{opacity:0;transform:translateY(40px)}18%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(20px)}}
+.mscrew{position:absolute;left:0;right:0;bottom:16px;z-index:6;display:none;pointer-events:none}.mscrew.on{display:flex;animation:msup .35s}.mscrew .fc{--s:44px;margin:0 auto;box-shadow:0 0 0 2px var(--chalk)}@keyframes msup{from{opacity:0;transform:translateY(40px)}}
+.mstip{position:absolute;left:0;right:0;bottom:6px;z-index:5;text-align:center;font-size:13px;color:#fff;text-shadow:0 2px 0 #000a;pointer-events:none}
+.msf .wvban{top:52%}.dmg.msd{font-size:24px;z-index:5;width:64px;margin-left:-32px;text-align:center}.dmg.msd.crit{font-size:32px}
+.msbar{padding:6px 12px 8px;height:78px;box-sizing:border-box}.mssay{flex:1;min-width:0;font-size:13.5px;line-height:1.45;color:#fff;word-break:keep-all;opacity:0;transition:opacity .2s}.mssay.on{opacity:1}
+.msgo{margin:10px 14px 0}.msgo .enc{color:var(--dim)}
+@media (max-height:660px){.mst{font-size:15px}.mss{font-size:12px}.msbar{height:68px;padding:5px 12px 7px}.mssay{font-size:12.5px}}
 .gimn{color:var(--pink)}
 
 @keyframes wvtw{50%{opacity:.6}}
@@ -820,10 +846,10 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 </div>
 <script src="js/boot.js?v=0b1bc86816"></script>
 <script src="lib/katex/katex.min.js?v=fa140498b8"></script>
-<script src="js/math.js?v=a90fde6831"></script>
+<script src="js/math.js?v=79154a49b7"></script>
 <script src="js/tex.js?v=d76c86cebd"></script>
 <script src="js/bg.js?v=99db15cf75"></script>
-<script src="js/story_extra.js?v=42e0ed9358"></script>
+<script src="js/story_extra.js?v=00cc022c90"></script>
 <script src="js/concepts.js?v=3f2abc7ae7"></script>
 <script src="js/learn.js?v=b2bba2001a"></script>
 <script src="js/lessons.js?v=9f94f81136"></script>
@@ -839,8 +865,9 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/kice.js?v=b13147afae"></script>
 <script src="js/cloud.js?v=a5e99ae174"></script>
 <script src="js/fight.js?v=d90f902666"></script>
-<script src="js/fightdata.js?v=c00690d045"></script>
+<script src="js/fightdata.js?v=95117f686e"></script>
+<script src="js/missile.js?v=d6c9225c17"></script>
 <script src="js/pets.js?v=2ed6b31f6b"></script>
-<script src="js/game.js?v=97da9a8c6c" data-story="eee55ebe29"></script>
+<script src="js/game.js?v=108c24585d" data-story="eee55ebe29"></script>
 </body>
 </html>

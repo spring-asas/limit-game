@@ -3757,8 +3757,8 @@
 
   // ── C6 정적분의 활용 ──
   var MOVE = function (p, q) { return '양의 방향으로 ' + p + ', 이어서 음의 방향으로 ' + q + ' 만큼 움직였다'; }, vT = vv + '(' + tv + ')';
-  kc('C6', 'rect', 'v', 1, function () { var k = ri(2, 5), a = ri(0, 2), b = a + ri(2, 4); return vq('둘러싸인 부분의 넓이', k * (b - a), '가로의 길이 ' + (b - a) + ', 세로의 길이 ' + k + ' 인 직사각형', '직선 ' + Yv + ' = ' + k + ' 와 ' + X + '축 및 두 직선 ' + X + ' = ' + a + ', ' + X + ' = ' + b); });
-  kc('C6', 'tri', 'v', 2, function () { var m = pick([1, 2, 3]), b = m === 2 ? ri(1, 4) : pick([2, 4]); return vq('둘러싸인 부분의 넓이', m * b * b / 2, '밑변의 길이 ' + b + ', 높이 ' + m * b + ' 인 삼각형', '직선 ' + Yv + ' = ' + co(m) + X + ' 와 ' + X + '축 및 직선 ' + X + ' = ' + b); });
+  kc('C6', 'rect', 'v', 1, function () { var k = ri(2, 5), a = ri(0, 2), b = a + ri(2, 4); return vq('둘러싸인 부분의 넓이', k * (b - a), '가로의 길이 ' + (b - a) + ', 세로의 길이 ' + k + ' 인 직사각형', '직선 ' + Yv + ' = ' + k + ' 와 ' + X + '축 및 두 직선 ' + X + ' = ' + a + ', ' + X + ' = ' + b + ' ' + ro(b)); });
+  kc('C6', 'tri', 'v', 2, function () { var m = pick([1, 2, 3]), b = m === 2 ? ri(1, 4) : pick([2, 4]); return vq('둘러싸인 부분의 넓이', m * b * b / 2, '밑변의 길이 ' + b + ', 높이 ' + m * b + ' 인 삼각형', '직선 ' + Yv + ' = ' + co(m) + X + ' 와 ' + X + '축 및 직선 ' + X + ' = ' + b + ' ' + ro(b)); });
   kc('C6', 'neg', 'v', 1, function () { var a = ri(0, 2), b = a + ri(1, 3), p = ri(2, 9); return vq(IN(a, b, '|' + fX + '|'), p, '음수인 값을 뒤집으면 넓이: 부호만 바뀐다', a + ' ≤ ' + X + ' ≤ ' + b + ' 에서 ' + fX + ' ≤ 0, ' + IN(a, b, fX) + ' = ' + M + p); });
   kc('C6', 'split', 'v', 1, function () {
     var a = ri(0, 1), b = a + ri(2, 4), up = ri(1, 7), dn = ri(1, 7), ab = R() < .5;
@@ -3778,7 +3778,7 @@
     return vq('두 곡선 사이의 넓이', d, IN(a, b, par(fX + ' ' + M + ' ' + gX)) + ' = ' + sg(g + d) + ' ' + M + ' ' + pn(g), a + ' ≤ ' + X + ' ≤ ' + b + ' 에서 ' + fX + ' ≥ ' + gX + ', ' + IN(a, b, fX) + ' = ' + sg(g + d) + ', ' + IN(a, b, gX) + ' = ' + sg(g));
   });
   kc('C6', 'par', 'v', 2, function () {
-    var k = pick([1, 1, 3]), a = ri(1, 3), x2 = pwm(X, 2), A3 = a * a * a, c = '곡선 ' + Yv + ' = ' + (k === 1 ? '' : k) + x2 + ' 과 ' + X + '축 및 직선 ' + X + ' = ' + a;
+    var k = pick([1, 1, 3]), a = ri(1, 3), x2 = pwm(X, 2), A3 = a * a * a, c = '곡선 ' + Yv + ' = ' + (k === 1 ? '' : k) + x2 + ' 과 ' + X + '축 및 직선 ' + X + ' = ' + a + ' ' + ro(a);
     if (k === 3) return vq('둘러싸인 부분의 넓이', A3, ev(pwm(X, 3), 0, a) + ' = ' + A3, c);
     if (a === 3) return vq('둘러싸인 부분의 넓이', 9, ev(fr(pwm(X, 3), 3), 0, 3) + ' = 9', c);
     return bq('둘러싸인 부분의 넓이 = ' + fr('?', 3), A3, ev(fr(pwm(X, 3), 3), 0, a), c);
