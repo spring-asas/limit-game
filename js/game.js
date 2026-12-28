@@ -573,15 +573,15 @@
      말 걸기 단계(40 · 100)와 옆자리 도움이 차는 빠르기(40 · 120 · 160)는 점수에 따라 바로 달라지고, 분필과 옷은 장면을 본 뒤에 받는다.
      점수가 오르면 누구의 인연이 몇 점 올라 지금 몇 점인지 화면 위에 뜬다(bondPop). 전투 중에는 띄우지 않고 끝난 뒤에 모아서 보여 준다.
      오르는 양(이야기 한 장, SB): 대화 선택지 다섯 번 × 2(마음에 닿은 대답 4) · 기억 카드 두 장 × 8 · 이야기 속 전투 5, 센 전투 9 · 활동 6 · 길목 예제 두 문제 × 2(힌트를 보면 1). 더하면 48~60.
-       라이벌: 장마다 선택지 1 · 이야기 속 승부 1(이기든 지든), 마지막 장의 기억 카드 두 장 × 9 · 전투 10. 더하면 56~57.
-     오르는 양(그 밖): 자유 전투에서 고른 사람의 덮어 둔 문제를 그 사람 단원의 문제로 흩으면 4(FREEB) · 러시 B 1, A 2, S 3 · 따로 하는 승부를 이기면 2
+       라이벌: 모든 장에 나오므로 60 에 맞추지 않는다(2026-12-28 "라이벌 인연점수 올라가는게 너무 짜"). 선택지 19번 × 1(마음에 닿은 대답 2) · 이야기 속 승부 15번 × 2(이기면 3) · 마지막 장의 기억 카드 두 장 × 8 · 전투 10. 더하면 75~109.
+     오르는 양(그 밖): 자유 전투에서 고른 사람의 덮어 둔 문제를 그 사람 단원의 문제로 흩으면 4(FREEB) · 러시 B 1, A 2, S 3 · 따로 하는 승부는 이긴 단계에 따라 3 · 3 · 4 · 5 · 6 · 8(RDB), 지면 1
        · 기출과 기출 변형을 함께 맞히면 3점 3, 4점 7(KBOND. 힌트를 보고 맞히면 1, 2 · 맞힌 지 이레가 안 된 문항을 또 맞히면 0)
        · 예제를 맞히면 1(도장이 찍히면 3), 한 단원의 도장 세 개마다 3 더 · 그날 처음 말을 걸면 1 · 말 걸기의 질문에 답하면 2(마음에 닿으면 4) · 간식은 값 ÷ 10(반기는 것 +1, 곤란한 것 −1)
      이야기 속 전투와 놀이는 어느 단원으로 풀든 주는 인연이 같다. 그 사람의 단원이 힘을 쓰는 곳은 예제 풀이다(길목 · 도장 · 옷 · 인연).
      (2026-12-25 전에는 한 장에 100점쯤이 찼다. "퍼주는 느낌"이라는 말을 듣고 줄였다. 놀이·맞힌 문제마다·안 놓친 판의 점수는 없앴다.) */
   var BMAX = 200, BCAP0 = 60, BSTEPS = window.BOND_STEPS || [], BSC = window.BOND_SCENES || {}, BP = null, BNQ = [], BKEPT = 0;   // BKEPT: 방금 addBond 가 모아 둔 양(결과 표가 따로 알릴 때 읽는다)
   function bondLim(id) { return BMAX; }   // 장을 마치기 전에도 200까지 오른다. BCAP0(60)은 이야기만 따랐을 때의 가장 높은 합이지 한도가 아니다
-  var SB = { best: 4, low: 2, card: 8, b1: 5, b2: 9, act: 6, gate: 2, gateH: 1, rv: 1 };   // rv: 라이벌에게 한 가장 좋은 대답(그 밖의 대답은 0)
+  var SB = { best: 4, low: 2, card: 8, b1: 5, b2: 9, act: 6, gate: 2, gateH: 1, rv: 2, rl: 1, dw: 3, dl: 2 };   // 라이벌: rv 마음에 닿은 대답 · rl 그 밖의 대답 · dw 이야기 속 승부를 이겼을 때 · dl 졌을 때
   function bondOpen(id) { return id === rival() || !!met(id); }   // 이야기 밖의 일로 인연이 오르는 때: 그 사람을 만난 뒤(그 장의 첫 장면을 본 뒤). 라이벌은 처음부터.
   function bondKept(id) { return Math.max(0, Math.floor((S.bw && S.bw[id]) || 0)); }   // 모아 둔 양
   /* 장을 마친 사람에게, 그동안 모아 둔 몫을 한꺼번에 준다 */
@@ -976,7 +976,7 @@
         ch.querySelectorAll('button').forEach(function (b) {
           b.onclick = function (e) {
             e.stopPropagation(); if (!SV || SV.i !== idx || !SV.wait) return; SND.sfx('select'); var op = l.opts[+b.dataset.i]; ch.innerHTML = ''; whoLift(false); SV.wait = false;
-            if (SV && !SV.replay && spk) { S.like[spk] = (S.like[spk] || 0) + (op.a || 0); addBond(spk, spk === rival() ? (op.a >= 3 ? SB.rv : 0) : op.a >= 3 ? SB.best : op.a >= 1 ? SB.low : 0, false, !SV.side); }
+            if (SV && !SV.replay && spk) { S.like[spk] = (S.like[spk] || 0) + (op.a || 0); addBond(spk, spk === rival() ? (op.a >= 3 ? SB.rv : op.a >= 1 ? SB.rl : 0) : op.a >= 3 ? SB.best : op.a >= 1 ? SB.low : 0, false, !SV.side); }
             if (typeof op.on === 'function') op.on();
             if (SV) { SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(op.r || [])); next(); }
           };
@@ -2062,7 +2062,7 @@
     return plan;
   }
   /* 괴물의 버릇에 맞게 식의 차례에 표시를 붙인다(화면과 움직임은 fight.js).
-     beg 뒤따라올 부탁({ q, a, why, tx }) · armor 기사의 두 번째 식 · trio 꼬리 묶음 · key 열쇠(kfit 맞는 열쇠) · door 문 · last 마지막 한 칸 · pair 펼친 쪽 묶음 */
+     beg 뒤따라올 부탁({ q, a, why, tx }) · armor 기사의 두 번째 식 · trio 꼬리 묶음 · key 열쇠(kfit 맞는 열쇠) · door 문 · pnt 물감 묶음 · pair 펼친 쪽 묶음 */
   function twinOf(scope, a) {          // 답이 같은 다른 식(모양은 다르고 값은 같다). 마흔 번 안에 못 찾으면 없다
     for (var i = 0; i < 40; i++) {
       var c = MG.card(scope, { kinds: a.k, lv: lvCap, avoid: [a.gid] });
@@ -2128,6 +2128,20 @@
     return true;
   }
   if (DEV) window.__keyPlan = function (scope, av) { var p = [{}, {}, {}, {}, {}, {}], t0 = performance.now(), ok = keyPlan(p, scope, av || []); return { ms: performance.now() - t0, keys: ok ? p.slice(0, 3).map(function (x) { return { gid: x.card.gid, u: x.card.u, lv: x.card.lv, q: x.card.q, c: x.card.c || '', a: x.card.a, w: x.kw, fit: x.kfit }; }) : null }; };
+  /* 액자의 「물감」: 치기 식을 두 장씩 묶어 세우고(남으면 한 장), 사이사이에 다른 손동작 하나나 「덮어 둔 문제」를 끼운다. 여기서는 자리만 잡는다.
+     물감에 실을 식은 그것이 나올 때 fight.js 가 답을 정해 paintMix 로 뽑아 간다(남은 빈칸에 따라 맞는 답이 달라진다). 쓸 수 있는 답(1~9)이 다섯 가지가 안 되는 범위에서는 버릇 없이 간다(false). */
+  function paintLv(u) { return Math.min(2, lvCap(u)); }
+  function paintPlan(plan, scope, kinds, avoid) {
+    var n = plan.length, xs = plan.filter(function (x) { return x.elite; }), ok = kinds.split('').filter(function (k) { return k !== 'v' && hasKind(scope, k); }).join(''), ps = [], out = [], g = 0, i;
+    if (n < 3 || MG.cardNums(scope, paintLv).length < 5) return false;
+    if (!xs.length && ok && n > 4) xs.push(waveItem(scope, ok, avoid));
+    for (i = xs.length; i < n; i++) { if ((i - xs.length) % 2 === 0) { ps.push([]); g++; } ps[ps.length - 1].push({ card: plan[i].elite ? waveItem(scope, 'v', avoid).card : plan[i].card, ghostAt: 9, hint: '', pnt: g }); }
+    if (xs.length && BT && BT.wn > 1 && Math.random() < .3) out.push(xs.shift());      // 가끔은 다른 손동작이 먼저 온다
+    while (ps.length || xs.length) { if (ps.length) out = out.concat(ps.shift()); if (xs.length) out.push(xs.shift()); }
+    plan.length = 0; out.forEach(function (x) { plan.push(x); });
+    return true;
+  }
+  function paintMix(scope) { return function (v, avoid) { var c = (Math.random() < .6 && MG.cardOf(scope, v, { lv: 1, avoid: avoid })) || MG.cardOf(scope, v, { lv: paintLv, avoid: avoid }); return c ? itemOf(c) : null; }; }
   function gimPlan(plan, scope, kinds, gim, glv, avoid) {
     var n = plan.length, i, f, made = 0, x;
     function free(lo, hi) { var a = []; for (var j = Math.max(0, lo); j <= Math.min(n - 1, hi); j++) if (!plan[j].elite && !plan[j].tut) a.push(j); return shuf(a); }
@@ -2137,10 +2151,7 @@
     else if (gim === 'key') return keyPlan(plan, scope, avoid);
     else if (gim === 'door') { free(1, n - 1).slice(0, glv > 1 ? 2 : 1).forEach(function (j) { plan[j].door = true; }); }
     else if (gim === 'shot') { free(1, n - 1).slice(0, glv > 1 ? 2 : 1).forEach(function (j) { plan[j].ball = true; }); }      // 「공」 식: 물결에 하나(센 판은 둘). 맨 처음 식은 피한다
-    else if (gim === 'last' && n >= 3) {
-      i = n - 2; if (plan[i].elite) { f = free(1, n - 1); if (f.length) { x = plan[i]; plan[i] = plan[f[0]]; plan[f[0]] = x; } }
-      if (!plan[i].elite) plan[i].last = true;
-    }
+    else if (gim === 'paint') return paintPlan(plan, scope, kinds, avoid);
     else if (gim === 'twin') {
       for (i = 0; i + 1 < n; i += 2) {
         var a = plan[i], b = plan[i + 1];
@@ -2202,7 +2213,8 @@
       box: $('#battle'), n: plan.length, fall: 16.5 * S.pc * wez, gap: 5.3 * S.pc * wez, maxOn: S.pc <= .98 ? 3 : 2, bg: BGs.draw(mi.bg), sub: fill(mi.sub), name: mi.name, hp: BT.hp / BT.max * 100,
       flee: o.story ? '물러나기' : '그만하기', mon: mi.img, hearts: [BT.hearts, BT.maxHearts], gauge: BT.gauge, need: needOf(pid), keepHalf: bondOk(pid) && bond(pid) >= 140,
       partner: fd ? { css: function (e) { return fcss(pid, e); } } : null, assist: fd ? fd.as : null, gim: gim, glv: glv, gst: BT.gst,
-      whisper: o.story && own.w ? own.w[wn % own.w.length] : '', note: gim && (o.boss || wn < 2) ? note : '', teach: !!(plan[0] && plan[0].tut), first: DEV && window.__wfirst ? window.__wfirst : o.story && own.w ? 2500 : 700,
+      nums: gim === 'paint' ? MG.cardNums(BT.scope, paintLv) : null, mix: gim === 'paint' ? paintMix(BT.scope) : null, arts: FD.arts, frm: gim === 'paint' && o.owner !== 'c04' ? monSrc('c04') : '',
+      whisper: o.story && own.w ? own.w[wn % own.w.length] : '', note: gim && (o.boss || wn < 2) ? note : '', teach: !!(plan[0] && plan[0].tut), first: DEV && window.__wfirst ? window.__wfirst : gim === 'paint' && note && (o.boss || wn < 2) ? 4000 : o.story && own.w ? (gim === 'paint' ? 3300 : 2500) : 700,      // 액자는 아래쪽에 서 있어서 알림 글이 위에 뜬다. 글이 물러난 다음에 첫 식을 낸다
       next: function (i) { return plan[i] || null; },
       bark: function (ev) { return barkOf(pid, ev); },
       onFlee: fleeAsk, onFull: function () { fullTip(W); },
@@ -2438,9 +2450,9 @@
     function key(e) {
       if (!box.isConnected || !box.offsetParent) { document.removeEventListener('keydown', key); return; }
       if (handle.gone || HELP) return;
-      if (done) { if (e.key === 'Enter' && $('#cont', box)) $('#cont', box).click(); return; }
+      if (done) { if (e.key === 'Enter' && $('#cont', box)) { e.preventDefault(); $('#cont', box).click(); } return; }      // preventDefault: 방금 누른 「개념 · 푸는 방법 보기」 단추에 초점이 남아 있으면 Enter 가 그 단추까지 누른다
       if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === '/') press('F'); else if (e.key === 'r' || e.key === 'R') press('R'); else if (e.key === '>' || e.key === 'ArrowRight' || e.key === 'Tab') { e.preventDefault(); press('N'); } else if (e.key === 'ArrowLeft') press('B');
-      else if (e.key === '-') press('−'); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') press('OK'); else if (e.key === 'Escape' && o.onBack) press('←');
+      else if (e.key === '-') press('−'); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') { e.preventDefault(); press('OK'); } else if (e.key === 'Escape' && o.onBack) press('←');
     }
     document.addEventListener('keydown', key);
     return handle;
@@ -2450,7 +2462,7 @@
   /* 따로 하는 라이벌 승부의 단계. 1~3단계는 눈으로 보고 암산으로 풀리는 문제를 상대보다 먼저 푸는 승부다(pace 가 작을수록 상대가 빠르다).
      4단계부터는 써서 풀어야 하는 문제(계산 · 수능 기출)라 시간제한이 없다(free): 세 문제 가운데 둘을 맞히면 이긴다.
      이야기 속 승부(DST)도 암산 하나에 개념 둘이고, 써서 푸는 문제는 내지 않는다. */
-  var RLV = [{ n: '몸풀기', t: [1, 1, 1], pace: 2 }, { n: '기본기', t: [2, 1, 2], pace: 1.6 }, { n: '맞수', t: [2, 2, 2], pace: 1.2 }, { n: '진검승부', t: [3, 3, 3], free: 1 }, { n: '한 수 위', t: [4, 4, 4], free: 1 }, { n: '끝장', t: [5, 5, 5], free: 1 }], DUT = { 1: 20, 2: 30 }, DTN = { 1: '암산', 2: '개념', 3: '계산', 4: '기출 3점', 5: '기출 4점' }, DST = [1, 2, 2];
+  var RLV = [{ n: '몸풀기', t: [1, 1, 1], pace: 2 }, { n: '기본기', t: [2, 1, 2], pace: 1.6 }, { n: '맞수', t: [2, 2, 2], pace: 1.2 }, { n: '진검승부', t: [3, 3, 3], free: 1 }, { n: '한 수 위', t: [4, 4, 4], free: 1 }, { n: '끝장', t: [5, 5, 5], free: 1 }], DUT = { 1: 20, 2: 30 }, DTN = { 1: '암산', 2: '개념', 3: '계산', 4: '기출 3점', 5: '기출 4점' }, DST = [1, 2, 2], RDB = [3, 3, 4, 5, 6, 8];   // RDB: 따로 하는 승부의 단계마다 이겼을 때의 인연
   function rivalPage() {
     var r = rivalDef(), top = S.rvl || 0, g = given(r.id);
     var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">3문제 가운데 2판을 먼저 따면 이긴다. 1~3단계는 눈으로 보고 암산으로 풀리는 문제를 ' + esc(g) + '보다 먼저 푸는 승부이고, 단계가 오를수록 ' + esc(g) + '의 풀이가 빨라진다. 4단계부터는 써서 푸는 문제와 수능 기출이라 시간제한이 없다. 한 단계를 이기면 다음 단계가 열리고, 처음 이긴 단계마다 ' + esc(g) + '의 옷을 한 벌 받는다.</p><div class="kv" style="margin:0 16px 8px"><span>전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="rlvs">' +
@@ -2482,7 +2494,7 @@
       function end(ok, msg) { if (ok) me++; else { rv++; SND.sfx('hurt'); } var m = $('#bmsg'); if (m) m.innerHTML = '<b>' + esc(msg) + '</b>'; h.sol(true); h.after(function () { if (me >= 2 || rv >= 2) finish(); else play(); }); }
     }
     function finish() {
-      var won = me > rv; SND.bgm(null); SND.sfx(won ? 'win' : 'lose'); if (won) S.duel.W++; else S.duel.L++; var first = !!(LV && won && lv > (S.rvl || 0)); if (first) S.rvl = lv; grantPlayerOutfits(); addChalk(LV ? (won ? 6 + 2 * lv : 2) : won ? 15 : 5); if (!LV || won) addBond(r.id, LV ? 2 : 1); save();
+      var won = me > rv; SND.bgm(null); SND.sfx(won ? 'win' : 'lose'); if (won) S.duel.W++; else S.duel.L++; var first = !!(LV && won && lv > (S.rvl || 0)); if (first) S.rvl = lv; grantPlayerOutfits(); addChalk(LV ? (won ? 6 + 2 * lv : 2) : won ? 15 : 5); addBond(r.id, LV ? (won ? RDB[lv - 1] : 1) : won ? SB.dw : SB.dl); save();
       var lines = won ? r.duelWin : r.duelLose;
       el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + (won ? '승리!' : '패배') + '</b> · 전적 ' + S.duel.W + '승 ' + S.duel.L + '패</div><div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(fill(lines[Math.floor(Math.random() * lines.length)])) + '</div>' + (first ? '<div class="line" style="font-size:14px;color:var(--chalk)">' + lv + '단계를 처음 이겼다. ' + (lv < 6 ? (lv + 1) + '단계가 열렸다.' : '마지막 단계까지 이겼다.') + '</div>' : '') + '<div style="padding:12px;margin-top:auto"><button class="btn y" id="dok" style="width:100%">계속</button></div>';
       $('#dok').onclick = function () { done(won); };

@@ -2,6 +2,7 @@
 //   as  : 도움 기술(게이지가 차면 얼굴을 눌러 쓴다). type = slow 느리게 · freeze 멈춤 · clear 아래 둘 치우기 · mark 실마리 보이기 · double 다음 넷 두 배 · shield 한 번 막기 · heal 하트 반 칸
 //   gim : 그 인물의 괴물이 부리는 버릇(기믹). 뜻은 맨 위 gim 표와 fight.js 의 머리말에 있다. 마지막 싸움의 「백지」는 옆에 선 사람의 괴물을 흉내 낸다.
 //   asks: 「접다 만 종이학」의 부탁 쪽지에 붙는 말
+//   arts: 「비어 있는 액자」에 걸리는 작은 그림. n 이름(화면에는 안 나온다), p 색, m 가로 16 × 세로 12 점. 한 칸은 4 × 4 점이라 그림 하나가 12칸이다
 //   reqs: 부탁 쪽지에 실리는 식. 단원마다 [식, 답(값이 없는 식이면 null), 가린 뒤에 보여 줄 한 줄]. 값이 있는 식은 풀어 주고, 값이 없는 식만 거절한다
 //   w   : 괴물이 속삭이는 말 = 그 인물이 미뤄 온 걱정의 목소리 (이야기 전투에서만)
 //   b   : 옆에서 하는 말. start 시작 · combo 연속 · hurt 식이 닿음 · assist 도움 · gim 괴물의 버릇을 깨뜨림 · perf 하나도 안 놓침 · ok 막아 냄 · bad 여럿 닿음
@@ -21,10 +22,20 @@ window.FIGHTDATA = {
     twin: { name: '펼친 쪽', note: '식이 두 쪽씩 온다. 값이 같은 두 쪽은 한 번에 덮인다' },
     letter: { name: '3줄 편지', note: '받아칠 때마다 한 줄. 3줄이 차면 편지가 날아간다' },
     door: { name: '문', note: '「문」에 실린 식은 도중에 가 버린다. 그 전에 받아치면 큰 피해' },
-    last: { name: '마지막 한 칸', note: '금빛 액자의 식을 맨 마지막에 받아치면 그림이 완성된다' },
+    paint: { name: '빈칸 채우기', note: '「물감」 식은 답만큼 칸을 칠한다. 빈칸을 딱 맞게 채우면 그림이 완성된다' },
     stars: { name: '별자리', note: '3초 안에 이어서 받아치면 별이 이어진다. 피해가 2배' },
     steal: { name: '가로채기', note: '늦으면 그림자가 식을 가로챈다. 뺏기면 괴물이 자란다' }
   },
+  arts: [
+    { n: '노을 바다', p: { a: '#3b2a6b', b: '#7a3b8f', c: '#d4558a', d: '#f58a5b', e: '#ffd166', f: '#fff3bf', g: '#2b4c8c', h: '#3f6fb5', i: '#ffb36b', j: '#1f3566' }, m: ['aaaaaaaaaaaaaaaa', 'aaaabbbbbbbbaaaa', 'bbbbbbbbbbbbbbbb', 'bbbccccccccccbbb', 'ccccccceeccccccc', 'cccccceeeecccccc', 'dddddeeffeeddddd', 'dddddeffffeddddd', 'gggggiiiiiiggggg', 'ghhgggiiiiggghhg', 'gggjgggiigggjggg', 'jjggjjgiigjjggjj'] },
+    { n: '초승달', p: { a: '#171c4a', b: '#26337a', c: '#fff0a8', e: '#ffffff', f: '#0f1d2e', g: '#1d3f55' }, m: ['aaaaaaaaaaaeaaaa', 'aaeaaaaaaaaaaaaa', 'aaaaaacccaaaaaea', 'aeaaacccaaaaaaaa', 'aaaaaccaaaaaaaaa', 'bbbbbccbbbbbbebb', 'bbbbbcccbbbbbbbb', 'bbebbbcccccbbbbb', 'bbbbbbbbbbbbgggb', 'bggggbbbbbggffgg', 'gffffggbbggfffff', 'fffffffggfffffff'] },
+    { n: '사과 한 알', p: { a: '#bfe3d0', b: '#c98b5a', r: '#e5484d', h: '#ffc2c2', d: '#b3262e', g: '#4caf50', s: '#6b4226', t: '#a66f42' }, m: ['aaaaaaaaaaaaaaaa', 'aaaaaaaasggaaaaa', 'aaaaaaaasgaaaaaa', 'aaaaarrrsrrraaaa', 'aaaarhhrrrrrraaa', 'aaaarhrrrrrrdaaa', 'aaaarrrrrrrrdaaa', 'aaaarrrrrrrrdaaa', 'bbbbbrrrrrrdbbbb', 'bbbbbbddddddbbbb', 'bbbbttttttttbbbb', 'bbbbbbbbbbbbbbbb'] },
+    { n: '언덕 위의 집', p: { a: '#9fdcf5', w: '#ffffff', g: '#7ccb55', h: '#4a9e47', c: '#fff1d0', r: '#d9534f', d: '#7a4a2b', y: '#ffd93b' }, m: ['aaaaaaaaaaaaayya', 'aawwaaaaaaaaayya', 'awwwwaaaaaaaaaaa', 'aaaaaaaaraaaaaaa', 'aaaaaaarrraaawwa', 'aaaaaarrrrraawww', 'aaaaaacccccaaaaa', 'aaagggccdccgggaa', 'ggggggccdccggggg', 'gggggggggggggggg', 'hhggggghhgggghhh', 'hhhhhhhhhhhhhhhh'] },
+    { n: '화분 하나', p: { a: '#fff2c6', p: '#ff8fb8', q: '#e0608f', y: '#ffd23f', g: '#4c9f50', o: '#c9713d', k: '#a85528' }, m: ['aaaaaaappaaaaaaa', 'aaaaappppppaaaaa', 'aaaaappyyppaaaaa', 'aaaapppyypppaaaa', 'aaaaappppppaaaaa', 'aaaaaaaqqaaaaaaa', 'aaaaaaaggaaaaaaa', 'aaaaggaggaggaaaa', 'aaaaagggggggaaaa', 'aaaaaooooooaaaaa', 'aaaaaokkkkoaaaaa', 'aaaaaaooooaaaaaa'] },
+    { n: '고양이', p: { a: '#8d7bd6', o: '#f2a65c', s: '#c9762c', e: '#2b1d3a', p: '#ffb3c7', w: '#fff3e0', n: '#e86a92' }, m: ['aaaoaaaaaaaaoaaa', 'aaoooaaaaaaoooaa', 'aaopooaaaaoopoaa', 'aaooooossoooooaa', 'aaoooooosooooooa', 'aaooeeooooeeooaa', 'aaooeeooooeeooaa', 'aaooooownwooooaa', 'aassowwwwwwossaa', 'aaooowwnnwwoooaa', 'aaaooowwwwoooaaa', 'aaaaaooooooaaaaa'] },
+    { n: '무지개', p: { a: '#bfe9ff', r: '#ff5a5f', o: '#ff9f43', y: '#ffe066', g: '#5ecb6b', b: '#4d96ff', v: '#8a63d2', w: '#ffffff', k: '#8fd18a' }, m: ['aaaaaaaaaaaaaaaa', 'aaaarrrrrrrraaaa', 'aarrooooooooorra', 'arroyyyyyyyyorra', 'aroyygggggggyora', 'royggbbbbbbggyor', 'oygbbvvvvvvbbgyo', 'oygbvvaaaavvbgyo', 'wwwwvaaaaaavwwww', 'wwwwwaaaaaawwwww', 'kwwwkkkkkkkkwwwk', 'kkkkkkkkkkkkkkkk'] },
+    { n: '물고기', p: { a: '#3aa6e0', b: '#2380c2', o: '#ff9f43', k: '#e0741a', w: '#ffffff', e: '#14213d', c: '#c8ecff', g: '#3fa34d', s: '#f3d9a0' }, m: ['aaaaaaaaaaaaaaca', 'aaaaaaaaaaaaacaa', 'aaaaaaooooaaaaaa', 'aoaaaoowoowaaaca', 'aooaooowooweoaaa', 'aaooooowoowooooa', 'bbkkooowoowookbb', 'bkkbbkowkowkbbbb', 'bkbbbbkkkkbbbgbb', 'bbgbbbbbbbbbbgbb', 'bggbbbbbbbbbggbb', 'ssssssssssssssss'] }
+  ],
   asks: ['이 값 좀 대신 구해 줘', '이것도 해 줄 수 있지?', '금방 되잖아, 이것 좀', '너밖에 없어서 그래', '바쁘겠지만 이것만', '저번에도 해 줬잖아', '딱 이것만 봐 줘', '급해서 그래, 이 값 좀'],
   reqs: {
     A1: [
@@ -277,14 +288,14 @@ window.FIGHTDATA = {
     }
   },
   c04: {
-    as: { type: 'double', name: '덧칠' }, gim: 'last',
+    as: { type: 'double', name: '덧칠' }, gim: 'paint',
     w: ['“한 칸만 남겨. 안 끝나면 평가도 없잖아.”', '“그때 그 그림이 내 최고면 어떡해.”', '“이 파랑도 아니야. 7번째도 아니라고.”'],
     b: {
       start: ['시작해! 난 물감 개고 있을게. 빛만 가리지 마!', '가 봐! 선은 한 번에 긋는 거야!'],
       combo: ['오, 지금 색 좋다! 아니, 손이 좋다고!', '망설임이 없네! 그런 선이 제일 예뻐.'],
       hurt: ['앗, 번졌다! 괜찮아, 덧칠하면 돼!', '한 군데 삐끗! 멀리서 보면 안 보여!'],
       assist: ['여기 덧칠한다! 색이 2배로 올라올 거야!'],
-      gim: ['마지막 칸을 칠했어! 끝났다고 해도 되지?', ['남겨 둔 칸을 맨 끝에 채웠네. …그거 어떻게 해?', 'n']],
+      gim: ['딱 맞았어! 반 톤도 안 넘쳤어! 끝났다고 해도 되지?', ['빈칸을 딱 맞게 채웠네. …그거 어떻게 해?', 'n']],
       perf: ['빈칸이 하나도 없어! …쳇, 나보다 낫네.', '완성! 완성이라고 말하면 이런 기분이구나.'],
       ok: ['이 칸 끝! 마르기 전에 다음 칸 가자!'],
       bad: [['망친 그림도 끝낸 그림이야. 난 그게 부럽던데.', 'n'], ['붓 놔! 눈이 쉬어야 색이 보이는 거야.', 'n']],

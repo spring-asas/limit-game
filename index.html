@@ -617,12 +617,16 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .field.wvf.fev{box-shadow:inset 0 0 0 2px #f2d45c,inset 0 0 46px #ff5a6e99}
 .field.wvf.shd .wvdesk{border-top-color:var(--sky);box-shadow:0 -5px 14px #7fd3f5aa}
 /* ── 괴물의 버릇(기믹): 식에 붙는 표시. 글은 가리지도 깜박이지도 않는다 ── */
-.gt.shw{background:#9a97c9}.gt.dor{background:#d9a95b}.gt.lst,.gt.kyc{background:var(--chalk)}.gt.kni{background:#d6d2f5}.gt.kni.chk{background:var(--red)}.gt.pg{background:#eadfc4}.gt.ask{background:#fff}.gt.bal{background:#f2a65c}
+.gt.shw{background:#9a97c9}.gt.dor{background:#d9a95b}.gt.kyc{background:var(--chalk)}.gt.pnt{min-width:76px;text-align:center;background:linear-gradient(90deg,#ff9ec7,#ffd98a 50%,#8fdcf7)}.gt.pnt b{font-size:12.5px}.gt.pnt.dry{visibility:hidden}.gt.kni{background:#d6d2f5}.gt.kni.chk{background:var(--red)}.gt.pg{background:#eadfc4}.gt.ask{background:#fff}.gt.bal{background:#f2a65c}
 .en.shw .enb{border-color:#9a97c9;background:#0c0a1ff5}
 .en.dor .enb{border-color:#d9a95b;border-width:3px;border-radius:14px 14px 4px 4px}
-.en.lst .enb{border:3px double var(--chalk);box-shadow:0 4px 0 #0009,0 0 10px #f2d45c88}
-.en.lst.rdy .enb{box-shadow:0 4px 0 #0009,0 0 0 2px #f2d45c,0 0 18px #f2d45c}
-.en.lst.rdy .gt.lst{background:#fff3b0;font-weight:700}
+.en.pnt .enb{border-color:#ffb99a}
+/* 액자(하린): 괴물 그림의 투명한 가운데에 그림판을 끼운다 */
+.mon.wvmon.pnt,.wvf.say .mon.wvmon.pnt{top:auto;bottom:16px;width:192px;height:192px;margin:0 0 0 -96px;opacity:.94;transform-origin:50% 88%;animation:gbob 1.2s steps(1) infinite}.mon.wvmon.pnt.spit{animation:gbob 1.2s steps(1) infinite,gspit .3s}.mon.wvmon.pnt.fin{opacity:1;filter:drop-shadow(0 0 9px #ffe9a8)}
+@keyframes gbob{50%{transform:scaleY(.985)}}@keyframes gspit{40%{transform:scale(1.04)}}
+.gart{position:absolute;left:25%;top:25%;width:50%;height:37.5%;display:block}.gart.off{transform:translateY(34px) rotate(9deg);opacity:0;transition:transform .5s ease-in,opacity .5s ease-in}
+.gdrop{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;z-index:1;pointer-events:none;box-shadow:0 0 0 1.5px #1d1a22aa;transition:transform .23s ease-in,opacity .03s linear}
+.wvf.gpa .wvban{top:15%}.wvf.gpa .wvwh{top:21%}.wvg u{text-decoration:none;font-size:14px;line-height:1;font-weight:700}
 .en.kni .enb{border-color:#d6d2f5}.en.kyc .enb{border-color:#ffd76a;background:#2b2210f2;box-shadow:0 4px 0 #0009,0 0 10px #f2d45c99}.en.kyc.dud .enb{border-color:var(--chalk);background:#191638f2;box-shadow:0 4px 0 #0009}.en.dud .gt.kyc{background:#8a86b8}.en.pg .enb{border-color:#eadfc4}.en.bal .enb{border-color:#f2a65c}.en.stl .enb{border-color:#9a97c9}
 .en.ask{min-width:156px}
 .en.ask .enb{background:#fffbe9;border-color:#fff;color:#2a2440}
@@ -677,7 +681,7 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .wvmiss .m1{padding:5px 0;border-bottom:1px dashed #3b3770}.wvmiss .m1:last-child{border-bottom:0}
 .wvmiss .m1 .a{color:var(--chalk)}.wvmiss .m1 .w{display:block;color:var(--dim);font-size:12.5px}
 .rgrade{font-family:Galmuri14;font-size:54px;line-height:1.1;color:var(--chalk);text-shadow:3px 3px 0 #0009}
-@media (max-height:740px){.wvpt{width:44px;height:44px}.wvpt>span{--s:38px;width:38px;height:38px}.mon.wvmon{width:132px;height:132px;margin:-66px 0 0 -66px}}
+@media (max-height:740px){.wvpt{width:44px;height:44px}.wvpt>span{--s:38px;width:38px;height:38px}.mon.wvmon{width:132px;height:132px;margin:-66px 0 0 -66px}.mon.wvmon.pnt,.wvf.say .mon.wvmon.pnt{width:144px;height:144px;margin:0 0 0 -72px;bottom:22px}}
 /* 어디서나 여는 설정 단추(오른쪽 위). 학교 화면은 위 띠의 「⚙ 설정」이 같은 자리에 있어 숨긴다. */
 #gopt{position:absolute;right:8px;top:calc(8px + var(--safe-t));z-index:40;width:34px;height:34px;padding:0;border-radius:50%;background:#0f0e26d9;border:1px solid #ffffff38;color:#d8d4f0;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center}
 #gopt:active{transform:scale(.92)}
@@ -816,14 +820,14 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 </div>
 <script src="js/boot.js?v=0b1bc86816"></script>
 <script src="lib/katex/katex.min.js?v=fa140498b8"></script>
-<script src="js/math.js?v=b17ee1d687"></script>
+<script src="js/math.js?v=a90fde6831"></script>
 <script src="js/tex.js?v=d76c86cebd"></script>
 <script src="js/bg.js?v=99db15cf75"></script>
 <script src="js/story_extra.js?v=42e0ed9358"></script>
-<script src="js/concepts.js?v=bd80756c0a"></script>
+<script src="js/concepts.js?v=3f2abc7ae7"></script>
 <script src="js/learn.js?v=b2bba2001a"></script>
-<script src="js/lessons.js?v=3cae3caf64"></script>
-<script src="js/lessons_a.js?v=b58072e932"></script>
+<script src="js/lessons.js?v=9f94f81136"></script>
+<script src="js/lessons_a.js?v=271aeee65c"></script>
 <script src="js/lessons_p.js?v=e2d7f0bde9"></script>
 <script src="js/charm.js?v=8de8b5f43a"></script>
 <script src="js/outfits.js?v=049e7a0416"></script>
@@ -834,9 +838,9 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/keepart.js?v=71147b7ae5"></script>
 <script src="js/kice.js?v=b13147afae"></script>
 <script src="js/cloud.js?v=a5e99ae174"></script>
-<script src="js/fight.js?v=6a98a8ffd9"></script>
-<script src="js/fightdata.js?v=afa299040b"></script>
+<script src="js/fight.js?v=d90f902666"></script>
+<script src="js/fightdata.js?v=c00690d045"></script>
 <script src="js/pets.js?v=2ed6b31f6b"></script>
-<script src="js/game.js?v=cbe7f9d3cd" data-story="eee55ebe29"></script>
+<script src="js/game.js?v=97da9a8c6c" data-story="eee55ebe29"></script>
 </body>
 </html>
