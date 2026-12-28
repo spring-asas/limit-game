@@ -783,7 +783,7 @@
     o = o || {};
     show('story');
     if (SV) clearInterval(SV.typing);   // 앞 장면이 글자를 찍던 중이었다면 그 타이머를 먼저 끈다
-    SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, old: o.seen === undefined ? !!o.replay : !!o.seen, nu: false, lock: false, side: !!o.side, last: null, bg: o.bg || 'class', abort: o.abort || null, wov: o.wov || null, who: o.who || null, kp: o.kp !== false, rc: o.rc || '', hr: 0, rd: 0, t0: 0, pk: null }; $('#story').classList.toggle('kp', SV.kp);   // side: 이야기 밖의 장면(말 걸기). 여기서 고른 대답은 이야기 몫으로 세지 않는다
+    SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, old: o.seen === undefined ? !!o.replay : !!o.seen, nu: false, lock: false, flow: !!o.flow, side: !!o.side, last: null, bg: o.bg || 'class', abort: o.abort || null, wov: o.wov || null, who: o.who || null, kp: o.kp !== false, rc: o.rc || '', hr: 0, rd: 0, t0: 0, pk: null }; $('#story').classList.toggle('kp', SV.kp); $('#story').classList.toggle('flow', flowOn());   // side: 이야기 밖의 장면(말 걸기). 여기서 고른 대답은 이야기 몫으로 세지 않는다
     /* 장면 중간 저장: 도중에 페이지를 떠났다가 돌아오면 보던 줄부터 이어진다. */
     SV.key = (o.replay || o.keep === false || !S) ? null : [S.ch, S.node, lines.length, String((lines[0] && lines[0].t) || '').slice(0, 14)].join('|');
     if (SV.key && S.rs && S.rs.key === SV.key && S.rs.q && S.rs.i > 0) {      // 그사이에 대사가 바뀐 장면이면(지금 글에만 있는 줄이 있다) 보던 자리를 버리고 처음부터 본다
@@ -1002,15 +1002,21 @@
   window.addEventListener('pagehide', rdPut); document.addEventListener('visibilitychange', function () { if (document.hidden) rdPut(); });
   function slowRead() { return !(SV && SV.old) && !(DEV && window.__quick); }
   function isNew(l) { return !!(l && l.t && !l.game && slowRead() && !rdSet()[rdOf(l)]); }
+  /* 저절로 흐르기(진엔딩을 처음 볼 때): 첫 줄부터 마지막 글까지 누르지 않아도 읽을 만한 빠르기로 넘어간다. 눌러도 빨라지지 않고, 고를 말과 손으로 하는 놀이만 기다린다.
+     "맨마지막도 터치해서 후루룩 지나가는 느낌이야. 좀 더 여운있게", "맨마지막 시작부분 부터 그렇게 해도 될 거 같아."(2026-12-28). 줄의 rest 는 그 줄에서 더 머무는 시간(초) */
+  function flowOn() { return !!(SV && SV.flow) && !(DEV && window.__quick); }
+  function flowMs(n, rest) { return ((1000 + n * 88) * (S.opt.speed === 0 ? 1.25 : S.opt.speed === 2 ? .85 : 1) + (rest || 0) * 1000) * (DEV && window.__rdk || 1); }
+  function flowTip() { var b = $('#sbox'); b.classList.add('tip'); clearTimeout(flowTip.t); flowTip.t = setTimeout(function () { b.classList.remove('tip'); }, 1500); }
   function readMs(n) { return (300 + n * 45) * (DEV && window.__rdk || 1); }
   /* 처음 보는 말을 붙들고 있는 시계. 창이나 안내가 떠 있는 동안에는 멈춘다. 자동으로 넘길 때는 1초에 10글자를 읽는 빠르기로 기다린다 */
   function readHold(l, t) {
     var me = SV, i = SV.i, e = 0, end = 0, last = Date.now(), op = !!(l.opts && l.opts.length), calm = (800 + t.length * 100) * (S.opt.speed === 0 ? 1.25 : S.opt.speed === 2 ? .85 : 1);
-    SV.lock = true; $('#sbox').classList.add('nogo');
+    var flow = flowOn(), stay = flow ? flowMs(t.length, l.rest) : 0, tail = flow ? flowMs(4, l.rest) : 0; SV.lock = true; $('#sbox').classList.add('nogo');
     var iv = setInterval(function () {
       if (SV !== me || SV.i !== i) { clearInterval(iv); return; }
       var now = Date.now(), dt = Math.min(250, now - last); last = now; if (HELP || document.hidden || document.querySelector('#stage .modal')) return;
       e += dt; if (SV.typing) { end = e; return; }
+      if (flow) { if (op ? e < Math.max(readMs(t.length) * 1.5, end + readMs(4)) : e < Math.max(stay, end + tail)) return; clearInterval(iv); SV.lock = false; rdAdd(l); if (op) SV.showOpts(); else next(); return; }
       if (SV.lock) { if (e < Math.max(readMs(t.length), end + readMs(0) * .83)) return; SV.lock = false; rdAdd(l); if (op) { clearInterval(iv); SV.showOpts(); return; } $('#sbox').classList.remove('nogo'); }
       if (!SV.auto) { clearInterval(iv); return; }
       if (e >= Math.max(calm, end + 900)) { clearInterval(iv); next(); }
@@ -1042,7 +1048,7 @@
     if (SV.wait) { if (SV.showOpts) SV.showOpts(); return; }
     paceMark(); SV.i++;
     if (SV.i >= SV.q.length) { var d = SV.done, rc = SV.hr > SV.rd && SV.hr >= 60 ? SV.rc : ''; if (SV.key && S.rs && S.rs.key === SV.key) delete S.rs; petHide(true); SV = null; save(); rdPut(); if (rc && recapCard(rc, d)) return; if (d) d(); return; }
-    var l = SV.q[SV.i]; syncMusic(); petFlags(); SV.nu = isNew(l); $('#story').classList.toggle('nosk', SV.nu);
+    var l = SV.q[SV.i]; syncMusic(); petFlags(); SV.nu = isNew(l) || (flowOn() && !l.game); $('#story').classList.toggle('nosk', SV.nu);
     if (l.game) { if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); } SV.fast = false; SV.game = true; clearInterval(SV.typing); SV.typing = null; $('#choices').innerHTML = ''; $('#story').classList.add('gaming'); showPic(); petSet({ w: '' }, '', true); return mini(l, function (lines) { $('#story').classList.remove('gaming'); if (!SV) return; SV.game = false; tune(SV.mus, SV.who); SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(lines || [])); next(); }); }
     var w = l.w, t = fill(l.t);
     var nb = bgOf(l, t); if (nb) { if (nb !== SV.bg) SV.pn++; setBg(nb); }
@@ -1069,7 +1075,7 @@
     else {
       var n = 0, el = $('#stext'); el.textContent = '';
       var jump = {}; t.replace(GLUET, function (m, at) { for (var q = at + 1; q < at + m.length; q++) jump[q] = at + m.length; return m; });   // 숫자와 단위는 한 번에 찍는다(찍히다가 다음 줄로 옮겨 가지 않게)
-      var sp = S.opt.speed === 2 ? 8 : S.opt.speed === 0 ? 38 : 22;
+      var sp = S.opt.speed === 2 ? 8 : S.opt.speed === 0 ? 38 : 22; if (flowOn()) sp = Math.round(sp * 1.4 * (DEV && window.__rdk || 1));
       var pc = w !== 'me' && id && PACE[id] ? PACE[id] : null, rest = 0, hold = 0;   // rest: 말 가운데 쉼에서 쉬는 박자 수(보통 빠르기에서 0.25초쯤) · hold: 남은 쉬는 박자
       if (pc) { sp = Math.max(5, Math.round(sp * pc[0])); if (pc[1]) rest = Math.min(6 + Math.round(80 / sp), Math.max(2, Math.round(1500 / (sp * Math.max(1, t.split('…').length - 2)))));   // 쉼이 많은 줄은 쉼마다 짧게 쉬어, 한 줄에서 쉬는 시간이 모두 1.5초쯤을 넘지 않는다
         lag = Math.min(900, Math.max(0, t.length * (sp - 22)) + (t.split('…').length - 1) * rest * sp); }
@@ -1111,7 +1117,7 @@
   }
   function autoNext() { if (SV && SV.auto && !SV.nu && !(SV.q[SV.i].opts)) setTimeout(function () { if (HELP) return autoNext(); if (SV && SV.auto && !SV.typing && !$('#choices').innerHTML) next(); }, 1300); }
   var TAPT = 0;   // 두 번 연달아 눌린 것(0.14초 안)은 한 번으로 친다: 글을 다 띄우려던 손이 다음 말까지 넘겨 버리지 않게
-  $('#story').addEventListener('click', function (e) { if ((SV && SV.game) || e.target.closest('.skip') || e.target.closest('#choices button')) return; if ($('#choices').innerHTML) return; if (e.isTrusted) { if (Date.now() - TAPT < 140) return; TAPT = Date.now(); } SND.unlock(); next(); });
+  $('#story').addEventListener('click', function (e) { if ((SV && SV.game) || e.target.closest('.skip') || e.target.closest('#choices button')) return; if ($('#choices').innerHTML) return; if (e.isTrusted) { if (Date.now() - TAPT < 140) return; TAPT = Date.now(); } SND.unlock(); if (flowOn() && SV.lock) return flowTip(); next(); });
   $('#slog').onclick = function (e) { e.stopPropagation(); logOpen(); };
   $('#sfast').onclick = function (e) { e.stopPropagation(); SND.unlock(); skipAhead(); };
   $('#sout').onclick = function (e) { e.stopPropagation(); goBack(); };
@@ -1948,17 +1954,18 @@
   function truthPets() { var o = { c01: 0, c16: 0 }; D.chars.forEach(function (c) { o[c.id] = 0; }); return o; }   // 상태창이 닫히고 1년이 지난 뒤라 괴물은 보이지 않는다
   function runTruth(again) {
     TQ.length = 0;   // 아직 안 뜬 알림은 여기서 접는다(조용한 첫 장면을 가리지 않게)
-    story(truthLines(), truthEnd, { chip: EX.truth.chip, bg: 'night', music: 'sad', who: 'title', kp: true, pets: truthPets(), keep: again ? false : undefined, replay: !!again });
+    if (!again) { var L0 = truthLines(), rs = S.rs; if (!rs || rs.key !== [S.ch, S.node, L0.length, String(L0[0].t).slice(0, 14)].join('|') || L0.some(function (l) { return l.t && !rs.q.some(function (r) { return r.t === l.t; }); })) S.tw = ''; }   // 처음부터 다시 시작하는 때에는(대본이 바뀐 때도) 놀이의 이어 볼 자리도 버린다
+    story(truthLines(), truthEnd, { chip: EX.truth.chip, bg: 'night', music: 'sad', who: 'title', kp: true, flow: !again, pets: truthPets(), keep: again ? false : undefined, replay: !!again });
   }
   function truthPic() { return 'img/end/' + S.av + '.webp'; }
   function truthEnd() {
     var first = !S.tr; S.tr = 1; S.tw = ''; if (first) addChalk(200); save(); if (first) cloudLater(true);
     tune('story', 'title'); SND.sfx('clear');
-    modal('<div class="tend"><h2>LIMIT</h2><p>빠진 장이 없는 노트</p><div class="tph"><img src="' + truthPic() + '" alt="옥상에 나란히 앉은 16명의 뒷모습"><span>2027. 11. 18.</span></div>' + (S.tl ? '<p class="tl">“' + esc(S.tl) + '”<br><span>그날의 나에게</span></p>' : '') + (first ? '<p class="small">분필 +200</p>' : '') + '<button class="btn y" id="cok" data-esc="1">학교로 돌아가기</button></div>', function (m) { $('#cok', m).onclick = function () { m.remove(); hub(); }; });
+    modal('<div class="tend"><h2>LIMIT</h2><p>빠진 장이 없는 노트</p><div class="tph"><img src="' + truthPic() + '" alt="옥상에 나란히 앉은 17명의 뒷모습"><span>2027. 11. 18.</span></div>' + (S.tl ? '<p class="tl">“' + esc(S.tl) + '”<br><span>' + (today() < '2027-11-17' ? '1년 뒤의 나에게 · 수능 전날에 돌려줍니다' : '1년 뒤의 나에게') + '</span></p>' : '') + (first ? '<p class="small">분필 +200</p>' : '') + '<button class="btn y" id="cok" data-esc="1">학교로 돌아가기</button></div>', function (m) { var sh = TWK && TWK.shot(), im = $('.tph img', m); if (sh && im) { var cv = document.createElement('canvas'); cv.width = sh.width; cv.height = sh.height; cv.getContext('2d').drawImage(sh, 0, 0); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', im.alt); im.parentNode.replaceChild(cv, im); } $('#cok', m).onclick = function () { m.remove(); document.querySelectorAll('#story .mg.bye').forEach(function (e) { e.remove(); }); hub(); }; });
   }
   function truthCard() {   // 본편을 마친 학교 화면에 뜨는 한 줄: 아직 못 폈으면 조건을, 폈으면 다시 보기를
     if (!EX.truth || !WKF || S.ch <= 16) return '';
-    if (S.tr) return '<button class="gatec torn2" id="htr"><span class="g1">찢겨 나간 한 장</span><span class="g2">' + (S.tl && today() >= '2027-11-17' ? '“' + esc(S.tl) + '” 그날의 나에게' : '빠진 장이 없는 노트') + '</span><span class="g3">다시 보기 ▶</span></button>';
+    if (S.tr) return '<button class="gatec torn2" id="htr"><span class="g1">찢겨 나간 한 장</span><span class="g2">' + (S.tl && today() >= '2027-11-17' ? '1년 전의 나한테서 온 편지: “' + esc(S.tl) + '”' : '빠진 장이 없는 노트') + '</span><span class="g3">다시 보기 ▶</span></button>';
     if (truthOpen()) return '';
     return '<button class="gatec torn2" id="htr"><span class="g1">아직 펴지 않은 장 1장 · 「찢겨 나간 한 장」</span><span class="g2">' + esc(fill(truthNum(EX.truth.cond))) + '</span><span class="g3">▶</span></button>';
   }
@@ -1977,36 +1984,43 @@
     };
   }
   /* 사람 그림을 미리 그려 둔다. 되걷는 길의 친구는 윤곽(k), 앞으로 걷는 길은 제 색(n), 옥상은 뒷모습(s) */
+  function seatPose(q) { return q[4].length > 1 && rival() === 'c16' ? q[4].charAt(1) : q[4].charAt(0); }
   function tReady(k) {
     if (!TWK) TWK = WKF(tEnv()); var ids = D.chars.map(function (c) { return c.id; });
     if (k === 'open') {   // 내 모습만 기다린다. 친구들의 등은 방과 문제집이 나오는 동안 받아 둔다
       var J0 = TWK.sprite('me', stand(S.av, 0), 'kr', '#ffffff'); J0.then(function () { ids.forEach(function (id) { TWK.sprite(id, stand(id, 0), 'ks', colorOf(id)); }); });
       return Promise.race([J0, new Promise(function (ok) { setTimeout(ok, 5000); })]).then(function () { return {}; });
     }
-    var jobs = [], me = { walk: 'krwnb', come: 'h', last: 'h', roof: 's' }[k], rv = { walk: 'hnk', roof: 's' }[k];
-    jobs.push(TWK.sprite('me', stand(S.av, k === 'roof' ? undefined : 0), me, '#ffffff')); if (rv) jobs.push(TWK.sprite('rv', stand(rival(), k === 'walk' ? 0 : undefined), rv, colorOf(rival())));
-    if (k === 'walk' || k === 'roof') ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id, k === 'walk' ? 0 : undefined), k === 'walk' ? 'kn' : 's', colorOf(id))); });
-    var ex = {}; if (k === 'walk') { ex.mon = {}; ids.forEach(function (id) { jobs.push(TWK.load(monSrc(id)).then(function (m) { ex.mon[id] = m; })); }); jobs.push(TWK.load(BGs.draw('class')).then(function (m) { ex.cls = m; })); }
+    var jobs = [], me = { walk: 'krwnb', come: 'h', last: 'hn' }[k], rv = { walk: 'hnk' }[k], ex = {};
+    if (me) jobs.push(TWK.sprite('me', stand(S.av, 0), me, '#ffffff')); if (rv) jobs.push(TWK.sprite('rv', stand(rival(), 0), rv, colorOf(rival())));
+    if (k === 'walk') ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id, 0), 'kn', colorOf(id))); });
+    if (k === 'roof') EX.truth.seats.forEach(function (q) { var id = whoId(q[0]), gh = q[0] === 'fu'; jobs.push(TWK.sprite(q[0], stand(id, gh ? 0 : undefined), 'c', gh ? '#bfe6ff' : q[0] === 'me' ? '#ffffff' : colorOf(id), { pose: seatPose(q), tilt: q[5], flip: q[6], long: id === 'c04' || id === 'c16', ghost: gh })); });   // 지금 입고 있는 옷으로. 처음의 나만 교복
+    if (k === 'end') {   // 여는 영상을 되비추는 끝: 지금 입고 있는 옷, 얼굴이 보이는 쪽
+      jobs.push(TWK.sprite('me', stand(S.av), 'rkn', '#ffffff'), TWK.sprite('rv', stand(rival()), 'kn', colorOf(rival())), TWK.sprite('fu', stand(S.av, 0), 'b', '#ffffff')); ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id), 'kn', colorOf(id))); });
+    }
+    if (k === 'roof' || k === 'end') jobs.push(TWK.load(truthPic()).then(function (m) { ex.pic = m; }));
+    if (k === 'walk') { ex.mon = {}; ids.forEach(function (id) { jobs.push(TWK.load(monSrc(id)).then(function (m) { ex.mon[id] = m; })); }); jobs.push(TWK.load(BGs.draw('class')).then(function (m) { ex.cls = m; })); }
     return Promise.race([Promise.all(jobs), new Promise(function (ok) { setTimeout(ok, 9000); })]).then(function () { return ex; });
   }
   var TPLAY = {
     play: function (l, done, ep) {
-      var X = EX.truth, k = l.k, op = k === 'open', box = tBox('wk' + (op ? ' opn' : '')), T = deep(op ? EX.start.film : X.play[k]), rep = SV.replay || op, m = /^(\w+)\|(\d+)$/.exec(S.tw || ''), from = !rep && m && m[1] === k ? +m[2] : 0;
+      var X = EX.truth, k = l.k, op = k === 'open', calm = !op && (flowOn() || SV.replay) && !(DEV && window.__quick), box = tBox('wk' + (op ? ' opn' : '')), T = deep(op ? EX.start.film : X.play[k]), rep = SV.replay || op, m = /^(\w+)\|(\d+)$/.exec(S.tw || ''), from = !rep && m && m[1] === k ? +m[2] : 0;
       box.innerHTML = '<div class="wkload">…</div>';
       tReady(k).then(function (ex) {
         if (ep !== EP || !box.isConnected) return; box.innerHTML = '';
         var ids = D.chars.map(function (c) { return c.id; }), rv = rival(), notes = {}, order = ids.slice().reverse(); ids.forEach(function (id) { notes[id] = { before: X.pages[id][0], after: X.pages[id][1] }; });
         var DD = { ids: ids, nn: X.days, notes: notes, fw: deep(X.fw), said: X.calls.map(function (c) { return c[rv === 'c01' ? 1 : 2]; }), pf: deep(X.pf),
-          base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id], side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0]; }), seats: X.seats.map(function (q, i) { return { key: q[0], id: q[0] === 'me' ? S.av : q[0] === 'rv' ? rv : q[0], x: q[1], y: q[2], h: q[3], p: i * 1.7 }; }) } };
-        if (op) { DD.base = { av: S.av, rv: rv, ids: ids, lost: EX.start.lost, cols: {} }; ids.forEach(function (id) { DD.base.cols[id] = colorOf(id); }); }
-        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op, lock: op && !SV.replay, slow: !op && slowRead(), cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; box.remove(); if (k === 'last') { var wh = document.createElement('div'); wh.className = 'wkwh'; $('#story').appendChild(wh); setTimeout(function () { wh.remove(); }, 1700); } done([]); });
+          base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id], side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0]; }), seats: X.seats.map(function (q, i) { return { key: q[0], x: q[1], y: q[2], h: q[3], po: seatPose(q), p: i * 1.7 }; }) } };
+        if (op || k === 'end') { DD.base = { av: S.av, rv: rv, ids: ids, lost: { rv: X.lost }, cols: { rv: colorOf(rv) } }; ids.forEach(function (id) { DD.base.cols[id] = colorOf(id); DD.base.lost[id] = EX.start.lost[id]; }); }
+        if (k === 'end') { DD.base.talk = deep(X.talk).map(function (q) { var id = whoId(q[0]); return [q[0], q[1], [given(id), colorOf(id)]]; }); DD.base.mt = S.tl || ''; } DD.base.pic = ex.pic;
+        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op || calm, calm: calm, brisk: k !== 'roof' && k !== 'end', free: !!SV.replay, lock: op && !SV.replay, slow: !op && !calm && slowRead(), save: function (v) { S.tl = v; save(); }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; if (k === 'end') box.classList.add('bye'); else box.remove(); done([]); });      // 맨 끝의 제목 화면은 마지막 창 뒤에 그대로 남는다(truthEnd 가 거둔다)
         if (DEV) window.__wk = P;
       });
     },
     /* 단톡: 말풍선이 하나씩 올라온다. 손가락으로 밀면 앞의 말을 되돌아보고, 되돌아보는 동안에는 새 말이 오지 않는다. 아래 단추나 화면을 누르면 맨 아래로 돌아온다.
        처음 볼 때는 읽을 만한 빠르기로 오고 눌러도 빨라지지 않는다. 다 온 뒤 ▼ 가 뜨면 눌러서 닫는다 */
     chat: function (l, done, ep) {
-      var X = EX.truth, box = tBox('wk tk'), all = l.k === 'eve', L = X.chat[l.k], n = 0, t = 0, last = Date.now(), fast = 0, end = 0, typing = false, slow = slowRead(), stick = true, hand = false;
+      var X = EX.truth, box = tBox('wk tk'), all = l.k === 'eve', L = X.chat[l.k], n = 0, t = 0, last = Date.now(), fast = 0, end = 0, typing = false, slow = slowRead(), flow = flowOn(), stick = true, hand = false;
       box.innerHTML = '<div class="tkh"><b>별똥별 1개 본 사람들</b><span>16</span></div><div class="tkb" tabindex="0"></div><button class="tkd" aria-label="맨 아래로" hidden>▼</button>'; var body = box.querySelector('.tkb'), dn = box.querySelector('.tkd');
       if (!all) { X.chat.eve.forEach(function (q) { add(q, 0, true); }); body.style.scrollBehavior = 'auto'; low(); body.style.scrollBehavior = ''; }
       function low() { stick = true; hand = false; dn.hidden = true; box.classList.remove('upw'); body.scrollTop = body.scrollHeight; }
@@ -2014,7 +2028,7 @@
       ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'keydown'].forEach(function (k) { body.addEventListener(k, function () { hand = true; }, { passive: true }); });
       body.addEventListener('scroll', function () { if (!hand) return; stick = body.scrollHeight - body.scrollTop - body.clientHeight < 40; dn.hidden = stick; box.classList.toggle('upw', !stick); });
       dn.onclick = function (e) { e.stopPropagation(); low(); };
-      box.addEventListener('click', function () { if (tPaused()) return; if (!stick) return low(); if (!end) { if (!slow) fast = 1; return; } if (end !== 2) return; end = 3; box.remove(); done(); });
+      box.addEventListener('click', function () { if (tPaused()) return; if (!stick) return low(); if (!end) { if (!slow) fast = 1; return; } if (end !== 2 || flow) return; end = 3; box.remove(); done(); });
       var iv = setInterval(function () {
         if (ep !== EP || !box.isConnected) { clearInterval(iv); return; } var now = Date.now(), dt = Math.min(200, now - last); last = now; if (box.scrollTop) box.scrollTop = 0; if (tPaused() || end || !stick) return; t += dt;
         var need = fast ? 260 : !n ? 500 : slow ? Math.min(2600, 500 + L[n - 1][1].length * 50) : Math.min(1500, 520 + L[n - 1][1].length * 22);
@@ -2022,7 +2036,8 @@
         if (t < need) return; t = 0; if (typing) { var q = body.querySelector('.tkt'); if (q) q.style.display = 'none'; }
         add(L[n], all, false); SND.sfx('pop', 1 + (n % 3) * .04, .5); n++; if (n >= L.length) { end = 1; setTimeout(shut, Math.max(700, slow ? readMs(L[n - 1][1].length) + 300 : 0)); }
       }, 50);
-      function shut() { if (!box.isConnected || end > 1) return; end = 2; var h = document.createElement('div'); h.className = 'wkh on ar'; h.textContent = '▼'; box.appendChild(h); }
+      function shut() { if (!box.isConnected || end > 1) return; end = 2; if (flow) return later(); var h = document.createElement('div'); h.className = 'wkh on ar'; h.textContent = '▼'; box.appendChild(h); }
+      function later() { var w = 0, was = Date.now(), iv2 = setInterval(function () { if (ep !== EP || !box.isConnected) { clearInterval(iv2); return; } var now = Date.now(); if (!stick || tPaused()) w = 0; else w += Math.min(200, now - was); was = now; if (w < flowMs(14)) return; clearInterval(iv2); end = 3; box.remove(); done(); }, 60); }      // 되돌아보는 동안에는 닫히지 않는다
       if (DEV) window.__chat = function () { while (n < L.length) { add(L[n], all, true); n++; } end = 1; shut(); };
     },
     /* 뜯긴 장을 제자리에: 끌어다 놓거나 한 번 누르면 맞는다 */
@@ -2041,16 +2056,10 @@
     },
     /* 똑같은 쪽지 2장 */
     two: function (l, done, ep) {
-      var X = EX.truth, t = fill(X.postit), box = tBox('wk tw'), k = 0, slow = slowRead(), go = false; box.innerHTML = '<div class="tws"><div class="wkpo on a">' + esc(t) + '</div><div class="wkpo on b">' + esc(t) + '</div></div><div class="wkt on n"></div><div class="wkh ar">▼</div>';
-      var tx = box.querySelector('.wkt'), ar = box.querySelector('.wkh'); SND.sfx('card'); function show2() { var s = fill(X.two[k]); go = !slow; ar.className = 'wkh ar'; setTimeout(function () { if (!box.isConnected || k > 90) return; go = true; ar.className = 'wkh on ar'; }, slow ? readMs(s.length) + 400 : 300); tx.innerHTML = fill(X.two[k]).split('\n').map(function (r) { return '<span class="wkln">' + glue(esc(r)) + '</span>'; }).join(''); } setTimeout(function () { if (box.isConnected) { show2(); k = 1; } }, 900);
-      box.addEventListener('click', function () { if (!k || !go || tPaused()) return; if (k < X.two.length) { show2(); k++; box.querySelector('.tws').classList.add('on'); return; } if (k > 90) return; k = 99; box.remove(); done(); });
-    },
-    /* 그날의 나에게 한 줄. 비워 두어도 된다 */
-    line: function (l, done, ep) {
-      var box = tBox('wk ln'); box.innerHTML = '<div class="lnc"><p class="d">2027년 11월 18일의 나에게</p><input id="lni" maxlength="40" autocomplete="off" placeholder="아직도 풀고 있어?" aria-label="그날의 나에게 적는 한 줄"><div class="row"><button class="btn" id="lnn">비워 둔다</button><button class="btn y" id="lny">적는다</button></div></div>';
-      var ip = box.querySelector('#lni'), go = function (v) { if (ep !== EP || !box.isConnected) return; v = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); if (v && !SV.replay) { S.tl = v; save(); } else if (v) { S.tl = v; save(); } SND.sfx(v ? 'tpen' : 'tap'); box.remove(); done(); };
-      ip.value = S.tl || ''; box.querySelector('#lny').onclick = function () { if (!ip.value.trim()) { ip.focus(); return; } go(ip.value); }; box.querySelector('#lnn').onclick = function () { go(''); };
-      ip.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (ip.value.trim()) go(ip.value); } });
+      var X = EX.truth, t = fill(X.postit), box = tBox('wk tw'), k = 0, slow = slowRead(), flow = flowOn(), go = false; box.innerHTML = '<div class="tws"><div class="wkpo on a">' + esc(t) + '</div><div class="wkpo on b">' + esc(t) + '</div></div><div class="wkt on n"></div><div class="wkh ar">▼</div>';
+      var tx = box.querySelector('.wkt'), ar = box.querySelector('.wkh'); SND.sfx('card'); function show2() { var s = fill(X.two[k]); go = !slow; ar.className = 'wkh ar'; setTimeout(function () { if (!box.isConnected || k > 90) return; go = true; if (flow) return tap(); ar.className = 'wkh on ar'; }, flow ? flowMs(s.length, 1) : slow ? readMs(s.length) + 400 : 300); tx.innerHTML = fill(X.two[k]).split('\n').map(function (r) { return '<span class="wkln">' + glue(esc(r)) + '</span>'; }).join(''); } setTimeout(function () { if (box.isConnected) { show2(); k = 1; } }, 900);
+      function tap() { if (tPaused()) { if (flow) setTimeout(tap, 300); return; } if (!k || !go || !box.isConnected) return; if (k < X.two.length) { show2(); k++; box.querySelector('.tws').classList.add('on'); return; } if (k > 90) return; k = 99; box.remove(); done(); }
+      box.addEventListener('click', function () { if (!flow) tap(); });
     }
   };
 
@@ -5169,5 +5178,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { truth: function (k, g) { if (!k) return runTruth(); story([typeof k === 'object' ? k : { w: '', t: '', game: g || 'play', k: k }], hub, { chip: EX.truth.chip, bg: 'night', music: 'sad', who: 'title', kp: true, pets: truthPets(), keep: false }); }, truthLines: function () { return truthLines().map(function (l) { var o = {}; for (var q in l) o[q] = l[q]; o.t = fill(l.t || ''); return o; }); }, imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function (id, u) { if (id || u) freeGo(id, u); else freePage(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, pms: function () { preMs(); }, fc: function (id, e) { return fcss(id, e); }, sms: function () { startMs(); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, learn: function (u, ti, ci) { if (ti != null) learnTopic(u, ti, ci || 0); else if (u) conceptUnit(u); else conceptPage(); }, learnCheck: function (u, ti) { learnCheck(u, ti); }, gate: function () { return [gateNeed(), gateHave(), gateUnit()]; }, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait, bg: SV.bg || '' } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, slots: { get: function () { return SLOT; }, set: function (a) { SLOT = svSane(a); svStore(); }, save: function (i) { return svSave(i); }, open: function (i) { return svOpen(i); }, zip: zip, unzip: unzip, join: function (d) { return svJoin(d); }, body: function () { return cloudBody(); }, page: function () { savePage(); }, auto: function () { return svAuto(); }, autoHub: function () { svAutoHub(); }, autoState: function (v) { if (v) { if ('p' in v) AUTO.p = v.p; if ('t' in v) AUTO.t = v.t; if ('k' in v) AUTO.k = v.k; if ('gap' in v) AUTO_GAP = v.gap; } return { k: AUTO.k, p: AUTO.p, t: AUTO.t, gap: AUTO_GAP }; } }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { truth: function (k, g, rep) { if (!k) return runTruth(rep); story(Array.isArray(k) ? k : [typeof k === 'object' ? k : { w: '', t: '', game: g || 'play', k: k }], k === 'end' ? truthEnd : hub, { chip: EX.truth.chip, bg: 'night', music: 'sad', who: 'title', kp: true, flow: !rep, replay: !!rep, pets: truthPets(), keep: false }); }, truthLines: function () { return truthLines().map(function (l) { var o = {}; for (var q in l) o[q] = l[q]; o.t = fill(l.t || ''); return o; }); }, imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function (id, u) { if (id || u) freeGo(id, u); else freePage(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, pms: function () { preMs(); }, fc: function (id, e) { return fcss(id, e); }, sms: function () { startMs(); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, learn: function (u, ti, ci) { if (ti != null) learnTopic(u, ti, ci || 0); else if (u) conceptUnit(u); else conceptPage(); }, learnCheck: function (u, ti) { learnCheck(u, ti); }, gate: function () { return [gateNeed(), gateHave(), gateUnit()]; }, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait, bg: SV.bg || '' } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, slots: { get: function () { return SLOT; }, set: function (a) { SLOT = svSane(a); svStore(); }, save: function (i) { return svSave(i); }, open: function (i) { return svOpen(i); }, zip: zip, unzip: unzip, join: function (d) { return svJoin(d); }, body: function () { return cloudBody(); }, page: function () { savePage(); }, auto: function () { return svAuto(); }, autoHub: function () { svAutoHub(); }, autoState: function (v) { if (v) { if ('p' in v) AUTO.p = v.p; if ('t' in v) AUTO.t = v.t; if ('k' in v) AUTO.k = v.k; if ('gap' in v) AUTO_GAP = v.gap; } return { k: AUTO.k, p: AUTO.p, t: AUTO.t, gap: AUTO_GAP }; } }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
