@@ -37,6 +37,12 @@
         g.save(); g.setLineDash([4, 5]); g.strokeStyle = '#b9b3cc'; g.lineWidth = 1.4; g.strokeRect(44, 182, 296, 34); g.restore();
         star(g, 26, 160, 24);
       },
+      /* 노트가 어디서 왔나: 내가 1년 뒤의 나한테 편지를 보냈고, 답장으로 노트가 왔다 */
+      mail: function (A, I) {
+        var g = A.g; A.ln([14, 188, 170, 190, 346, 187], '#8d86ad', 1.6); A.man(I.me, 50, 186, 142); A.man(I.me, 310, 186, 142); A.tx('나', 50, 214, 24); A.tx('1년 뒤의 나', 296, 214, 24);
+        A.arrow(92, 66, 180, 40, 266, 66, INK, 2.4); g.fillStyle = '#fffdf6'; g.strokeStyle = INK; g.lineWidth = 2; g.fillRect(156, 38, 48, 31); g.strokeRect(156, 38, 48, 31); A.ln([156, 38, 180, 56], INK, 2); A.ln([204, 38, 180, 56], INK, 2); A.tx('편지', 180, 27, 24);
+        A.arrow(266, 114, 180, 142, 94, 114, RED, 2.4); g.fillStyle = '#26305f'; g.fillRect(165, 106, 31, 42); g.fillStyle = '#141a3c'; g.fillRect(165, 106, 5, 42); g.fillStyle = '#f4eedb'; g.fillRect(175, 119, 15, 2.4); g.fillRect(178, 125, 9, 2.4); A.tx('답장', 180, 174, 24, RED);
+      },
       /* 노트에 적힌 14명: 날짜와 이름뿐이다. 첫 줄에만 동그라미 */
       names: function (A, I) {
         var g = A.g, L = env.list(), i, x, y; for (i = 0; i < L.length; i++) { x = i < 7 ? 22 : 196; y = 33 + (i % 7) * 29; A.tx(L[i][0], x, y, 20, '#6f6890', 'left'); A.tx(L[i][1], x + 92, y, 22, INK, 'left'); }
@@ -83,7 +89,7 @@
       if (k === 'goal') { el.innerHTML = goal(); return Promise.resolve(); }
       if (!PIC[k]) return Promise.resolve();
       var A = Ink(360, 226), tok = many ? 0 : pic.tok = (pic.tok || 0) + 1; el.appendChild(A.c);
-      var fonts = document.fonts && document.fonts.load ? document.fonts.load('24px LimitPen', '나안보임덮어둔문제미룬다자란다그만둔다끝까지푼줄어든쪽지시험학년반월일차서윤x=−123') : null;
+      var fonts = document.fonts && document.fonts.load ? document.fonts.load('24px LimitPen', '나안보임덮어둔문제미룬다자란다그만둔다끝까지푼줄어든쪽지시험학년반월일차서윤편답장뒤의x=−123') : null;
       return Promise.all([load(env.stand(env.av(), 0)), load(env.stand('c08', 0)), load(env.monSrc('c08')), fonts]).then(function (r) { if (many || tok === pic.tok) PIC[k](A, { me: r[0], fr: r[1], mon: r[2] }); });
     }
 

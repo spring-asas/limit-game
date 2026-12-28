@@ -1958,7 +1958,7 @@
   }
   var TPLAY = {
     play: function (l, done, ep) {
-      var X = EX.truth, k = l.k, op = k === 'open', cut = false, box = tBox('wk' + (op ? ' opn' : '')), T = deep(op ? EX.start.film : X.play[k]), rep = SV.replay || op, m = /^(\w+)\|(\d+)$/.exec(S.tw || ''), from = !rep && m && m[1] === k ? +m[2] : 0;
+      var X = EX.truth, k = l.k, op = k === 'open', box = tBox('wk' + (op ? ' opn' : '')), T = deep(op ? EX.start.film : X.play[k]), rep = SV.replay || op, m = /^(\w+)\|(\d+)$/.exec(S.tw || ''), from = !rep && m && m[1] === k ? +m[2] : 0;
       box.innerHTML = '<div class="wkload">…</div>';
       tReady(k).then(function (ex) {
         if (ep !== EP || !box.isConnected) return; box.innerHTML = '';
@@ -1966,7 +1966,7 @@
         var DD = { ids: ids, nn: X.days, notes: notes, fw: deep(X.fw), said: X.calls.map(function (c) { return c[rv === 'c01' ? 1 : 2]; }), pf: deep(X.pf),
           base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id], side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0]; }), seats: X.seats.map(function (q, i) { return { key: q[0], id: q[0] === 'me' ? S.av : q[0] === 'rv' ? rv : q[0], x: q[1], y: q[2], h: q[3], p: i * 1.7 }; }) } };
         if (op) { DD.base = { av: S.av, rv: rv, ids: ids, lost: EX.start.lost, cols: {} }; ids.forEach(function (id) { DD.base.cols[id] = colorOf(id); }); }
-        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, tip: op ? '화면을 누르면 넘어갑니다' : '', skip: function () { cut = true; }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; box.remove(); if (k === 'last') { var wh = document.createElement('div'); wh.className = 'wkwh'; $('#story').appendChild(wh); setTimeout(function () { wh.remove(); }, 1700); } done(op && cut ? [{ w: 'nar', t: EX.start.gist, bg: 'night', gist: 1 }] : []); });
+        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op, lock: op && !SV.replay, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; box.remove(); if (k === 'last') { var wh = document.createElement('div'); wh.className = 'wkwh'; $('#story').appendChild(wh); setTimeout(function () { wh.remove(); }, 1700); } done([]); });
         if (DEV) window.__wk = P;
       });
     },
