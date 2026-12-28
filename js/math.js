@@ -112,6 +112,9 @@
   function rt(x) { return '√<span class="rt">' + x + '</span>'; }
   function par(s) { return '(' + s + ')'; }
   function pob(c, x) { var s = poly(c, x); return s.indexOf(' + ') < 0 && s.indexOf(' ' + M + ' ') < 0 && s.charAt(0) !== M ? s : par(s); }   // lim · Σ · ∫ 뒤의 다항식: 양의 항 하나뿐이면 괄호를 쓰지 않는다
+  /* 차례로 이어지는 항 t 를 op 로 잇는다. 줄일 항이 둘 이상일 때만 앞의 hd개 다음에 줄임표를 쓰고, 아니면 다 쓴다("₂C₂ + ₃C₂ + ₄C₂ + … + ₅C₂" 는 줄인 것이 없다). 점검: test/check_dots.js */
+  function dotted(t, op, hd) { return t.length < hd + 3 ? t.join(op) : t.slice(0, hd).concat(['…', t[t.length - 1]]).join(op); }
+  function upto(a, b, f) { var t = [], i; for (i = a; i <= b; i++) t.push(f ? f(i) : String(i)); return t; }
   function cnr(n, r, ch) { return '<sub>' + n + '</sub>' + (ch || 'C') + '<sub>' + r + '</sub>'; }
   function ln(b, x) { return 'log<sub>' + b + '</sub>' + ' ' + x; }
   function sb(x, i) { return x + '<sub>' + i + '</sub>'; }
@@ -644,13 +647,13 @@
     var o = pick([[2, 3, 2], [2, 7, 3], [2, 15, 4], [2, 31, 5], [3, 2, 1], [3, 8, 2], [3, 26, 3], [5, 4, 1], [5, 24, 2]]), b = o[0], n = o[1], e = o[2], k = v('k');
     return { q: sig(k + '=1', n, ln(b, par('1 + ' + fr(1, k)))) + ' 의 값은?', a: String(e), p: { b: b, n: n },
       hint: '1 + ' + fr(1, k) + ' = ' + fr(k + ' + 1', k) + ' 이야. 로그의 합은 진수의 곱으로 합쳐져.',
-      sol: ['1 + ' + fr(1, k) + ' = ' + fr(k + ' + 1', k) + ' 이다.', '(주어진 식) = ' + ln(b, fr(2, 1)) + ' + ' + ln(b, fr(3, 2)) + ' + … + ' + ln(b, fr(n + 1, n)), '로그의 합은 진수의 곱의 로그이므로 ' + ln(b, par(fr(2, 1) + ' × ' + fr(3, 2) + ' × … × ' + fr(n + 1, n))) + ' = ' + ln(b, n + 1), (n + 1) + ' = ' + b + sup(e) + ' 이므로 구하는 값은 ' + e] };
+      sol: ['1 + ' + fr(1, k) + ' = ' + fr(k + ' + 1', k) + ' 이다.', '(주어진 식) = ' + dotted(upto(1, n, function (i) { return ln(b, fr(i + 1, i)); }), ' + ', 2), '로그의 합은 진수의 곱의 로그이므로 ' + ln(b, par(dotted(upto(1, n, function (i) { return fr(i + 1, i); }), ' × ', 2))) + ' = ' + ln(b, n + 1), (n + 1) + ' = ' + b + sup(e) + ' 이므로 구하는 값은 ' + e] };
   });
   add('A6', 'rat', 3, function () {
     var s = ri(2, 10), n = s * s - 1, k = v('k');
     return { q: sig(k + '=1', n, fr(1, rt(k + ' + 1') + ' + ' + rt(k))) + ' 의 값은?', a: String(s - 1), p: { n: n },
       hint: '분모를 유리화하면 ' + rt(k + ' + 1') + ' ' + M + ' ' + rt(k) + ' 가 돼. 차례로 써 보면 중간 항이 지워져.',
-      sol: ['분모를 유리화하면 ' + fr(1, rt(k + ' + 1') + ' + ' + rt(k)) + ' = ' + rt(k + ' + 1') + ' ' + M + ' ' + rt(k), '(주어진 식) = (' + rt(2) + ' ' + M + ' 1) + (' + rt(3) + ' ' + M + ' ' + rt(2) + ') + … + (' + rt(n + 1) + ' ' + M + ' ' + rt(n) + ')', '중간 항이 모두 지워지므로 ' + rt(n + 1) + ' ' + M + ' 1 = ' + s + ' ' + M + ' 1 = ' + (s - 1)] };
+      sol: ['분모를 유리화하면 ' + fr(1, rt(k + ' + 1') + ' + ' + rt(k)) + ' = ' + rt(k + ' + 1') + ' ' + M + ' ' + rt(k), '(주어진 식) = ' + dotted(upto(1, n, function (i) { return '(' + rt(i + 1) + ' ' + M + ' ' + (i === 1 ? '1' : rt(i)) + ')'; }), ' + ', 2), '중간 항이 모두 지워지므로 ' + rt(n + 1) + ' ' + M + ' 1 = ' + s + ' ' + M + ' 1 = ' + (s - 1)] };
   });
   add('A6', 'even', 3, function () {
     var c = nz(-2, 4), m = ri(4, 8), n = v('n'), k = v('k'), val = 2 * m * (m + 1) + (c - 1) * m;
@@ -674,10 +677,10 @@
   });
   add('A7', 'nrat', 2, function () {
     var up2 = R() < 0.5, c = pick([2, 3, 4, 6, 12]), m = ri(5, 10), n = v('n'), res = up2 ? Q(c * m, 1) : Q(c, m);
-    var f = up2 ? fr(n + ' + 1', n) : fr(n, n + ' + 1'), chain = up2 ? fr(2, 1) + ' × ' + fr(3, 2) + ' × … × ' + fr(m, m - 1) : fr(1, 2) + ' × ' + fr(2, 3) + ' × … × ' + fr(m - 1, m);
+    var f = up2 ? fr(n + ' + 1', n) : fr(n, n + ' + 1'), chain = dotted(upto(1, m - 1, function (i) { return up2 ? fr(i + 1, i) : fr(i, i + 1); }), ' × ', 2);
     return { q: recq(an(1) + ' = ' + c, an(n + '+1') + ' = ' + f + an(n), m), a: qs(res), p: { c: c, m: m, up: up2 },
       hint: n + ' = 1, 2, 3, … 을 차례로 넣어 곱해 봐. 분모와 분자가 줄줄이 약분돼.',
-      sol: [n + ' = 1, 2, …, ' + (m - 1) + ' 을 차례로 넣어 곱하면 ' + an(m) + ' = ' + an(1) + ' × ' + chain, '약분하면 ' + an(m) + ' = ' + c + ' × ' + (up2 ? String(m) : fr(1, m)) + ' = ' + fq(res)] };
+      sol: [n + ' = ' + dotted(upto(1, m - 1), ', ', 2) + jo(m - 1, ' 을', ' 를') + ' 차례로 넣어 곱하면 ' + an(m) + ' = ' + an(1) + ' × ' + chain, '약분하면 ' + an(m) + ' = ' + c + ' × ' + (up2 ? String(m) : fr(1, m)) + ' = ' + fq(res)] };
   });
   add('A7', 'ind', 2, function () {
     var id = ri(0, 4), c = ri(2, 5), n = v('n'), k = v('k');
@@ -1417,11 +1420,11 @@
       sol: ['(' + X + ' + 1)' + sup(n) + ' 의 전개식에서 ' + xk(k - 1) + ' 의 계수는 ' + cnr(n, k - 1) + ' = ' + c1 + ', ' + xk(k) + ' 의 계수는 ' + cnr(n, k) + ' = ' + c2, xk(k) + ' 항은 ' + X + ' × (' + xk(k - 1) + ' 항) 과 ' + pn(a) + ' × (' + xk(k) + ' 항) 에서 나온다.', '따라서 구하는 계수는 ' + c1 + ' + ' + pn(a) + ' × ' + c2 + ' = ' + sg(val)] };
   });
   add('P2', 'hockey', 3, function () {
-    var r = pick([1, 2, 2]), n = ri(r + 3, r + 6), val = C(n + 1, r + 1), nn = v('n'), rr = v('r');
+    var r = pick([1, 2, 2, 2, 3]), n = r === 3 ? 8 : ri(7, 8), val = C(n + 1, r + 1), nn = v('n'), rr = v('r');      // 7 이나 8 까지 더한다(민우 12-28: 5 까지면 줄임표가 쓸데없다)
     var pas = '<sub>' + nn + M + '1</sub>C<sub>' + rr + M + '1</sub> + <sub>' + nn + M + '1</sub>C<sub>' + rr + '</sub> = ' + cnr(nn, rr);
-    return { q: cnr(r, r) + ' + ' + cnr(r + 1, r) + ' + ' + cnr(r + 2, r) + ' + … + ' + cnr(n, r) + ' 의 값은?', a: String(val), p: { r: r, n: n },
+    return { q: dotted(upto(r, n, function (i) { return cnr(i, r); }), ' + ', 3) + ' 의 값은?', a: String(val), p: { r: r, n: n },
       hint: '맨 앞의 ' + cnr(r, r) + ' 를 ' + cnr(r + 1, r + 1) + ' 로 바꿔 쓰고, ' + pas + ' 로 앞에서부터 두 개씩 합쳐.',
-      sol: [cnr(r, r) + ' = ' + cnr(r + 1, r + 1) + ' = 1 이므로 맨 앞의 항을 ' + cnr(r + 1, r + 1) + ' 로 바꿔 쓴다.', '파스칼의 삼각형의 성질 ' + pas + ' 에 의하여 ' + cnr(r + 1, r + 1) + ' + ' + cnr(r + 1, r) + ' = ' + cnr(r + 2, r + 1) + ', 다시 ' + cnr(r + 2, r + 1) + ' + ' + cnr(r + 2, r) + ' = ' + cnr(r + 3, r + 1), '이렇게 끝까지 합치면 (주어진 식) = ' + cnr(n + 1, r + 1) + ' = ' + val] };
+      sol: [cnr(r, r) + ' = ' + cnr(r + 1, r + 1) + ' = 1 이므로 맨 앞의 항을 ' + cnr(r + 1, r + 1) + ' 로 바꿔 쓴다.', '파스칼의 삼각형의 성질 ' + pas + ' 에 의하여 ' + cnr(r + 1, r + 1) + ' + ' + cnr(r + 1, r) + ' = ' + cnr(r + 2, r + 1) + ', 다시 ' + cnr(r + 2, r + 1) + ' + ' + cnr(r + 2, r) + ' = ' + cnr(r + 3, r + 1), '이렇게 끝까지 합치면 ' + cnr(n + 1, r + 1) + jo(r + 1, ' 이', ' 가') + ' 된다.', cnr(n + 1, r + 1) + ' = ' + fr(upto(0, r, function (i) { return n + 1 - i; }).join(' × '), upto(0, r, function (i) { return r + 1 - i; }).join(' × ')) + ' = ' + val] };
   });
   // P3
   add('P3', 'mutex', 1, function () {
@@ -1660,7 +1663,7 @@
     var k = v('k'), kind = pick([0, 0, 1]), n = kind ? ri(5, 12) : ri(5, 10), c = ri(2, 6), val = kind ? c * n : n * (n + 1) / 2;
     return { q: sig(k + '=1', n, kind ? String(c) : k) + ' 의 값은?', a: String(val), p: { kind: kind, n: n, c: c },
       hint: kind ? '같은 수 ' + v('c') + ' 를 ' + v('n') + '번 더하면 ' + v('c') + v('n') + ' 이야.' : sig(k + '=1', v('n'), k) + ' = ' + fr(v('n') + '(' + v('n') + ' + 1)', 2) + ' 이야.',
-      sol: kind ? ['같은 수 ' + c + jo(c, ' 을 ', ' 를 ') + n + '번 더한 것이므로 ' + c + ' × ' + n + ' = ' + val] : ['(주어진 식) = 1 + 2 + 3 + … + ' + n + ' = ' + fr(n + ' × ' + (n + 1), 2) + ' = ' + val] };
+      sol: kind ? ['같은 수 ' + c + jo(c, ' 을 ', ' 를 ') + n + '번 더한 것이므로 ' + c + ' × ' + n + ' = ' + val] : ['(주어진 식) = ' + dotted(upto(1, n), ' + ', 3) + ' = ' + fr(n + ' × ' + (n + 1), 2) + ' = ' + val] };
   });
   add('A6', 'two', 1, function () {
     var k = v('k'), n = pick([5, 8, 10]), S = ri(2, 12), T = ri(1, 9), c = pick([1, -1, 2, 2, 3]), ak = sb(v('a'), k), bk = sb(v('b'), k), val = S + c * T;
@@ -1802,7 +1805,7 @@
     if (back) { n = Math.min(n, 8); val = Math.pow(2, n);
       return { q: cnr(N, 0) + ' + ' + cnr(N, 1) + ' + ' + cnr(N, 2) + ' + … + ' + cnr(N, N) + ' = ' + val + jo(val, ' 을', ' 를') + ' 만족시키는 자연수 ' + N + ' 의 값은?', a: String(n), p: { n: n, back: 1, val: val }, hint: hint,
         sol: ['(1 + ' + X + ')' + sup(N) + ' 의 전개식에 ' + X + ' = 1 을 넣으면 ' + cnr(N, 0) + ' + ' + cnr(N, 1) + ' + … + ' + cnr(N, N) + ' = 2' + sup(N), '2' + sup(N) + ' = ' + val + ' = 2' + sup(n) + ' 이므로 ' + N + ' = ' + n] }; }
-    return { q: cnr(n, 0) + ' + ' + cnr(n, 1) + ' + ' + cnr(n, 2) + ' + … + ' + cnr(n, n) + ' 의 값은?', a: String(val), p: { n: n, back: 0, val: val }, hint: hint,
+    return { q: dotted(upto(0, n, function (i) { return cnr(n, i); }), ' + ', 3) + ' 의 값은?', a: String(val), p: { n: n, back: 0, val: val }, hint: hint,
       sol: ['주어진 식은 (1 + ' + X + ')' + sup(n) + ' 의 전개식의 계수를 모두 더한 값이다.', '전개식에 ' + X + ' = 1 을 넣으면 (1 + 1)' + sup(n) + ' = 2' + sup(n) + ' = ' + val] };
   });
   add('P2', 'pas', 1, function () {
@@ -3054,7 +3057,7 @@
   kc('A5', 'r', 'v', 2, function () { var r = pick([2, 3, 2, 4]), i = ri(1, 3), m = pick([1, 2, 3, 5]); return vq('공비', r, fr(an(i + 2), an(i)) + ' = ' + rv + sup(2) + ' = ' + r * r, '등비수열: ' + an(i) + ' = ' + m + ', ' + an(i + 2) + ' = ' + m * r * r + ', 공비는 양수'); });
   kc('A5', 'mid', 'v', 1, function () { var a = ri(-6, 8), d = nz(-5, 6); return vq(X, a + d, '등차중항: ' + X + ' = ' + fr(sg(a) + ' + ' + pn(a + 2 * d), 2), '등차수열 ' + sg(a) + ', ' + X + ', ' + sg(a + 2 * d)); });
   kc('A5', 'gmid', 'v', 2, function () { var o = pick([[2, 18, 6], [1, 9, 3], [2, 8, 4], [3, 12, 6], [4, 9, 6], [1, 16, 4], [3, 27, 9], [2, 32, 8], [5, 20, 10], [1, 4, 2], [1, 25, 5], [4, 16, 8]]); return vq(X, o[2], '등비중항: ' + X + sup(2) + ' = ' + o[0] + ' × ' + o[1], '등비수열 ' + o[0] + ', ' + X + ', ' + o[1] + ' (' + X + GT + '0)'); });
-  kc('A5', 'gsum', 'v', 2, function () { var n = ri(4, 10); return bq('1 + 2 + ' + pwm(2, 2) + ' + … + ' + pwm(2, n - 1) + ' = ' + pwm(2, '?') + ' ' + M + ' 1', n, '항이 ' + n + '개: ' + fr(pwm(2, n) + ' ' + M + ' 1', '2 ' + M + ' 1')); });
+  kc('A5', 'gsum', 'v', 2, function () { var n = ri(4, 10); return bq(dotted(['1', '2'].concat(upto(2, n - 1, function (i) { return pwm(2, i); })), ' + ', 3) + ' = ' + pwm(2, '?') + ' ' + M + ' 1', n, '항이 ' + n + '개: ' + fr(pwm(2, n) + ' ' + M + ' 1', '2 ' + M + ' 1')); });
   kc('A5', 'sum', 'v', 2, function () { var n = pick([4, 6, 8, 10, 20]), s = ri(2, 12); return vq(Sn(n), n / 2 * s, SN + ' = ' + fr(nv + '(' + an(1) + ' + ' + AN + ')', 2) + ' 이므로 ' + n / 2 + ' × ' + s, '등차수열: ' + an(1) + ' + ' + an(n) + ' = ' + s); });
   kc('A5', 'sodd', 'v', 2, function () { var n = ri(3, 5), t = [], i; for (i = 0; i < n; i++) t.push(2 * i + 1); return vq(t.join(' + '), n * n, '1 부터 홀수 ' + n + '개의 합은 ' + pwm(n, 2)); });
   kc('A5', 's1', 'v', 1, function () { var p = ri(1, 3), q = ri(-3, 5); return vq(an(1), p + q, an(1) + ' = ' + Sn(1), SN + ' = ' + poly([0, q, p], nv)); });
@@ -3163,7 +3166,7 @@
     var n = ri(4, 8), t = pick([0, 1, 2, 3, 3, 4, 4, 5, 5]), s = n * (n + 1) / 2, iv = v('i');
     if (t === 0) return cmp(E(SG(1, n, ak), 1), E(sig(iv + ' = 1', n, sb(Av, iv)), 1), '문자만 다를 뿐 같은 합');
     if (t === 1) return cmp(E(SG(1, n, Kv), s), E(SG(0, n, Kv), s), '0 을 더해도 그대로');
-    if (t === 2) return cmp(E(SG(1, n, Kv), s), E(SG(2, n + 1, par(Kv + ' ' + M + ' 1')), s), '둘 다 1 + 2 + … + ' + n);
+    if (t === 2) return cmp(E(SG(1, n, Kv), s), E(SG(2, n + 1, par(Kv + ' ' + M + ' 1')), s), '둘 다 ' + dotted(upto(1, n), ' + ', 2));
     if (t === 3) return cmp(E(SG(1, n, Kv), s), E(SG(2, n, Kv), s - 1), '왼쪽이 1 만큼 더 크다');
     if (t === 4) return cmp(E(SG(1, n, Kv), s), E(SG(1, n + 1, Kv), s + n + 1), '오른쪽이 ' + (n + 1) + ' 만큼 더 크다');
     return R() < .5 ? cmp(E(SG(2, n, Kv), s - 1), E(SG(1, n, Kv), s), '오른쪽이 1 만큼 더 크다') : cmp(E(SG(1, n, Kv), s), E(SG(1, n - 1, Kv), s - n), '왼쪽이 ' + n + ' 만큼 더 크다');
@@ -3186,7 +3189,7 @@
   ]));
   kc('A6', 'ox2', 'o', 2, function () {
     var t = ri(0, 3), n = ri(3, 6), c = ri(2, 4), ok = R() < .5, s = n * (n + 1) / 2;
-    if (t === 0) return ox(SG(1, n, Kv) + ' = ' + (ok ? s : pick([n * n, s + n, s - 1])), ok, '1 + 2 + … + ' + n + ' = ' + s);
+    if (t === 0) return ox(SG(1, n, Kv) + ' = ' + (ok ? s : pick([n * n, s + n, s - 1])), ok, dotted(upto(1, n), ' + ', 2) + ' = ' + s);
     if (t === 1) return ox(SG(1, n, String(c)) + ' = ' + (ok ? c * n : pick([c, c + n])), ok, c + jo(c, '을', '를') + ' ' + n + '번 더한다: ' + c * n);
     if (t === 2) return ox(SG(1, 3, pwm(Kv, 2)) + ' = ' + (ok ? 14 : pick([36, 9, 12])), ok, '1 + 4 + 9 = 14');
     return ox(SG(2, n, Kv) + ' = ' + (ok ? s - 1 : s), ok, '2 부터 더한다: ' + s + ' ' + M + ' 1');
@@ -3912,7 +3915,7 @@
 
   // ── P2 이항정리 ──
   function xk(k) { return k === 1 ? X : X + sup(k); }
-  function bsum(n) { return cnr(n, 0) + ' + ' + cnr(n, 1) + ' + … + ' + cnr(n, n); }
+  function bsum(n) { return dotted(upto(0, n, function (i) { return cnr(n, i); }), ' + ', 2); }
   function bx(inner, n) { return par(inner) + sup(n) + ' 의 전개식'; }
   var ABn = par(Av + ' + ' + Bv) + sup(nv), X1n = par(X + ' + 1') + sup(nv);
   kc('P2', 'sum', 'v', 1, function () { var n = ri(3, 6); return R() < .5 ? vq(bsum(n), Math.pow(2, n), '(1 + 1)' + sup(n) + ' 의 전개식: ' + pwm(2, n)) : bq(bsum(n) + ' = ' + pwm(2, '?'), n, '(1 + 1)' + sup(n) + ' 의 전개식'); });
@@ -3927,7 +3930,7 @@
   });
   kc('P2', 'gen', 'v', 2, function () { var n = ri(4, 6), r = ri(1, n - 1); return vq(pw1(Av, n - r) + pw1(Bv, r) + ' 의 계수', C(n, r), cnr(n, r) + ' = ' + C(n, r), bx(Av + ' + ' + Bv, n)); });
   kc('P2', 'odd', 'v', 3, function () { var n = ri(4, 6), odd = R() < .5, t = [], k; for (k = odd ? 1 : 0; k <= n; k += 2) t.push(cnr(n, k)); return vq(t.join(' + '), Math.pow(2, n - 1), '하나 걸러 더하면 전체 ' + pwm(2, n) + ' 의 절반'); });
-  kc('P2', 'alt', 'v', 1, function () { var n = ri(4, 7); return vq(cnr(n, 0) + ' ' + M + ' ' + cnr(n, 1) + ' + ' + cnr(n, 2) + ' ' + M + ' … ' + (n % 2 ? M : '+') + ' ' + cnr(n, n), 0, '(1 ' + M + ' 1)' + sup(n) + ' 의 전개식'); });
+  kc('P2', 'alt', 'v', 1, function () { var n = ri(4, 7); return vq(cnr(n, 0) + ' ' + M + ' ' + cnr(n, 1) + ' + ' + cnr(n, 2) + ' ' + M + ' ' + (n === 4 ? cnr(n, 3) : '…') + ' ' + (n % 2 ? M : '+') + ' ' + cnr(n, n), 0, '(1 ' + M + ' 1)' + sup(n) + ' 의 전개식'); });
   /* 파스칼의 삼각형의 이어진 세 단계를 보여 주고 맨 아래 단계의 한 칸을 비운다(교과서의 "□ 안에 알맞은 수" 꼴). 교과서의 삼각형은 1 1 에서 시작한다. */
   kc('P2', 'row', 'v', 1, function () {
     var n = ri(3, 6), k = ri(1, n - 1), h = '', i, j;
