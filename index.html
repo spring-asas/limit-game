@@ -8,9 +8,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>LIMIT · 덮어 둔 문제</title>
 <meta name="claude:search" content="고등학생을 위한 수학 스토리 게임. 미래에서 온 노트를 따라 친구들의 덮어 둔 문제를 수학 문제로 흩어 놓으며 이야기를 진행하고, 라이벌과 풀이 승부를 겨루고, 무한의 탑에서 기록을 세운다. 픽셀 배경과 애니메이션풍 캐릭터 그림의 비주얼 노벨 겸 퀴즈 전투 게임. 2028 수능 대수·미적분Ⅰ·확률과 통계 범위.">
-<link rel="preload" href="font/Galmuri11.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="font/pen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="font/text5.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="font/pix.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="font/pen.woff2" as="font" type="font/woff2" crossorigin>
 <style>/* 글꼴은 모두 게임 안(font/)에 있다. 바깥에서 조각으로 받아 오면 글자가 기본 글꼴로 먼저 찍혔다가 줄어든다. js/boot.js 가 다 받은 뒤에 화면을 보인다. */
-@font-face{font-family:Galmuri11;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}@font-face{font-family:Galmuri14;src:url(font/Galmuri11.woff2) format("woff2");font-display:swap}
+/* LimitText: 대화와 본문. 픽셀 글꼴보다 좁은 글씨라 size-adjust 로 키워도 줄이 넘치지 않는다. Galmuri(픽셀 글꼴)는 제목·단추·숫자에만 쓴다. */
+@font-face{font-family:LimitText;font-weight:100 600;src:url(font/text5.woff2) format("woff2");size-adjust:110%;font-display:swap}@font-face{font-family:LimitText;font-weight:700 900;src:url(font/text7.woff2) format("woff2");size-adjust:110%;font-display:swap}
+@font-face{font-family:Galmuri11;src:url(font/pix.woff2) format("woff2");font-display:swap}@font-face{font-family:Galmuri14;src:url(font/pix.woff2) format("woff2");font-display:swap}
 @font-face{font-family:LimitPen;src:url(font/pen.woff2) format("woff2");font-display:swap}@font-face{font-family:LimitHand;src:url(font/hand.woff2) format("woff2");font-display:swap}
 @font-face{font-family:LimitSerif;font-weight:500;src:url(font/serif5.woff2) format("woff2");font-display:swap}@font-face{font-family:LimitSerif;font-weight:700;src:url(font/serif7.woff2) format("woff2");font-display:swap}
 </style>
@@ -20,7 +22,7 @@
 :root{color-scheme:dark;--ink:#f3efe6;--dim:#a9a6c4;--bg:#12112a;--panel:#1d1b3d;--panel2:#262350;--line:#3b3770;--chalk:#f2d45c;--red:#ff5a6e;--sky:#7fd3f5;--good:#6fe3a5;--paper:#f6efdc;--pink:#ff9ec7;
   --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0a0918;color:var(--ink);font:15px/1.6 Galmuri11,'Apple SD Gothic Neo',sans-serif;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#0a0918;color:var(--ink);--pix:Galmuri11,LimitText,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font:15px/1.6 LimitText,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow:hidden;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible{outline:2px solid var(--chalk);outline-offset:2px}
 #stage{position:relative;height:100%;max-width:480px;margin:0 auto;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px #2a2750,0 0 80px #000;transition:opacity .22s}
@@ -45,6 +47,7 @@ html:not(.fonts-ok) body::after{content:"";position:fixed;left:50%;top:50%;width
 .back{white-space:nowrap;flex-shrink:0;font-size:14px;padding:8px 10px;margin-left:-6px;color:var(--dim)}
 .scroll{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
 h1,h2,h3{margin:0;font-weight:400;line-height:1.15}
+h1,h2,h3,.btn,.top,.back,.toast{font-family:var(--pix)}
 .small{font-size:12px;color:var(--dim)}
 .toast{position:absolute;left:50%;top:calc(70px + var(--safe-t));transform:translateX(-50%);background:var(--chalk);color:#1a1630;padding:8px 14px;border-radius:4px;z-index:90;font-size:13px;box-shadow:0 4px 0 #6b5a1a;width:max-content;max-width:92%;text-align:center;animation:pop .25s}
 @keyframes pop{from{transform:translate(-50%,-8px) scale(.9);opacity:0}}
@@ -277,7 +280,7 @@ sup,sub{font-size:.68em;line-height:0}
 @keyframes mcur{50%{border-color:transparent}}
 .ans .mslot{color:transparent;position:relative}.ans .mslot::after{content:'';position:absolute;left:-1px;right:-1px;top:.2em;bottom:.22em;border:1.5px dashed #a9a3d6;border-radius:3px;background:#f3f1ff}.ans .mslot.mslon::after{border:2px solid #6a5cff;background:#e4e0ff}
 .ans [data-p]{cursor:pointer}
-.ans:empty::before{content:'답을 입력';color:#aaa;font-size:15px;font-family:Galmuri11}
+.ans:empty::before{content:'답을 입력';color:#8d8d8d;font-size:15px;font-family:LimitText}
 .ans.bad{animation:shake .3s;border-color:var(--red)}
 .tries{font-size:12px;color:var(--dim);text-align:right;width:64px}
 .pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 12px 10px;margin-top:auto}
@@ -882,6 +885,86 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .gatec.torn2{border-color:#8fd0f0;background:#122236}.gatec.torn2 .g1,.gatec.torn2 .g3{color:#9fd8f2}
 @media (prefers-reduced-motion:reduce){.wkh.on,.tkt{animation:none}}
 @media (max-height:640px){.wkt{bottom:calc(76px + var(--safe-b));font-size:16.5px;line-height:1.6}.mg.wk.rf .wkt{bottom:calc(44px + var(--safe-b))}.mg.wk.rf .wkh{bottom:calc(14px + var(--safe-b))}.wkh{bottom:calc(24px + var(--safe-b))}.wkb{bottom:calc(16px + var(--safe-b))}.wkpi{font-size:21px;line-height:28px;background:repeating-linear-gradient(#0000 0 27px,#b9c4dd66 27px 28px) 0 20px}.wkpi p{margin-bottom:28px}}
+/* ══ 처음 하는 사람을 위한 것 (js/guide.js) ══ */
+/* 여는 영상의 제목과 되감기는 날짜 */
+.wkl.ttl{background:#05060e;pointer-events:none}.wktt{text-align:center;transform:translateY(-6vh)}.wktt b{display:block;font-family:Galmuri14,Galmuri11;font-weight:400;font-size:64px;line-height:1;letter-spacing:10px;padding-left:10px;color:#fff;text-shadow:0 0 34px #7fd3f566}.wktt span{display:block;margin-top:20px;font-size:17px;letter-spacing:4px;padding-left:4px;color:#a9a3d6}
+.mg.wk.opn .wks{top:calc(10px + var(--safe-t));right:50px}
+.wkd.rw{top:30%}.wkd.rw b{font-size:20px;margin-bottom:10px;color:#fff}.wkd.rw i{font-size:32px}
+/* 줄에 붙은 그림: 대화창 위에 뜬 노트 한 장 */
+#story .spic{position:absolute;left:50%;bottom:calc(206px + var(--safe-b));width:min(calc(100% - 40px),380px);transform:translateX(-50%) translateY(8px) rotate(-1.1deg);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}
+#story .spic.on{opacity:1;transform:translateX(-50%) rotate(-1.1deg)}
+.spic canvas{display:block;width:100%;height:auto}
+.spic.quiz{background:#fbfaf4;border-radius:2px;padding:8px 8px 6px;box-shadow:0 10px 26px #000a}
+.spic.r1,.spic.r2,.spic.r3,.spic.names{background:repeating-linear-gradient(#0000 0 25px,#b9c4dd55 25px 26px) 0 12px,var(--paper);border-radius:3px;padding:8px 8px 6px;box-shadow:0 10px 26px #000a}
+.spic.goal{transform:translateX(-50%) translateY(8px)!important}.spic.goal.on{transform:translateX(-50%)!important}
+.nbk{position:relative;width:190px;height:250px;margin:0 auto;border-radius:4px 10px 10px 4px;background:linear-gradient(90deg,#141a3c 0 14px,#26305f 14px);box-shadow:0 14px 34px #000a,inset 0 0 0 1px #ffffff14}
+.nbc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.nbc b{font-family:LimitPen;font-weight:400;font-size:44px;letter-spacing:4px;color:#f2ecd9}
+.spic.open .nbk{transform:translateX(34px)}.spic.open .nbc{transform-origin:0 50%;transform:perspective(700px) rotateY(-152deg);background:#1b2247;border-radius:4px 10px 10px 4px}.spic.open .nbc b{display:none}.nbp{position:absolute;inset:4px 5px 4px 12px;border-radius:2px 7px 7px 2px;background:repeating-linear-gradient(#0000 0 23px,#b9c4dd77 23px 24px) 0 18px,var(--paper)}
+.gwin{background:#0c2a40f7;border:2px solid var(--sky);border-radius:8px;color:#d8f3ff;padding:12px 12px 13px;box-shadow:0 0 30px #7fd3f544}
+.gwt{display:flex;align-items:baseline;gap:8px;border-bottom:1px solid #7fd3f555;padding-bottom:9px;margin-bottom:12px}.gwt span{font-size:12px;color:var(--sky)}.gwt b{flex:1;font-size:17px;color:#fff}.gwt em{font-style:normal;font-family:var(--pix);font-size:13px;color:var(--chalk);white-space:nowrap}
+.gw3{display:flex;align-items:flex-start;justify-content:space-between}.gw3 div{flex:1;text-align:center}.gw3 s{text-decoration:none;color:#7fd3f5;font-size:20px;line-height:58px}.gw3 p{margin:7px 0 0;font-size:13px;line-height:1.45}
+.gwi{position:relative;display:flex;align-items:center;justify-content:center;height:60px;font-style:normal}.gwi .fc{--s:58px;width:58px;height:58px}
+.gwm b{width:52px;height:52px;background-size:200% 100%;image-rendering:pixelated}.gwm b.sm{width:24px;height:24px;align-self:flex-end;margin-bottom:5px}
+.gwn{flex-direction:column;font-family:LimitPen;font-size:21px;line-height:1.2;background:var(--paper);width:88px;margin:0 auto;border-radius:3px;transform:rotate(-2deg)}.gwn del{color:#8a7f72;text-decoration-color:#cf3344;text-decoration-thickness:2px}.gwn ins{color:#1f3f8f;text-decoration:none}
+@media (max-height:640px){.nbk{width:150px;height:196px}#story .spic{width:min(calc(100% - 70px),330px)}}
+/* 손글씨: 가늘고 작아 읽기 어렵다는 말(2026-12-28)에 조금 키우고 획을 살짝 굵게 한다 */
+#story .box.note{font-size:28px;line-height:1.28;-webkit-text-stroke:.35px}#story .box.note .name{-webkit-text-stroke:0}.wkn{font-size:26px;-webkit-text-stroke:.35px}.wkn.pen{font-size:29px;line-height:1.28}
+.wkpi,.wkpo,.wkf p,.pgb,.pgt,.nbc b,.gwn,.hero .pred,.torn button{-webkit-text-stroke:.3px}.hero .pred{font-size:22px}
+/* 쓰는 법: 가리키는 자리만 밝게 두고 나머지는 어둡게 */
+.modal.cch{display:block;padding:0;background:none;overflow:hidden;animation:none;z-index:95;cursor:pointer}
+.cch-h{position:absolute;border:2px solid var(--chalk);border-radius:10px;box-shadow:0 0 0 2400px #05041ad9,0 0 18px #f2d45c88;transition:left .2s,top .2s,width .2s,height .2s}
+.cch-c{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cch-b{position:absolute;left:14px;right:14px;max-width:420px;margin:0 auto;background:#0c2a40;border:2px solid var(--sky);border-radius:10px;color:#eef9ff;padding:15px 16px 12px;box-shadow:0 10px 30px #000b}
+.cch-b p{margin:0 0 11px;font-size:17px;line-height:1.6}.cch-a{position:absolute;top:-9px;width:14px;height:14px;margin-left:-7px;background:#0c2a40;border-left:2px solid var(--sky);border-top:2px solid var(--sky);transform:rotate(45deg)}.cch-b.dn .cch-a{top:auto;bottom:-9px;transform:rotate(225deg)}
+.cch-f{display:flex;align-items:center;gap:10px}.cch-f span{flex:1;font-size:13px;color:#9fd8f2}.cch-f .lnk{font-size:13px;color:#9fd8f2;padding:8px 4px}.cch-f .cch-go{padding:9px 18px;min-width:92px}
+/* 싸우는 차례 그림 셋 */
+.how3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 12px;margin:auto 0}.how3>div{background:#17153a;border:1px solid var(--line);border-radius:8px;padding:8px 6px 9px;text-align:center}.how3 p{margin:7px 0 0;font-size:13px;line-height:1.45;color:var(--ink)}
+.how3 i{position:relative;display:block;height:84px;border-radius:5px;background:#0d0c26;overflow:hidden;font-style:normal}
+.hw1 b{position:absolute;left:50%;top:9px;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:400;color:#fff;background:#221f52;border:1.5px solid var(--sky);border-radius:5px;padding:3px 7px;animation:hwf 2.4s ease-in infinite}@keyframes hwf{0%{top:4px}80%,100%{top:44px}}.hw1 u{position:absolute;left:0;right:0;bottom:9px;height:2px;background:var(--red)}
+.hw2 b{position:absolute;left:12px;right:12px;top:11px;height:26px;line-height:25px;font-size:18px;background:#fff;color:#1e1a33;border-radius:4px;font-family:var(--pix);font-weight:400}.hw2 s{position:absolute;left:22%;right:22%;bottom:10px;height:26px;line-height:25px;text-decoration:none;background:var(--chalk);color:#1a1630;border-radius:4px;font-family:var(--pix);font-size:13px;animation:hwp 1.6s steps(1) infinite}@keyframes hwp{60%{transform:translateY(2px);filter:brightness(.8)}80%{transform:none}}
+.hw3 b{position:absolute;left:50%;bottom:8px;width:52px;height:52px;margin-left:-26px;background-size:200% 100%;image-rendering:pixelated;animation:hws 2.4s steps(1) infinite}@keyframes hws{45%{transform:scale(.5) translateY(26px)}}.hw3 s{position:absolute;right:8px;top:7px;text-decoration:none;font-family:var(--pix);font-size:15px;color:var(--chalk)}
+/* 학교 화면의 줄거리 칸 */
+.rcs{display:block;width:calc(100% - 28px);margin:13px 14px 3px;padding:12px 13px 11px;text-align:left;background:#17153a;border:2px solid var(--line);border-radius:8px;box-shadow:0 4px 0 #0b0a20}.rcs p{margin:0 0 9px;font-size:15px;line-height:1.7;color:var(--ink)}
+.rcs p b,.tlg.rc b{display:inline-block;margin-right:8px;padding:0 7px;border-radius:3px;font-size:12px;line-height:1.7;font-weight:400;background:#4a4590;color:#fff}.rcs p b.g{background:var(--sky);color:#0c2233}.rcs em,.rcp1 em,.hlps em,.box .hk,.tlg .hk{font-style:normal;color:var(--chalk)}
+.rcd{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim)}.rcd u,.rcd s{text-decoration:none}.rcd s{color:var(--chalk);font-size:14px}.rcd>span{flex:1;display:flex;gap:3px}.rcd i{flex:1;height:7px;border-radius:2px;background:#2b2858}.rcd i.d{background:var(--chalk)}.rcd i.c{background:var(--sky)}
+.gh{margin:12px 16px 7px;font-size:15px;color:#cfcaf5}
+#hub.on~.toast{top:auto;bottom:calc(22px + var(--safe-b))}
+/* 지난 대화 · 지난 이야기 · 게임 설명 */
+#slog{position:absolute;right:12px;top:-15px;padding:4px 11px;font-size:12px;line-height:1.6;border-radius:4px;background:#2a2660;border:1px solid #6d66b8;color:#e4e0ff}#slog::after{content:'';position:absolute;inset:-9px -10px -7px}#story .box.big #slog{display:none}#story .box.note #slog{font-family:LimitText;-webkit-text-stroke:0;background:#efe4c4;border-color:#c9b98a;color:#4b3f2a}#story .box.note .hk{color:#a3243a}#story .box.sys .hk{color:#ffe07a}
+.modal.hlp{padding:12px}.modal.hlp .card{width:100%;max-width:440px;max-height:94%}.hlps{overflow-y:auto;min-height:0;flex:1 1 auto;margin:8px -4px 0;padding:0 4px;overscroll-behavior:contain}.hlps h3{margin:18px 0 6px;font-size:16px;color:var(--chalk)}.hlps h3:first-child{margin-top:4px}.hlps p{margin:0 0 9px;font-size:15.5px;line-height:1.75}.hlps .btn{width:100%;margin:4px 0 2px}.hlps .how3{padding:4px 0 8px}
+.hlpc{background:var(--paper);border-radius:4px;padding:6px 8px;margin:4px 0 10px}.hlpc canvas,.hlpm canvas{display:block;width:100%;height:auto}.hlpm canvas{border-radius:4px;margin:4px 0 10px}
+.tlg{margin:0 0 12px}.tlg b{display:block;font-size:13px;font-weight:400;color:#fff;line-height:1.5}.tlg p{margin:1px 0 0;font-size:15.5px;line-height:1.65}.tlg.na p{color:#a9a4cf}.tlg.sy p{color:#bfe9ff}.tlg.sy b{color:var(--sky)}.tlg.nt{background:var(--paper);border-radius:3px;padding:7px 11px 8px}.tlg.nt b{color:#8a7440}.tlg.nt p{color:#2a2440;font-family:LimitPen;font-size:23px;line-height:1.3;-webkit-text-stroke:.3px}.tlg.nt .hk{color:#a3243a}.tlg.pk{padding-left:12px;border-left:3px solid var(--chalk)}.tlg.pk b{color:var(--chalk)}.tlg.rc{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.rcm .card{max-width:400px}.rcp1{margin:10px 0 16px;font-size:17px;line-height:1.75}
+/* 이야기 글자 크기(설정) */
+#stage[data-fs="1"] #story .box{font-size:20px}#stage[data-fs="1"] #story .ch button{font-size:17.5px}#stage[data-fs="1"] #story .box.note{font-size:32px}#stage[data-fs="2"] #story .box{font-size:23px;line-height:1.6}#stage[data-fs="2"] #story .ch button{font-size:20px}#stage[data-fs="2"] #story .box.note{font-size:36px}#stage[data-fs] #story .box.big{font-size:42px}#stage[data-fs="1"] .rcp1,#stage[data-fs="1"] .tlg p{font-size:19px}#stage[data-fs="2"] .rcp1,#stage[data-fs="2"] .tlg p{font-size:22px}
+/* 전투의 글: 어두운 바탕에 작고 흐린 글씨라 잘 안 읽혔다 */
+.line{font-size:15px;line-height:1.65;color:#c3bfe6}.gimn{color:#ffb3c4}.hero h2{font-family:LimitText;font-weight:700;font-size:23px;line-height:1.3;letter-spacing:-.4px;text-wrap:balance}.hero .q{font-size:13.5px;color:#cfcaf0}.small{font-size:12.5px}
+.gwt b{letter-spacing:-.2px}@media (max-width:350px){.gwt b{font-size:15px}.gwn{width:74px;font-size:18px}.gw3 p{font-size:12px}.gw3 s{font-size:16px}}
+/* 자판의 낱말 단추 · 필기장 단추가 좁은 화면에서도 한 줄로 */
+.pad button{padding:0}.pad button.wd{white-space:nowrap}.memobar button,.memobar .mpn,.memobar .x{flex:1 1 auto}
+@media (max-width:350px){.pad button.wd{font-size:12px}.memobar{gap:3px;padding-left:5px;padding-right:5px}.memobar button{font-size:10.5px;letter-spacing:-.3px}}
+@media (max-height:640px){.how3{padding:6px 12px}.how3>div{padding:5px 5px 6px}.how3 i{height:58px}.hw1 b{animation-name:hwg}.hw2 b{top:4px;height:22px;line-height:21px;font-size:15px}.hw2 s{bottom:4px;height:22px;line-height:21px}.hw3 b{width:40px;height:40px;margin-left:-20px;bottom:5px}.how3 p{margin-top:4px;font-size:12px;line-height:1.35}}@keyframes hwg{0%{top:2px}80%,100%{top:22px}}
+.tile:not(.low){display:grid;grid-template-columns:auto 1fr;column-gap:7px;row-gap:5px;align-content:start;align-items:center;min-height:72px}.tile:not(.low) .ic{font-size:17px}.tile:not(.low) p{grid-column:1/3}.tile p{font-size:12.5px;line-height:1.45;color:#b9b5d6}.grid{padding-top:0}
+/* 학교 화면 맨 위 칸: 제목이나 쪽지가 길어지면 칸이 따라 늘어난다(단추가 쪽지를 덮지 않게) */
+.hero{height:auto;min-height:300px;display:flex;flex-direction:column}
+.hero .tx{position:relative;left:auto;top:auto;right:auto;margin:14px 44% 14px 16px}
+.hero .go{position:relative;left:auto;bottom:auto;align-self:flex-start;margin:auto 0 14px 16px}
+#story .box.note .name{font-family:LimitText;font-size:13px;-webkit-text-stroke:0}
+/* 작은 글: 도트 글꼴은 제목과 큰 단추에만 쓰고, 나머지는 읽기 쉬운 글꼴로 12px 아래로 내려가지 않게. 잠긴 칸의 글도 읽히는 밝기로 */
+.top,.back,.toast,.rh,.daily h3,.tile.low h3,.btn .small,.lt small,.exu .exn i,.cn-card .btn,.lty-b .btn{font-family:LimitText}
+.top,.back,.toast,.rh{font-size:14px}.btn .small,.lt small{font-size:13px}.exu .exn i,.exg span,.lvl,.cn-h .tag,.tile .badge,.track .tg em,.person span em,.kwho span,.rp1 em{font-size:12px}
+.qcard .tag,.kqn{font:12px LimitText}.kqn{color:#6a6590}.scope.units button{font-size:12.5px}
+.track .tg em{color:#827db3}.track .tg.d em{color:#b9b4e0}.track .tg.c em{color:#fff}
+.rack .nm{font-size:12px;line-height:1.35}.rack.lock{opacity:1;border-color:#2f2b5c;background:#1b1938}.rack.lock .nm{color:#a9a4cf}.rack.lock .q{color:#5d5893}
+.keeps button,.keeps.steps button u{font-size:12px}.keeps button.lock{color:#918cc2}.keeps.steps button.near{color:#b9b5d8}
+.rlv.lock{opacity:1;border-color:#2f2b5c;background:#1b1938}.rlv.lock b{color:#b5b0da}.rlv.lock span{color:#7fb3cc}.rlv.lock em{color:#a29dcb}
+.field .mname .small{color:#efeaff;text-shadow:0 1px 2px #000,0 0 6px #000c}
+.btn:not(.y),.row .btn,.prow .btn,.svc .btn,.btn.y[data-s]{font-family:LimitText;font-weight:600}.row .btn.y,.prow .btn.y,.svc .btn.y,.btn.y[data-s]{font-weight:700}#title .menu .btn{font-family:var(--pix);font-weight:400}#title .menu .btn.y{font-weight:700}
+.btn.r{background:#c23349}.tile .badge{background:#b8324a}.gh{font-family:LimitText;font-weight:700;font-size:16px}
+.lt .nm small{font:500 13px/1.5 LimitText}.pad button.wd{font-family:LimitText;font-weight:600;font-size:14.5px;letter-spacing:-.3px}input::placeholder{font-family:LimitText;font-size:15px}
+@media (max-height:640px){.mname .dr,.mname.dm b{display:none}}
+@media (max-height:700px){#stage:has(.rcm)>.bpop{top:calc(8px + var(--safe-t))}}
+.act span,.act em,.swz>span,.snacks .tg,.snacks button em,.snrule,.snknow,.kturn,.bp2,.ens,.wvg,.en.ask .enw{font-size:12px}.bflee{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -899,11 +982,12 @@ button.gatec{cursor:pointer;margin-bottom:10px}
     <div class="bg" id="sbg"></div><div class="shade"></div>
     <div class="pet off" id="pet"><div class="pb"><i></i></div></div>
     <div class="who off" id="who"></div>
+    <div class="spic" id="spic" aria-hidden="true"></div>
     <div class="chip" id="schip"></div>
     <button id="sout" aria-label="이 장면에서 나가기">◀</button>
     <div class="skip"><button id="sauto">자동</button><button id="sfast">건너뛰기 »</button></div>
     <div class="ch" id="choices"></div>
-    <div class="box" id="sbox"><div class="name" id="sname"></div><div id="stext"></div><div class="tap">▼</div></div>
+    <div class="box" id="sbox"><div class="name" id="sname"></div><button id="slog">지난 대화</button><div id="stext"></div><div class="tap">▼</div></div>
   </section>
   <section class="scr" id="hub"></section>
   <section class="scr" id="battle"></section>
@@ -911,13 +995,13 @@ button.gatec{cursor:pointer;margin-bottom:10px}
   <section class="scr" id="page"></section>
   <button id="gopt" aria-label="설정">⚙</button>
 </div>
-<script src="js/boot.js?v=0b1bc86816"></script>
+<script src="js/boot.js?v=5edccf3a9d"></script>
 <script src="lib/katex/katex.min.js?v=fa140498b8"></script>
 <script src="js/math.js?v=256d54403f"></script>
 <script src="js/tex.js?v=d76c86cebd"></script>
 <script src="js/bg.js?v=c5fb423896"></script>
-<script src="js/story_extra.js?v=00cc022c90"></script>
-<script src="js/truth.js?v=b352fec02c"></script>
+<script src="js/story_extra.js?v=68f23eb551"></script>
+<script src="js/truth.js?v=046118bd4a"></script>
 <script src="js/concepts.js?v=3f2abc7ae7"></script>
 <script src="js/learn.js?v=b2bba2001a"></script>
 <script src="js/lessons.js?v=9f94f81136"></script>
@@ -935,8 +1019,10 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/fight.js?v=d90f902666"></script>
 <script src="js/fightdata.js?v=95117f686e"></script>
 <script src="js/missile.js?v=5811a08805"></script>
-<script src="js/walk.js?v=fbaae8b70b"></script>
+<script src="js/walk.js?v=e0b0f51419"></script>
 <script src="js/pets.js?v=2ed6b31f6b"></script>
-<script src="js/game.js?v=dbc43f537b" data-story="eee55ebe29"></script>
+<script src="js/guide.js?v=ce5e528f6b"></script>
+<script src="js/recap.js?v=3def81b11b"></script>
+<script src="js/game.js?v=7710d383eb" data-story="eee55ebe29"></script>
 </body>
 </html>

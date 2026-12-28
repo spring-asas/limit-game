@@ -3,7 +3,11 @@ LIMIT · 덮어 둔 문제 — 글꼴 (font/)
 이 폴더의 글꼴은 모두 SIL Open Font License 1.1 로 배포되는 글꼴이거나, 그 글꼴에서 이 게임에 쓰는 글자만 남긴 묶음(subset)입니다.
 묶음은 원본과 다른 파일이므로 원본의 이름(Reserved Font Name)을 쓰지 않고 새 이름을 붙였습니다. 글자 모양은 바꾸지 않았습니다.
 
-  Galmuri11.woff2   Galmuri11 (원본 그대로)
+  text5.woff2       "Limit Text" (굵기 500·700) — Pretendard 1.3.9 에서 글자만 추린 묶음
+  text7.woff2       Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard),
+                    with Reserved Font Name Pretendard.
+
+  pix.woff2         "Limit Pixel" — Galmuri11 에서 글자만 추린 묶음
                     Copyright (c) 2019-2025 Lee Minseo (quiple@quiple.dev)
 
   pen.woff2         "Limit Pen" — Nanum Pen Script 에서 글자만 추린 묶음
