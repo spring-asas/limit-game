@@ -204,7 +204,7 @@
         burst(boss.x + R(-14, 14), L.by + R(-10, 10), s.big ? 22 : 12, s.c, .26); if (!s.res) return;
         mon.classList.remove('hit'); void mon.offsetWidth; mon.classList.add('hit'); setTimeout(function () { mon.classList.remove('hit'); }, 300);
         if (s.res.end) { SND.sfx('hit', 1, .7); return; }
-        var r = o.onShot(s.res) || {}; SND.sfx('hit', 1.1, .5); if (r.pct != null) hp(r.pct); if (r.dead) killed = true;
+        var r = o.onShot(s.res) || {}; SND.sfx('hit', 1.1, .5); if (r.pct != null) hp(r.pct); if (r.dead) { killed = true; $('#mstip', box).textContent = ''; }
         var d = document.createElement('div'); d.className = 'dmg msd' + (s.big ? ' crit' : ''); d.textContent = r.dmg; d.style.left = boss.x + (boss.x < W / 2 ? 1 : -1) * (bEl.offsetWidth / 2 + 26) + 'px'; d.style.top = L.by - 16 + R(-8, 8) + 'px'; fld.appendChild(d); setTimeout(function () { d.remove(); }, 900);
         if (killed) close('dead');
       }

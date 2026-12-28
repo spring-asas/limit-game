@@ -1822,6 +1822,7 @@
     if (pruneOutfits() | grantPlayerOutfits() | grantKiceOutfits() | grantExOutfits() | grantSceneOutfits() | grantExGifts(true) | bondBank()) save();   // 예전 저장에서 못 받은 옷이 있으면 여기서 준다
     setTimeout(preCloset, 400);
     if (S.ch <= 14 && c && !S.cl[c.id]) { S.cl[c.id] = 1; S.fresh[c.id] = 1; save(); toast('옷장에 ' + given(c.id) + '의 칸이 생겼다'); }
+    if (mineOn() && !S.cl.me) { S.cl.me = 1; save(); toast('자유 전투에 ' + given(S.av) + '의 칸이 생겼다'); }
     var nextName = S.ch <= 16 ? KIND_NAME[L.charAt(S.node)] : '엔딩 다시 보기';
     /* 그 과목을 「차근차근」으로 고른 학생에게는 이 장의 단원에서 아직 안 익힌 그림 설명을 먼저 권한다 */
     var lsu = S.ch <= 14 && c ? REC[c.id] : '', lsn = lsu && lvAt(lsu) === 1 ? lnNext(lsu) : -1;
@@ -1840,7 +1841,7 @@
       tile('ex', '✐', '예제 풀이', '써서 푸는 문제 · 시간제한 없음 · 도장 ' + exAll(), gateLeft() || '') +
       tile('fit', '◎', '맞춤 연습', '지금 수준에 딱 맞는 문제 6개') +
       tile('kice', '✍', '수능 기출', '수능 · 평가원 · 교육청 · 맞힌 ' + ksolved() + '/' + KI.length) +
-      tile('free', '⚔', '자유 전투', '만난 사람의 덮어 둔 문제 흩기') +
+      tile('free', '⚔', '자유 전투', '만난 사람의 덮어 둔 문제 흩기', mineOn() && S.cl.me === 1 ? 'N' : '') +
       tile('tower', '▲', '무한의 탑', '최고 ' + (S.tower['전체'] || 0) + '층 · 시간과의 싸움') +
       tile('wrong', '✎', '오답노트', '틀린 문제 다시 풀기', wrongN) +
       tile('people', '♥', '인연', '만난 사람 · 인연 점수 · 받은 물건', (stepWaitAll() + sayWaitAll()) || '') +
@@ -1894,10 +1895,10 @@
   var BOSSHP = 600, BOSSCU = 320;
   function battle(o) {
     var mi = monInfo(o.owner), rec = o.boss ? '전체' : o.owner === rival() ? REC.rival : (REC[o.owner] || '전체');
-    var hp = o.boss ? BOSSHP : o.strong ? 130 : 100;
+    var hp = o.mine ? MINEHP : o.boss ? BOSSHP : o.strong ? 130 : 100;
     var pal = !o.boss && bondOk(o.owner) ? bond(o.owner) : 0, hts = (o.boss ? 5 : 3) + (pal >= 200 ? 1 : 0);
     stopTimer();   // 앞 전투의 문제 시계가 남아 있으면 끈다
-    BT = { o: o, mi: mi, hp: hp, max: hp, hearts: hts, maxHearts: hts, pal: pal, combo: 0, best: 0, lost: 0, hints: 0, scope: o.scope || rec, rec: rec, q: null, tm: null, solved: 0, gauge: 0, boost: 1, wn: 0, wkAll: 0, bg: 0, gst: {}, own: 0, home: homeUnit(o.owner), cu: o.boss ? BOSSCU : hp, turn: 0, mn: 0, mp: 1, mss: [], mq: null, msAll: 0, co: o.boss ? shuf([rival()].concat(D.chars.map(function (c) { return c.id; }))) : null };      // co: 마지막 전투에서 옆에 서는 차례. 판마다 섞인다(백지는 그 사람의 괴물을 흉내 낸다). turn: 지금까지 함께 싸운 사람 수
+    BT = { o: o, mi: mi, hp: hp, max: hp, hearts: hts, maxHearts: hts, pal: pal, combo: 0, best: 0, lost: 0, hints: 0, scope: o.scope || rec, rec: rec, q: null, tm: null, solved: 0, gauge: 0, boost: 1, wn: 0, wkAll: 0, bg: 0, gst: {}, own: 0, mu: {}, el: 0, fx: 0, home: homeUnit(o.owner), cu: o.boss ? BOSSCU : hp, turn: 0, mn: 0, mp: 1, mss: [], mq: null, msAll: 0, co: o.boss ? shuf([rival()].concat(D.chars.map(function (c) { return c.id; }))) : null };      // co: 마지막 전투에서 옆에 서는 차례. 판마다 섞인다(백지는 그 사람의 괴물을 흉내 낸다). turn: 지금까지 함께 싸운 사람 수
     if (BT.co) BT.co.slice(0, 7).forEach(preChar);
     show('battle'); tune(o.boss || o.owner === rival() ? 'boss' : o.strong ? 'urgent' : 'battle', o.boss ? 'me' : o.owner); SND.sfx('start'); setBackdrop(mi.bg);
     battleFrame();
@@ -1958,9 +1959,11 @@
      readSec: 20자를 넘는 글은 5자에 1초씩, 많아야 15초. 이야기 속 속공 · 한 문제 승부에도 쓴다(거기서는 더한 시간을 화면에 적는다). */
   function readSec(n) { return Math.min(15, Math.max(0, Math.round((n - 20) / 5))); }
   function actSec(t) { return Math.round(TT[t] * (BT.o.boss ? .8 : 1) * ease(BT.scope, 1.5)); }
+  /* 백지의 문제: 오답노트에 남은 것 가운데 고른 단계(암산 · 개념)와 범위에 맞고 이 판에 아직 안 나온 것 하나 */
+  function wrongFor(t) { var us = zunits(BT.scope).map(function (u) { return u.id; }), a = S.wrong.filter(function (w) { return !w.fixed && w.t === t && us.indexOf(w.u) >= 0 && !BT.mu['w' + w.q]; }), w = a.length ? a[Math.floor(Math.random() * a.length)] : null; if (w) BT.mu['w' + w.q] = 1; return w; }
   function ask(t) {
-    var q = MG.gen(BT.scope, t, 2); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.hintC = 0; BT.lastT = t; BT.t0 = Date.now(); BT.limit = actSec(t) + readSec(MG.textLen(q.q)); BT.say = null; BT.missHtml = '';
-    sheet($('#bbody'), q, { tries: 3, hint: true, yes: 'yesbig', onSubmit: grade, onBack: function () { chooseAct(''); } });
+    var old = BT.o.mine ? wrongFor(t) : null, q = old || MG.gen(BT.scope, t, 2); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.hintC = 0; BT.lastT = t; BT.t0 = Date.now(); BT.limit = actSec(t) + readSec(MG.textLen(q.q)); BT.say = null; BT.missHtml = '';
+    sheet($('#bbody'), q, { tries: 3, hint: true, yes: 'yesbig', tag: old ? '오답노트 · ' + MG.unit(q.u).n : '', onSubmit: grade, onBack: function () { chooseAct(''); } });
     stopTimer();
     var tm = BT.tm = setInterval(function () {
       if (!BT || BT.tm !== tm) { clearInterval(tm); return; }   // 전투가 바뀌었거나 끝났으면 이 시계는 스스로 꺼진다
@@ -1979,7 +1982,7 @@
   function grade(ok, sh) {
     var q = BT.q, t = q.t, el = (Date.now() - BT.t0) / 1000;
     if (ok) {
-      stopTimer(); BT.combo++; BT.best = Math.max(BT.best, BT.combo); BT.solved++; if (q.u === BT.home) BT.own++; S.stat.solved++; S.stat.maxCombo = Math.max(S.stat.maxCombo, BT.combo);
+      stopTimer(); BT.combo++; BT.best = Math.max(BT.best, BT.combo); BT.solved++; if (q.u === BT.home) BT.own++; if (BT.o.mine && S.wrong.indexOf(q) >= 0 && !q.fixed) { q.fixed = true; BT.fx++; addChalk(8); mission('fix', 1); } S.stat.solved++; S.stat.maxCombo = Math.max(S.stat.maxCombo, BT.combo);
       BT.fl = BT.wrongs === 0 && BT.hintN === 0 && el < BT.limit * .5 ? Math.max(0, BT.fl || 0) + 1 : 0;
       var crit = el < BT.limit * .4, mult = Math.max(.2, 1 - .2 * (BT.wrongs + (BT.hintC || 0))) * (crit ? 1.5 : 1) * (1 + .08 * Math.min(BT.combo, 5)) * (BT.combo >= 5 ? 1.3 : 1);
       var boost = BT.boost > 1; var dmg = Math.round(DMG[t] * mult * (BT.boost || 1) * (BT.pal >= 100 ? 1.1 : 1)); var h0 = BT.hp; BT.hp -= dmg; BT.boost = 1; if (msOn()) BT.hp = Math.max(BT.hp, Math.min(h0, BT.max * .05));   /* 마지막 한 방은 다 같이 쏘는 분필 미사일로 낸다 */
@@ -2000,11 +2003,11 @@
   function win() {
     if (!BT) return;
     document.body.classList.remove('fever-bg'); stopTimer();
-    var stars = BT.lost === 0 && BT.hints === 0 ? 3 : BT.lost <= 1 ? 2 : 1, ch = BT.o.boss ? 60 : BT.o.strong ? 18 : 10;
+    var stars = BT.lost === 0 && BT.hints === 0 ? 3 : BT.lost <= 1 ? 2 : 1, ch = BT.o.mine ? 20 : BT.o.boss ? 60 : BT.o.strong ? 18 : 10;
     addChalk(ch); S.xp += 30; if (BT.o.owner && BT.o.owner !== 'boss') { BT.bg += addBond(BT.o.owner, BT.o.story ? (BT.o.owner === rival() ? (BT.o.strong ? 10 : 6) : BT.o.strong ? SB.b2 : SB.b1) : freeHome() ? FREEB : 0, true, !!BT.o.story); BT.bk = (BT.bk || 0) + BKEPT; } save();
     var o = BT.o, mi = BT.mi;
     modal('<h2>' + esc(mi.name) + ' — ' + (!o.story || o.boss ? '흩어졌다' : o.strong ? '손바닥만 해졌다' : '한 뼘 줄었다') + '</h2><div class="stars">' + [1, 2, 3].map(function (i) { return i <= stars ? '★' : '<span class="o">★</span>'; }).join('') + '</div>' +
-      '<div class="kv"><span>맞힌 문제</span><b>' + BT.solved + '</b></div>' + (BT.wkAll ? '<div class="kv"><span>받아친 식</span><b>' + BT.wkAll + '</b></div>' : '') + (BT.msAll ? '<div class="kv"><span>쏘아 맞힌 분필</span><b>' + BT.msAll + '</b></div>' : '') + '<div class="kv"><span>최고 콤보</span><b>' + BT.best + '</b></div><div class="kv"><span>분필</span><b>+' + ch + '</b></div>' + (o.owner && bondOk(o.owner) ? '<div class="kv"><span>' + esc(nameOf(o.owner)) + wa(nameOf(o.owner)) + '의 인연</span><b>' + (BT.bg ? '+' + BT.bg + ' · ' + bondTxt(o.owner) : BT.bk ? '+' + BT.bk + ' · 이야기를 마친 뒤에' : bondTxt(o.owner)) + '</b></div>' : '') +
+      '<div class="kv"><span>맞힌 문제</span><b>' + BT.solved + '</b></div>' + (BT.wkAll ? '<div class="kv"><span>받아친 식</span><b>' + BT.wkAll + '</b></div>' : '') + (BT.msAll ? '<div class="kv"><span>쏘아 맞힌 분필</span><b>' + BT.msAll + '</b></div>' : '') + (o.mine && BT.el ? '<div class="kv"><span>다시 받아친 덮어 둔 식</span><b>' + BT.el + '</b></div>' : '') + (o.mine && BT.fx ? '<div class="kv"><span>극복한 오답</span><b>' + BT.fx + '</b></div>' : '') + '<div class="kv"><span>최고 콤보</span><b>' + BT.best + '</b></div><div class="kv"><span>분필</span><b>+' + (ch + BT.fx * 8) + '</b></div>' + (o.owner && bondOk(o.owner) ? '<div class="kv"><span>' + esc(nameOf(o.owner)) + wa(nameOf(o.owner)) + '의 인연</span><b>' + (BT.bg ? '+' + BT.bg + ' · ' + bondTxt(o.owner) : BT.bk ? '+' + BT.bk + ' · 이야기를 마친 뒤에' : bondTxt(o.owner)) + '</b></div>' : '') +
       '<button class="btn y" id="wok" style="width:100%;margin-top:14px">계속</button>', function (m) { $('#wok', m).onclick = function () { m.remove(); BT = null; if (o.onWin) o.onWin(); else hub(); }; });
     bondFlush();
   }
@@ -2024,16 +2027,25 @@
   function homeUnit(id) { return !id || id === 'boss' ? '' : id === rival() ? REC.rival : (REC[id] || ''); }
   function freeIds() { var a = D.chars.filter(function (c) { return met(c.id); }).map(function (c) { return c.id; }); if (cleared(rival())) a.push(rival()); return a; }
   function freeHome() { return !!BT && !BT.o.story && !BT.o.boss && freeIds().indexOf(BT.o.owner) >= 0 && BT.own > 0 && BT.own * 2 >= BT.solved; }
+  /* 주인공의 칸: 다른 사람처럼 그 장(최종장)의 첫 장면을 본 뒤에 생긴다. 그 전에는 목록에도 알림에도 흔적을 두지 않는다.
+     「백지」는 마지막 전투와 같은 꼴(친구들의 괴물 흉내 · 미사일)이고 체력만 절반이다. 식은 내가 놓쳐서 덮인 것부터, 문제는 오답노트에 남은 것부터 들고 온다. */
+  var MINEHP = 300;
+  function mineOn() { return S.ch > 16 || (S.ch === 16 && S.node > 0); }
+  function wrongLeft() { return S.wrong.filter(function (w) { return !w.fixed; }).length; }
+  function mineTxt() { var a = cdPile(), b = wrongLeft(); return a || b ? [a ? '덮어 둔 식 ' + a : '', b ? '오답 ' + b : ''].filter(Boolean).join(' · ') : '덮어 둔 것 없음'; }
+  function mineRow() { var m = monInfo('boss'); return '<button data-f="boss">' + face(S.av, 'n') + '<b>' + esc(given(S.av)) + '<em class="me">' + mineTxt() + '</em></b><span class="fw2">' + esc(m.name) + ' · 모든 단원</span><u class="fm" style="background-image:url(' + m.img + ')"></u></button>'; }
   function freePage() {
     var ids = freeIds(); if (!ids.length) return freeGo();
     var body = '<div class="fwho">' + ids.map(function (id) {
       var u = MG.unit(homeUnit(id)), b = bond(id);
       return '<button data-f="' + id + '">' + face(id, 'n') + '<b>' + esc(given(id)) + '<em>♥ ' + b + '/' + bondCap(b) + '</em></b><span class="fw2">' + esc(monInfo(id).name) + (u ? ' · ' + esc(u.n) : '') + '</span><u class="fm" style="background-image:url(' + monSrc(id) + ')"></u></button>';
-    }).join('') + '</div>';
+    }).join('') + (mineOn() ? mineRow() : '') + '</div>';
+    if (mineOn() && S.cl.me !== 2) { S.cl.me = 2; save(); }
     var el = page('자유 전투', body);
     el.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); freeGo(b.dataset.f); }; });
   }
   function freeGo(id, unit, msg) {
+    if (id === 'boss' && mineOn()) return battle({ owner: 'boss', boss: true, mine: true, strong: false, story: false, onWin: freePage, scope: '전체', intro: '「백지」. 내가 덮어 둔 문제가 다시 고개를 든다.' });
     var pool = freeIds(), ow = unit ? exOwner(unit) : '';
     if (!id || pool.indexOf(id) < 0) id = ow && pool.indexOf(ow) >= 0 ? ow : pool.length ? pool[Math.floor(Math.random() * pool.length)] : 'c08';
     battle({ owner: id, strong: false, story: false, onWin: unit || !pool.length ? hub : freePage, scope: unit || homeUnit(id) || '전체', intro: pool.length ? '「' + monInfo(id).name + '」. ' + given(id) + '의 덮어 둔 문제가 다시 고개를 든다.' : '연습 전투.' });
@@ -2073,11 +2085,13 @@
   function itemOf(c) { var seen = (S.cd[c.gid] || [])[4] || 0; return { card: c, ghostAt: seen < 2 ? .5 : 9, hint: seen < 2 && c.k === 'v' ? c.why : '' }; }
   function waveItem(scope, kinds, avoid, lv) { return itemOf(MG.card(scope, { kinds: kinds, lv: lv || lvCap, avoid: avoid })); }
   /* 새 손동작을 배우는 판이면 맨 앞에 배우는 식 하나를 세우고, 괴물의 버릇은 그다음 식부터 시작한다(배우는 판에서도 버릇과 그 안내가 빠지지 않는다). */
-  function wavePlan(scope, n, elite, gim, glv) {
+  /* 백지가 들고 올 식: 덮어 둔 것 가운데 이 판에 아직 안 나온 것. 오늘 다시 올 차례인 것부터, 그다음은 아직 날이 안 된 것 */
+  function cdMine(kinds) { var t = dayNo(), a = shuf(Object.keys(S.cd).filter(function (g) { var r = S.cd[g], f = CMAP[g]; return f && r[2] > 0 && !BT.mu[g] && kinds.indexOf(f.k) >= 0; })); return a.filter(function (g) { return S.cd[g][3] <= t; }).concat(a.filter(function (g) { return S.cd[g][3] > t; })); }
+  function wavePlan(scope, n, elite, gim, glv, mine) {
     var tk = tutKind(scope), kinds = learned() + (tk && tk !== 'v' ? tk : ''), plan = [], avoid = [], slots = {}, tut = tk ? tutItem(scope, tk) : null, i, c, it;
     if (tut) { n--; avoid.push(tut.card.gid); }
     if (!FD.gim || !FD.gim[gim]) gim = '';
-    if (tk !== 'v') shuf(cdDue(kinds)).slice(0, elite).forEach(function (g) { var p, guard = 0; do { p = 1 + Math.floor(Math.random() * (n - 1)); } while (slots[p] && ++guard < 20); if (!slots[p]) slots[p] = g; });
+    if (tk !== 'v') (mine ? cdMine(kinds) : shuf(cdDue(kinds))).slice(0, elite).forEach(function (g) { if (mine) BT.mu[g] = 1; var p, guard = 0; do { p = 1 + Math.floor(Math.random() * (n - 1)); } while (slots[p] && ++guard < 20); if (!slots[p]) slots[p] = g; });
     for (i = 0; i < n; i++) {
       if (slots[i] && (c = MG.cardById(slots[i]))) it = { card: c, elite: true };
       else it = waveItem(scope, kinds, avoid, gim === 'tails' ? 1 : 0);
@@ -2193,7 +2207,8 @@
   function waveKill(card, k) {
     var r = cdOf(card.gid); r[4]++;
     if (k.tut) S.wt |= k.tut === 'v' ? 1 : k.tut === 'c' ? 2 : k.tut === 's' ? 4 : 16;
-    if (k.clean) { r[0]++; if (k.elite && r[2] > 0) { if (r[2] >= 5) { r[2] = 0; r[3] = 0; GRAD++; addChalk(3); } else { r[2]++; r[3] = dayNo() + CGAP[r[2]]; } } }
+    if (k.clean) { r[0]++; if (k.elite && r[2] > 0 && r[3] <= dayNo()) {      // 다시 올 날이 된 것만 한 칸 나아간다
+       if (r[2] >= 5) { r[2] = 0; r[3] = 0; GRAD++; addChalk(3); } else { r[2]++; r[3] = dayNo() + CGAP[r[2]]; } } }
     S.stat.wk++; S.stat.wc = Math.max(S.stat.wc, k.combo); mission('wk', 1);
   }
   function waveLand(card) { var r = cdOf(card.gid); r[1]++; r[4]++; r[2] = 1; r[3] = dayNo(); }
@@ -2236,7 +2251,7 @@
     stopTimer(); BT.q = null; BT.say = null; BT.missHtml = ''; document.body.classList.remove('fever-bg'); $('#battle').classList.remove('figq');
     var o = BT.o, mi = BT.mi, pid = partnerOf(), fd = fdOf(pid), own = (o.boss ? FD.boss : fdOf(o.owner)) || {}, wn = BT.wn++; BT.turn++;
     if (!wn && fd) BT.gauge = Math.max(BT.gauge || 0, gaugeAt(pid));
-    var g0 = gimOf(pid), note = gimNote(g0, pid), glv = o.strong || o.boss ? 2 : 1, plan = wavePlan(BT.scope, waveN(g0), o.boss ? 3 : 2, g0, glv), gim = plan.gim, wl = 0, W, wez = ease(BT.scope, 1.2);   // 「차근차근」은 식이 천천히 내려온다(러시는 기록을 겨루는 곳이라 그대로)
+    var g0 = gimOf(pid), note = gimNote(g0, pid), glv = o.strong || o.boss ? 2 : 1, plan = wavePlan(BT.scope, waveN(g0), o.boss ? 3 : 2, g0, glv, !!o.mine), gim = plan.gim, wl = 0, W, wez = ease(BT.scope, 1.2);   // 「차근차근」은 식이 천천히 내려온다(러시는 기록을 겨루는 곳이라 그대로)
     W = fight().wave({
       box: $('#battle'), n: plan.length, fall: 16.5 * S.pc * wez, gap: 5.3 * S.pc * wez, maxOn: S.pc <= .98 ? 3 : 2, bg: BGs.draw(mi.bg), sub: fill(mi.sub), name: mi.name, hp: BT.hp / BT.max * 100,
       flee: o.story ? '물러나기' : '그만하기', mon: mi.img, hearts: [BT.hearts, BT.maxHearts], gauge: BT.gauge, need: needOf(pid), keepHalf: bondOk(pid) && bond(pid) >= 140,
@@ -2246,7 +2261,7 @@
       next: function (i) { return plan[i] || null; },
       bark: function (ev) { return barkOf(pid, ev); },
       onFlee: fleeAsk, onFull: function () { fullTip(W); },
-      onKill: function (card, k) { if (!k.echo) waveKill(card, k); BT.wkAll++; var chip = BT.cu * (k.elite ? .04 : .02) * (k.dbl ? 2 : 1) * (k.mul || 1), fl = BT.max * .08; if (BT.hp > fl) BT.hp = Math.max(fl, BT.hp - chip); W.hp(BT.hp / BT.max * 100); },   // 그림자(되돌아온 식)는 기록에 두 번 세지 않는다
+      onKill: function (card, k) { if (!k.echo) waveKill(card, k); BT.wkAll++; if (k.elite) BT.el++; var chip = BT.cu * (k.elite ? .04 : .02) * (k.dbl ? 2 : 1) * (k.mul || 1), fl = BT.max * .08; if (BT.hp > fl) BT.hp = Math.max(fl, BT.hp - chip); W.hp(BT.hp / BT.max * 100); },   // 그림자(되돌아온 식)는 기록에 두 번 세지 않는다
       onGim: function (g) { var fl = BT.max * .08; if (g.t === 'hit') { if (BT.hp > fl) BT.hp = Math.max(fl, BT.hp - BT.cu * g.v); } else BT.hp = Math.min(BT.max, BT.hp + BT.cu * g.v); W.hp(BT.hp / BT.max * 100); },   // 버릇을 깨뜨리면 괴물이 깎이고, 버릇에 당하면 자란다
       onSteal: function (card) { waveLand(card); },
       onLand: function (card, k) { if (!k.echo) waveLand(card); if (!k.blocked) { wl++; if (wl <= 2) { BT.hearts -= .5; BT.lost += .5; } BT.hp = Math.min(BT.max, BT.hp + BT.cu * .02); W.hearts(BT.hearts, BT.maxHearts); W.hp(BT.hp / BT.max * 100); } return BT.hearts > 0; },
