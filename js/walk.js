@@ -253,10 +253,11 @@
 
     /* 등 14개: 좋아하던 것이 머리 위에 떠 있고, 불이 하나씩 꺼지며 그 말에 줄이 그어진다. rush: 남은 불이 한꺼번에 꺼진다 */
     function drawGone(v, dt, S) {
-      v.size(); var g = v.g, W = v.W, H = v.H, ids = S.ids || [], q = g.createLinearGradient(0, 0, 0, H), i, h = H * .152, t = S.u = (S.u || 0) + dt * (S.rush ? 3.2 : 1); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      v.size(); var g = v.g, W = v.W, H = v.H, ids = S.ids || [], q = g.createLinearGradient(0, 0, 0, H), i, t = S.u = (S.u || 0) + dt * (S.rush ? 3.2 : 1); if (S.foot && (S.fW !== W || S.fH !== H)) { S.fW = W; S.fH = H; S.ft = S.foot(); }
+      /* 짧은 화면에서는 손글씨 종이 위에 세 줄이 다 서도록 줄인다 */ var y3 = Math.min(H * .656, (S.ft || H) - 4), h = Math.min(H * .152, (y3 - 115) / 3), y1 = Math.max(Math.min(h + 71, H * .27), y3 - H * .386); g.setTransform(DPR, 0, 0, DPR, 0, 0);
       q.addColorStop(0, '#080a18'); q.addColorStop(.7, '#11132a'); q.addColorStop(1, '#070812'); g.fillStyle = q; g.fillRect(0, 0, W, H); var n0 = S.n || 0, n = 0;
       ids.forEach(function (id, i) {
-        var row = i < 5 ? 0 : i < 10 ? 1 : 2, c = i - row * 5, m = row === 2 ? 4 : 5, sp = Math.min(W * .192, 92), x = W / 2 + (c - (m - 1) / 2) * sp * (row === 2 ? 1.06 : 1), y = H * [.27, .463, .656][row], ord = (i * 5 + 2) % 14, at = 1.5 + (ord < 3 ? ord * .95 : 2.85 + (ord - 3) * .44), k = clamp((t - at) / .22, 0, 1), on = k <= 0 ? 1 : k < 1 ? (Math.floor(k * 5) % 2 ? .75 : .2) : 0, pl = SP[id], cl = hex(S.cols[id] || '#9fb0d8');
+        var row = i < 5 ? 0 : i < 10 ? 1 : 2, c = i - row * 5, m = row === 2 ? 4 : 5, sp = Math.min(W * .192, 92), x = W / 2 + (c - (m - 1) / 2) * sp * (row === 2 ? 1.06 : 1), y = [y1, (y1 + y3) / 2, y3][row], ord = (i * 5 + 2) % 14, at = 1.5 + (ord < 3 ? ord * .95 : 2.85 + (ord - 3) * .44), k = clamp((t - at) / .22, 0, 1), on = k <= 0 ? 1 : k < 1 ? (Math.floor(k * 5) % 2 ? .75 : .2) : 0, pl = SP[id], cl = hex(S.cols[id] || '#9fb0d8');
         if (k > 0) n++;
         if (on > 0) { var l = g.createLinearGradient(0, y - h * 1.35, 0, y); l.addColorStop(0, 'rgba(255,232,186,0)'); l.addColorStop(1, 'rgba(255,232,186,' + .2 * on + ')'); g.fillStyle = l; g.beginPath(); g.moveTo(x - sp * .1, y - h * 1.35); g.lineTo(x + sp * .1, y - h * 1.35); g.lineTo(x + sp * .43, y); g.lineTo(x - sp * .43, y); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,232,186,' + .3 * on + ')'; g.beginPath(); g.ellipse(x, y, sp * .43, sp * .1, 0, 0, 6.29); g.fill(); }
         if (pl) { if (pl.k) fig(g, pl.k, x, y, h, 0, 0, .42 + .2 * on); if (on > 0 && pl.s) fig(g, pl.s, x, y, h, 0, 0, on); }
@@ -363,7 +364,7 @@
       [-3, 1.5, 0, .5, 4, 1, 5, 1], [7, 1.5, 4, .5, 0, 2], [5, 1, 4, .5, 2, .5, -3, 2], [-2, 1, 2, 1, 5, 1.5, 4, .5], [2, 2, -2, 1, -5, 1], [0, 1.5, -2, .5, -5, 1, -8, 1], [-7, 2, -3, 1, 0, 1], [5, 2, 4, 2]];   // 제목 음악의 가락 16마디(도 = 0): [반음, 박, …]. 앞으로 걸을 때 한 사람에 한 마디씩 이어져 노래가 된다
 
     function play(o, done) {
-      var box = o.box, T = o.T, D = o.D, V = Pane(box), i = -1, S = null, bt = null, ty = null, dead = false, fade = 0, idle = 0, last = 0, raf = 0, tw = [], Q = [], ptr = null, kd = false, stepAt = 0, call = null, hinted = 0, dayq = false;
+      var box = o.box, T = o.T, D = o.D, V = Pane(box), i = -1, S = null, bt = null, ty = null, dead = false, fade = 0, idle = 0, last = 0, raf = 0, tw = [], Q = [], ptr = null, kd = false, stepAt = 0, call = null, hinted = 0, tipped = !o.tip, dayq = false;
       V.cv.setAttribute('aria-hidden', 'true');
       var topE = El(box, 'wkd'), strip = El(box, 'wkn'), ask = El(box, 'wkq'), txt = El(box, 'wkt'), hint = El(box, 'wkh'), btns = El(box, 'wkb'), lay = El(box, 'wkl'), sk = null;
       if (o.rep) { sk = El(box, 'wks'); sk.innerHTML = '<button>건너뛰기</button>'; sk.firstChild.onclick = function (e) { e.stopPropagation(); if (o.skip) o.skip(); fin(); }; }
@@ -405,7 +406,8 @@
       function nxt() { if (!dead) go(i + 1); }
       function go(k) { i = k; var b = T[k]; if (!b) return fin(); idle = 0; bt = { k: b[0] }; hint.className = 'wkh'; if (K[b[0]]) K[b[0]](b); else nxt(); }
       function hold(tick, t, first) { bt.hold = true; bt.hint = t; bt.first = !!first; bt.tick = tick; }
-      function scene(b, now) { S = {}; var k; for (k in D.base) S[k] = D.base[k]; for (k in b[2] || {}) S[k] = b[2][k]; S.fn = { room: drawRoom, door: drawDoor, baek: drawBaek, back: drawBack, turn: drawTurn, front: drawFront, gate: drawGate, meet: drawMeet, roof: drawRoof, book: drawBook, gone: drawGone, phone: drawPhone, rew: drawRew }[b[1]]; V.z = S.z || 0; V.ph = 0; V.mv = 0; tw = []; call = null; fade = now ? .4 : 1; box.classList.toggle('rf', b[1] === 'roof'); strip.className = 'wkn'; clr(); setTop(S.top, S.sub); if (b[1] === 'front') { S.crew = [{ id: D.base.av, key: 'me', slot: 0, side: 1, k: 1, p: 0 }, { id: D.base.rv, key: 'rv', slot: 1, side: 1, k: 0, p: 1 }].concat(D.ids.map(function (id, j) { return { id: id, key: id, slot: j + 2, side: j % 2 ? 1 : -1, k: S.all ? 1 : 0, p: j * 1.3 }; })); if (S.all) S.crew[1].k = 1; } if (S.mus) { env.mus(S.mus); if (S.mus === 'hush') env.pre('pf'); } }
+      function scene(b, now) { S = {}; var k; for (k in D.base) S[k] = D.base[k]; for (k in b[2] || {}) S[k] = b[2][k]; S.fn = { room: drawRoom, door: drawDoor, baek: drawBaek, back: drawBack, turn: drawTurn, front: drawFront, gate: drawGate, meet: drawMeet, roof: drawRoof, book: drawBook, gone: drawGone, phone: drawPhone, rew: drawRew }[b[1]]; V.z = S.z || 0; V.ph = 0; V.mv = 0; tw = []; call = null; fade = now ? .4 : 1; box.classList.toggle('rf', b[1] === 'roof'); strip.className = 'wkn'; clr(); setTop(S.top, S.sub); if (b[1] === 'front') { S.crew = [{ id: D.base.av, key: 'me', slot: 0, side: 1, k: 1, p: 0 }, { id: D.base.rv, key: 'rv', slot: 1, side: 1, k: 0, p: 1 }].concat(D.ids.map(function (id, j) { return { id: id, key: id, slot: j + 2, side: j % 2 ? 1 : -1, k: S.all ? 1 : 0, p: j * 1.3 }; })); if (S.all) S.crew[1].k = 1; } if (S.mus) { env.mus(S.mus); if (S.mus === 'hush') env.pre('pf'); }
+        if (b[1] === 'gone') S.foot = function () { var y = V.H, j = T.indexOf(b) + 1, e = El(box, 'wkn pen'); for (; j < T.length && T[j][0] !== 'sc'; j++) if (T[j][0] === 'pen') { e.innerHTML = '<p>' + env.html(T[j][1]) + '</p>'; y = Math.min(y, e.offsetTop); } box.removeChild(e); return y; }; }
 
       var K = {
         sc: function (b) { scene(b); bt.tick = function (dt) { bt.t = (bt.t || 0) + dt; if (bt.t > (b[3] || .8)) nxt(); }; },
@@ -531,10 +533,10 @@
         typing(dt); if (bt && bt.tick) bt.tick(dt); if (dead) return; var dy = !!(S && S.fn === drawFront && V.z < 362); if (dy !== dayq) { dayq = dy; box.classList.toggle('day', dy); }
         if (S && S.fn) { S.fn(V, dt, S); drawCall(dt); if (fade > 0) { V.g.fillStyle = V.white ? 'rgba(255,255,255,' + clamp(fade, 0, 1) + ')' : 'rgba(5,6,14,' + clamp(fade, 0, 1) + ')'; V.g.fillRect(0, 0, V.W, V.H); fade -= dt * 1.5; if (fade <= 0) V.white = 0; } }
         /* 도움말: 처음 한 번은 글로, 그 뒤로는 오래 멈춰 있을 때만 */
-        idle = held() ? 0 : idle + dt; var hs = ''; if (bt && bt.hold) { if (held()) { if (!bt.first) hinted = 1; } else if (bt.first ? idle > .35 : idle > (hinted ? 2.4 : .6)) hs = bt.hint; } else if (bt && (bt.tap && !ty && (bt.k !== 'btn') && (bt.wait || idle > 3.5 || bt.ok))) hs = '▼';
-        if (hs !== hint.dataset.t) { hint.dataset.t = hs; hint.textContent = hs; } hint.className = 'wkh' + (hs ? ' on' : '') + (hs === '▼' ? ' ar' : '');
+        idle = held() ? 0 : idle + dt; var hs = ''; if (bt && bt.hold) { if (held()) { if (!bt.first) hinted = 1; } else if (bt.first ? idle > .35 : idle > (hinted ? 2.4 : .6)) hs = bt.hint; } else if (bt && (bt.tap && !ty && (bt.k !== 'btn') && (bt.wait || idle > (tipped ? 3.5 : 1.8) || bt.ok))) hs = tipped ? '▼' : o.tip;
+        if (hs !== hint.dataset.t) { hint.dataset.t = hs; hint.textContent = hs; } hint.className = 'wkh' + (hs ? ' on' : '') + (hs === '▼' ? ' ar' : hs && hs === o.tip ? ' tip' : '');
       }
-      function tap() { idle = 0; if (bt && bt.tap) bt.tap(); }
+      function tap() { idle = 0; if (bt && bt.tap) { if (!ty) tipped = true; bt.tap(); } }
       function ahead(q, k) { for (; q < k; q++) { var b = T[q], n; if (b[0] === 'go') V.z = b[1]; else if (b[0] === 'set') for (n in b[1]) S[n] = b[1][n]; else if (b[0] === 'near') S.near = 1; else if (b[0] === 'half') { S.line = 1; S.n = 8; S.q = Math.pow(.5, 8); setTop(dayOf(399), (400 - S.q) + '걸음'); } } }
       /* 이어 보기: 멈춘 칸 앞의 마지막 장면을 다시 차려 놓고 그 칸부터 */
       var from = Math.max(0, Math.min(T.length - 1, o.from || 0)), j; if (from > 0) { for (j = from; j >= 0 && T[j][0] !== 'sc'; j--); if (j >= 0) { bt = {}; scene(T[j], true); ahead(j, from); } else from = 0; }
