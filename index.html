@@ -895,7 +895,7 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 #story .spic.on{opacity:1;transform:translateX(-50%) rotate(-1.1deg)}
 .spic canvas{display:block;width:100%;height:auto}
 .spic.quiz{background:#fbfaf4;border-radius:2px;padding:8px 8px 6px;box-shadow:0 10px 26px #000a}
-.spic.r1,.spic.r2,.spic.r3,.spic.names,.spic.mail{background:repeating-linear-gradient(#0000 0 25px,#b9c4dd55 25px 26px) 0 12px,var(--paper);border-radius:3px;padding:8px 8px 6px;box-shadow:0 10px 26px #000a}
+.spic.r1,.spic.r2,.spic.r3,.spic.names{background:repeating-linear-gradient(#0000 0 25px,#b9c4dd55 25px 26px) 0 12px,var(--paper);border-radius:3px;padding:8px 8px 6px;box-shadow:0 10px 26px #000a}
 .spic.goal{transform:translateX(-50%) translateY(8px)!important}.spic.goal.on{transform:translateX(-50%)!important}
 .nbk{position:relative;width:190px;height:250px;margin:0 auto;border-radius:4px 10px 10px 4px;background:linear-gradient(90deg,#141a3c 0 14px,#26305f 14px);box-shadow:0 14px 34px #000a,inset 0 0 0 1px #ffffff14}
 .nbc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.nbc b{font-family:LimitPen;font-weight:400;font-size:44px;letter-spacing:4px;color:#f2ecd9}
@@ -968,6 +968,10 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 @media (max-width:365px){.mg.wk.opn.hsk .wkd:not(.rw){left:46px;right:122px}}
 .pgt .tx{top:11px}
 @media (max-height:680px){.pgt{height:34%;top:58%}.pgt.fit{height:43.6%;top:53.2%}.pgt .tx{top:8px;font-size:max(9px,1.42vh);line-height:1.2}}
+#story .tap{font-size:15px;color:var(--chalk)}#story .box.note .tap,#story .box.note2 .tap{color:#6b4a0c}.box.nogo .tap{visibility:hidden}#story.nosk #sfast{visibility:hidden}
+#story .mg.wk.tk{align-items:stretch}.tkb{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;outline:none;scrollbar-width:thin;scrollbar-color:#ffffff3a #0000}
+.tkd{position:absolute;right:14px;bottom:calc(58px + var(--safe-b));z-index:3;width:42px;height:42px;padding:0;border-radius:50%;border:1px solid #ffffff40;background:#2d3858;color:#fff;font-size:13px;line-height:1;box-shadow:0 4px 14px #0008;touch-action:manipulation}.tkd[hidden]{display:none}.mg.wk.tk.upw .wkh{visibility:hidden}
+.wkp.rerd{overflow-y:auto;pointer-events:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
 </style>
 </head>
 <body>
@@ -988,7 +992,7 @@ button.gatec{cursor:pointer;margin-bottom:10px}
     <div class="spic" id="spic" aria-hidden="true"></div>
     <div class="chip" id="schip"></div>
     <button id="sout" aria-label="이 장면에서 나가기">◀</button>
-    <div class="skip"><button id="sauto">자동</button><button id="sfast">건너뛰기 »</button></div>
+    <div class="skip"><button id="sfast">건너뛰기 »</button><button id="sauto">자동</button></div>
     <div class="ch" id="choices"></div>
     <div class="box" id="sbox"><div class="name" id="sname"></div><button id="slog">지난 대화</button><div id="stext"></div><div class="tap">▼</div></div>
   </section>
@@ -1003,7 +1007,7 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/math.js?v=256d54403f"></script>
 <script src="js/tex.js?v=d76c86cebd"></script>
 <script src="js/bg.js?v=c5fb423896"></script>
-<script src="js/story_extra.js?v=f43fda5948"></script>
+<script src="js/story_extra.js?v=20fadca369"></script>
 <script src="js/truth.js?v=5baaac51d5"></script>
 <script src="js/concepts.js?v=3f2abc7ae7"></script>
 <script src="js/learn.js?v=b2bba2001a"></script>
@@ -1022,10 +1026,10 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/fight.js?v=d90f902666"></script>
 <script src="js/fightdata.js?v=95117f686e"></script>
 <script src="js/missile.js?v=5811a08805"></script>
-<script src="js/walk.js?v=c200976d01"></script>
+<script src="js/walk.js?v=3db3393787"></script>
 <script src="js/pets.js?v=2ed6b31f6b"></script>
-<script src="js/guide.js?v=caefe9c114"></script>
+<script src="js/guide.js?v=4951e23b26"></script>
 <script src="js/recap.js?v=50a2b9bdaf"></script>
-<script src="js/game.js?v=079d707a89" data-story="c902cf6e2d"></script>
+<script src="js/game.js?v=8ee6888d3a" data-story="c902cf6e2d"></script>
 </body>
 </html>
