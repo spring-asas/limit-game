@@ -972,6 +972,12 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 #story.flow #sauto,#story.flow:not(.rerun) #sfast{display:none}#story.flow .box.tip .tap{visibility:visible;font-size:0;animation:none}#story.flow .box.tip .tap::after{content:"저절로 넘어간다";font-size:13px}
 .wkl.zm .wkfi{overflow:hidden}.wkl.zm .wkfi canvas{animation:none;transform-origin:57.8% 86%;transition:transform 2.7s cubic-bezier(.4,0,.2,1)}.wkl.zm .wkfi.in canvas{transform:scale(1.72)}.wkl.zm .wkf p{visibility:hidden;height:30px}
 .wka{position:absolute;inset:0;opacity:0;transition:opacity .4s;pointer-events:none;z-index:2}.wka.on{opacity:1;pointer-events:auto}.wka textarea{position:absolute;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;outline:none;resize:none;overflow:hidden;background:none;font-family:LimitPen,LimitHand,cursive;color:#27356e;caret-color:#d8323f;word-break:keep-all;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;touch-action:auto}.wka textarea::placeholder{color:#27356e59}.wka div{position:absolute;display:flex;gap:10px}.wka button{flex:1;min-height:44px;border:1.5px solid #37324c66;border-radius:5px;background:#fffdf6;color:#37324c;font:inherit;font-size:16px}.wka button+button{background:#27356e;border-color:#27356e;color:#fff}
+/* 넘기기: 다 나온 말은 이 단추로만 넘어간다. 대화창 아래 모서리에 걸쳐, 글의 길이가 달라져도 늘 같은 자리에 있다 */
+#story .box{bottom:calc(20px + var(--safe-b));padding-bottom:38px}#story .box.ask,#story.flow .box{padding-bottom:16px}#story .ch{bottom:calc(208px + var(--safe-b))}#story .tap{visibility:hidden}
+#snext{position:absolute;right:20px;bottom:calc(8px + var(--safe-b));z-index:1;display:flex;align-items:center;justify-content:center;gap:9px;height:46px;padding:0 17px 0 19px;border:2px solid #fff3b0;border-radius:7px;background:var(--chalk);color:#1a1630;font-size:16px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 4px 0 #0c0b22;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .16s,background-color .16s}
+#snext::after{content:'';position:absolute;inset:-7px -14px -8px}#snext i{width:0;height:0;border:6px solid #0000;border-left:9px solid;border-right:0}#snext.off{display:none}
+#snext.wait{background:#2a2660;border-color:#6d66b8;color:#a9a6c4;opacity:.62}#snext:not(.wait):active{transform:translateY(3px);box-shadow:0 1px 0 #0c0b22}#snext.nud{animation:nud .44s ease-out}
+@keyframes nud{0%,100%{transform:none}30%{transform:translateY(-9px) scale(1.07)}62%{transform:translateY(2px) scale(.98)}}#stage[data-fs="1"] #snext{font-size:17px}#stage[data-fs="2"] #snext{font-size:19px}
 @media (max-height:640px){.wkn.pen{bottom:calc(66px + var(--safe-b));padding:14px 12px 12px;font-size:25px}}
 </style>
 </head>
@@ -995,7 +1001,8 @@ button.gatec{cursor:pointer;margin-bottom:10px}
     <button id="sout" aria-label="이 장면에서 나가기">◀</button>
     <div class="skip"><button id="sfast">건너뛰기 »</button><button id="sauto">자동</button></div>
     <div class="ch" id="choices"></div>
-    <div class="box" id="sbox"><div class="name" id="sname"></div><button id="slog">지난 대화</button><div id="stext"></div><div class="tap">▼</div></div>
+    <div class="box" id="sbox"><div class="name" id="sname"></div><button id="slog">지난 대화</button><div id="stext"></div><div class="tap"></div></div>
+    <button id="snext" class="off" aria-label="다음 말로 넘기기">넘기기<i></i></button>
   </section>
   <section class="scr" id="hub"></section>
   <section class="scr" id="battle"></section>
@@ -1008,14 +1015,14 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/math.js?v=256d54403f"></script>
 <script src="js/tex.js?v=d76c86cebd"></script>
 <script src="js/bg.js?v=c5fb423896"></script>
-<script src="js/story_extra.js?v=20fadca369"></script>
-<script src="js/truth.js?v=d48f0c9d43"></script>
+<script src="js/story_extra.js?v=46e1f8009e"></script>
+<script src="js/truth.js?v=9a9b6847fd"></script>
 <script src="js/concepts.js?v=3f2abc7ae7"></script>
 <script src="js/learn.js?v=b2bba2001a"></script>
 <script src="js/lessons.js?v=9f94f81136"></script>
 <script src="js/lessons_a.js?v=271aeee65c"></script>
 <script src="js/lessons_p.js?v=e2d7f0bde9"></script>
-<script src="js/charm.js?v=8de8b5f43a"></script>
+<script src="js/charm.js?v=8e18204ac5"></script>
 <script src="js/outfits.js?v=049e7a0416"></script>
 <script src="js/sheets.js?v=24a895296e"></script>
 <script src="js/faces.js?v=b0f34248ec"></script>
@@ -1027,10 +1034,10 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/fight.js?v=d90f902666"></script>
 <script src="js/fightdata.js?v=95117f686e"></script>
 <script src="js/missile.js?v=5811a08805"></script>
-<script src="js/walk.js?v=90f68939f7"></script>
+<script src="js/walk.js?v=dd968ffb06"></script>
 <script src="js/pets.js?v=2ed6b31f6b"></script>
-<script src="js/guide.js?v=4951e23b26"></script>
-<script src="js/recap.js?v=50a2b9bdaf"></script>
-<script src="js/game.js?v=3a0466e6b3" data-story="c902cf6e2d"></script>
+<script src="js/guide.js?v=34a062241b"></script>
+<script src="js/recap.js?v=e89e549923"></script>
+<script src="js/game.js?v=11baada2e5" data-story="c902cf6e2d"></script>
 </body>
 </html>

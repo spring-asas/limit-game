@@ -794,7 +794,7 @@
     SV.mus = o.music || 'story'; SV.mi = -1; syncMusic();
     showPic(); SV.pl = {}; SV.pv = {}; SV.pseen = {}; SV.pi = -1; SV.pn = 1; SV.at = o.at && o.at.length === 2 ? [o.at[0], o.at[1]] : null; if (o.pets) Object.keys(o.pets).forEach(function (k) { var pid = whoId(k); if (pid) SV.pl[pid] = o.pets[k]; }); petHide(true); PT.id = null;
     $('#schip').textContent = o.chip || ''; $('#schip').style.display = o.chip ? '' : 'none';
-    setBg(SV.bg); $('#who').className = 'who off'; $('#sauto').textContent = '자동'; $('#stext').textContent = ''; $('#sname').textContent = ''; $('#story').classList.toggle('nosk', isNew(SV.q[Math.max(0, SV.i + 1)]));
+    setBg(SV.bg); $('#who').className = 'who off'; $('#sauto').textContent = '자동'; $('#stext').textContent = ''; $('#sname').textContent = ''; nextBtn(); $('#story').classList.toggle('nosk', isNew(SV.q[Math.max(0, SV.i + 1)]));
     var me = SV, ids = Object.keys(speakers(SV.q)), started = false;
     var go = function () { if (started || SV !== me) return; started = true; next(); };
     Promise.all(ids.map(preChar)).then(go); setTimeout(go, 1500);
@@ -965,7 +965,7 @@
     return true;
   }
   /* 지금 줄을 얼마 만에 넘겼는가: 글자 수에 견주어 너무 빠르면(글자마다 0.032초도 안 되면) 안 읽은 글로 센다. 자동으로 넘어가는 동안은 세지 않는다 */
-  function paceMark() { var l = SV.q[SV.i], n; if (!l || SV.auto || !SV.t0) return; n = (l.t || '').length; if (n >= 8) { if (Date.now() - SV.t0 < n * 32) SV.hr += n; else SV.rd += n; } SV.t0 = 0; }
+  function paceMark() { var l = SV.q[SV.i], n; if (!l || SV.auto || flowOn() || !SV.t0) return; n = (l.t || '').length; if (n >= 8) { if (Date.now() - SV.t0 < n * 32) SV.hr += n; else SV.rd += n; } SV.t0 = 0; }
   /* 지난 대화: 이 장면에서 지나온 말을 처음부터 다시 본다. 고른 대답도 함께 */
   function logOpen() {
     if (!SV || SV.game || document.querySelector('#stage .modal')) return; SND.unlock(); SND.sfx('tap'); HELP = true;
@@ -982,12 +982,12 @@
   function showPic(k) {
     var el = $('#spic'); if (!el) return; if (!k || !guide()) { if (el.classList.contains('on')) el.classList.remove('on'); return; }
     var t0 = $('#stext').innerHTML; $('#stext').innerHTML = SV.full; var h = $('#sbox').offsetHeight; $('#stext').innerHTML = t0;
-    GD.pic(k, el); el.style.bottom = 'calc(' + (h + 30) + 'px + var(--safe-b))'; el.classList.add('on');
+    GD.pic(k, el); el.style.bottom = 'calc(' + (h + 36) + 'px + var(--safe-b))'; el.classList.add('on');
   }
   function setWho(id, e, uni) { var who = $('#who'), src = uni ? 'img/bs/' + id + '_0.webp' : bust(id), z = (window.BS || {})[id + '_' + (uni ? 0 : wearOf(id))] || [344, 500]; if (who.dataset.src !== src) { who.dataset.src = src; who.style.backgroundImage = 'url(' + src + ')'; who.style.aspectRatio = z[0] + '/' + z[1]; } who.style.backgroundPosition = bpos(e); }
   /* ── 처음 보는 말 ──
      "처음 보는 대화는 클릭해도 한꺼번에 다 안나오게 해." "그러니까 처음보는 대화는 휙 넘기지 말고 읽어볼 수 있게 해."(2026-12-28)
-     처음 보는 말은 찍히는 동안 눌러도 그대로 찍히고, 읽을 시간(글자마다 0.045초에 0.3초)이 지나야 ▼ 가 뜨고 넘어간다. 건너뛰기 단추도 처음 보는 말에서는 안 보인다.
+     처음 보는 말은 찍히는 동안 눌러도 그대로 찍히고, 읽을 시간(글자마다 0.045초에 0.3초)이 지나야 「넘기기」가 켜진다. 건너뛰기 단추도 처음 보는 말에서는 안 보인다.
      한 번 읽은 말은 누르면 한꺼번에 뜨고 건너뛸 수 있다. 읽은 말은 이 기기에 계정마다 적어 두고(글이 아니라 짧은 지문만), 새로 시작하면 지운다. */
   var RD = { k: null, s: {}, tm: 0 };
   function rdOf(l) { var t = (l.w || '') + '|' + (l.t || ''), h = 2166136261, i; for (i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
@@ -1002,7 +1002,12 @@
   window.addEventListener('pagehide', rdPut); document.addEventListener('visibilitychange', function () { if (document.hidden) rdPut(); });
   function slowRead() { return !(SV && SV.old) && !(DEV && window.__quick); }
   function isNew(l) { return !!(l && l.t && !l.game && slowRead() && !rdSet()[rdOf(l)]); }
-  /* 저절로 흐르기(진엔딩): 첫 줄부터 마지막 글까지 누르지 않아도 읽을 만한 빠르기로 넘어간다. 눌러도 빨라지지 않고, 고를 말과 손으로 하는 놀이만 기다린다. 다시 볼 때도 똑같이 흐르고 「건너뛰기」만 더 보인다.
+  /* 「넘기기」: 다 나온 말은 이 단추로만 넘어간다. "다 출력되고 나서 넘기는건 넘기기 버튼을 눌러야 넘길 수 있도록 해."(2026-12-29)
+     찍히는 중이거나 읽을 시간이 남았으면 흐리고(wait) 넘길 수 있으면 켜진다. 고를 말이 있는 줄 · 놀이 · 저절로 흐르는 장면(여는 이야기와 엔딩들)에는 없다(off).
+     다른 곳을 누르면 넘어가지 않고 단추가 한 번 튀어서 누를 자리를 알려 준다. */
+  function nextBtn() { var l = SV && SV.q[SV.i]; $('#snext').className = !l || SV.game || flowOn() || (l.opts && l.opts.length) ? 'off' : SV.typing || SV.lock ? 'wait' : ''; }
+  function nudge() { var b = $('#snext'); if (b.className) return; b.className = 'nud'; setTimeout(function () { b.classList.remove('nud'); }, 460); }
+  /* 저절로 흐르기(엔딩과 진엔딩): 첫 줄부터 마지막 글까지 누르지 않아도 읽을 만한 빠르기로 넘어간다. 눌러도 빨라지지 않고, 고를 말과 손으로 하는 놀이만 기다린다. 다시 볼 때도 똑같이 흐르고 「건너뛰기」만 더 보인다.
      "맨마지막도 터치해서 후루룩 지나가는 느낌이야. 좀 더 여운있게", "맨마지막 시작부분 부터 그렇게 해도 될 거 같아."(2026-12-28). 줄의 rest 는 그 줄에서 더 머무는 시간(초) */
   function flowOn() { return !!(SV && SV.flow) && !(DEV && window.__quick); }
   function flowMs(n, rest) { return ((1000 + n * 88) * (S.opt.speed === 0 ? 1.25 : S.opt.speed === 2 ? .85 : 1) + (rest || 0) * 1000) * (DEV && window.__rdk || 1); }
@@ -1017,7 +1022,7 @@
       var now = Date.now(), dt = Math.min(250, now - last); last = now; if (HELP || document.hidden || document.querySelector('#stage .modal')) return;
       e += dt; if (SV.typing) { end = e; return; }
       if (flow) { if (op ? e < Math.max(readMs(t.length) * 1.5, end + readMs(4)) : e < Math.max(stay, end + tail)) return; clearInterval(iv); SV.lock = false; rdAdd(l); if (op) SV.showOpts(); else next(); return; }
-      if (SV.lock) { if (e < Math.max(readMs(t.length), end + readMs(0) * .83)) return; SV.lock = false; rdAdd(l); if (op) { clearInterval(iv); SV.showOpts(); return; } $('#sbox').classList.remove('nogo'); }
+      if (SV.lock) { if (e < Math.max(readMs(t.length), end + readMs(0) * .83)) return; SV.lock = false; rdAdd(l); if (op) { clearInterval(iv); SV.showOpts(); return; } $('#sbox').classList.remove('nogo'); nextBtn(); }
       if (!SV.auto) { clearInterval(iv); return; }
       if (e >= Math.max(calm, end + 900)) { clearInterval(iv); next(); }
     }, 40);
@@ -1044,17 +1049,17 @@
   }
   function next() {
     if (!SV || SV.lock) return;
-    if (SV.typing) { clearInterval(SV.typing); SV.typing = null; $('#stext').innerHTML = SV.full; return; }
+    if (SV.typing) { clearInterval(SV.typing); SV.typing = null; $('#stext').innerHTML = SV.full; nextBtn(); return; }
     if (SV.wait) { if (SV.showOpts) SV.showOpts(); return; }
     paceMark(); SV.i++;
     if (SV.i >= SV.q.length) { var d = SV.done, rc = SV.hr > SV.rd && SV.hr >= 60 ? SV.rc : ''; if (SV.key && S.rs && S.rs.key === SV.key) delete S.rs; petHide(true); SV = null; save(); rdPut(); if (rc && recapCard(rc, d)) return; if (d) d(); return; }
     var l = SV.q[SV.i]; syncMusic(); petFlags(); var nw = isNew(l); SV.nu = nw || (flowOn() && !l.game); $('#story').classList.toggle('nosk', nw || (SV.nu && !SV.replay));
-    if (l.game) { if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); } SV.fast = false; SV.game = true; clearInterval(SV.typing); SV.typing = null; $('#choices').innerHTML = ''; $('#story').classList.add('gaming'); showPic(); petSet({ w: '' }, '', true); return mini(l, function (lines) { $('#story').classList.remove('gaming'); if (!SV) return; SV.game = false; tune(SV.mus, SV.who); SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(lines || [])); next(); }); }
+    if (l.game) { if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); } SV.fast = false; SV.game = true; clearInterval(SV.typing); SV.typing = null; nextBtn(); $('#choices').innerHTML = ''; $('#story').classList.add('gaming'); showPic(); petSet({ w: '' }, '', true); return mini(l, function (lines) { $('#story').classList.remove('gaming'); if (!SV) return; SV.game = false; tune(SV.mus, SV.who); SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(lines || [])); next(); }); }
     var w = l.w, t = fill(l.t);
     var nb = bgOf(l, t); if (nb) { if (nb !== SV.bg) SV.pn++; setBg(nb); }
     if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); }
     var box = $('#sbox'), nm = $('#sname'), who = $('#who');
-    box.className = 'box ' + (['sys', 'note', 'note2', 'nar'].indexOf(w) >= 0 ? w : '') + (l.big ? ' big' : '');
+    box.className = 'box ' + (['sys', 'note', 'note2', 'nar'].indexOf(w) >= 0 ? w : '') + (l.big ? ' big' : '') + (l.opts && l.opts.length ? ' ask' : '');   // ask: 고를 말이 있는 줄. 「넘기기」가 없으니 그 자리를 비워 두지 않는다
     var id = whoId(w), typed = !(SV.fast || l.big || (l.tell && !(S.gd & GDB[l.tell]) && guide())), tk = typed ? tickOf(w, id, t) : null;
     if (id) {
       nm.textContent = w === 'me' ? '나' : w === 'fu' ? '처음의 나' : nameOf(id); nm.style.background = w === 'me' ? '#fff' : w === 'fu' ? '#9fd8f2' : colorOf(id);
@@ -1088,7 +1093,7 @@
         if (rest && n > 1 && n < t.length && t.charAt(n - 1) === '…') hold = rest;   // 말 가운데의 쉼: 잠깐 멈췄다가 잇는다(줄 첫머리·끝의 … 에서는 멈추지 않는다)
         if (tk && SV === sv0 && n - tn >= every && TKSKIP.indexOf(t.charAt(n - 1)) < 0) { tn = n; tickHit(tk, n - 1); }
         if (n >= t.length) {
-          clearInterval(SV.typing); SV.typing = null; el.innerHTML = SV.full;
+          clearInterval(SV.typing); SV.typing = null; el.innerHTML = SV.full; nextBtn();
           autoNext();
         }
       }, sp);
@@ -1100,8 +1105,8 @@
       SV.wait = true;
       SV.showOpts = function () {
         if (SV !== mine || SV.i !== idx || SV.optsShown === idx) return; SV.optsShown = idx;
-        clearInterval(SV.typing); SV.typing = null; $('#stext').innerHTML = SV.full; $('#sbox').classList.add('nogo'); var up = Date.now();   // 고를 말이 떠 있는 동안에는 ▼ 를 내린다
-        ch.innerHTML = l.opts.map(function (op, i) { return '<button data-i="' + i + '">' + glue(esc(fill(op.t))) + '</button>'; }).join(''); whoLift(true);
+        clearInterval(SV.typing); SV.typing = null; $('#stext').innerHTML = SV.full; $('#sbox').classList.add('nogo'); var up = Date.now();
+        ch.innerHTML = l.opts.map(function (op, i) { return '<button data-i="' + i + '">' + glue(esc(fill(op.t))) + '</button>'; }).join(''); ch.style.bottom = 'calc(' + Math.max(208, Math.min($('#sbox').offsetHeight + 38, $('#story').clientHeight - 58 - ch.offsetHeight)) + 'px + var(--safe-b))'; whoLift(true);   // 고를 말은 대화창의 이름표 바로 위에. 묻는 말이 길어도 가리지 않는다
         ch.querySelectorAll('button').forEach(function (b) {
           b.onclick = function (e) {
             e.stopPropagation(); if (!SV || SV.i !== idx || !SV.wait || (e.isTrusted && Date.now() - up < 300)) return; SND.sfx('select'); var op = l.opts[+b.dataset.i]; (SV.pk = SV.pk || {})[idx] = fill(op.t); ch.innerHTML = ''; whoLift(false); SV.wait = false;
@@ -1114,15 +1119,16 @@
       if (quick) SV.showOpts(); else if (!SV.nu) setTimeout(SV.showOpts, Math.min(1400, t.length * 22 + 200) + lag);
     }
     if (SV.nu && !(quick && l.opts && l.opts.length)) readHold(l, t);
+    nextBtn();
   }
   function autoNext() { if (SV && SV.auto && !SV.nu && !(SV.q[SV.i].opts)) setTimeout(function () { if (HELP) return autoNext(); if (SV && SV.auto && !SV.typing && !$('#choices').innerHTML) next(); }, 1300); }
   var TAPT = 0;   // 두 번 연달아 눌린 것(0.14초 안)은 한 번으로 친다: 글을 다 띄우려던 손이 다음 말까지 넘겨 버리지 않게
-  $('#story').addEventListener('click', function (e) { if ((SV && SV.game) || e.target.closest('.skip') || e.target.closest('#choices button')) return; if ($('#choices').innerHTML) return; if (e.isTrusted) { if (Date.now() - TAPT < 140) return; TAPT = Date.now(); } SND.unlock(); if (flowOn() && SV.lock) return flowTip(); next(); });
+  $('#story').addEventListener('click', function (e) { if ((SV && SV.game) || e.target.closest('.skip') || e.target.closest('#choices button')) return; if ($('#choices').innerHTML) return; if (e.isTrusted) { if (Date.now() - TAPT < 140) return; TAPT = Date.now(); } SND.unlock(); if (flowOn() && SV.lock) return flowTip(); if (!SV) return; var nb = e.target.closest('#snext'); if (nb) nb.blur(); if (nb || SV.typing || SV.wait || (DEV && window.__quick)) return next(); nudge(); });   // 찍히는 중이면 한꺼번에 띄우고, 다 나온 말은 「넘기기」로만 넘어간다
   $('#slog').onclick = function (e) { e.stopPropagation(); logOpen(); };
   $('#sfast').onclick = function (e) { e.stopPropagation(); SND.unlock(); skipAhead(); };
   $('#sout').onclick = function (e) { e.stopPropagation(); goBack(); };
   $('#sauto').onclick = function (e) { e.stopPropagation(); if (!SV) return; SV.auto = !SV.auto; this.textContent = SV.auto ? '자동 ●' : '자동'; if (SV.auto && !SV.typing) next(); };
-  document.addEventListener('keydown', function (e) { if ($('#story').classList.contains('on') && !HELP && !(SV && SV.game) && (e.key === ' ' || e.key === 'Enter') && !$('#choices').innerHTML) { e.preventDefault(); if (!(e.repeat && SV && SV.nu)) next(); } });
+  document.addEventListener('keydown', function (e) { if ($('#story').classList.contains('on') && !HELP && !(SV && SV.game) && (e.key === ' ' || e.key === 'Enter') && !$('#choices').innerHTML) { e.preventDefault(); if (!e.repeat) next(); } });   // PC: Enter · Space 는 「넘기기」와 같다. 누르고 있어도 이어서 넘어가지 않는다
 
   // ════════ 대화 화면의 괴물 ════════
   /* 덮어 둔 문제는 주인 뒤를 따라다닌다(프롤로그: "발뒤꿈치를 따라 걷고 있다", "어깨 너머로 … 보인다").
@@ -1911,7 +1917,7 @@
     if (n === 1) return battle({ owner: 'boss', strong: true, story: true, boss: true, onWin: after(), intro: '‘백지’가 빈 시험지를 펼친다.' });
     /* 보다가 나갔다 온 것이면 그때 나온 사람들 그대로 잇는다(인연이 같은 사람끼리는 고를 때마다 섞이므로 다시 고르지 않는다. 스무 줄은 다섯 명이 정해져 있던 예전 판의 장면이라 새로 엮는다) */
     var rs = S.rs, on = rs && /^16\|2\|/.test(rs.key) && Array.isArray(rs.q) && rs.q.length > 20;
-    return story(on ? rs.q : endScene(), function () { S.cleared = true; S.ch = 17; S.node = 0; addChalk(100); save(); credits(); }, { chip: '에필로그', bg: 'night', music: 'story', pets: { me: 2 }, rc: 'me|2' });
+    return story(on ? rs.q : endScene(), function () { S.cleared = true; S.ch = 17; S.node = 0; addChalk(100); save(); credits(); }, { chip: '에필로그', bg: 'night', music: 'story', pets: { me: 2 }, rc: 'me|2', flow: true });   // "맨처음 시작이랑 맨마지막 엔딩들은 못넘어가게 유지하고."(2026-12-29): 진엔딩처럼 저절로 흐른다
   }
   /* 사이의 깊이(엔딩과 마지막 전투의 말): 0 인연 80 앞 · 1 80부터 · 2 140부터. 이야기만 따라가면 친구는 많아야 60이라 그 위는 이야기 밖에서 함께한 만큼이다. */
   function endTier(id) { var b = bond(id); return b >= 140 ? 2 : b >= 80 ? 1 : 0; }
@@ -1932,7 +1938,7 @@
     return out.concat(E.close).map(function (l) { if (l.w !== 'nar' || l.bg) return l; var c = {}; for (var k in l) c[k] = l[k]; c.bg = 'gate'; return c; });
   }
   function endScene() { return EX.finale.post.concat(mus(endLines(endPick()), 'warm')).concat(truthHint()); }
-  function replayEnding() { story(endScene(), credits, { chip: '에필로그', bg: 'night', keep: false, seen: true, pets: { me: 2 }, at: [16, 2] }); }
+  function replayEnding() { story(endScene(), credits, { chip: '에필로그', bg: 'night', keep: false, seen: true, flow: true, replay: true, pets: { me: 2 }, at: [16, 2] }); }
   function credits() {
     tune('warm', 'me'); SND.sfx('clear');
     modal('<h2>LIMIT · 끝까지 풀었다</h2><p>15명의 덮어 둔 문제와, 나의 ‘백지’까지.</p><div class="kv"><span>맞힌 문제</span><b>' + S.stat.solved + '</b></div><div class="kv"><span>라이벌 전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="kv"><span>최고 콤보</span><b>' + S.stat.maxCombo + '</b></div><p class="small" style="margin-top:12px">무한의 탑, 오답노트, 기억 카드 다시 보기는 계속 열려 있습니다.</p><button class="btn y" id="cok" style="width:100%;margin-top:12px">학교로 돌아가기</button>',
@@ -2013,7 +2019,7 @@
           base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id], side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0]; }), seats: X.seats.map(function (q, i) { return { key: q[0], x: q[1], y: q[2], h: q[3], po: seatPose(q), p: i * 1.7 }; }) } };
         if (op || k === 'end') { DD.base = { av: S.av, rv: rv, ids: ids, lost: { rv: X.lost }, cols: { rv: colorOf(rv) } }; ids.forEach(function (id) { DD.base.cols[id] = colorOf(id); DD.base.lost[id] = EX.start.lost[id]; }); }
         if (k === 'end') { DD.base.talk = deep(X.talk).map(function (q) { var id = whoId(q[0]); return [q[0], q[1], [given(id), colorOf(id)]]; }); DD.base.mt = S.tl || ''; } DD.base.pic = ex.pic;
-        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op || calm, calm: calm, brisk: k !== 'roof' && k !== 'end', lock: op && !SV.replay, slow: !op && !calm && slowRead(), save: function (v) { S.tl = v; save(); }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; if (k === 'end') box.classList.add('bye'); else box.remove(); done([]); });      // 맨 끝의 제목 화면은 마지막 창 뒤에 그대로 남는다(truthEnd 가 거둔다)
+        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op || calm, calm: calm, brisk: k !== 'roof' && k !== 'end', lock: op && !SV.replay, still: op, slow: !op && !calm && slowRead(), save: function (v) { S.tl = v; save(); }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; if (k === 'end') box.classList.add('bye'); else box.remove(); done([]); });      // 맨 끝의 제목 화면은 마지막 창 뒤에 그대로 남는다(truthEnd 가 거둔다)
         if (DEV) window.__wk = P;
       });
     },
