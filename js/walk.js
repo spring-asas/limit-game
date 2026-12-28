@@ -516,7 +516,7 @@
        대본 한 칸: ['sc', 장면, {처음 값}] · ['t', 처음의 나의 말] · ['say', 누구, 말] · ['nar', 해설] · ['q', 문밖의 말] · ['pen', 노트의 글] · ['big', 큰 글자, 소리] · ['snd', 소리, 크기, 쉼]
                     ['set', {값}, 초, 기다림] · ['btn', 단추, 덧말] · ['near', 초] · ['go', 며칠 전, 인물, 초] · ['turn'] · ['half', {몇 번째: 글}] · ['cover'] · ['write', 줄들, 쪽지] · ['voice', 단추, 글]
                     ['fw'] · ['come'] · ['step'] · ['pf', 초] · ['star'] · ['cam', 날짜, 머무는 초] · ['pic', 초] · ['ask'] · ['mine', 줄들] · ['mus', 곡] · ['wait', 초] · ['clr']
-       o.calm: 저절로 천천히 흐른다(진엔딩). 글은 읽을 만큼 머물다 스러지고 한 박자 쉬었다가 다음 글이 온다. 눌러도 빨라지지 않는다. 다시 볼 때(o.free)는 누르면 넘어간다.
+       o.calm: 저절로 천천히 흐른다(진엔딩). 글은 읽을 만큼 머물다 스러지고 한 박자 쉬었다가 다음 글이 온다. 눌러도 빨라지지 않는다. 다시 볼 때(o.rep)도 같고 「건너뛰기」만 보인다.
        누르고 있어야 하는 칸(near, go, half, write, voice, fw, step)에서는 손을 떼면 흩날리던 것까지 모두 멈춘다. */
     function El(box, c, h) { var d = document.createElement('div'); d.className = c; if (h) d.innerHTML = h; box.appendChild(d); return d; }
     function hide(e) { e.classList.remove('on'); }                  // 밝기만 사라지게 한다. 꼴(pen · lo · ltr …)까지 떼면 사라지는 0.3초 동안 다른 자리로 튀어 잔상이 남는다
@@ -731,7 +731,7 @@
       }
       /* 처음 보는 말(o.slow): 찍히는 동안에는 눌러도 그대로 찍히고, 읽을 시간(글자마다 0.045초에 0.3초)이 지나야 ▼ 가 뜨고 넘어간다. 대화창과 같은 규칙(game.js 의 readMs) */
       function ready() { return !o.slow || (!ty && (bt.rt || 0) >= Math.max(.3 + (bt.len || 0) * .045, (bt.re || 0) + .25)); }
-      function tap() { idle = 0; if (!bt) return; if (o.calm && !o.free && !bt.wait) { if (!bt.hold && !/^(btn|ask|pf)$/.test(bt.k)) nud = 1.5; return; } if (!o.lock && bt.tap && ready()) bt.tap(); }
+      function tap() { idle = 0; if (!bt) return; if (o.calm && !bt.wait) { if (!bt.hold && !/^(btn|ask|pf)$/.test(bt.k)) nud = 1.5; return; } if (!o.lock && bt.tap && ready()) bt.tap(); }
       function ahead(q, k) { for (; q < k; q++) { var b = T[q], n; if (b[0] === 'go') V.z = b[1]; else if (b[0] === 'set') for (n in b[1]) S[n] = b[1][n]; else if (b[0] === 'near') S.near = 1; else if (b[0] === 'half') { S.q = Math.pow(.5, 8); setTop(dayOf(399), (400 - S.q) + '걸음'); } } }
       /* 이어 보기: 멈춘 칸 앞의 마지막 장면을 다시 차려 놓고 그 칸부터 */
       var from = Math.max(0, Math.min(T.length - 1, o.from || 0)), j; if (from > 0) { for (j = from; j >= 0 && T[j][0] !== 'sc'; j--); if (j >= 0) { bt = {}; scene(T[j], true); ahead(j, from); } else from = 0; }
