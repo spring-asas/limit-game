@@ -108,6 +108,18 @@
       px(g, 14, 76, 68, 8, '#d94a4a'); g.fillStyle = '#fff'; g.font = '5px sans-serif'; g.fillText('수능 대박!', 34, 82);
       for (var i = 0; i < 30; i++) px(g, Math.floor(r() * W), Math.floor(r() * 150), 1, 1, '#ffffff');
     },
+    /* 집 앞(수능 날 아침). 해가 막 뜨는 하늘, 불 켜진 내 방 창, 공동 현관 */
+    home: function (g) {
+      grad(g, 0, 106, '#93b4de', '#ffdcb4'); var i, k;
+      px(g, 0, 56, 19, 50, '#b7b6cb'); px(g, 82, 50, 14, 56, '#b7b6cb'); for (i = 0; i < 5; i++) { px(g, 3, 60 + i * 8, 4, 3, i === 2 ? '#ffe9a8' : '#a3a5bf'); px(g, 11, 60 + i * 8, 4, 3, '#a3a5bf'); px(g, 86, 55 + i * 8, 5, 3, i === 3 ? '#ffe9a8' : '#a3a5bf'); }
+      px(g, 22, 30, 57, 76, '#dbbfa2'); px(g, 22, 30, 57, 1, '#ecd6bd'); px(g, 20, 26, 61, 4, '#8a6753'); px(g, 20, 29, 61, 1, '#6f5142');
+      for (k = 0; k < 2; k++) for (i = 0; i < 3; i++) { var x = 27 + i * 18, y = 37 + k * 19, on = !k && !i; px(g, x - 1, y - 1, 13, 12, '#8a6753'); px(g, x, y, 11, 10, on ? '#ffe7a0' : '#86abc9'); px(g, x + 5, y, 1, 10, '#8a6753'); if (!on) px(g, x + 1, y + 1, 3, 1, '#b9d6ea'); }
+      px(g, 38, 76, 26, 4, '#6f5142'); px(g, 38, 76, 26, 1, '#94735c'); px(g, 42, 80, 18, 26, '#7a5b48'); px(g, 44, 82, 14, 24, '#a7cbdc'); px(g, 50, 82, 1, 24, '#7a5b48'); px(g, 48, 94, 1, 3, '#e8c26a'); px(g, 52, 94, 1, 3, '#e8c26a');
+      px(g, 66, 88, 9, 10, '#9d4f45'); px(g, 67, 90, 7, 1, '#f1d9c0'); px(g, 67, 94, 7, 1, '#f1d9c0');
+      px(g, 0, 106, W, 54, '#c9beb4'); px(g, 0, 106, W, 2, '#a99c92'); for (i = 0; i < 5; i++) px(g, 0, 116 + i * 10, W, 1, '#bcb0a6'); px(g, 34, 106, 34, 54, '#dcd2c7'); for (i = 0; i < 5; i++) px(g, 34, 112 + i * 10, 34, 1, '#cbbfb3');
+      px(g, 0, 97, 22, 10, '#7d9668'); px(g, 0, 97, 22, 2, '#93ab7c'); px(g, 79, 97, 17, 10, '#7d9668'); px(g, 79, 97, 17, 2, '#93ab7c');
+      px(g, 8, 66, 2, 42, '#565c6b'); px(g, 8, 64, 9, 2, '#565c6b'); px(g, 14, 66, 4, 2, '#fff3c0'); g.globalAlpha = .22; px(g, 11, 68, 10, 12, '#fff3c0'); g.globalAlpha = 1;
+    },
     yard: function (g) { S.field(g); px(g, 30, 70, 36, 20, '#e8d7b8'); px(g, 30, 66, 36, 4, '#c44'); }
   };
   var canvases = {};
@@ -125,14 +137,15 @@
   // 곡은 사람마다 정해져 있다(SONG): 같은 사람의 같은 상황에서는 언제나 같은 곡이 나오고, 그 상황이 이어지는 동안 그 곡만 되풀이된다.
   // (처음에는 같은 분위기가 다시 나올 때마다, 또 한 바퀴가 끝날 때마다 다음 곡으로 넘겼는데, 사람과 상황마다 한 곡으로 정해 달라고 해서 바꿨다.)
   var A = null, master = null, sfxOn = true, bgmOn = true, cache = {};
-  var PRE = 0.3, BGM = /*BGM*/{ story: { n: 1820870, v: [[0, 539996, 53.33333], [539996, 588584, 58.18181], [1128580, 692290, 68.57143]] }, hub: { n: 867094, v: [[0, 443082, 43.63637], [443082, 424012, 41.73914]] }, sad: { n: 1043159, v: [[0, 503163, 49.65517], [503163, 539996, 53.33333]] }, tense: { n: 925608, v: [[0, 385612, 37.89474], [385612, 539996, 53.33333]] }, warm: { n: 1080776, v: [[0, 525629, 51.89188], [525629, 555147, 54.85714]] }, battle: { n: 749805, v: [[0, 306723, 30.0], [306723, 443082, 43.63637]] }, urgent: { n: 643486, v: [[0, 252910, 24.61537], [252910, 390576, 38.4]] }, boss: { n: 728123, v: [[0, 285041, 27.82608], [285041, 443082, 43.63637]] }, play: { n: 687371, v: [[0, 337808, 33.10345], [337808, 349563, 34.28571]] }, rush: { n: 781412, v: [[0, 385612, 37.89474], [385612, 395800, 38.91891]] } }/*BGM*/;
+  var PRE = 0.3, BGM = /*BGM*/{ story: { n: 1820870, v: [[0, 539996, 53.33333], [539996, 588584, 58.18181], [1128580, 692290, 68.57143]] }, hub: { n: 867094, v: [[0, 443082, 43.63637], [443082, 424012, 41.73914]] }, sad: { n: 1043159, v: [[0, 503163, 49.65517], [503163, 539996, 53.33333]] }, tense: { n: 925608, v: [[0, 385612, 37.89474], [385612, 539996, 53.33333]] }, warm: { n: 1080776, v: [[0, 525629, 51.89188], [525629, 555147, 54.85714]] }, battle: { n: 749805, v: [[0, 306723, 30.0], [306723, 443082, 43.63637]] }, urgent: { n: 643486, v: [[0, 252910, 24.61537], [252910, 390576, 38.4]] }, boss: { n: 728123, v: [[0, 285041, 27.82608], [285041, 443082, 43.63637]] }, play: { n: 687371, v: [[0, 337808, 33.10345], [337808, 349563, 34.28571]] }, rush: { n: 781412, v: [[0, 385612, 37.89474], [385612, 395800, 38.91891]] }, true: { n: 1585768, v: [[0, 692290, 68.57143], [692290, 406772, 40.0], [1099062, 486706, 48.0, 1]] } }/*BGM*/;
   var ALIAS = { tower: 'urgent' }, BVOL = .8, SVOL = .7;
   /* SONG[사람] = 상황마다 몇 번째 곡인가(0부터). 차례: story hub sad tense warm battle urgent play boss rush.
      이어지는 두 장이 같은 대화 곡을 쓰지 않고, 열여섯 사람의 묶음이 모두 다르도록 골랐다. 표에 없는 사람이나 상황은 0번 곡이다. */
   var SKEY = ['story', 'hub', 'sad', 'tense', 'warm', 'battle', 'urgent', 'play', 'boss', 'rush'];
   var SONG = { c08: '0000001000', c05: '1110100101', c07: '0011010000', c12: '2101101101', c13: '0010110001', c03: '1101011100', c06: '2010101101',
     c09: '1101010000', c14: '0001101001', c02: '2110010100', c10: '1001001001', c15: '0110110100', c04: '2001101100', c11: '1110010001', c01: '0000000000', c16: '2111111111' };
-  function songOf(name, who) { var t = SONG[who], k = SKEY.indexOf(name), n = BGM[name].v.length; return t && k >= 0 ? (+t.charAt(k) || 0) % n : 0; }
+  /* 진엔딩의 곡은 사람이 아니라 쓰임으로 고른다: back 되걷는 길 · fwd 앞으로 · pf 옥상의 피아노(한 번만) */
+  function songOf(name, who) { if (name === 'true') return Math.max(0, ['back', 'fwd', 'pf'].indexOf(who)); var t = SONG[who], k = SKEY.indexOf(name), n = BGM[name].v.length; return t && k >= 0 ? (+t.charAt(k) || 0) % n : 0; }
   var raw = {}, part = {}, dec = {}, order = [], cur = null, curSong = null, curWho = null, curKey = null, pend = null, token = 0, unlocked = false, how = {}, noRange = false;
   // 음악은 모두 bus 를 거친다. bus 의 크기 = 고른 음악 크기(BLV) × 잠깐 낮추기(duckK). 효과음은 SLV 를 곱한다.
   var bus = null, BLV = .85, SLV = 1, duckK = 1, BLVS = [.5, .85, 1.15], SLVS = [.55, 1, 1.25];
@@ -145,7 +158,7 @@
   function decode(a, buf) { return new Promise(function (ok, no) { var p = a.decodeAudioData(buf, ok, no); if (p && p.then) p.then(ok, no); }); }
   // 효과음: 모든 소리가 sfx/pack.wav 한 파일에 이어 붙어 있다. SPK[이름] = [시작 초, 길이 초] (music/pack.py 가 만든다).
   // 처음 한 번 받아 풀어서 소리마다 잘라 둔다. rate 로 음높이를 바꿔 틀 수 있다(받아치기에서 이어 칠수록 높아지는 소리).
-  var SPK = /*SPK*/{ assist: [0.0, 0.9], bad: [0.98, 0.55002], card: [1.61002, 1.5], chalk: [3.19002, 0.5], clear: [3.77002, 3.0], combo: [6.85002, 0.5], elite: [7.43002, 0.8], fever: [8.31002, 0.8], hint: [9.19002, 1.0], hit: [10.27002, 0.45002], hurt: [10.80005, 0.7], key: [11.58005, 0.1], lose: [11.76005, 2.0], miss: [13.84005, 0.28], multi: [14.20005, 0.7], note: [14.98005, 2.2], ok: [17.26005, 0.85002], outfit: [18.19007, 1.4], perfect: [19.67007, 1.3], pop: [21.05007, 0.24], rank: [21.37007, 1.6], select: [23.05007, 0.45002], slash: [23.58009, 0.3], start: [23.96009, 1.3], sys: [25.34009, 0.5], talk: [25.92009, 0.09002], tap: [26.09011, 0.16], warn: [26.33011, 0.5], wclear: [26.91011, 0.8], win: [27.79011, 2.0], wstart: [29.87011, 1.0], tick: [30.95011, 0.04], tpen: [31.07011, 0.06998], tsys: [31.22009, 0.04499], vo0: [31.34508, 0.06], vo1: [31.48508, 0.06], vo2: [31.62508, 0.06], vo3: [31.76508, 0.06], vo4: [31.90508, 0.06], vo5: [32.04508, 0.06], vo6: [32.18508, 0.06], vo7: [32.32508, 0.06], vo8: [32.46508, 0.06], vo9: [32.60508, 0.06], vo10: [32.74508, 0.06], vo11: [32.88508, 0.06], vn: [33.02508, 0.04499], yes0: [33.15007, 0.46], yes1: [33.69007, 0.46], yesbig: [34.23007, 1.0], lock: [35.31007, 0.34], pencil: [35.73007, 1.14998], dopen: [36.96005, 0.62] }/*SPK*/, packP = null;
+  var SPK = /*SPK*/{ assist: [0.0, 0.9], bad: [0.98, 0.55002], card: [1.61002, 1.5], chalk: [3.19002, 0.5], clear: [3.77002, 3.0], combo: [6.85002, 0.5], elite: [7.43002, 0.8], fever: [8.31002, 0.8], hint: [9.19002, 1.0], hit: [10.27002, 0.45002], hurt: [10.80005, 0.7], key: [11.58005, 0.1], lose: [11.76005, 2.0], miss: [13.84005, 0.28], multi: [14.20005, 0.7], note: [14.98005, 2.2], ok: [17.26005, 0.85002], outfit: [18.19007, 1.4], perfect: [19.67007, 1.3], pop: [21.05007, 0.24], rank: [21.37007, 1.6], select: [23.05007, 0.45002], slash: [23.58009, 0.3], start: [23.96009, 1.3], sys: [25.34009, 0.5], talk: [25.92009, 0.09002], tap: [26.09011, 0.16], warn: [26.33011, 0.5], wclear: [26.91011, 0.8], win: [27.79011, 2.0], wstart: [29.87011, 1.0], tick: [30.95011, 0.04], tpen: [31.07011, 0.06998], tsys: [31.22009, 0.04499], vo0: [31.34508, 0.06], vo1: [31.48508, 0.06], vo2: [31.62508, 0.06], vo3: [31.76508, 0.06], vo4: [31.90508, 0.06], vo5: [32.04508, 0.06], vo6: [32.18508, 0.06], vo7: [32.32508, 0.06], vo8: [32.46508, 0.06], vo9: [32.60508, 0.06], vo10: [32.74508, 0.06], vo11: [32.88508, 0.06], vn: [33.02508, 0.04499], yes0: [33.15007, 0.46], yes1: [33.69007, 0.46], yesbig: [34.23007, 1.0], lock: [35.31007, 0.34], pencil: [35.73007, 1.14998], dopen: [36.96005, 0.62], knock: [37.66005, 1.14998], lamp: [38.89002, 0.2], step: [39.17002, 0.2], rip: [39.45002, 0.86], bell: [40.39002, 2.4], strike: [42.87002, 0.36], shoot: [43.31002, 2.6], shut: [45.99002, 1.74998] }/*SPK*/, packP = null;
   function loadPack(a) {
     /* 표(SPK)와 파일의 길이가 다르면 브라우저가 예전 파일을 쥐고 있는 것이다(소리를 늘린 직후). 그때는 새로 받아 온다. */
     var end = 0; Object.keys(SPK).forEach(function (n) { end = Math.max(end, SPK[n][0] + SPK[n][1]); });
@@ -209,8 +222,8 @@
   /* 곡 i 를 at 부터 튼다. 다른 곡을 틀라고 할 때까지 그 곡만 되풀이한다. */
   function play(a, name, i, res, at, my) {
     var s = a.createBufferSource(), g = a.createGain(), len = res.len;
-    s.buffer = res.buf; s.loop = true; s.loopStart = PRE; s.loopEnd = Math.min(PRE + len, res.buf.duration);
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(BVOL, at + .5);
+    s.buffer = res.buf; s.loop = res.old || !BGM[name].v[i][3]; s.loopStart = PRE; s.loopEnd = Math.min(PRE + len, res.buf.duration);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(BVOL, at + (s.loop ? .5 : .03));      // 한 번만 나오는 곡은 첫 음부터 제 크기로
     s.connect(g); g.connect(bus); s.start(at, PRE);
     cur = { s: s, g: g, name: name, i: i, len: len, my: my, at: at };
   }
@@ -228,6 +241,9 @@
       play(a, name, i, res, a.currentTime + .05, my);
     }).catch(function () { if (my === token) { curSong = null; curKey = null; pend = null; } });
   }
+  /* 곧 틀 곡을 미리 받아 둔다. 지금 나오는 곡이 처음부터 얼마나 지났는지(초, 안 나오면 -1): 해설 글을 곡에 맞출 때 쓴다. */
+  function pre(name, who) { if (!bgmOn || !BGM.hasOwnProperty(name)) return; var a = ctx(); if (a) getBuf(a, name, songOf(name, who)).catch(function () { }); }
+  function pos(name, who) { return cur && A && cur.name === name && cur.i === songOf(name, who) ? A.currentTime - cur.at : -1; }
   function again() { var c = curSong, w = curWho; curSong = null; curKey = null; bgm(c, w); }
   function busTo(sec) { if (!A || !bus) return; var t = A.currentTime; try { bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(BLV * duckK, t + (sec || .01)); } catch (e) { bus.gain.value = BLV * duckK; } }
   /* 음악·효과음 크기: 1 작게 · 2 보통 · 3 크게 */
@@ -241,6 +257,6 @@
   window.addEventListener('pageshow', function () { if (A && unlocked && !document.hidden) { try { A.resume(); } catch (e) { } } });
 
   window.BG = { draw: draw, names: Object.keys(S) };
-  window.SND = { has: function (n) { return !!cache[n]; }, sfx: sfx, blip: blip, bgm: bgm, set: setSound, vol: vol, duck: duck, unlock: unlock, on: function () { return !!A && A.state === 'running'; }, now: function () { return curSong; }, songOf: function (name, who) { return BGM.hasOwnProperty(name) ? songOf(name, who) : 0; },
+  window.SND = { has: function (n) { return !!cache[n]; }, sfx: sfx, blip: blip, bgm: bgm, set: setSound, vol: vol, duck: duck, pre: pre, pos: pos, unlock: unlock, on: function () { return !!A && A.state === 'running'; }, now: function () { return curSong; }, songOf: function (name, who) { return BGM.hasOwnProperty(name) ? songOf(name, who) : 0; },
     lv: function () { return { b: BLV, s: SLV, d: duckK, g: bus ? bus.gain.value : null, n: cur ? cur.name : null, v: cur ? cur.i : null, key: curKey, who: curWho, at: cur ? cur.at : null, t: A ? A.currentTime : null, len: cur ? cur.len : null, how: how, dec: order.slice() }; } };
 })();

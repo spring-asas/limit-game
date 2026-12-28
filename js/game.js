@@ -13,9 +13,9 @@
   var HOME = 'https://spring-asas.github.io/limit-game/';
   var ONSITE = DEV || location.hostname === 'spring-asas.github.io' || /^127\./.test(location.hostname);
   if (!DEV) { try { delete window.MathGen; } catch (e0) { } }
-  var FIGHT = window.FIGHT || null, FD = window.FIGHTDATA || {}, CMAP = {}, FTM = null, WV = null, MISS = window.MISSILE || null, MTM = null;
+  var FIGHT = window.FIGHT || null, FD = window.FIGHTDATA || {}, CMAP = {}, FTM = null, WV = null, MISS = window.MISSILE || null, MTM = null, WKF = window.WALK400 || null, TWK = null;
   (MG.cardList || []).forEach(function (g) { CMAP[g.id] = g; });
-  if (!DEV) { try { delete window.FIGHT; delete window.FIGHTDATA; delete window.MISSILE; } catch (e9) { } }
+  if (!DEV) { try { delete window.FIGHT; delete window.FIGHTDATA; delete window.MISSILE; delete window.WALK400; } catch (e9) { } }
   var D = null, S = null, KEY = 'limit-web-1';
   var EXPR = ['n', 'a', 'f', 's', 'd', 't', 'x'];
   var LOC = { c08: 'broadcast', c05: 'club', c07: 'club', c12: 'hall', c13: 'hall', c03: 'field', c06: 'field', c09: 'gym', c14: 'gym', c02: 'library', c10: 'library', c15: 'library', c04: 'art', c11: 'roof', c01: 'class', c16: 'class' };
@@ -27,11 +27,11 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, sl: {}, snh: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, exm: {}, bw: {}, mgs: '', bm4: 1, bmv: 0, lk: 0, lv: { a: 0, c: 0, p: 0, q: 0 }, ln: {} }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, sl: {}, snh: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, exm: {}, bw: {}, mgs: '', bm4: 1, bmv: 0, lk: 0, lv: { a: 0, c: 0, p: 0, q: 0 }, ln: {}, tr: 0, tw: '', tl: '' }; }
   /* 설정: 저장(S)이 아직 없을 때(처음 화면)는 OPT0 에 쥐고 있다가 새 저장이 넘겨받는다. 새로 시작하거나 저장을 지워도 소리·글 속도는 그대로 둔다.
-     bl · sl = 음악 · 효과음 크기(1 작게 · 2 보통 · 3 크게). */
+     bl · sl = 음악 · 효과음 크기(1 작게 · 2 보통 · 3 크게). pen = 필기장의 펜('b' 검은 펜 · 'w' 흰 펜 · '' 기기의 테마를 따름). */
   var OPT0 = null;
-  function keepOpt() { var d = { sfx: true, bgm: true, speed: 1, tick: true, wake: true, bl: 2, sl: 2 }, src = (S && S.opt) || OPT0; if (src) for (var k in d) if (typeof src[k] === typeof d[k]) d[k] = src[k]; return d; }
+  function keepOpt() { var d = { sfx: true, bgm: true, speed: 1, tick: true, wake: true, bl: 2, sl: 2, pen: '' }, src = (S && S.opt) || OPT0; if (src) for (var k in d) if (typeof src[k] === typeof d[k]) d[k] = src[k]; return d; }
   function optOf() { if (S && S.opt) return S.opt; if (!OPT0) OPT0 = keepOpt(); return OPT0; }
   function lvOf(v) { v = Math.floor(v); return v >= 1 && v <= 3 ? v : 2; }
   /* 과목별 수준(학생이 과목마다 스스로 고른다): 1 차근차근 · 2 보통 · 3 혼자서. 아직 안 골랐으면(0) 보통으로 친다. S.lv = { a 대수, c 미적분Ⅰ, p 확률과 통계, q 물어봤는지 }
@@ -130,6 +130,7 @@
     Object.keys(r.sl).forEach(function (k3) { var a = r.sl[k3]; if (!/^c\d\d$/.test(k3) || !Array.isArray(a)) { delete r.sl[k3]; return; } r.sl[k3] = a.filter(function (x3, i3) { return typeof x3 === 'string' && SNID[x3] && a.indexOf(x3) === i3; }).slice(0, 2); });
     Object.keys(r.snh).forEach(function (k3) { var a = r.snh[k3]; if (!/^c\d\d$/.test(k3) || !a || typeof a !== 'object' || Array.isArray(a)) { delete r.snh[k3]; return; } Object.keys(a).forEach(function (x3) { if (!SNID[x3]) delete a[x3]; else a[x3] = 1; }); });
     r.rvl = Math.max(0, Math.min(6, Math.floor(r.rvl) || 0));
+    r.tr = r.tr ? 1 : 0; if (!/^(walk|come|last|roof)\|\d{1,3}$/.test(r.tw)) r.tw = ''; r.tl = r.tl.replace(/\s+/g, ' ').trim().slice(0, 40);   // 진엔딩을 봤는가 · 걷다 만 자리 · 그날의 나에게 적은 한 줄
     r.lk = Math.max(0, Math.min(65535, Math.floor(r.lk) || 0));   // 본 '이어지는 이야기'(비트)
     r.lv = { a: lv03(r.lv.a), c: lv03(r.lv.c), p: lv03(r.lv.p), q: r.lv.q ? 1 : 0 };   // 과목별 수준(0 아직 · 1~3)
     /* 그림으로 배우기: '단원.주제' → 1 읽음 · 2 확인 문제 통과(합 3), '단원' → 1 단원 덤을 받음. 모르는 꼴은 버린다. */
@@ -778,7 +779,7 @@
     o = o || {};
     show('story');
     if (SV) clearInterval(SV.typing);   // 앞 장면이 글자를 찍던 중이었다면 그 타이머를 먼저 끈다
-    SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, side: !!o.side, last: null, bg: o.bg || 'class', abort: o.abort || null, wov: o.wov || null, who: o.who || null };   // side: 이야기 밖의 장면(말 걸기). 여기서 고른 대답은 이야기 몫으로 세지 않는다
+    SV = { q: lines.slice(), i: -1, done: done, typing: null, full: '', fast: false, auto: false, replay: !!o.replay, side: !!o.side, last: null, bg: o.bg || 'class', abort: o.abort || null, wov: o.wov || null, who: o.who || null, kp: !!o.kp }; $('#story').classList.toggle('kp', !!o.kp);   // side: 이야기 밖의 장면(말 걸기). 여기서 고른 대답은 이야기 몫으로 세지 않는다
     /* 장면 중간 저장: 도중에 페이지를 떠났다가 돌아오면 보던 줄부터 이어진다. */
     SV.key = (o.replay || o.keep === false || !S) ? null : [S.ch, S.node, lines.length, String((lines[0] && lines[0].t) || '').slice(0, 14)].join('|');
     if (SV.key && S.rs && S.rs.key === SV.key && S.rs.q && S.rs.i > 0) {      // 그사이에 대사가 바뀐 장면이면(지금 글에만 있는 줄이 있다) 보던 자리를 버리고 처음부터 본다
@@ -803,7 +804,7 @@
   function mus(lines, name) { lines = (lines || []).slice(); if (lines.length) { var f = {}; for (var k in lines[0]) f[k] = lines[0][k]; f.m = name; lines[0] = f; } return lines; }
   function setBg(n) { SV.bg = n; $('#sbg').style.backgroundImage = 'url(' + BGs.draw(n) + ')'; setBackdrop(n); }
   function bgOf(l, t) { if (l.bg) return l.bg; if (l.w === 'nar') { for (var k = 0; k < KEYW.length; k++) if (t.indexOf(KEYW[k][0]) >= 0 && t.indexOf(KEYW[k][0]) < 14) return KEYW[k][1]; } return null; }
-  function whoId(w) { return w === 'me' ? S.av : w === 'rv' ? rival() : (charById(w) ? w : null); }
+  function whoId(w) { return w === 'me' || w === 'fu' ? S.av : w === 'rv' ? rival() : (charById(w) ? w : null); }
   /* 글자가 찍힐 때 나는 소리(글이 한 자씩 나오는 동안 이어 친다).
      인물의 말은 부드러운 채로 나무 건반을 치는 듯한 둥근 소리다(vo0…vo11. 처음의 마른 '톡'은 딱딱하고 기계 같다고 해서 바꿨다).
      음은 도·레·미·솔·라 다섯 가지뿐이다. 대화 장면에 깔리는 곡들에 모두 들어 있는 음이라 어느 곡 위에서도 어긋나지 않는다.
@@ -895,7 +896,7 @@
   }
   /* 설정에서 글자 소리를 켰을 때 들려주는 맛보기: 주인공의 말소리로 짧은 한마디 */
   function tickDemo() { var t = '하나 둘 셋, 이렇게 들려.', tk = tickOf('me', S.av, t), n = 0, tm; if (!tk) return; tm = setInterval(function () { if (TKSKIP.indexOf(t.charAt(n)) < 0) tickHit(tk, n); if (++n >= t.length) clearInterval(tm); }, 22); }
-  function setWho(id, e) { var who = $('#who'), src = bust(id), z = (window.BS || {})[id + '_' + wearOf(id)] || [344, 500]; if (who.dataset.src !== src) { who.dataset.src = src; who.style.backgroundImage = 'url(' + src + ')'; who.style.aspectRatio = z[0] + '/' + z[1]; } who.style.backgroundPosition = bpos(e); }
+  function setWho(id, e, uni) { var who = $('#who'), src = uni ? 'img/bs/' + id + '_0.webp' : bust(id), z = (window.BS || {})[id + '_' + (uni ? 0 : wearOf(id))] || [344, 500]; if (who.dataset.src !== src) { who.dataset.src = src; who.style.backgroundImage = 'url(' + src + ')'; who.style.aspectRatio = z[0] + '/' + z[1]; } who.style.backgroundPosition = bpos(e); }
   /* 건너뛰기: 한 줄씩 넘기지 않고 다음 선택지(또는 놀이, 없으면 장면 끝)로 바로 간다. */
   function skipAhead() {
     if (!SV || SV.game) return;
@@ -911,7 +912,7 @@
     }
     if (bg && bg !== SV.bg) { SV.pn++; setBg(bg); }
     var who = $('#who');
-    if (st) { setWho(st.id, st.e); who.className = 'who' + (st.w === 'me' ? ' me' : '') + (off ? ' off' : ''); who.style.filter = ''; SV.last = st.id; }
+    if (st) { setWho(st.id, st.e, st.w === 'fu'); who.className = 'who' + (st.w === 'me' ? ' me' : st.w === 'fu' ? ' fu' : '') + (off ? ' off' : ''); who.style.filter = ''; SV.last = st.id; }
     else if (off) who.className = 'who off';
     SV.i = j - 1; SV.fast = true; next();
   }
@@ -930,14 +931,14 @@
     box.className = 'box ' + (['sys', 'note', 'note2', 'nar'].indexOf(w) >= 0 ? w : '') + (l.big ? ' big' : '');
     var id = whoId(w), typed = !(SV.fast || l.big), tk = typed ? tickOf(w, id, t) : null;
     if (id) {
-      nm.textContent = w === 'me' ? '나' : nameOf(id); nm.style.background = w === 'me' ? '#fff' : colorOf(id);
-      setWho(id, l.e);
-      who.className = 'who' + (w === 'me' ? ' me' : '') + (SV.last !== id ? ' bump' : ''); who.style.filter = '';
+      nm.textContent = w === 'me' ? '나' : w === 'fu' ? '처음의 나' : nameOf(id); nm.style.background = w === 'me' ? '#fff' : w === 'fu' ? '#9fd8f2' : colorOf(id);
+      setWho(id, l.e, w === 'fu');
+      who.className = 'who' + (w === 'me' ? ' me' : w === 'fu' ? ' fu' : '') + (SV.last !== id || (SV.lw === 'fu') !== (w === 'fu') ? ' bump' : ''); who.style.filter = '';
       SV.last = id; if (!tk || !(SND.has(tk.n) || SND.has('tick'))) SND.sfx('talk');       // 글자 소리가 나는 줄은 그 소리가 말소리를 대신한다(글자 소리를 아직 못 받았으면 예전처럼 한 번)
     } else {
-      nm.textContent = w === 'sys' ? '상태창' : w === 'note' ? 'LIMIT 노트' : ''; nm.style.background = w === 'sys' ? '#7fd3f5' : '#f6efdc';
+      nm.textContent = w === 'sys' ? '상태창' : w === 'note' ? l.tag || 'LIMIT 노트' : ''; nm.style.background = w === 'sys' ? '#7fd3f5' : '#f6efdc';
       var pw = l.pw ? whoId(l.pw) : null;                 // pw: 말하지 않는 줄이지만 이 사람을 세워 둔다(그 뒤의 괴물을 보여 주려고)
-      if (pw) { setWho(pw, l.pe); who.className = 'who' + (l.pw === 'me' ? ' me' : ''); SV.last = pw; }
+      if (pw) { setWho(pw, l.pe, l.pw === 'fu'); who.className = 'who' + (l.pw === 'me' ? ' me' : l.pw === 'fu' ? ' fu' : ''); SV.last = pw; }
       if (w === 'note' || l.big || l.off || (l.ps && petLv(whoId(l.ps)))) who.className = 'who off'; else who.style.filter = 'brightness(.45)';   // ps: 괴물만 보여 주는 줄에서는 인물을 내린다 · off: 장소가 바뀌는 해설 줄에서 앞 사람의 그림을 내린다
       if (l.sfx) SND.sfx(l.sfx); else if (w !== SV.lw && (w === 'sys' || w === 'note')) SND.sfx(w);
     }
@@ -957,7 +958,7 @@
         if (SV !== sv0) { clearInterval(iv); return; }   // 장면이 바뀌었으면 이 타이머는 스스로 꺼진다(남의 장면의 글을 건드리지 않는다)
         if (HELP) return;   /* 설정·도움말이 떠 있는 동안에는 글도 멈춘다 */
         if (hold > 0) { hold--; return; }
-        n += 1; if (jump[n]) n = jump[n]; el.innerHTML = glue(esc(t.slice(0, n)));
+        n += 1; if (jump[n]) n = jump[n]; el.innerHTML = glue(esc(t.slice(0, n))) + (SV.kp && n < t.length ? '<i class="wkz">' + glue(esc(t.slice(n))) + '</i>' : '');   // kp: 낱말 가운데서 줄을 바꾸지 않는 장면. 아직 안 찍힌 글도 자리를 차지하게 해서 낱말이 줄을 옮겨 다니지 않게 한다
         if (rest && n > 1 && n < t.length && t.charAt(n - 1) === '…') hold = rest;   // 말 가운데의 쉼: 잠깐 멈췄다가 잇는다(줄 첫머리·끝의 … 에서는 멈추지 않는다)
         if (tk && SV === sv0 && n - tn >= every && TKSKIP.indexOf(t.charAt(n - 1)) < 0) { tn = n; tickHit(tk, n - 1); }
         if (n >= t.length) {
@@ -969,7 +970,7 @@
     var ch = $('#choices'); ch.innerHTML = ''; whoLift(false);
     var quick = SV.fast; SV.fast = false;
     if (l.opts && l.opts.length) {
-      var spk = id || w, idx = SV.i, mine = SV;
+      var spk = id || (whoId(w) ? w : ''), idx = SV.i, mine = SV;
       SV.wait = true;
       SV.showOpts = function () {
         if (SV !== mine || SV.i !== idx || SV.optsShown === idx) return; SV.optsShown = idx;
@@ -1252,6 +1253,7 @@
   function flDraw(u) { return MG.card(u, { kinds: 'v', lv: function (v) { return Math.min(2, lvCap(v)); } }); }
   function flSec(u, c) { return Math.round(20 * ease(u, 1.5)) + readSec(MG.cardLen(c)); }
   function mini(l, done) {
+    if (TPLAY[l.game]) { SV.free = true; $('#story').classList.add('free'); return TPLAY[l.game](l, function (x) { if (SV) SV.free = false; $('#story').classList.remove('free'); done(x); }, EP); }
     var ep = EP; SND.duck(.45);   /* 곡은 장면의 것을 그대로 잇고 소리만 낮춘다(놀이가 끝나면 되돌린다) */
     var box = document.createElement('div'); box.className = 'mg'; $('#story').appendChild(box);
     var who = charById(l.who), tag = { pop: '순간 포착', ox: 'O · X 속공', flash: '한 문제 승부' }[l.game];
@@ -1692,7 +1694,7 @@
   function advance() { S.node++; var L = nodeList(), end = S.node >= L.length; if (end) { S.node = 0; S.ch++; } save(); if (end) cloudLater(true); }
   function runNode() {
     SND.unlock();
-    if (S.cleared && S.ch > 16) return replayEnding();
+    if (S.cleared && S.ch > 16) return truthOpen() && !S.tr ? runTruth() : replayEnding();
     if (gateLeft() > 0) return gateAsk();
     if (S.ch <= 14) return runCharNode(chapterChar(S.ch), S.node);
     if (S.ch === 15) return runRivalNode(S.node);
@@ -1791,7 +1793,7 @@
   function endLines(pick) {
     var F = EX.finale, E = F.epilogue, out = E.open.slice(), gifts = 0;
     pick.forEach(function (p, i) {
-      var id = p[0], ls = F.gate[id][p[1]], n = given(id);
+      var id = p[0], ls = S.tr && id === rival() && p[1] === 2 ? EX.truth.gate[id] : F.gate[id][p[1]], n = given(id);
       if (i === 5) { if (gifts > 1) out.push(E.full); out = out.concat(E.rest); }
       if (!i && ls[0].w !== 'nar') out.push({ w: 'nar', t: '제일 먼저 ' + n + iga(n) + ' 보인다.', pw: id });
       ls.forEach(function (l) { if (l.gift) gifts++; });
@@ -1800,13 +1802,122 @@
     /* 해설 줄에 '교실' 같은 말이 있어도 배경은 교문 그대로 */
     return out.concat(E.close).map(function (l) { if (l.w !== 'nar' || l.bg) return l; var c = {}; for (var k in l) c[k] = l[k]; c.bg = 'gate'; return c; });
   }
-  function endScene() { return EX.finale.post.concat(mus(endLines(endPick()), 'warm')); }
+  function endScene() { return EX.finale.post.concat(mus(endLines(endPick()), 'warm')).concat(truthHint()); }
   function replayEnding() { story(endScene(), credits, { chip: '에필로그', bg: 'night', keep: false, pets: { me: 2 }, at: [16, 2] }); }
   function credits() {
     tune('warm', 'me'); SND.sfx('clear');
     modal('<h2>LIMIT · 끝까지 풀었다</h2><p>15명의 덮어 둔 문제와, 나의 ‘백지’까지.</p><div class="kv"><span>맞힌 문제</span><b>' + S.stat.solved + '</b></div><div class="kv"><span>라이벌 전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="kv"><span>최고 콤보</span><b>' + S.stat.maxCombo + '</b></div><p class="small" style="margin-top:12px">무한의 탑, 오답노트, 기억 카드 다시 보기는 계속 열려 있습니다.</p><button class="btn y" id="cok" style="width:100%;margin-top:12px">학교로 돌아가기</button>',
       function (m) { $('#cok', m).onclick = function () { m.remove(); hub(); }; });
   }
+
+  // ════════ 진엔딩 「찢겨 나간 한 장」 ════════
+  /* 여는 조건: 본편을 마치고, 라이벌의 옷 여섯 벌을 다 모으고, 라이벌과의 인연이 200/200. 글은 js/truth.js, 그림과 손짓은 js/walk.js. */
+  function truthSuits() { var n = 0, r = rival(); for (var k = 1; k <= 6; k++) if (owns(r, k)) n++; return n; }
+  function truthOpen() { return !!(S && S.cleared && S.ch > 16 && WKF && EX.truth && truthSuits() >= 6 && bond(rival()) >= 200); }
+  function truthNum(t) { return t.replace('{o}', truthSuits()).replace('{b}', bond(rival())); }
+  function truthHint() {
+    var T = EX.truth; if (!T || !WKF || S.tr) return [];
+    var ok = truthSuits() >= 6 && bond(rival()) >= 200, L = T.hint.slice(); return L.concat([{ w: 'sys', t: ok ? T.hintOpen : truthNum(T.hintNow) }]);
+  }
+  function truthLines() {   // '펴지 않은 종이'를 아직 건네받지 않은 저장이면 그 자리에서 라이벌이 꺼내 준다
+    var got = keepGot(rival(), 3); return EX.truth.lines.map(function (l) { return !l.k4 || got ? l : EX.truth.k4[l.k4 - 1]; });
+  }
+  function truthPets() { var o = { c01: 0, c16: 0 }; D.chars.forEach(function (c) { o[c.id] = 0; }); return o; }   // 상태창이 닫히고 1년이 지난 뒤라 괴물은 보이지 않는다
+  function runTruth(again) {
+    TQ.length = 0;   // 아직 안 뜬 알림은 여기서 접는다(조용한 첫 장면을 가리지 않게)
+    story(truthLines(), truthEnd, { chip: EX.truth.chip, bg: 'night', music: 'sad', who: 'title', kp: true, pets: truthPets(), keep: again ? false : undefined, replay: !!again });
+  }
+  function truthPic() { return 'img/end/' + S.av + '.webp'; }
+  function truthEnd() {
+    var first = !S.tr; S.tr = 1; S.tw = ''; if (first) addChalk(200); save(); if (first) cloudLater(true);
+    tune('story', 'title'); SND.sfx('clear');
+    modal('<div class="tend"><h2>LIMIT</h2><p>빠진 장이 없는 노트</p><div class="tph"><img src="' + truthPic() + '" alt="옥상에 나란히 앉은 16명의 뒷모습"><span>2027. 11. 18.</span></div>' + (S.tl ? '<p class="tl">“' + esc(S.tl) + '”<br><span>그날의 나에게</span></p>' : '') + (first ? '<p class="small">분필 +200</p>' : '') + '<button class="btn y" id="cok" data-esc="1">학교로 돌아가기</button></div>', function (m) { $('#cok', m).onclick = function () { m.remove(); hub(); }; });
+  }
+  function truthCard() {   // 본편을 마친 학교 화면에 뜨는 한 줄: 아직 못 폈으면 조건을, 폈으면 다시 보기를
+    if (!EX.truth || !WKF || S.ch <= 16) return '';
+    if (S.tr) return '<button class="gatec torn2" id="htr"><span class="g1">찢겨 나간 한 장</span><span class="g2">' + (S.tl && today() >= '2027-11-17' ? '“' + esc(S.tl) + '” 그날의 나에게' : '빠진 장이 없는 노트') + '</span><span class="g3">다시 보기 ▶</span></button>';
+    if (truthOpen()) return '';
+    return '<button class="gatec torn2" id="htr"><span class="g1">아직 펴지 않은 장 1장 · 「찢겨 나간 한 장」</span><span class="g2">' + esc(fill(truthNum(EX.truth.cond))) + '</span><span class="g3">▶</span></button>';
+  }
+  function truthTap() { SND.sfx('tap'); if (S.tr) return runTruth(true); if (truthSuits() < 6) return rivalPage(); profile(rival()); }
+
+  /* 놀이: 큰 화면 하나를 만들고 끝나면 거둔다. 도중에 설정이나 나가기 창이 뜨면 멈춰 있다 */
+  function tBox(c) { var box = document.createElement('div'); box.className = 'mg ' + c; $('#story').appendChild(box); return box; }
+  function deep(x) { if (typeof x === 'string') return fill(x); if (Array.isArray(x)) return x.map(deep); if (x && typeof x === 'object') { var o = {}; Object.keys(x).forEach(function (k) { o[k] = deep(x[k]); }); return o; } return x; }
+  function tPaused() { return HELP || document.hidden || !!document.querySelector('#stage .modal'); }
+  function tEnv() {
+    return {
+      SND: SND, DEV: DEV, paused: tPaused, esc: esc, html: function (t) { return glue(esc(t)); }, speed: function () { return S.opt.speed === 2 ? 9 : S.opt.speed === 0 ? 38 : 24; },
+      tick: function (k, t) { return tickOf(k === 'say' ? 'me' : k, k === 'nar' ? null : k === 'sys' || k === 'note' ? null : whoId(k), t); }, hit: function (tk, i) { tickHit(tk, i); },
+      who: function (w) { var id = whoId(w); return { id: id, name: w === 'me' ? '나' : w === 'fu' ? '처음의 나' : nameOf(id), color: w === 'me' ? '#ffffff' : w === 'fu' ? '#9fd8f2' : colorOf(id), vo: (VOICE[id] || VOICE0)[0] }; },
+      mus: function (n) { SND.duck(1); if (n === 'hush') SND.bgm(null); else SND.bgm('true', n); }, pre: function (n) { SND.pre('true', n); }, pos: function (n) { return SND.pos('true', n); }, sound: function () { return S.opt.bgm !== false && SND.on(); }
+    };
+  }
+  /* 사람 그림을 미리 그려 둔다. 되걷는 길의 친구는 윤곽(k), 앞으로 걷는 길은 제 색(n), 옥상은 뒷모습(s) */
+  function tReady(k) {
+    if (!TWK) TWK = WKF(tEnv()); var ids = D.chars.map(function (c) { return c.id; }), jobs = [], me = { walk: 'krwnb', come: 'h', last: 'h', roof: 's' }[k], rv = { walk: 'hnk', roof: 's' }[k];
+    jobs.push(TWK.sprite('me', stand(S.av, k === 'roof' ? undefined : 0), me, '#ffffff')); if (rv) jobs.push(TWK.sprite('rv', stand(rival(), k === 'walk' ? 0 : undefined), rv, colorOf(rival())));
+    if (k === 'walk' || k === 'roof') ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id, k === 'walk' ? 0 : undefined), k === 'walk' ? 'kn' : 's', colorOf(id))); });
+    var ex = {}; if (k === 'walk') { ex.mon = {}; ids.forEach(function (id) { jobs.push(TWK.load(monSrc(id)).then(function (m) { ex.mon[id] = m; })); }); jobs.push(TWK.load(BGs.draw('class')).then(function (m) { ex.cls = m; })); }
+    return Promise.race([Promise.all(jobs), new Promise(function (ok) { setTimeout(ok, 9000); })]).then(function () { return ex; });
+  }
+  var TPLAY = {
+    play: function (l, done, ep) {
+      var X = EX.truth, k = l.k, box = tBox('wk'), T = deep(X.play[k]), rep = SV.replay, m = /^(\w+)\|(\d+)$/.exec(S.tw || ''), from = !rep && m && m[1] === k ? +m[2] : 0;
+      box.innerHTML = '<div class="wkload">…</div>';
+      tReady(k).then(function (ex) {
+        if (ep !== EP || !box.isConnected) return; box.innerHTML = '';
+        var ids = D.chars.map(function (c) { return c.id; }), rv = rival(), notes = {}, order = ids.slice().reverse(); ids.forEach(function (id) { notes[id] = { before: X.pages[id][0], after: X.pages[id][1] }; });
+        var DD = { ids: ids, nn: X.days, notes: notes, fw: deep(X.fw), said: X.calls.map(function (c) { return c[rv === 'c01' ? 1 : 2]; }), pf: deep(X.pf),
+          base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id], side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0]; }), seats: X.seats.map(function (q, i) { return { key: q[0], id: q[0] === 'me' ? S.av : q[0] === 'rv' ? rv : q[0], x: q[1], y: q[2], h: q[3], p: i * 1.7 }; }) } };
+        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; box.remove(); if (k === 'last') { var wh = document.createElement('div'); wh.className = 'wkwh'; $('#story').appendChild(wh); setTimeout(function () { wh.remove(); }, 1700); } done(); });
+        if (DEV) window.__wk = P;
+      });
+    },
+    /* 단톡: 말풍선이 하나씩 올라온다. 누르면 빨라지고, 다 올라온 뒤 누르면 닫힌다 */
+    chat: function (l, done, ep) {
+      var X = EX.truth, box = tBox('wk tk'), all = l.k === 'eve', L = X.chat[l.k], n = 0, t = 0, last = Date.now(), fast = 0, end = false, typing = false;
+      box.innerHTML = '<div class="tkh"><b>별똥별 1개 본 사람들</b><span>16</span></div><div class="tkb"></div>'; var body = box.querySelector('.tkb');
+      if (!all) X.chat.eve.slice(-5).forEach(function (q) { add(q, 0, true); });
+      function add(q, un, now) { var id = whoId(q[0]), d = document.createElement('div'); d.className = 'tkm' + (now ? ' now' : ''); d.innerHTML = face(id, 'n') + '<div><i style="color:' + colorOf(id) + '">' + esc(nameOf(id)) + '</i><p>' + glue(esc(fill(q[1]))) + '</p></div>' + (un ? '<em>1</em>' : ''); body.appendChild(d); body.scrollTop = body.scrollHeight; }
+      box.addEventListener('click', function () { if (end) { if (end === 2) return; end = 2; box.remove(); done(); } else fast = 1; });
+      var iv = setInterval(function () {
+        if (ep !== EP || !box.isConnected) { clearInterval(iv); return; } var now = Date.now(), dt = Math.min(200, now - last); last = now; if (tPaused() || end) return; t += dt; if (box.scrollTop) box.scrollTop = 0;
+        var need = fast ? 260 : n ? Math.min(1500, 520 + L[n - 1][1].length * 22) : 500;
+        if (all && n === L.length - 1 && !typing) { typing = true; var ty = document.createElement('div'); ty.className = 'tkt'; ty.textContent = X.typing; body.appendChild(ty); body.scrollTop = body.scrollHeight; t = fast ? -300 : -1500; return; }
+        if (t < need) return; t = 0; if (typing) { var q = body.querySelector('.tkt'); if (q) q.style.display = 'none'; }
+        add(L[n], all, false); SND.sfx('pop', 1 + (n % 3) * .04, .5); n++; if (n >= L.length) { end = true; setTimeout(function () { if (box.isConnected) { var h = document.createElement('div'); h.className = 'wkh on ar'; h.textContent = '▼'; box.appendChild(h); } }, 700); }
+      }, 50);
+      if (DEV) window.__chat = function () { while (n < L.length) { add(L[n], all, true); n++; } end = true; };
+    },
+    /* 뜯긴 장을 제자리에: 끌어다 놓거나 한 번 누르면 맞는다 */
+    page: function (l, done, ep) {
+      var box = tBox('wk pg'); box.innerHTML = '<div class="pgb"><div class="pgl"><p>2027년 11월 10일</p><p>' + esc(EX.truth.pages.c11[0]) + '</p></div><div class="pgr"></div><i class="pgs"></i></div><div class="pgt"><p class="tx">' + EX.truth.torn.map(esc).join('<br>') + '</p><p>' + esc(fill('{me0}')) + '</p></div><div class="wkh on">종이를 제자리로 옮긴다</div>';
+      var pg = box.querySelector('.pgt'), sl = box.querySelector('.pgr'), id = null, x0, y0, dx = 0, dy = 0, mv = 0, ok = false; SND.sfx('note');
+      function put(sm) { pg.style.transition = sm ? 'transform .35s' : 'none'; pg.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (sm === 2 ? 0 : -5) + 'deg)'; }
+      function gap() { var a = pg.getBoundingClientRect(), b = sl.getBoundingClientRect(); return [b.left + b.width / 2 - a.left - a.width / 2, b.top + b.height / 2 - a.top - a.height / 2]; }
+      function snap() { if (ok) return; ok = true; var g = gap(); dx += g[0]; dy += g[1]; put(2); SND.sfx('card'); setTimeout(function () { if (ep !== EP) return; pg.classList.add('fit'); box.classList.add('blue'); SND.sfx('sys'); }, 380); setTimeout(function () { if (ep !== EP || !box.isConnected) return; box.remove(); done(); }, 1700); }
+      put();
+      pg.addEventListener('pointerdown', function (e) { if (ok || id !== null || tPaused()) return; e.preventDefault(); id = e.pointerId; x0 = e.clientX - dx; y0 = e.clientY - dy; mv = 0; try { pg.setPointerCapture(id); } catch (er) { } });
+      pg.addEventListener('pointermove', function (e) { if (e.pointerId !== id || ok) return; mv += 1; dx = e.clientX - x0; dy = e.clientY - y0; put(); });
+      var up = function (e) { if (e.pointerId !== id) return; id = null; if (ok) return; var g = gap(), near = Math.abs(g[0]) < 70 && Math.abs(g[1]) < 80; if (near || mv < 4) snap(); else put(1); };
+      pg.addEventListener('pointerup', up); pg.addEventListener('pointercancel', up); pg.tabIndex = 0; pg.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); snap(); } }); pg.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      if (DEV) window.__page = snap;
+    },
+    /* 똑같은 쪽지 2장 */
+    two: function (l, done, ep) {
+      var X = EX.truth, t = fill(X.postit), box = tBox('wk tw'), k = 0; box.innerHTML = '<div class="tws"><div class="wkpo on a">' + esc(t) + '</div><div class="wkpo on b">' + esc(t) + '</div></div><div class="wkt on n"></div>';
+      var tx = box.querySelector('.wkt'); SND.sfx('card'); function show2() { tx.innerHTML = fill(X.two[k]).split('\n').map(function (r) { return '<span class="wkln">' + glue(esc(r)) + '</span>'; }).join(''); } setTimeout(function () { if (box.isConnected) { show2(); k = 1; } }, 900);
+      box.addEventListener('click', function () { if (!k || tPaused()) return; if (k < X.two.length) { show2(); k++; box.querySelector('.tws').classList.add('on'); return; } if (k > 90) return; k = 99; box.remove(); done(); });
+    },
+    /* 그날의 나에게 한 줄. 비워 두어도 된다 */
+    line: function (l, done, ep) {
+      var box = tBox('wk ln'); box.innerHTML = '<div class="lnc"><p class="d">2027년 11월 18일의 나에게</p><input id="lni" maxlength="40" autocomplete="off" placeholder="아직도 풀고 있어?" aria-label="그날의 나에게 적는 한 줄"><div class="row"><button class="btn" id="lnn">비워 둔다</button><button class="btn y" id="lny">적는다</button></div></div>';
+      var ip = box.querySelector('#lni'), go = function (v) { if (ep !== EP || !box.isConnected) return; v = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); if (v && !SV.replay) { S.tl = v; save(); } else if (v) { S.tl = v; save(); } SND.sfx(v ? 'tpen' : 'tap'); box.remove(); done(); };
+      ip.value = S.tl || ''; box.querySelector('#lny').onclick = function () { if (!ip.value.trim()) { ip.focus(); return; } go(ip.value); }; box.querySelector('#lnn').onclick = function () { go(''); };
+      ip.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (ip.value.trim()) go(ip.value); } });
+    }
+  };
 
   // ════════ 허브 ════════
   function hub() {
@@ -1816,6 +1927,7 @@
     if (S.ch <= 14) { c = chapterChar(S.ch); bg = LOC[c.id]; img = stand(c.id); title = c.title; theme = c.theme; no = '챕터 ' + S.ch + ' / 15 · ' + c.name; pred = EX.notes[c.id] ? EX.notes[c.id].date + '. ' + EX.notes[c.id].before : ''; }
     else if (S.ch === 15) { c = rivalDef(); bg = 'class'; img = stand(c.id); title = c.title; theme = c.theme; no = '마지막 챕터 · ' + c.name; pred = '2027년 11월 17일. (이 장은 찢겨 나가고 없다.)'; }
     else if (S.ch === 16) { bg = 'night'; img = stand(S.av); title = '백지'; theme = '나의 덮어 둔 문제'; no = '최종장'; pred = 'D-400'; }
+    else if (truthOpen() && !S.tr) { bg = 'night'; img = stand(S.av); title = '찢겨 나간 한 장'; theme = '2027년 11월 17일, 수능 전날 밤'; no = '아직 펴지 않은 장'; pred = '누가 방문을 두드린다.'; }
     else { bg = 'gate'; img = stand(S.av); title = '끝까지 풀었다'; theme = '이야기를 모두 마쳤습니다. 탑과 오답노트로 실력을 다듬어요.'; no = '엔딩'; pred = '2027년 11월 17일. 이번에는, 끝까지 풀었다.'; }
     setBackdrop(bg);
     var heroId = (S.ch <= 15 && c) ? c.id : S.av;
@@ -1823,7 +1935,8 @@
     setTimeout(preCloset, 400);
     if (S.ch <= 14 && c && !S.cl[c.id]) { S.cl[c.id] = 1; S.fresh[c.id] = 1; save(); toast('옷장에 ' + given(c.id) + '의 칸이 생겼다'); }
     if (mineOn() && !S.cl.me) { S.cl.me = 1; save(); toast('자유 전투에 ' + given(S.av) + '의 칸이 생겼다'); }
-    var nextName = S.ch <= 16 ? KIND_NAME[L.charAt(S.node)] : '엔딩 다시 보기';
+    if (truthOpen() && !S.tr && !S.cl.tr) { S.cl.tr = 1; save(); setTimeout(function () { SND.sfx('knock'); toast('누가 방문을 두드린다'); }, 500); }
+    var nextName = S.ch <= 16 ? KIND_NAME[L.charAt(S.node)] : truthOpen() && !S.tr ? '문을 연다' : '엔딩 다시 보기';
     /* 그 과목을 「차근차근」으로 고른 학생에게는 이 장의 단원에서 아직 안 익힌 그림 설명을 먼저 권한다 */
     var lsu = S.ch <= 14 && c ? REC[c.id] : '', lsn = lsu && lvAt(lsu) === 1 ? lnNext(lsu) : -1;
     var wrongN = S.wrong.filter(function (w) { return !w.fixed; }).length;
@@ -1832,7 +1945,7 @@
       '<div class="top"><span>Lv.<b>' + lvl() + '</b></span><span>분필 <b>' + S.chalk + '</b></span><span>출석 <b>' + S.streak.n + '일</b></span><button class="back" id="hopt" style="margin-left:auto;margin-right:-6px">⚙ 설정</button></div>' +
       '<div class="scroll">' +
       '<div class="hero" style="background-image:url(' + BGs.draw(bg) + ')"><img src="' + img + '" alt="" id="himg"><button class="hcl" id="hcl">옷장' + (S.fresh[heroId] ? '<i class="dot"></i>' : '') + '</button><div class="tx"><div class="no">' + esc(no) + '</div><h2>' + esc(title) + '</h2><div class="q">' + esc(theme) + '</div>' + (pred ? '<div class="pred">' + esc(fill(pred)) + '</div>' : '') + '</div>' +
-      '<button class="btn y go" id="hgo">' + (S.ch <= 16 ? '이어서 · ' + esc(nextName) : '엔딩 다시 보기') + '</button></div>' +
+      '<button class="btn y go" id="hgo">' + (S.ch <= 16 ? '이어서 · ' : '') + esc(nextName) + '</button></div>' + truthCard() +
       (S.ch <= 16 ? trackHtml(L, S.node) + '<div class="next">다음: <b>' + esc(nextName) + '</b>' + (S.ch <= 14 ? ' · 추천 단원 ' + esc(MG.unit(REC[c.id]).n) : '') + '</div>' + (gateLeft() ? '<button class="gatec" id="hgate"><span class="g1">이야기를 이으려면</span><span class="g2">' + esc(gateWhat()) + '</span><span class="g3">풀기 ▶</span></button>' : '') + (lsn >= 0 ? '<button class="gatec lgo" id="hlrn"><span class="g1">그림으로 먼저 익히기 · ' + esc(MG.unit(lsu).n) + '</span><span class="g2">' + esc(lnTopics(lsu)[lsn].n) + '</span><span class="g3">보기 ▶</span></button>' : '') : '') +
       '<div class="daily"><h3>오늘의 미션</h3>' + S.daily.m.map(function (m) { return '<div class="mis' + (m.ok ? ' ok' : '') + '"><span style="flex:1">' + (m.ok ? '완료 · ' : '') + esc(m.t) + '</span><span class="bar"><i style="width:' + Math.min(100, m.v / m.n * 100) + '%"></i></span><span>' + Math.min(m.v, m.n) + '/' + m.n + '</span></div>'; }).join('') + '</div>' +
       '<div class="grid">' +
@@ -1851,6 +1964,7 @@
       tile('save', '▣', '저장 · 불러오기', '저장한 칸 ' + SLOT.slice(0, 3).filter(Boolean).length + ' / 3').replace('class="tile"', 'class="tile low"') +
       '</div><p class="small" style="padding:0 16px 18px">문제는 숫자를 바꿔 끝없이 나옵니다. 범위: 2028 수능 공통(대수 · 미적분Ⅰ · 확률과 통계).</p></div>';
     $('#hgo').onclick = function () { SND.sfx('tap'); runNode(); }; $('#hopt').onclick = optPage;
+    if ($('#htr')) $('#htr').onclick = truthTap;
     if ($('#hgate')) $('#hgate').onclick = function () { SND.sfx('tap'); if (gateUnit()) exUnit(gateUnit()); else exPage(); };
     if ($('#hlrn')) $('#hlrn').onclick = function () { SND.sfx('tap'); learnTopic(lsu, lsn, 0); };
     /* 수준을 고르기 전에 만든 저장에는 한 번 묻는다. 다른 창이 떠 있으면 다음에 학교 화면으로 올 때 묻는다. */
@@ -2486,13 +2600,24 @@
     var cb = $('#cbtn', box); if (cb) { if (CN[q.u]) cb.onclick = function () { conceptModal(q); }; else cb.remove(); }
     /* 필기장: 문제지 아래쪽에 붙어 있는 종이. 손가락·펜·마우스로 쓴다. 종이는 제자리에 있고, 문제는 그 위에서 따로 밀어 볼 수 있다.
        종이 윗변의 손잡이를 끌면 높이가 바뀌고, 「문제 작게」로 문제를 줄여 볼 수 있다. 같은 문제 동안은 닫았다 열어도 쓴 것이 남는다. */
-    var memo = null, mcv, mctx, strokes = [], mcur = null, mmode = 'pen', msc = null;
+    var memo = null, mcv, mctx, mbg, strokes = [], mcur = null, mmode = 'pen', msc = null;
+    /* 펜은 검은 펜과 흰 펜. 검은 펜이면 밝은 종이, 흰 펜이면 칠판이 되고, 이미 쓴 글씨도 함께 바뀐다(어느 쪽에서도 글씨가 안 보이는 일이 없게).
+       바탕도 글씨처럼 그림(캔버스)으로 그린다: 어두운 테마를 억지로 씌우는 휴대폰은 화면의 밝은 바탕만 어둡게 바꾸고 캔버스에 쓴 글씨는 그대로 둬서, 검은 글씨가 안 보였다. */
+    function mpen() { var k = S && S.opt.pen; return k === 'w' || k === 'b' ? k : window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'w' : 'b'; }
+    function mpaper() {
+      var w = mbg.width, H = mbg.height, d = Math.min(2, window.devicePixelRatio || 1), c = mbg.getContext('2d'), dark = mpen() === 'w', i;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = dark ? '#1d3730' : '#f6f0dd'; c.fillRect(0, 0, w, H); c.fillStyle = dark ? '#2b4b41' : '#d9dff0';
+      for (i = 0; i < w; i += Math.round(22 * d)) c.fillRect(i, 0, Math.round(d), H); for (i = 0; i < H; i += Math.round(22 * d)) c.fillRect(0, i, w, Math.round(d));
+      if (!strokes.length) { c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = dark ? '#a9c8bb' : '#8a8468'; c.textAlign = 'center'; c.font = '14px Galmuri11, sans-serif'; c.fillText('여기에 손가락으로 써서 풉니다', w / d / 2, H / d / 2 - 4); c.font = '12px Galmuri11, sans-serif'; c.fillText('위쪽 막대를 끌면 넓어집니다', w / d / 2, H / d / 2 + 20); }
+    }
+    function mpick(k) { S.opt.pen = k; save(); mmode = 'pen'; mbtn(); mpaper(); mredraw(); }
+    function mbtn() { var on = mmode === 'era' ? 'era' : mpen(); memo.querySelectorAll('[data-m="b"],[data-m="w"],[data-m="era"]').forEach(function (x) { x.classList.toggle('on', x.dataset.m === on); }); }
     function mdraw(st, from) {
-      var p = st.p, i; mctx.globalCompositeOperation = st.e ? 'destination-out' : 'source-over'; mctx.lineWidth = st.e ? 24 : 2.6; mctx.strokeStyle = mctx.fillStyle = '#20244a'; mctx.lineCap = mctx.lineJoin = 'round';
+      var p = st.p, i; mctx.globalCompositeOperation = st.e ? 'destination-out' : 'source-over'; mctx.lineWidth = st.e ? 24 : 2.6; mctx.strokeStyle = mctx.fillStyle = mpen() === 'w' ? '#fbfaf2' : '#20244a'; mctx.lineCap = mctx.lineJoin = 'round';
       if (p.length === 1) { mctx.beginPath(); mctx.arc(p[0][0], p[0][1], st.e ? 12 : 1.4, 0, 7); mctx.fill(); return; }
       mctx.beginPath(); i = Math.max(1, from || 1); mctx.moveTo(p[i - 1][0], p[i - 1][1]); for (; i < p.length; i++) mctx.lineTo(p[i][0], p[i][1]); mctx.stroke();
     }
-    function msize() { var r = mcv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); if (!r.width) return; mcv.width = Math.round(r.width * d); mcv.height = Math.round(r.height * d); mctx.setTransform(d, 0, 0, d, 0, 0); strokes.forEach(function (st) { mdraw(st); }); }
+    function msize() { var r = mcv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); if (!r.width) return; mcv.width = mbg.width = Math.round(r.width * d); mcv.height = mbg.height = Math.round(r.height * d); mpaper(); mctx.setTransform(d, 0, 0, d, 0, 0); strokes.forEach(function (st) { mdraw(st); }); }
     function mredraw() { mctx.save(); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, mcv.width, mcv.height); mctx.restore(); strokes.forEach(function (st) { mdraw(st); }); }
     function memoOn() { return !!(memo && !memo.hidden); }
     /* 문제지 칸(밀리는 칸) 안에서, 종이를 뺀 내용이 어디까지 내려오는가 */
@@ -2515,10 +2640,10 @@
       if (!memo) {
         msc = box; while (msc && msc !== document.body && !/(auto|scroll)/.test(getComputedStyle(msc).overflowY)) msc = msc.parentNode; if (!msc || msc === document.body) msc = box;
         memo = document.createElement('div'); memo.className = 'memo'; memo.id = 'memo';
-        memo.innerHTML = '<div class="memogrip"><button data-m="zm">문제 작게</button><i></i><span class="memotip"></span></div><canvas></canvas><div class="memobar"><button data-m="pen" class="on">펜</button><button data-m="era">지우개</button><button data-m="undo">한 획 취소</button><button data-m="clr">모두 지움</button><button data-m="x" class="x">닫기</button></div>';
-        box.appendChild(memo); mcv = memo.querySelector('canvas'); mctx = mcv.getContext('2d');
+        memo.innerHTML = '<div class="memogrip"><button data-m="zm">문제 작게</button><i></i><span class="memotip"></span></div><div class="mcw"><canvas></canvas><canvas class="mbg"></canvas></div><div class="memobar"><button data-m="b" class="mpn" aria-label="검은 펜"><i></i>검정</button><button data-m="w" class="mpn mpw" aria-label="흰 펜"><i></i>흰색</button><button data-m="era">지우개</button><button data-m="undo">되돌리기</button><button data-m="clr">모두 지움</button><button data-m="x" class="x">닫기</button></div>';
+        box.appendChild(memo); mcv = memo.querySelector('canvas'); mbg = memo.querySelector('.mbg'); mctx = mcv.getContext('2d'); mbtn();
         var pt = function (e) { var r = mcv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; };
-        mcv.addEventListener('pointerdown', function (e) { e.preventDefault(); try { mcv.setPointerCapture(e.pointerId); } catch (x) {} mcur = { e: mmode === 'era', p: [pt(e)], id: e.pointerId }; strokes.push(mcur); mdraw(mcur); });
+        mcv.addEventListener('pointerdown', function (e) { e.preventDefault(); try { mcv.setPointerCapture(e.pointerId); } catch (x) {} mcur = { e: mmode === 'era', p: [pt(e)], id: e.pointerId }; strokes.push(mcur); if (strokes.length === 1) mpaper(); mdraw(mcur); });
         mcv.addEventListener('pointermove', function (e) { if (!mcur || e.pointerId !== mcur.id) return; e.preventDefault(); var q2 = pt(e), l = mcur.p[mcur.p.length - 1]; if (Math.abs(q2[0] - l[0]) + Math.abs(q2[1] - l[1]) < 1) return; mcur.p.push(q2); mdraw(mcur, mcur.p.length - 1); });
         var up = function (e) { if (mcur && e.pointerId === mcur.id) mcur = null; };
         mcv.addEventListener('pointerup', up); mcv.addEventListener('pointercancel', up);
@@ -2532,9 +2657,10 @@
             var m = b.dataset.m; SND.sfx('tap');
             if (m === 'x') { memoClose(); return; }
             if (m === 'zm') { memoZoom((MEMO_Z + 1) % 3); return; }
-            if (m === 'undo') { strokes.pop(); mredraw(); return; }
-            if (m === 'clr') { strokes = []; mredraw(); return; }
-            mmode = m; memo.querySelectorAll('[data-m="pen"],[data-m="era"]').forEach(function (x) { x.classList.toggle('on', x === b); });
+            if (m === 'undo') { strokes.pop(); if (!strokes.length) mpaper(); mredraw(); return; }
+            if (m === 'b' || m === 'w') { mpick(m); return; }
+            if (m === 'clr') { strokes = []; mpaper(); mredraw(); return; }
+            mmode = m; mbtn();
           };
         });
         msc.addEventListener('scroll', function () { if (memoOn()) memoTip(); }, { passive: true });
@@ -4679,7 +4805,7 @@
     var ab = null;
     if (SV) { clearInterval(SV.typing); ab = SV.abort; SV = null; }
     var mg = document.querySelector('#story .mg'); if (mg) mg.remove();
-    $('#story').classList.remove('gaming'); $('#choices').innerHTML = '';
+    $('#story').classList.remove('gaming', 'free'); $('#choices').innerHTML = '';
     document.body.classList.remove('fever-bg'); stopTimer(); BT = null; HELP = false;
     if (WV) { try { WV.stop(); } catch (e) { } WV = null; }
     $('#battle').innerHTML = ''; $('#play').innerHTML = '';
@@ -4706,7 +4832,7 @@
     var mods = document.querySelectorAll('#stage .modal');
     if (mods.length) { var b0 = mods[mods.length - 1].querySelector('[data-esc],#cnok,#nn,#lback'); if (b0) b0.click(); return; }
     var scr = document.querySelector('.scr.on'), id = scr ? scr.id : '';
-    if (id === 'story') { if (SV && SV.game) { toast('놀이가 끝나면 나갈 수 있습니다'); return; } return leaveAsk('이 장면에서 나갈까요?', SV && !SV.key ? '여기서 나가면 이 장면은 이어서 볼 수 없습니다.' : '다음에 보던 곳부터 이어서 볼 수 있습니다.'); }
+    if (id === 'story') { if (SV && SV.game && !SV.free) { toast('놀이가 끝나면 나갈 수 있습니다'); return; } return leaveAsk('이 장면에서 나갈까요?', SV && !SV.key ? '여기서 나가면 이 장면은 이어서 볼 수 없습니다.' : '다음에 보던 곳부터 이어서 볼 수 있습니다.'); }
     if (id === 'battle') return leaveAsk('여기서 그만할까요?', '이번 판의 진행은 남지 않습니다.');
     var b = scr && scr.querySelector('.top .back:not(#hopt)');
     if (b) { b.click(); return; }
@@ -4900,5 +5026,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function (id, u) { if (id || u) freeGo(id, u); else freePage(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, pms: function () { preMs(); }, fc: function (id, e) { return fcss(id, e); }, sms: function () { startMs(); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, learn: function (u, ti, ci) { if (ti != null) learnTopic(u, ti, ci || 0); else if (u) conceptUnit(u); else conceptPage(); }, learnCheck: function (u, ti) { learnCheck(u, ti); }, gate: function () { return [gateNeed(), gateHave(), gateUnit()]; }, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait, bg: SV.bg || '' } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, slots: { get: function () { return SLOT; }, set: function (a) { SLOT = svSane(a); svStore(); }, save: function (i) { return svSave(i); }, open: function (i) { return svOpen(i); }, zip: zip, unzip: unzip, join: function (d) { return svJoin(d); }, body: function () { return cloudBody(); }, page: function () { savePage(); }, auto: function () { return svAuto(); }, autoHub: function () { svAutoHub(); }, autoState: function (v) { if (v) { if ('p' in v) AUTO.p = v.p; if ('t' in v) AUTO.t = v.t; if ('k' in v) AUTO.k = v.k; if ('gap' in v) AUTO_GAP = v.gap; } return { k: AUTO.k, p: AUTO.p, t: AUTO.t, gap: AUTO_GAP }; } }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { truth: function (k, g) { if (!k) return runTruth(); story([typeof k === 'object' ? k : { w: '', t: '', game: g || 'play', k: k }], hub, { chip: EX.truth.chip, bg: 'night', music: 'sad', who: 'title', kp: true, pets: truthPets(), keep: false }); }, truthLines: function () { return truthLines().map(function (l) { var o = {}; for (var q in l) o[q] = l[q]; o.t = fill(l.t || ''); return o; }); }, imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function (id, u) { if (id || u) freeGo(id, u); else freePage(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, pms: function () { preMs(); }, fc: function (id, e) { return fcss(id, e); }, sms: function () { startMs(); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, learn: function (u, ti, ci) { if (ti != null) learnTopic(u, ti, ci || 0); else if (u) conceptUnit(u); else conceptPage(); }, learnCheck: function (u, ti) { learnCheck(u, ti); }, gate: function () { return [gateNeed(), gateHave(), gateUnit()]; }, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait, bg: SV.bg || '' } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, slots: { get: function () { return SLOT; }, set: function (a) { SLOT = svSane(a); svStore(); }, save: function (i) { return svSave(i); }, open: function (i) { return svOpen(i); }, zip: zip, unzip: unzip, join: function (d) { return svJoin(d); }, body: function () { return cloudBody(); }, page: function () { savePage(); }, auto: function () { return svAuto(); }, autoHub: function () { svAutoHub(); }, autoState: function (v) { if (v) { if ('p' in v) AUTO.p = v.p; if ('t' in v) AUTO.t = v.t; if ('k' in v) AUTO.k = v.k; if ('gap' in v) AUTO_GAP = v.gap; } return { k: AUTO.k, p: AUTO.p, t: AUTO.t, gap: AUTO_GAP }; } }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
