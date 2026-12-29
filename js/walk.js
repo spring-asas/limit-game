@@ -297,18 +297,15 @@
       if (l > .01) { g.globalAlpha = l * .34; q = g.createLinearGradient(ox, oy, ox + ax * (dy - oy) / ay, dy); q.addColorStop(0, '#fff3cf'); q.addColorStop(1, 'rgba(255,226,150,.06)'); g.fillStyle = q; g.beginPath(); g.moveTo(ox - px * n1, oy - py * n1); g.lineTo(ox + px * n1, oy + py * n1); g.lineTo(ray(ox + px * n1, oy + py * n1, 95), dy); g.lineTo(ray(ox - px * n1, oy - py * n1, 135), dy); g.closePath(); g.fill(); g.globalAlpha = 1; }
       g.fillStyle = rgb(mixc([44, 46, 66], [226, 222, 230], l)); g.beginPath(); g.moveTo(bx0 - px * n0 - ax * 3, by0 - py * n0 - ay * 3); g.lineTo(bx0 + px * n0 - ax * 3, by0 + py * n0 - ay * 3); g.lineTo(ox + px * n1, oy + py * n1); g.lineTo(ox - px * n1, oy - py * n1); g.closePath(); g.fill(); g.fillRect(lx + 8, dy - 4, 30, 5);
       if (l > .01) { g.globalAlpha = l; g.fillStyle = '#fff6da'; g.beginPath(); g.ellipse(ox, oy, n1 * .96, 2.6 * ku, Math.atan2(py, px), 0, 6.29); g.fill(); g.globalAlpha = 1; }
-      /* 의자에 앉은 뒷모습: 서 있는 윤곽의 위쪽만 쓰고 아래는 등받이가 가린다 */
-      if (SP.me && !S.empty) { var pl = SP.me[l > .5 ? 'r' : 'k'], hh = H * .62, cw = pl.width * hh / SH, cy = H * .372; g.drawImage(pl, 0, 0, pl.width, pl.height * .47, W * .56 - cw / 2, cy, cw, hh * (pl.height / SH) * .47); }
-      if (SP.me && !S.empty) {      /* 의자 밑으로 보이는 종아리와 신발(윗몸만 있으면 다리가 없는 사람으로 보인다). 의자 다리와 가로대가 그 앞을 지난다 */
-        var lc = l > .5 ? [255, 199, 126] : [159, 176, 216], lt = H * .668, lb = H * .768, lw = W * .021, la = W * .014;
-        [-1, 1].forEach(function (sg) {
-          var lx0 = W * .56 + sg * W * .04;
-          function leg(dx) { g.beginPath(); g.moveTo(lx0 - lw + dx, lt); g.lineTo(lx0 + lw + dx, lt); g.quadraticCurveTo(lx0 + lw * 1.08 + dx, (lt + lb) / 2, lx0 + la + dx, lb); g.lineTo(lx0 + la * 1.5 + dx, lb + H * .012); g.quadraticCurveTo(lx0 + la * 1.6 + dx, lb + H * .026, lx0 + dx, lb + H * .027); g.quadraticCurveTo(lx0 - la * 1.6 + dx, lb + H * .026, lx0 - la * 1.5 + dx, lb + H * .012); g.lineTo(lx0 - la + dx, lb); g.quadraticCurveTo(lx0 - lw * 1.08 + dx, (lt + lb) / 2, lx0 - lw + dx, lt); g.closePath(); g.fill(); }
-          g.globalAlpha = l > .5 ? .8 : .45; g.fillStyle = rgb(lc); leg(l > .5 ? 2.4 : sg * 1.5); g.globalAlpha = 1;
-          q = g.createLinearGradient(0, lt, 0, lb + H * .027); q.addColorStop(0, '#0a0d19'); q.addColorStop(1, '#161a2c'); g.fillStyle = q; leg(0);
-        });
+      /* 의자에 앉은 뒷모습: 앉은 그림의 윤곽(img/end/s_*.webp. 서 있는 그림과 같은 축척이고 발이 바닥에 놓인다)을 통째로 쓴다. 윗몸과 다리의 비율이 앉은 사람 그대로다(2026-12-29 민우 "신체비율이나 모습이 좀 어색해보여": 예전에는 서 있는 윤곽의 위쪽에 다리를 그려 붙였다). 길이의 단위 u 는 서 있는 키의 1/1040 */
+      var hh = Math.min(H * .5, W * 1.05), u = hh / 1040, cx = W * .56, fy = H * .792, ys = fy - 332 * u, sit = SP.sit && SP.sit[l > .5 ? 'r' : 'k'];
+      if (sit && !S.empty) fig(g, sit, cx, fy, hh, 0, 0);
+      if (!S.empty || S.chair) {   /* 걸상: 다리와 앉는 판, 등받이가 사람보다 앞(보는 쪽)에 온다 */
+        var c0 = rgb(mixc([13, 12, 22], [52, 36, 40], l)), c1 = rgb(mixc([9, 9, 17], [34, 25, 32], l)), lg = fy + 8 * u - ys - 14 * u;
+        g.fillStyle = c1; g.fillRect(cx - 160 * u, ys + 14 * u, 15 * u, lg); g.fillRect(cx + 145 * u, ys + 14 * u, 15 * u, lg); g.fillRect(cx - 150 * u, ys + 178 * u, 300 * u, 11 * u);
+        g.fillRect(cx - 148 * u, ys - 250 * u, 13 * u, 260 * u); g.fillRect(cx + 135 * u, ys - 250 * u, 13 * u, 260 * u);
+        g.fillStyle = c0; rr(g, cx - 174 * u, ys - 4 * u, 348 * u, 30 * u, 7 * u); g.fill(); rr(g, cx - 162 * u, ys - 262 * u, 324 * u, 150 * u, 12 * u); g.fill();
       }
-      if (!S.empty || S.chair) { var bx = W * .56 - W * .13, by = H * .56; g.fillStyle = rgb(mixc([13, 12, 22], [52, 36, 40], l)); rr(g, bx, by, W * .26, H * .115, 9); g.fill(); g.fillStyle = rgb(mixc([9, 9, 17], [34, 25, 32], l)); g.fillRect(bx + 14, by + H * .11, 8, H * .13); g.fillRect(bx + W * .26 - 22, by + H * .11, 8, H * .13); g.fillRect(bx - 4, by + H * .15, W * .26 + 8, 9); }
       shade(v, .86);
     }
 

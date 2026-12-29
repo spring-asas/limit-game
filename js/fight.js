@@ -156,7 +156,7 @@
       function size() { var r = fld.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
       size();
       if (o.onFlee) $('#bflee', box).onclick = o.onFlee;
-      function hearts(n, max) { var h = ''; for (var i = 0; i < max; i++) h += n >= i + 1 ? '<span>♥</span>' : n >= i + .5 ? '<span class="hf">♥</span>' : '<span class="no">♥</span>'; $('#wvh', box).innerHTML = h; }
+      function hearts(n, max) { var h = ''; for (var i = 0; i < max; i++) h += n >= i + 1 ? '<span>♥</span>' : n >= i + .5 ? '<span class="hf">♥</span>' : '<span class="no">♥</span>'; $('#wvh', box).innerHTML = h; $('#wvh', box).classList.toggle('many', max > 6); }
       if (o.hearts) hearts(o.hearts[0], o.hearts[1]);
       var fullSaid = false;
       function setGauge() { var g = $('#wvpg', box), b = $('#wvpt', box); if (!g) return; var full = !!o.assist && gauge >= need; b.classList.toggle('full', full); b.style.setProperty('--g', Math.min(1, gauge / need)); g.textContent = full ? '도움!' : ''; b.disabled = !o.assist; if (!full) fullSaid = false; else if (!fullSaid) { fullSaid = true; if (o.onFull) setTimeout(function () { if (!dead && !ended) o.onFull(); }, 0); } }
@@ -204,6 +204,13 @@
       function laneX(ln, w) { return Math.max(6, Math.min(W - w - 6, W * lanes[ln] - w / 2)); }
       // it = { card, elite, tut, tip, ghostAt, hint } 에 더해  key 열쇠(kfit 맞는 열쇠) · door 문 · pnt 물감 묶음(답 pv 는 내보낼 때 정한다) · armor 기사의 두 번째 식 · beg 뒤따라올 부탁 · pair 펼친 쪽 묶음 · trio 꼬리 묶음(tn 묶음의 크기)
       //      덤으로 오는 것: { ask: { q 식, a 답(값이 없으면 null), why 가린 뒤의 한 줄, tx 붙는 말 } } · { card, shadow: true, lane }
+      /* 「차근차근」: 식마다 「설명」 단추가 붙는다. 누르면 game.js 가 설명 창을 띄우고(창이 떠 있는 동안 paused() 가 참이라 식이 멈춘다), 그 식은 도움을 받은 것으로 센다 */
+      function exBtn() { return '<button class="exb" data-ex="1">설명</button>'; }
+      function exOk(it) { return !!(o.ez && o.onExplain && it.card && it.card.why && !it.ask && !it.tut); }
+      function exBind(e) {
+        if (!exOk({ card: e.card, ask: e.ask, tut: e.tut })) return; var b = e.enb.querySelector('.exb'); if (!b) { e.enb.insertAdjacentHTML('beforeend', exBtn()); b = e.enb.querySelector('.exb'); }
+        b.onclick = function (ev) { ev.stopPropagation(); if (e.dead || ended) return; e.exp = true; o.onExplain(e.card); };
+      }
       function build(it) {
         var c = it.card || { k: 'x', gid: '' }, el = document.createElement('div'), tabs = '';
         el.className = 'en ek-' + c.k + (it.elite ? ' rv' : '') + (it.trio ? ' sm' : '') + (GM === 'record' ? ' big' : '') + (it.shadow ? ' shw' : '') + (it.door ? ' dor' : '') + (it.pnt ? ' pnt' : '') + (it.armor ? ' kni' : '') + (it.key ? ' kyc' : '') + (it.ask ? ' ask' : '') + (it.pair ? ' pg' : '') + (it.ball ? ' bal' : '');
@@ -216,7 +223,7 @@
         if (it.pair) tabs += '<span class="gt pg">펼친 쪽</span>';
         if (it.ask) tabs += '<span class="gt ask">부탁</span>';
         if (it.ball) tabs += '<span class="gt bal">공</span>';
-        el.innerHTML = (tabs ? '<div class="ent">' + tabs + '</div>' : '') + '<div class="enb">' + (it.ask ? '<div class="enw">' + esc(it.ask.tx || '') + '</div><div class="enq">' + MX.html(it.ask.q) + '</div><div class="eno"><button class="ob no" data-no="1">거절</button></div>' : cardHtml(c)) + '</div>';
+        el.innerHTML = (tabs ? '<div class="ent">' + tabs + '</div>' : '') + '<div class="enb">' + (it.ask ? '<div class="enw">' + esc(it.ask.tx || '') + '</div><div class="enq">' + MX.html(it.ask.q) + '</div><div class="eno"><button class="ob no" data-no="1">거절</button></div>' : cardHtml(c) + (exOk(it) ? exBtn() : '')) + '</div>';
         layer.appendChild(el); fitCard(el);
         return el;
       }
@@ -266,7 +273,7 @@
         lastLane = lane;
         var e = { el: el, card: c, w: w, h: h, x: it.kx != null ? it.kx : laneX(lane, w), y: 58, kw: it.kw || 0, lane: lane, born: t, elite: !!it.elite, tut: it.tut || null, tip: it.tip || '', ghostAt: it.ghostAt == null ? 9 : it.ghostAt, hint: it.hint || '', ghosted: false, dead: false, fr: 0, lw: it.lwm || fallMul(c), tx: null, hopAt: t + 2200, enb: el.querySelector('.enb'), id: ++eid,
           ask: !!it.ask, rq: it.ask || null, shadow: !!it.shadow, door: !!it.door, pnt: it.pnt ? it : null, pv: it.pnt ? it.pv : 0, ball: !!it.ball, key: !!it.key, kfit: !!it.kfit, armor: it.armor || null, kn: !!it.armor, pair: it.pair || 0, trio: it.trio || 0, age: 0, row: 0, kt: 0, ty: null, py: null, ps: 1, sl: 0, sb: null, sw: null, sws: '' };
-        el.dataset.e = e.id; bindOx(e);
+        el.dataset.e = e.id; bindOx(e); exBind(e);
         if (e.ask) el.querySelector('.ob.no').onclick = function (ev) { ev.stopPropagation(); refuse(e); };
         if (GM === 'lamp' && !e.ask && !e.tut) badge(e, 'glamp', 'ON AIR');
         if (GM === 'peek' && !e.ask && !e.tut) badge(e, 'gpk', '<b></b>');
@@ -353,7 +360,7 @@
       function knock(e) {         // 기사: 한 번 맞으면 식을 바꿔 한 칸 물러난다
         var c2 = e.armor; e.armor = null; e.card = c2; e.ghosted = false; e.hint = ''; e.ghostAt = 9; e.lw = fallMul(c2);
         e.el.className = e.el.className.replace(/ek-\w/, 'ek-' + c2.k);
-        e.enb.innerHTML = cardHtml(c2); fitCard(e.el); e.w = e.el.offsetWidth; e.h = e.el.offsetHeight; e.x = Math.max(6, Math.min(W - e.w - 6, e.x)); e.tx = e.x; bindOx(e);
+        e.enb.innerHTML = cardHtml(c2); e.exp = false; exBind(e); fitCard(e.el); e.w = e.el.offsetWidth; e.h = e.el.offsetHeight; e.x = Math.max(6, Math.min(W - e.w - 6, e.x)); e.tx = e.x; bindOx(e);
         e.row = Math.max(0, e.row - 1); e.kt = 0; setRow(e);
         e.el.classList.add('jolt'); setTimeout(function () { e.el.classList.remove('jolt'); }, 260);
         banner('한 번 더!', 'sky'); gev('armor', 1);
@@ -623,7 +630,7 @@
           if (e.dead) return;
           var card = e.card, stay = !!e.armor, mul = 1, tag = '';
           n++; kills++; combo++; best = Math.max(best, combo); frSum += e.fr; if (e.fr >= .7) close++;
-          var clean = !e.ghosted && !e.tut; if (!clean) helped++;
+          var clean = !e.ghosted && !e.tut && !e.exp; if (!clean) helped++;
           if (!stay) {          // 괴물의 버릇: 이 한 번에 붙는 덤
             if (GM === 'lamp' && e === lampE) { mul = 3; tag = '온 에어!'; }
             else if (GM === 'record' && recBest && e.age < recBest) { mul = 3; tag = '신기록!'; }

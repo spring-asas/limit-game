@@ -35,7 +35,8 @@
   function optOf() { if (S && S.opt) return S.opt; if (!OPT0) OPT0 = keepOpt(); return OPT0; }
   function lvOf(v) { v = Math.floor(v); return v >= 1 && v <= 3 ? v : 2; }
   /* 과목별 수준(학생이 과목마다 스스로 고른다): 1 차근차근 · 2 보통 · 3 혼자서. 아직 안 골랐으면(0) 보통으로 친다. S.lv = { a 대수, c 미적분Ⅰ, p 확률과 통계, q 물어봤는지 }
-     차근차근은 시간이 넉넉하고, 문제마다 길잡이가 붙고, 힌트를 봐도 깎이지 않는다. 혼자서는 힌트가 저절로 열리지 않는다.
+     차근차근은 문제마다 길잡이가 붙고, 힌트를 봐도 깎이지 않는다. 혼자서는 힌트가 저절로 열리지 않는다.
+     차근차근의 전투(2026-12-29 민우): 문제지에 시간제한이 없고, 하트가 3개 더 많고, 내려오는 식은 가장 쉬운 단계에서 훨씬 천천히 오고, 식마다 「설명」을 눌러 볼 수 있다(보는 동안 멈춘다). 이야기 속 놀이의 시간은 예전처럼 1.5배.
      보상 · 옷을 얻는 조건 · 도장 규칙 · 탑과 러시의 기록은 수준과 상관없이 같다. */
   var LVS = [['a', '대수', '지수 · 로그 · 삼각함수 · 수열'], ['c', '미적분Ⅰ', '극한 · 미분 · 적분'], ['p', '확률과 통계', '경우의 수 · 확률 · 통계']], LVN = ['', '차근차근', '보통', '혼자서'];
   function lvSub(s) { for (var i = 0; i < 3; i++) if (LVS[i][1] === s) return S && S.lv ? lvOf(S.lv[LVS[i][0]]) : 2; return 0; }
@@ -2001,19 +2002,20 @@
     };
   }
   /* 사람 그림을 미리 그려 둔다. 되걷는 길의 친구는 윤곽(k), 앞으로 걷는 길은 제 색(n), 옥상은 뒷모습(s) */
-  function backPic(id) { return 'img/end/b_' + id + '.webp'; }   // 걷는 뒷모습(교복). 주인공 둘만 있다
+  function backPic(id) { return 'img/end/b_' + id + '.webp'; }
+  function sitPic(id) { return 'img/end/s_' + id + '.webp'; }    // 책상 장면의 앉은 윤곽(주인공 둘만). 민우 자료의 앉은 그림에서 걸상을 뺀 것   // 걷는 뒷모습(교복). 주인공 둘만 있다
   function tReady(k) {
     if (!TWK) TWK = WKF(tEnv()); var ids = D.chars.map(function (c) { return c.id; });
     if (k === 'open') {   // 내 모습만 기다린다. 단톡의 작은 얼굴과 친구들의 등은 문제집과 편지가 나오는 동안 받아 둔다
-      var J0 = TWK.sprite('me', stand(S.av, 0), 'kr', '#ffffff'); J0.then(function () { return TWK.load('img/end/av.webp'); }).then(function () { ids.forEach(function (id) { TWK.sprite(id, stand(id, 0), 'ks', colorOf(id)); }); });
+      var J0 = Promise.all([TWK.sprite('me', stand(S.av, 0), 'kr', '#ffffff'), TWK.sprite('sit', sitPic(S.av), 'kr', '#ffffff')]); J0.then(function () { return TWK.load('img/end/av.webp'); }).then(function () { ids.forEach(function (id) { TWK.sprite(id, stand(id, 0), 'ks', colorOf(id)); }); });
       return Promise.race([J0, new Promise(function (ok) { setTimeout(ok, 5000); })]).then(function () { return {}; });
     }
     var jobs = [], me = { walk: 'krwnb', come: 'h', last: 'hn' }[k], rv = { walk: 'hnk' }[k], ex = {};
-    if (me) jobs.push(TWK.sprite('me', stand(S.av, 0), me, '#ffffff')); if (rv) jobs.push(TWK.sprite('rv', stand(rival(), 0), rv, colorOf(rival())));
+    if (me) jobs.push(TWK.sprite('me', stand(S.av, 0), me, '#ffffff')); if (k === 'walk') jobs.push(TWK.sprite('sit', sitPic(S.av), 'kr', '#ffffff')); if (rv) jobs.push(TWK.sprite('rv', stand(rival(), 0), rv, colorOf(rival())));
     if (k === 'walk') { ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id, 0), 'kn', colorOf(id))); }); jobs.push(TWK.sprite('bk', backPic(S.av), 'nb', '#ffffff')); }   // bk: 걷는 뒷모습. 제 색은 지금의 나, 푸른빛은 처음의 나
     if (k === 'roof') EX.truth.seats.forEach(function (q) { var id = whoId(q[0]); jobs.push(TWK.sprite(q[0], stand(id), 's', q[0] === 'me' ? '#ffffff' : colorOf(id))); });   // 의자에 앉은 뒷모습(윤곽의 윗몸). 지금 입고 있는 옷으로
     if (k === 'end') {   // 여는 영상을 되비추는 끝: 지금 입고 있는 옷, 얼굴이 보이는 쪽
-      jobs.push(TWK.sprite('me', stand(S.av), 'rkn', '#ffffff'), TWK.sprite('rv', stand(rival()), 'kn', colorOf(rival())), TWK.sprite('bk', backPic(S.av), 'n', '#ffffff'), TWK.sprite('bkr', backPic(rival()), 'n', colorOf(rival()))); ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id), 'kn', colorOf(id))); });
+      jobs.push(TWK.sprite('me', stand(S.av), 'rkn', '#ffffff'), TWK.sprite('sit', sitPic(S.av), 'kr', '#ffffff'), TWK.sprite('rv', stand(rival()), 'kn', colorOf(rival())), TWK.sprite('bk', backPic(S.av), 'n', '#ffffff'), TWK.sprite('bkr', backPic(rival()), 'n', colorOf(rival()))); ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id), 'kn', colorOf(id))); });
     }
     if (k === 'roof' || k === 'end') jobs.push(TWK.load(truthPic()).then(function (m) { ex.pic = m; }));
     if (k === 'walk') { ex.mon = {}; ids.forEach(function (id) { jobs.push(TWK.load(monSrc(id)).then(function (m) { ex.mon[id] = m; })); }); jobs.push(TWK.load(BGs.draw('class')).then(function (m) { ex.cls = m; })); }
@@ -2178,7 +2180,7 @@
   function battle(o) {
     var mi = monInfo(o.owner), rec = o.boss ? '전체' : o.owner === rival() ? REC.rival : (REC[o.owner] || '전체');
     var hp = o.mine ? MINEHP : o.boss ? BOSSHP : o.strong ? 130 : 100;
-    var pal = !o.boss && bondOk(o.owner) ? bond(o.owner) : 0, hts = (o.boss ? 5 : 3) + (pal >= 200 ? 1 : 0);
+    var pal = !o.boss && bondOk(o.owner) ? bond(o.owner) : 0, hts = (o.boss ? 5 : 3) + (pal >= 200 ? 1 : 0) + (lvAt(o.scope || rec) === 1 ? 3 : 0);      // 「차근차근」은 하트 3개를 더 준다
     stopTimer();   // 앞 전투의 문제 시계가 남아 있으면 끈다
     BT = { o: o, mi: mi, hp: hp, max: hp, hearts: hts, maxHearts: hts, pal: pal, combo: 0, best: 0, lost: 0, hints: 0, scope: o.scope || rec, rec: rec, q: null, tm: null, solved: 0, gauge: 0, boost: 1, wn: 0, wkAll: 0, bg: 0, gst: {}, own: 0, mu: {}, el: 0, fx: 0, home: homeUnit(o.owner), cu: o.boss ? BOSSCU : hp, turn: 0, mn: 0, mp: 1, mss: [], mq: null, msAll: 0, co: o.boss ? shuf([rival()].concat(D.chars.map(function (c) { return c.id; }))) : null };      // co: 마지막 전투에서 옆에 서는 차례. 판마다 섞인다(백지는 그 사람의 괴물을 흉내 낸다). turn: 지금까지 함께 싸운 사람 수
     if (BT.co) BT.co.slice(0, 7).forEach(preChar);
@@ -2197,7 +2199,7 @@
   function fleeAsk() { SND.sfx('tap'); leaveAsk(BT && BT.o.story ? '물러날까요?' : '여기서 그만할까요?', '이번 판의 진행은 남지 않습니다.'); }
   function drawStatus() {
     $('#bhp').style.width = Math.max(0, BT.hp / BT.max * 100) + '%';
-    var h = ''; for (var i = 0; i < BT.maxHearts; i++) h += BT.hearts >= i + 1 ? '♥' : BT.hearts >= i + .5 ? '<span class="hf">♥</span>' : '<span style="opacity:.25">♥</span>'; $('#bhearts').innerHTML = h;
+    var h = ''; for (var i = 0; i < BT.maxHearts; i++) h += BT.hearts >= i + 1 ? '♥' : BT.hearts >= i + .5 ? '<span class="hf">♥</span>' : '<span style="opacity:.25">♥</span>'; $('#bhearts').innerHTML = h; $('#bhearts').classList.toggle('m6', BT.maxHearts === 6); $('#bhearts').classList.toggle('many', BT.maxHearts > 6);
     var cb = $('#bcombo'); cb.textContent = BT.combo >= 2 ? BT.combo + ' COMBO' + (BT.combo >= 5 ? ' · 몰입!' : '') : ''; cb.className = 'combo' + (BT.combo >= 5 ? ' fever' : '');
   }
   /* 문제 범위 고르기: 첫 줄은 교과, 교과를 고르면 둘째 줄에 그 교과의 단원이 나온다. 값은 '전체' · 교과 이름 · 단원 id */
@@ -2227,17 +2229,18 @@
     if (sy) cheer = sayRow(sy);
     if (BT.missHtml) cheer += BT.missHtml;
     /* 공격 단추는 맨 아래(엄지가 닿는 곳), 범위 고르기는 그 바로 위. 제출을 누르던 자리에 뒤로 가는 단추가 오지 않게 한다.
-       공격은 암산 · 개념 둘뿐이다: 전투에는 시간제한이 있고 휴대폰으로는 받아 적기 어려워, 써서 풀어야 하는 계산 단계는 시간제한이 없는 곳(맞춤 연습 · 수능 기출)에서만 낸다. */
+       공격은 암산 · 개념 둘뿐이다: 전투에는 시간제한이 있고(「차근차근」만 없다) 휴대폰으로는 받아 적기 어려워, 써서 풀어야 하는 계산 단계는 시간제한이 없는 곳(맞춤 연습 · 수능 기출)에서만 낸다. */
     var gn = !BT.wn && !noWave() ? gimNote(gimOf()) : '';      // 단원을 골라 들어온 연습은 받아치기에 앞서 문제부터 시작한다. 괴물의 버릇은 그때도 첫 화면에 적는다
     $('#bbody').innerHTML = '<div class="line">' + (msg ? '<b>' + esc(msg) + '</b><br>' : '') + '어떤 공격으로 풀까? 둘 다 눈으로 보고 암산으로 풀린다. 한 번 더 생각해야 하는 개념 쪽이 피해가 크다. 문제 범위는 공격 단추 위에서 고른다.' + (gn ? '<br><span class="gimn">이 괴물의 버릇 · ' + esc(gn) + '</span>' : '') + '</div>' + cheer +
       '<div class="actdock">' + (zf >= 3 ? '<div class="line" style="min-height:0;padding-top:0;font-size:13px;color:var(--chalk)">' + (zf >= 4 ? '이 범위는 계산 단계까지 찼다. 학교 화면의 「수능 기출」에 도전할 때다.' : '이 범위는 개념 단계까지 찼다. 써서 푸는 문제는 학교 화면의 「예제 풀이」에서 시간제한 없이 푼다.') + '</div>' : '') + scopeBar() +
-      '<div class="acts two">' + [1, 2].map(function (t) { return '<button class="act t' + t + (t === fitT ? ' fit' : '') + '" data-t="' + t + '"><b>' + TNAME[t] + '</b><span>피해 ' + DMG[t] + ' · ' + actSec(t) + '초</span>' + (t === fitT ? '<em>지금 딱 맞음</em>' : '') + '</button>'; }).join('') + '</div></div>';
+      '<div class="acts two">' + [1, 2].map(function (t) { return '<button class="act t' + t + (t === fitT ? ' fit' : '') + '" data-t="' + t + '"><b>' + TNAME[t] + '</b><span>피해 ' + DMG[t] + ' · ' + (noLimit() ? '시간제한 없음' : actSec(t) + '초') + '</span>' + (t === fitT ? '<em>지금 딱 맞음</em>' : '') + '</button>'; }).join('') + '</div></div>';
     /* 「계속」을 눌러 막 돌아온 직후 0.4초 동안은 공격 단추가 눌리지 않는다(제출을 연달아 누르던 손이 다음 문제를 열지 않게) */
     $('#bbody').querySelectorAll('.act').forEach(function (b) { b.onclick = function () { if (BT.lock && Date.now() < BT.lock) return; SND.sfx('tap'); ask(+b.dataset.t); }; });
     scopeBind($('#bbody'), function (v) { BT.scope = v; chooseAct(msg); });
   }
-  function stopTimer() { if (BT && BT.tm) { clearInterval(BT.tm); BT.tm = null; } }
-  /* 한 문제에 주는 시간(초). 보스는 0.8배, 그 범위의 수준이 「차근차근」이면 1.5배. 공격 단추에 적히는 초가 기본이고, 글이 긴 문제는 읽는 만큼 더 준다(readSec).
+  function stopTimer() { if (BT && BT.tm) { clearInterval(BT.tm); BT.tm = null; } var b = $('#btimer'); if (b) b.style.visibility = noLimit() ? 'hidden' : ''; }
+  function noLimit() { return !!BT && lvAt(BT.scope) === 1; }      // 「차근차근」은 전투의 문제지에 시간제한이 없다(시간 막대도 감춘다)
+  /* 한 문제에 주는 시간(초). 보스는 0.8배. 그 범위의 수준이 「차근차근」이면 시간제한이 없다(아래 초는 빨리 풀었을 때의 덤을 셈하는 데만 쓴다). 공격 단추에 적히는 초가 기본이고, 글이 긴 문제는 읽는 만큼 더 준다(readSec).
      readSec: 20자를 넘는 글은 5자에 1초씩, 많아야 15초. 이야기 속 속공 · 한 문제 승부에도 쓴다(거기서는 더한 시간을 화면에 적는다). */
   function readSec(n) { return Math.min(15, Math.max(0, Math.round((n - 20) / 5))); }
   function actSec(t) { return Math.round(TT[t] * (BT.o.boss ? .8 : 1) * ease(BT.scope, 1.5)); }
@@ -2247,6 +2250,7 @@
     var old = BT.o.mine ? wrongFor(t) : null, q = old || MG.gen(BT.scope, t, 2); BT.q = q; BT.wrongs = 0; BT.hintN = 0; BT.hintC = 0; BT.lastT = t; BT.t0 = Date.now(); BT.limit = actSec(t) + readSec(MG.textLen(q.q)); BT.say = null; BT.missHtml = '';
     sheet($('#bbody'), q, { tries: 3, hint: true, yes: 'yesbig', tag: old ? '오답노트 · ' + MG.unit(q.u).n : '', onSubmit: grade, onBack: function () { chooseAct(''); } });
     stopTimer();
+    if (noLimit()) return;
     var tm = BT.tm = setInterval(function () {
       if (!BT || BT.tm !== tm) { clearInterval(tm); return; }   // 전투가 바뀌었거나 끝났으면 이 시계는 스스로 꺼진다
       if (HELP) { BT.t0 += 200; return; }
@@ -2349,7 +2353,7 @@
   function cdDue(kinds) { var t = dayNo(); return Object.keys(S.cd).filter(function (g) { var r = S.cd[g], f = CMAP[g]; return f && r[2] > 0 && r[3] <= t && (!kinds || kinds.indexOf(f.k) >= 0); }); }
   function cdPile() { return Object.keys(S.cd).filter(function (g) { return CMAP[g] && S.cd[g][2] > 0; }).length; }
   function unitClean(u) { var n = 0; (MG.cards[u] || []).forEach(function (g) { var r = S.cd[g.id]; if (r) n += r[0]; }); return n; }
-  function lvCap(u) { var n = unitClean(u), cap = n < 8 ? 1 : n < 24 ? 2 : 3; while (cap < 3 && (MG.cards[u] || []).filter(function (g) { return g.lv <= cap; }).length < 5) cap++; return cap; }   // 쉬운 종류가 다섯이 안 되는 단원은 한 단계 더 연다
+  function lvCap(u) { var n = unitClean(u), ez = lvAt(u) === 1, top = ez ? 2 : 3, cap = ez ? (n < 24 ? 1 : 2) : n < 8 ? 1 : n < 24 ? 2 : 3; while (cap < top && (MG.cards[u] || []).filter(function (g) { return g.lv <= cap; }).length < 5) cap++; return cap; }   // 쉬운 종류가 다섯이 안 되는 단원은 한 단계 더 연다
   function hasKind(scope, k) { var us = zunits(scope).map(function (u) { return u.id; }); return MG.cardList.some(function (g) { return g.k === k && us.indexOf(g.u) >= 0; }); }
   function learned() { return 'v' + (S.wt & 16 ? 'o' : '') + (S.wt & 2 ? 'c' : '') + (S.wt & 4 ? 's' : ''); }
   function shuf(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
@@ -2505,6 +2509,16 @@
     (cards || []).forEach(function (c) { var key = c.gid + '|' + (c.q || c.l + c.r) + '|' + (c.c || ''); if (seen[key]) return; seen[key] = 1; h += '<div class="m1">' + fight().cardHtml(c, true) + (c.why ? '<span class="w">' + MX.html(c.why) + '</span>' : '') + '</div>'; });
     return h ? '<div class="wvmiss"><div class="small" style="color:var(--red)">' + (label || '놓친 식') + ' · 「덮어 둔 문제」가 되어 다시 온다</div>' + h + '</div>' : '';
   }
+  function cardExplain(c) {
+    var u = MG.unit(c.u), cn = u && CN[u.id]; if (!u) return; HELP = true; SND.sfx('hint');
+    var qh = (c.c ? '<div class="enc">' + MX.html(c.c) + '</div>' : '') + '<div class="enq">' + (c.k === 'c' ? MX.html(c.l) + ' <span class="bx"></span> ' + MX.html(c.r) : MX.html(c.q) + (c.k === 'v' && !c.nq ? ' = ?' : '')) + '</div>';
+    modal('<div class="small">' + esc(u.s) + ' · ' + esc(u.n) + '</div><h2 style="margin:2px 0 8px">이 식의 설명</h2><div class="cn-scroll"><div class="exq">' + qh + '</div>' +
+      '<div class="cn-h">실마리</div><p class="exw">' + MX.html(c.why) + '</p>' +
+      (cn ? '<div class="cn-h">핵심 개념</div><ul class="cn-key">' + cn.key.map(function (x) { return '<li>' + MX.html(x) + '</li>'; }).join('') + '</ul>' : '') +
+      '</div><p class="small" style="margin:8px 0">보는 동안 식은 멈춰 있습니다.</p><button class="btn y" id="cnok" data-esc="1" style="width:100%">돌아가기</button>',
+      function (m) { m.classList.add('tall'); MX.fit(m); $('#cnok', m).onclick = function () { m.remove(); HELP = false; }; });
+    if (!S.read) S.read = {}; S.read[u.id] = 1;
+  }
   function fullTip(W) { if (!W || (S.wt & 8)) return; S.wt |= 8; var d = Math.max(0, 3500 - W.state().t); setTimeout(function () { if (WV === W) W.whisper('', 4600, '도움이 찼다 · 왼쪽 아래 얼굴을 누른다'); }, d); }
   /* 괴물의 버릇: 그 인물의 괴물과 싸우는 모든 판에 나온다(이야기 · 연습). 마지막 싸움의 「백지」는 그때 옆에 선 사람의 괴물을 흉내 낸다. */
   function gimOf(pid) {
@@ -2533,9 +2547,9 @@
     stopTimer(); BT.q = null; BT.say = null; BT.missHtml = ''; document.body.classList.remove('fever-bg'); $('#battle').classList.remove('figq'); S.gd |= GDB.wave;
     var o = BT.o, mi = BT.mi, pid = partnerOf(), fd = fdOf(pid), own = (o.boss ? FD.boss : fdOf(o.owner)) || {}, wn = BT.wn++; BT.turn++;
     if (!wn && fd) BT.gauge = Math.max(BT.gauge || 0, gaugeAt(pid));
-    var g0 = gimOf(pid), note = gimNote(g0, pid), glv = o.strong || o.boss ? 2 : 1, plan = wavePlan(BT.scope, waveN(g0), o.boss ? 3 : 2, g0, glv, !!o.mine), gim = plan.gim, wl = 0, W, wez = ease(BT.scope, 1.2);   // 「차근차근」은 식이 천천히 내려온다(러시는 기록을 겨루는 곳이라 그대로)
+    var g0 = gimOf(pid), note = gimNote(g0, pid), glv = o.strong || o.boss ? 2 : 1, plan = wavePlan(BT.scope, waveN(g0), o.boss ? 3 : 2, g0, glv, !!o.mine), gim = plan.gim, wl = 0, W, ez = lvAt(BT.scope) === 1, wez = ez ? 1.5 : 1, pc = ez ? Math.max(S.pc, 1.2) : S.pc;   // 「차근차근」은 식이 훨씬 천천히 내려온다: 1.5배 느리고(예전 1.2배), 잘해서 빨라진 박자도 1.2 아래로는 안 내려간다(러시는 기록을 겨루는 곳이라 그대로)
     W = fight().wave({
-      box: $('#battle'), n: plan.length, fall: 16.5 * S.pc * wez, gap: 5.3 * S.pc * wez, maxOn: S.pc <= .98 ? 3 : 2, bg: BGs.draw(mi.bg), sub: fill(mi.sub), name: mi.name, hp: BT.hp / BT.max * 100,
+      box: $('#battle'), n: plan.length, fall: 16.5 * pc * wez, gap: 5.3 * pc * wez, maxOn: pc <= .98 ? 3 : 2, ez: ez, onExplain: cardExplain, bg: BGs.draw(mi.bg), sub: fill(mi.sub), name: mi.name, hp: BT.hp / BT.max * 100,
       flee: o.story ? '물러나기' : '그만하기', mon: mi.img, hearts: [BT.hearts, BT.maxHearts], gauge: BT.gauge, need: needOf(pid), keepHalf: bondOk(pid) && bond(pid) >= 140,
       partner: fd ? { css: function (e) { return fcss(pid, e); } } : null, assist: fd ? fd.as : null, gim: gim, glv: glv, gst: BT.gst,
       nums: gim === 'paint' ? MG.cardNums(BT.scope, paintLv) : null, mix: gim === 'paint' ? paintMix(BT.scope) : null, arts: FD.arts, frm: gim === 'paint' && o.owner !== 'c04' ? monSrc('c04') : '',
@@ -2593,7 +2607,7 @@
     scopeBind($('#bbody'), function (v) { BT.scope = v; preMs(); }); fight().fit($('#bbody'));
   }
   /* 빠르기(클수록 느리다): 받아치기에서 맞춰진 빠르기를 조금만 따르고, 이 판에서 많이 맞으면 느려진다 */
-  function msPace() { return Math.max(.85, Math.min(1.35, (.5 + S.pc * .45) * ease(BT.scope, 1.15) * BT.mp)); }
+  function msPace() { return Math.max(.85, Math.min(1.35, (.5 + S.pc * .45) * ease(BT.scope, 1.3) * BT.mp)); }
   function startMs() {
     if (!BT) return; if (!msOn() || !BT.mq) return startWave();
     var o = BT.o, mi = BT.mi, pid = partnerOf(), fd = fdOf(pid) || {}, x = BT.mq.x, r = MISS.sets[x[0]][x[1]], pc = msPace(), cn = 0, lv = Math.min(2, BT.mn), W;
@@ -2716,11 +2730,13 @@
     /* 그래프가 있는 문제는 작은 화면에서 위쪽 그림 칸을 줄여 자리를 낸다 */
     var scr0 = box.closest ? box.closest('.scr') : null; if (scr0) scr0.classList.toggle('figq', !o.qhtml && !!(q && q.g));
     /* 필기장 · 개념 단추는 답 칸과 함께 아래에 붙여 둔다. 문제 아래에 두면 그래프가 있는 긴 문제에서 자판 뒤로 가려져 있는 줄도 몰랐다. */
-    box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard' + (o.kq ? ' kq' : '') + '"><span class="tag t' + (o.kq ? 3 : q.t) + '">' + esc(tag) + '</span>' + (o.qhtml || QH(q)) + '</div><div id="hint">' + guide + '</div><div id="sol"></div><div class="shb"><div class="helpbar"><button id="memob">✎ 필기장</button><button id="cbtn">개념 · 푸는 방법 보기</button></div><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div>' +
+    box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard' + (o.kq ? ' kq' : '') + '"><span class="tag t' + (o.kq ? 3 : q.t) + '">' + esc(tag) + '</span>' + (o.qhtml || QH(q)) + '</div><div id="hint">' + guide + '</div><div id="sol"></div><div class="shb"><div class="helpbar"><button id="memob">✎ 필기장</button><button id="cbtn"' + (lvq === 1 ? ' class="ezb"' : '') + '>개념 · 푸는 방법 보기</button></div><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div>' +
       /* 자판: 분수(F)·근호(R)는 칸을 만들고, 다음 칸(N)은 분자 → 분모 → 밖으로 옮긴다. 칸을 눌러도 그 칸으로 간다. */
       '<div class="pad" id="pad">' + [['7'], ['8'], ['9'], ['F', '분수'], ['⌫'], ['4'], ['5'], ['6'], ['R', '근호'], ['C', '지움'], ['1'], ['2'], ['3'], ['−'], ['N', '다음 칸'], ['0'], ['.'], o.hint && hs.length ? ['힌트', hs.length > 1 ? '힌트 1/' + hs.length : '힌트'] : ['←', '뒤로']].map(function (k) { return '<button data-k="' + k[0] + '"' + (k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK" style="grid-column:span 2">제출</button></div></div>';
     var ans = $('#ans', box), handle = {}, fld = MX.field(ans);
     MX.fit(box);
+    /* 길잡이가 아래에 붙은 답 칸에 가려지면, 문제 위의 빈 줄만큼만 올려 길잡이가 다 보이게 한다(문제 글은 가리지 않는다) */
+    if (guide) setTimeout(function () { var gb = $('#hint .guide', box), sb = $('.shb', box), qc = $('.qcard', box); if (!gb || !sb || !qc || !box.isConnected) return; var d = gb.getBoundingClientRect().bottom - (sb.getBoundingClientRect().top - 6), room = qc.getBoundingClientRect().top - box.getBoundingClientRect().top - 6; if (d > 0 && room > 0) box.scrollTop += Math.min(d, room); }, 80);
     /* 점검용: 정답을 자판으로 치는 순서(분수는 '/', 근호는 'r', 칸에서 나오기는 '>') */
     if (DEV) { window.__ans = function () { return MX.keysOf(q.a); }; window.__ansRaw = function () { return q.a; }; }
     function press(k) {
@@ -5148,7 +5164,7 @@
   function levelForm(done, mode) {
     var cur = { a: lvOf(S.lv.a), c: lvOf(S.lv.c), p: lvOf(S.lv.p) };
     return modal('<h2>과목별 수준 고르기</h2><div class="cn-scroll"><p class="small lvp">과목마다 지금의 나에게 가까운 쪽을 고르세요. 고른 쪽에 맞춰 도움이 달라집니다.</p><div id="lvb"></div>' +
-      '<dl class="lvd"><dt>차근차근 <i>개념이 가물가물하다</i></dt><dd>시간이 넉넉하고, 문제마다 길잡이가 붙고, 힌트를 봐도 손해가 없습니다.</dd>' +
+      '<dl class="lvd"><dt>차근차근 <i>개념이 가물가물하다</i></dt><dd>전투에 시간제한이 없고 하트가 넉넉합니다. 식이 천천히 내려오고, 문제마다 설명을 볼 수 있습니다. 힌트를 봐도 손해가 없습니다.</dd>' +
       '<dt>보통 <i>수업은 따라간다</i></dt><dd>2번 틀리면 힌트가 열립니다.</dd>' +
       '<dt>혼자서 <i>혼자 힘으로 풀고 싶다</i></dt><dd>힌트는 직접 눌렀을 때만 나옵니다.</dd></dl>' +
       '<p class="small lvp">받는 보상과 옷을 얻는 조건은 어느 쪽이나 같습니다. 설정에서 언제든 바꿀 수 있습니다.</p></div>' +
