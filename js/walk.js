@@ -240,7 +240,7 @@
       drift(v, dt, true, 3, true); shade(v, .8);
     }
 
-    /* ── 앞으로 걷는 길: 카메라가 앞에 있다. 모두 이쪽을 보고 걷는다. 친구들은 뒤에 두고 온 교실 문에서 하나씩 나와, 걸음을 재촉해 뒤에 붙는다 ──
+    /* ── 앞으로 걷는 길: 카메라가 앞에 있다. 이쪽을 보고 걷는다. 라이벌이 뒤에 두고 온 교실 문에서 나와, 걸음을 재촉해 옆에 붙는다(친구들은 같이 걷지 않는다) ──
        SLOT: [옆으로 얼마, 몇째 줄], ROW: 그 줄까지의 거리. 카메라를 조금 높여, 뒷줄의 얼굴이 앞사람 머리 위로 보인다 */
     var ROW = [2.9, 4, 5.45, 7.3], SLOT = [[0, 0], [.62, 0], [-.56, 1], [1.42, 1], [-1.42, 1], [.01, 1], [.58, 1], [-.35, 2], [1.3, 2], [-1.28, 2], [.36, 2], [.8, 3], [-.78, 3], [1.38, 3], [-1.36, 3], [.01, 3]];
     function exitAt(day) { return 4.9 + day * .36; }                 // 두고 온 문까지의 거리
@@ -816,8 +816,7 @@
       function forward(b) {
         o.cp(i); clr(); var F = D.fw, ids = D.ids, u = 0, key = [[0, 0]], ev = [], J = 1.35, t0 = .8, j, dn = 0, mon = ''; tween('fu', 0, .7); function come(n) { var c = S.crew[n]; c.k = .001; c.q = 0; c.d0 = exitAt(V.z) - .06; S.lit = 1; }      // 문 앞에 나타나 따라오기 시작한다
         ev.push([t0, function () { come(1); chat('rv', F.rv); }]);
-        ids.forEach(function (id, n) { ev.push([t0 + J * (n + 1.4), function () { come(n + 2); chat(id, F.say[id]); }]); });
-        var t1 = t0 + J * 16.8; key.push([t1, 17]);
+        var t1 = t0 + J * 3.2; key.push([t1, 6]);                                                 // 친구들은 같이 걷지 않는다. 옆에서 걷는 건 라이벌뿐이고, 친구들은 맨 끝에서 모여 기다린다
         F.lines.forEach(function (q, n) { ev.push([t1 + .3 + n * 3.9, function () { txt.className = 'wkt on w-f'; type(txt, q, 'sys'); if (!n) tween('fu', 1, 1.6); }]); });
         var t2 = t1 + F.lines.length * 3.9 + .6; key.push([t2, 134]); ev.push([t2 - .2, function () { clr(); }]);
         var P = 3; ids.forEach(function (id, n) { var d = 399 - D.nn[id], at = t2 + .5 + P * n; key.push([at, d]); key.push([at + P * .6, d + 1.6]); ev.push([at, function () { var q = D.notes[id]; paper(q.before, q.after, true); setTop(dayOf(D.nn[id]), 398 + d + '걸음'); bt.lock = 1.9; bell(n); SND.sfx('strike', 1, .5); S.crew[n + 2].hop = 1; }]); });
