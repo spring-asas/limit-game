@@ -588,6 +588,16 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .helpbar .ezb{color:#ffe9a8;border:1px solid #ffe9a888;border-radius:9px;background:#ffe9a81f;padding:1px 10px;text-decoration:none}
 .ob{pointer-events:auto;flex:1 1 0;min-width:52px;height:38px;padding:0;border-radius:9px;border:2px solid var(--sky);background:#0f0d28;color:var(--sky);font:inherit;line-height:0;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 #0009;display:flex;align-items:center;justify-content:center}
 .ob.x{border-color:#ff9aa8;color:#ff9aa8}.ob:active{transform:translateY(2px);box-shadow:0 1px 0 #0009;background:#2a2660}
+.pad button.nx,.mgo.nx{position:relative;z-index:1;outline:3px solid #ffd84a;outline-offset:-1px;animation:fwnx 1.1s ease-in-out infinite}
+@keyframes fwnx{0%,100%{box-shadow:0 0 0 0 #ffd84a00;filter:brightness(1)}50%{box-shadow:0 0 0 6px #ffd84a59;filter:brightness(1.22)}}
+.pad.fwon button:not(.nx){opacity:.4}.pad button.fwj{animation:fwj .28s}
+@keyframes fwj{0%,100%{transform:none}30%{transform:translateX(-3px)}70%{transform:translateX(3px)}}
+.hintbox.fwbox{border-left-color:#ffd84a;background:#2b2748;font-size:14.5px}.fwbox>b{color:#ffe9a8;font-weight:400}.fwbox .fwt0{display:block;font-size:12.5px;color:var(--dim);line-height:1.5;margin:1px 0 2px}
+.fwbox ol{margin:4px 0 0;padding-left:22px}.fwbox li{margin:5px 0;line-height:1.75;word-break:keep-all}.fwbox li::marker{color:#ffe9a8}.fwbox .sl{margin:0}
+.fwa{margin-top:7px;padding-top:7px;border-top:1px dashed #ffffff33;font-size:15px;line-height:1.5}.fwa b{color:#ffe9a8;font-size:19px;font-weight:400;margin:0 5px}.fwa .fwt1{display:block;font-size:12.5px;color:var(--dim);margin-top:2px}
+.fwn{display:block;width:calc(100% - 24px);margin:8px 12px 12px}.fwsh .helpbar,.fwsh .tries{display:none}.ansrow[hidden],.pad[hidden]{display:none}
+.fwy b{color:#fff3b0;font-weight:400}.fwl1{color:#ffe9a8}
+.wvta{display:block;margin-top:5px;padding-top:5px;border-top:1px dashed #1e1a3340;font-size:13.5px;line-height:1.55}
 .ob.hint{animation:obhint .7s ease-in-out infinite}@keyframes obhint{50%{background:#f2d45c;color:#1a1630;border-color:#f2d45c}}
 .ens.oxr{font-size:13px;gap:4px;color:var(--sky)}.ens.oxr.x{color:#ff9aa8}.ens.oxr svg{width:17px;height:17px;flex:none}
 .en.rv .enb{border-color:var(--red);box-shadow:0 4px 0 #0009,0 0 12px #ff5a6e}
@@ -1031,9 +1041,9 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/boot.js?v=5edccf3a9d"></script>
 <script src="lib/katex/katex.min.js?v=fa140498b8"></script>
 <script src="js/math.js?v=256d54403f"></script>
-<script src="js/tex.js?v=d76c86cebd"></script>
+<script src="js/tex.js?v=3a163bcf6f"></script>
 <script src="js/bg.js?v=c5fb423896"></script>
-<script src="js/story_extra.js?v=a0950105d2"></script>
+<script src="js/story_extra.js?v=8e0b07fe77"></script>
 <script src="js/truth.js?v=d5d178bafb"></script>
 <script src="js/concepts.js?v=3f2abc7ae7"></script>
 <script src="js/learn.js?v=b2bba2001a"></script>
@@ -1049,13 +1059,13 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/keepart.js?v=71147b7ae5"></script>
 <script src="js/kice.js?v=b13147afae"></script>
 <script src="js/cloud.js?v=a5e99ae174"></script>
-<script src="js/fight.js?v=0898816570"></script>
+<script src="js/fight.js?v=c461862d2c"></script>
 <script src="js/fightdata.js?v=e9bd48a9d7"></script>
 <script src="js/missile.js?v=5811a08805"></script>
 <script src="js/walk.js?v=cc7f9a1cee"></script>
 <script src="js/pets.js?v=2ed6b31f6b"></script>
 <script src="js/guide.js?v=34a062241b"></script>
 <script src="js/recap.js?v=1879138df9"></script>
-<script src="js/game.js?v=8b05ced908" data-story="13b4549150"></script>
+<script src="js/game.js?v=f68ad00fd6" data-story="13b4549150"></script>
 </body>
 </html>

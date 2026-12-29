@@ -176,6 +176,15 @@
       function taught() { if (!noteQ) return; var q = noteQ; noteQ = ''; setTimeout(function () { if (!dead && !ended) whisper('', 4600, q); }, 450); }
       function banner(txt, cls) { var b = $('#wvban', box); b.textContent = txt; b.className = 'wvban on ' + (cls || ''); clearTimeout(banner.tm); banner.tm = setTimeout(function () { b.className = 'wvban'; }, 900); }
       function tip(html) { var e = $('#wvtip', box); if (!html) { e.className = 'wvtip'; e.innerHTML = ''; return; } e.innerHTML = html; e.className = 'wvtip on'; }
+      /* 처음 만나는 손동작의 식(멈춰 선 식): 값을 치는 식은 누를 단추를 차례로 짚어 주고(다른 단추는 눌리지 않는다), 가리는 식은 눌러야 할 쪽이 깜박인다. 그 식을 받아치면 풀린다. */
+      var fwK = null, fwP = 0;
+      function fwWant() { return fwP < fwK.length ? fwK[fwP] : 'OK'; }
+      function fwMark() { var pad = $('#wvpad', box), k = fwK ? fwWant() : ''; if (!pad) return; pad.classList.toggle('fwon', !!k); [].forEach.call(pad.querySelectorAll('button'), function (b) { b.classList.toggle('nx', !!k && b.dataset.k === k); }); }
+      function fwOn(e) {
+        var c = e.card, hb;
+        if (e.tut === 'v' && c.a != null && MX.padKeys) { field.clear(); fwK = MX.padKeys(c.a, 'F'); fwP = 0; fwMark(); }
+        else if (e.tut === 'o') { hb = e.el.querySelector('.ob.' + (c.ok ? 'o' : 'x')); if (hb) hb.classList.add('hint'); }
+      }
 
       // ── 괴물의 버릇: 알림 · 덤 ──
       function gev(ev, v) { gimN++; if (env.DEV) (window.__gev = window.__gev || []).push({ t: Math.round(t), ev: ev, v: v || 0 }); }
@@ -650,7 +659,7 @@
           if (stay) { knock(e); return; }
           e.dead = true; e.enb.style.opacity = ''; e.el.classList.add(how === 'g' ? 'cut' : 'pop'); var el = e.el; setTimeout(function () { el.remove(); }, 380);
           if (frozen === e) { frozen = null; tip(''); }
-          if (e.tut) taught();
+          if (e.tut) { taught(); if (fwK) { fwK = null; fwMark(); } }
           if (stealE === e) stealE = null;
           done.push(e);
         });
@@ -825,7 +834,7 @@
           if (e.trio) k *= .85;
           if (e.shadow) k *= 1.45;
           if (e.pnt) k *= .85;
-          if (e.tut) { if (fr >= .24) { k = 0; if (frozen !== e) { frozen = e; tip(e.tip); } } }
+          if (e.tut) { if (fr >= .24) { k = 0; if (frozen !== e) { frozen = e; tip(e.tip); fwOn(e); } } }
           else if (frozen) k = 0;
           if (e.kn) {      // 기사: 가만히 서 있다가 한 번씩 뛴다(옆줄로 한 칸, 아래로 한 칸)
             if (!frozen && slow > 0) e.kt += dt * slow * su;
@@ -893,8 +902,10 @@
 
       // ── 입력 ──
       function press(k) {
-        if (ended) return; SND.sfx('key', .92 + Math.random() * .2);
-        if (k === 'OK') attack(); else if (k === 'F') { if (field.press('F') === false) field.press('N'); } else field.press(k);
+        if (ended) return;
+        if (fwK) { if (k !== fwWant()) return; fwP++; fwMark(); }
+        SND.sfx('key', .92 + Math.random() * .2);
+        if (k === 'OK') { attack(); if (fwK) { field.clear(); fwP = 0; fwMark(); } } else if (k === 'F') { if (field.press('F') === false) field.press('N'); } else field.press(k);
       }
       box.querySelectorAll('#wvpad button').forEach(function (b) { b.onclick = function () { press(b.dataset.k); }; });
       function key(e) {

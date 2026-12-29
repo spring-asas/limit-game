@@ -454,5 +454,8 @@
     return (function go(seq) { return seq.map(function (it) { return typeof it === 'string' ? (it === '−' ? '-' : it) : it.t === 'f' ? go(it.n) + '/' + go(it.d) + '>' : 'r' + go(it.r) + '>'; }).join(''); })(t);
   }
 
-  window.MX = { ok: !!K, html: html, sol: sol, tex: tex1, texs: texs, ans: ans, fit: fit, field: field, keysOf: keysOf, conv: conv, parse: parse, flat: flat };
+  // 답을 자판의 단추로 누르는 차례(따라 하기 안내): 분수는 분자 → 「분수」 → 분모, 근호는 「근호」 → 안. nx 는 칸에서 나올 때 누르는 단추(큰 자판 'N', 작은 자판은 'F')
+  function padKeys(a, nx) { var s = keysOf(a).replace(/>+$/, ''), o = [], i, c; for (i = 0; i < s.length; i++) { c = s.charAt(i); o.push(c === '-' ? '−' : c === '/' ? 'F' : c === 'r' ? 'R' : c === '>' ? (nx || 'N') : c); } return o; }
+
+  window.MX = { ok: !!K, html: html, sol: sol, tex: tex1, texs: texs, ans: ans, fit: fit, field: field, keysOf: keysOf, padKeys: padKeys, conv: conv, parse: parse, flat: flat };
 })();
