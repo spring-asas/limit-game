@@ -1022,7 +1022,7 @@
       if (SV !== me || SV.i !== i) { clearInterval(iv); return; }
       var now = Date.now(), dt = Math.min(250, now - last); last = now; if (HELP || document.hidden || (SV.typing && SV.rub) || document.querySelector('#stage .modal')) return;   // rub: 먼저 적힌 말이 지워지는 동안은 읽을 시간에 넣지 않는다
       e += dt; if (SV.typing) { end = e; return; }
-      if (SV.lock) { if (e < all) return; SV.lock = false; rdAdd(l); if (op) { clearInterval(iv); SV.showOpts(); return; } $('#sbox').classList.remove('nogo'); nextBtn(); }
+      if (SV.lock) { if (e < all && SV.tap !== i) return; SV.lock = false; rdAdd(l); if (op) { clearInterval(iv); SV.showOpts(); return; } $('#sbox').classList.remove('nogo'); nextBtn(); }
       if (!SV.auto) { clearInterval(iv); return; }
       if (e >= Math.max(calm, end + 900)) { clearInterval(iv); next(); }
     }, 40);
@@ -1048,8 +1048,9 @@
     SV.i = j - 1; SV.fast = !isNew(SV.q[j]); SV.t0 = 0; next();
   }
   function next() {
-    if (!SV || SV.lock) return;
-    if (SV.typing) { clearInterval(SV.typing); SV.typing = null; $('#stext').innerHTML = SV.full; nextBtn(); return; }
+    if (!SV) return;
+    if (SV.typing) { if (SV.lock && SV.rub) return; clearInterval(SV.typing); SV.typing = null; SV.tap = SV.i; $('#stext').innerHTML = SV.full; nextBtn(); return; }   // 한 번 누르면 그 줄이 한꺼번에 다 나온다(처음 보는 줄도). 지워지는 글이 나오는 동안만은 기다린다
+    if (SV.lock) return;
     if (SV.wait) { if (SV.showOpts) SV.showOpts(); return; }
     paceMark(); SV.i++;
     if (SV.i >= SV.q.length) { var d = SV.done, rc = SV.hr > SV.rd && SV.hr >= 60 ? SV.rc : ''; if (SV.key && S.rs && S.rs.key === SV.key) delete S.rs; petHide(true); SV = null; save(); rdPut(); if (rc && recapCard(rc, d)) return; if (d) d(); return; }
@@ -1969,7 +1970,7 @@
   function truthEnd() {
     var first = !S.tr; S.tr = 1; S.tw = ''; if (first) addChalk(200); save(); if (first) cloudLater(true);
     tune('story', 'title'); SND.sfx('clear');
-    modal('<div class="tend"><h2>LIMIT</h2><p>빠진 장이 없는 노트</p><div class="tph"><img src="' + truthPic() + '" alt="옥상에 나란히 앉은 17명의 뒷모습"><span>2027. 11. 18.</span></div>' + (S.tl ? '<p class="tl">“' + esc(S.tl) + '”<br><span>' + (today() < '2027-11-17' ? '1년 뒤의 나에게 · 수능 전날에 돌려줍니다' : '1년 뒤의 나에게') + '</span></p>' : '') + (first ? '<p class="small">분필 +200</p>' : '') + '<button class="btn y" id="cok" data-esc="1">학교로 돌아가기</button></div>', function (m) { var sh = TWK && TWK.shot(), im = $('.tph img', m); if (sh && im) { var cv = document.createElement('canvas'); cv.width = sh.width; cv.height = sh.height; cv.getContext('2d').drawImage(sh, 0, 0); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', im.alt); im.parentNode.replaceChild(cv, im); } $('#cok', m).onclick = function () { m.remove(); document.querySelectorAll('#story .mg.bye').forEach(function (e) { e.remove(); }); hub(); }; });
+    modal('<div class="tend"><h2>LIMIT</h2><p>빠진 장이 없는 노트</p><div class="tph"><img src="' + truthPic() + '" alt="옥상 의자에 나란히 앉은 16명의 뒷모습"><span>2027. 11. 18.</span></div>' + (S.tl ? '<p class="tl">“' + esc(S.tl) + '”<br><span>' + (today() < '2027-11-17' ? '1년 뒤의 나에게 · 수능 전날에 돌려줍니다' : '1년 뒤의 나에게') + '</span></p>' : '') + (first ? '<p class="small">분필 +200</p>' : '') + '<button class="btn y" id="cok" data-esc="1">학교로 돌아가기</button></div>', function (m) { var sh = TWK && TWK.shot(), im = $('.tph img', m); if (sh && im) { var cv = document.createElement('canvas'); cv.width = sh.width; cv.height = sh.height; cv.getContext('2d').drawImage(sh, 0, 0); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', im.alt); im.parentNode.replaceChild(cv, im); } $('#cok', m).onclick = function () { m.remove(); document.querySelectorAll('#story .mg.bye').forEach(function (e) { e.remove(); }); hub(); }; });
   }
   function truthCard() {   // 본편을 마친 학교 화면에 뜨는 한 줄: 아직 못 폈으면 조건을, 폈으면 다시 보기를
     if (!EX.truth || !WKF || S.ch <= 16) return '';
@@ -2000,7 +2001,7 @@
     };
   }
   /* 사람 그림을 미리 그려 둔다. 되걷는 길의 친구는 윤곽(k), 앞으로 걷는 길은 제 색(n), 옥상은 뒷모습(s) */
-  function seatPose(q) { return q[4].length > 1 && rival() === 'c16' ? q[4].charAt(1) : q[4].charAt(0); }
+  function backPic(id) { return 'img/end/b_' + id + '.webp'; }   // 걷는 뒷모습(교복). 주인공 둘만 있다
   function tReady(k) {
     if (!TWK) TWK = WKF(tEnv()); var ids = D.chars.map(function (c) { return c.id; });
     if (k === 'open') {   // 내 모습만 기다린다. 단톡의 작은 얼굴과 친구들의 등은 문제집과 편지가 나오는 동안 받아 둔다
@@ -2009,10 +2010,10 @@
     }
     var jobs = [], me = { walk: 'krwnb', come: 'h', last: 'hn' }[k], rv = { walk: 'hnk' }[k], ex = {};
     if (me) jobs.push(TWK.sprite('me', stand(S.av, 0), me, '#ffffff')); if (rv) jobs.push(TWK.sprite('rv', stand(rival(), 0), rv, colorOf(rival())));
-    if (k === 'walk') ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id, 0), 'kn', colorOf(id))); });
-    if (k === 'roof') EX.truth.seats.forEach(function (q) { var id = whoId(q[0]), gh = q[0] === 'fu'; jobs.push(TWK.sprite(q[0], stand(id, gh ? 0 : undefined), 'c', gh ? '#bfe6ff' : q[0] === 'me' ? '#ffffff' : colorOf(id), { pose: seatPose(q), tilt: q[5], flip: q[6], long: id === 'c04' || id === 'c16', ghost: gh })); });   // 지금 입고 있는 옷으로. 처음의 나만 교복
+    if (k === 'walk') { ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id, 0), 'kn', colorOf(id))); }); jobs.push(TWK.sprite('bk', backPic(S.av), 'nb', '#ffffff')); }   // bk: 걷는 뒷모습. 제 색은 지금의 나, 푸른빛은 처음의 나
+    if (k === 'roof') EX.truth.seats.forEach(function (q) { var id = whoId(q[0]); jobs.push(TWK.sprite(q[0], stand(id), 's', q[0] === 'me' ? '#ffffff' : colorOf(id))); });   // 의자에 앉은 뒷모습(윤곽의 윗몸). 지금 입고 있는 옷으로
     if (k === 'end') {   // 여는 영상을 되비추는 끝: 지금 입고 있는 옷, 얼굴이 보이는 쪽
-      jobs.push(TWK.sprite('me', stand(S.av), 'rkn', '#ffffff'), TWK.sprite('rv', stand(rival()), 'kn', colorOf(rival())), TWK.sprite('fu', stand(S.av, 0), 'b', '#ffffff')); ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id), 'kn', colorOf(id))); });
+      jobs.push(TWK.sprite('me', stand(S.av), 'rkn', '#ffffff'), TWK.sprite('rv', stand(rival()), 'kn', colorOf(rival())), TWK.sprite('bk', backPic(S.av), 'n', '#ffffff'), TWK.sprite('bkr', backPic(rival()), 'n', colorOf(rival()))); ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id), 'kn', colorOf(id))); });
     }
     if (k === 'roof' || k === 'end') jobs.push(TWK.load(truthPic()).then(function (m) { ex.pic = m; }));
     if (k === 'walk') { ex.mon = {}; ids.forEach(function (id) { jobs.push(TWK.load(monSrc(id)).then(function (m) { ex.mon[id] = m; })); }); jobs.push(TWK.load(BGs.draw('class')).then(function (m) { ex.cls = m; })); }
@@ -2025,8 +2026,8 @@
       tReady(k).then(function (ex) {
         if (ep !== EP || !box.isConnected) return; box.innerHTML = '';
         var ids = D.chars.map(function (c) { return c.id; }), rv = rival(), notes = {}, order = ids.slice().reverse(); ids.forEach(function (id) { notes[id] = { before: X.pages[id][0], after: X.pages[id][1] }; });
-        var DD = { ids: ids, nn: X.days, notes: notes, fw: deep(X.fw), said: X.calls.map(function (c) { return c[rv === 'c01' ? 1 : 2]; }), pf: deep(X.pf),
-          base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id] + 1, side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0] + 1; }), seats: X.seats.map(function (q, i) { return { key: q[0], x: q[1], y: q[2], h: q[3], po: seatPose(q), p: i * 1.7 }; }) } };
+        var DD = { ids: ids, nn: X.days, notes: notes, fw: deep(X.fw), said: X.calls.map(function (c) { return c[rv === 'c01' ? 1 : 2]; }), pf: deep(X.pf), hi: deep(X.hi),
+          base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id] + 1, side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0] + 1; }), seats: X.seats.map(function (q, i) { return { key: q[0], x: q[1], y: q[2], h: q[3], tl: q[4] || 0, p: i * 1.7 }; }) } };
         if (op || k === 'end') { DD.base = { av: S.av, rv: rv, ids: ids, lost: { rv: X.lost }, cols: { rv: colorOf(rv) } }; ids.forEach(function (id) { DD.base.cols[id] = colorOf(id); DD.base.lost[id] = EX.start.lost[id]; }); }
         if (op) DD.chat = deep(EX.start.chat); if (k === 'end') { DD.base.talk = deep(X.talk).map(function (q) { var id = whoId(q[0]); return [q[0], q[1], [given(id), colorOf(id)]]; }); DD.base.mt = S.tl || ''; } DD.base.pic = ex.pic;
         var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op, next: !op, calm: !op, lock: op && !SV.replay, pace: op ? 1.3 : 1, slow: slowRead(), save: function (v) { S.tl = v; save(); }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; if (k === 'end') box.classList.add('bye'); else box.remove(); done([]); });      // 맨 끝의 제목 화면은 마지막 창 뒤에 그대로 남는다(truthEnd 가 거둔다)
