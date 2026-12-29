@@ -175,7 +175,14 @@
       var noteQ = o.teach ? o.note || '' : '';
       function taught() { if (!noteQ) return; var q = noteQ; noteQ = ''; setTimeout(function () { if (!dead && !ended) whisper('', 4600, q); }, 450); }
       function banner(txt, cls) { var b = $('#wvban', box); b.textContent = txt; b.className = 'wvban on ' + (cls || ''); clearTimeout(banner.tm); banner.tm = setTimeout(function () { b.className = 'wvban'; }, 900); }
-      function tip(html) { var e = $('#wvtip', box); if (!html) { e.className = 'wvtip'; e.innerHTML = ''; return; } e.innerHTML = html; e.className = 'wvtip on'; }
+      function tip(html) { var e = $('#wvtip', box); e.style.bottom = ''; if (!html) { e.className = 'wvtip'; e.innerHTML = ''; return; } e.innerHTML = html; e.className = 'wvtip on'; }
+      /* 멈춰 선 식이 설 자리: 안내 상자 바로 위. 길의 24% 자리에 서면 상자에 가려지는 작은 화면에서는 식을 위로 올리고, 그래도 모자라면 상자의 글씨를 줄이고, 끝으로 상자를 책상 띠 위까지 내린다. */
+      function tutFit(e) {
+        var t = $('#wvtip', box), want = 58 + .24 * Math.max(40, H - DESK - 58 - e.h), room = t.offsetTop - e.h - 6;
+        if (room < 58) { t.classList.add('sm'); room = t.offsetTop - e.h - 6; }
+        if (room < 58) { t.style.bottom = '4px'; room = t.offsetTop - e.h - 6; }
+        e.tutY = Math.max(58, Math.min(want, room));
+      }
       /* 처음 만나는 손동작의 식(멈춰 선 식): 값을 치는 식은 누를 단추를 차례로 짚어 주고(다른 단추는 눌리지 않는다), 가리는 식은 눌러야 할 쪽이 깜박인다. 그 식을 받아치면 풀린다. */
       var fwK = null, fwP = 0;
       function fwWant() { return fwP < fwK.length ? fwK[fwP] : 'OK'; }
@@ -834,7 +841,9 @@
           if (e.trio) k *= .85;
           if (e.shadow) k *= 1.45;
           if (e.pnt) k *= .85;
-          if (e.tut) { if (fr >= .24) { k = 0; if (frozen !== e) { frozen = e; tip(e.tip); fwOn(e); } } }
+          /* 처음 만나는 손동작의 식: 나오자마자 하는 법을 띄우고 다른 식을 세운다(2026-12-30 "설명이 너무 늦게 나와. 나오자 마자 어떻게 하는지 알려줘야지").
+             예전에는 길의 24% 까지 제 빠르기로 내려온 뒤에야 떴다. 이제 안내는 바로 뜨고, 식은 0.4초 안에 설 자리(tutFit)로 내려와 선다. */
+          if (e.tut) { if (frozen !== e) { frozen = e; tip(e.tip); fwOn(e); tutFit(e); } k = e.y >= e.tutY ? 0 : Math.max(k, .24 * span / 400); }
           else if (frozen) k = 0;
           if (e.kn) {      // 기사: 가만히 서 있다가 한 번씩 뛴다(옆줄로 한 칸, 아래로 한 칸)
             if (!frozen && slow > 0) e.kt += dt * slow * su;

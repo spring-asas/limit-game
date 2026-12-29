@@ -1546,15 +1546,20 @@
   function typeOf(q) { var u = CN[q.u], k = (q.gid || '').split('.')[1]; return u && u.types[k] ? u.types[k] : null; }
   /* 유형에 덧붙이는 한 줄(concepts.js 의 note): 푸는 차례가 아닌 말이라 번호 없이 단계 아래에 따로 보인다 */
   function noteHtml(t) { return t && t.note ? '<p class="cn-note" style="margin:2px 0 10px 20px;font-size:13px;line-height:1.75;color:var(--dim)">' + MX.html(t.note) + '</p>' : ''; }
-  function conceptHtml(uid, onlyType) {
+  /* 문제를 풀다가 여는 창의 「핵심 개념」: 단원의 것을 다 늘어놓지 않고 그 식·그 유형에 쓰이는 것만 고른다(js/cpick.js).
+     (2026-12-30 "전투 때 핵심개념 보여주는 건 문제 풀이에 쓰이는 진짜 핵심개념만 보여줘. 안헷갈리게.") 짝이 없으면 이 칸은 나오지 않는다. */
+  function keysFor(uid, kind, id) { var u = CN[uid], P = window.CPICK, a = P && P[kind] ? P[kind][id] : null; return u && a ? a.map(function (i) { return u.key[i]; }).filter(Boolean) : null; }
+  function keyHtml(ks) { return ks && ks.length ? '<div class="cn-h">핵심 개념</div><ul class="cn-key">' + ks.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ul>' : ''; }
+  function conceptHtml(uid, onlyType, gid) {
     var u = CN[uid]; if (!u) return '';
+    var ks = onlyType && gid ? keysFor(uid, 'type', gid) : null;      // 유형을 모르는 문제(기출 등)는 단원의 핵심 개념을 그대로 보인다
     return (onlyType ? '<div class="cn-h">이 유형 푸는 방법 · ' + MX.html(onlyType.n) + '</div><ol class="cn-how">' + onlyType.how.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ol>' + noteHtml(onlyType) : '') +
-      '<div class="cn-h">핵심 개념</div><ul class="cn-key">' + u.key.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ul>';
+      keyHtml(ks || u.key);
   }
   function conceptModal(q) {
     HELP = true; SND.sfx('hint');
     var un = MG.unit(q.u), k = (q.gid || '').split('.')[1], ti = LN && k ? LN.topicOf(q.u, k) : -1, T = ti >= 0 ? lnTopics(q.u)[ti] : null, gist = T ? LN.gist(q.u, ti, k) : '';
-    modal('<div class="small">' + esc(un.s) + '</div><h2 style="margin:2px 0 8px">' + esc(un.n) + '</h2><div class="cn-scroll">' + (gist ? '<div class="cn-h">바탕 개념 · ' + esc(T.n) + '</div>' + gist : '') + conceptHtml(q.u, typeOf(q)) + '</div><p class="small" style="margin:8px 0">보는 동안 시간은 멈춥니다.</p><button class="btn y" id="cnok" style="width:100%">문제로 돌아가기</button>',
+    modal('<div class="small">' + esc(un.s) + '</div><h2 style="margin:2px 0 8px">' + esc(un.n) + '</h2><div class="cn-scroll">' + (gist ? '<div class="cn-h">바탕 개념 · ' + esc(T.n) + '</div>' + gist : '') + conceptHtml(q.u, typeOf(q), q.gid) + '</div><p class="small" style="margin:8px 0">보는 동안 시간은 멈춥니다.</p><button class="btn y" id="cnok" style="width:100%">문제로 돌아가기</button>',
       function (m) { m.classList.add('tall'); MX.fit(m); $('#cnok', m).onclick = function () { m.remove(); HELP = false; }; });
     if (!S.read) S.read = {}; S.read[q.u] = 1;
   }
@@ -2549,7 +2554,7 @@
     var qh = (c.c ? '<div class="enc">' + MX.html(c.c) + '</div>' : '') + '<div class="enq">' + (c.k === 'c' ? MX.html(c.l) + ' <span class="bx"></span> ' + MX.html(c.r) : MX.html(c.q) + (c.k === 'v' && !c.nq ? ' = ?' : '')) + '</div>';
     modal('<div class="small">' + esc(u.s) + ' · ' + esc(u.n) + '</div><h2 style="margin:2px 0 8px">이 식의 설명</h2><div class="cn-scroll"><div class="exq">' + qh + '</div>' +
       '<div class="cn-h">실마리</div><p class="exw">' + MX.html(c.why) + '</p>' +
-      (cn ? '<div class="cn-h">핵심 개념</div><ul class="cn-key">' + cn.key.map(function (x) { return '<li>' + MX.html(x) + '</li>'; }).join('') + '</ul>' : '') +
+      (cn ? keyHtml(keysFor(u.id, 'card', c.gid) || []) : '') +
       '</div><p class="small" style="margin:8px 0">보는 동안 식은 멈춰 있습니다.</p><button class="btn y" id="cnok" data-esc="1" style="width:100%">돌아가기</button>',
       function (m) { m.classList.add('tall'); MX.fit(m); $('#cnok', m).onclick = function () { m.remove(); HELP = false; }; });
     if (!S.read) S.read = {}; S.read[u.id] = 1;
