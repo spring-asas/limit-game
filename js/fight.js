@@ -134,7 +134,7 @@
              peek   거북이 고개를 내밀었을 때 받아치면 세 배         twin   두 쪽씩 온다, 한 번에 둘을 덮으면 덤
              letter 세 번 받아치면 편지가 날아간다                   door   문에 실린 식은 도중에 가 버린다, 그 전에 받아치면 덤
              paint  「물감」 식의 답만큼 액자의 빈칸이 칠해진다, 딱 맞게 채우면 덤   stars  3초 안에 이어 받아치면 별이 이어진다(두 배)
-             steal  늦으면 그림자가 가로챈다(하트는 안 줄지만 괴물이 자란다)
+             steal  늦으면 벨트가 식을 뒤로 끌고 간다(하트는 안 줄지만 괴물이 자란다)
          한 판 내내 이어지는 값은 o.gst 에 둔다(편지의 줄 수, 가려낸 부탁의 수). */
       var GM = o.gim || '', GL = o.glv || 1, GS = o.gst || {}, extra = [], lastIt = null, gimN = 0, gsaid = -99999, KT = T * 1000 / 4.3, SC = [0, 2, 4, 5, 7, 9, 11, 12], root = 0, sameHit = false;
       var lampE = null, lampAt = 0, lampOff = 1200, locked = GM === 'key', kst = 0, askHold = 0, whyEl = null, sayLater = null, echoN = 0, steals = 0, stealE = null, folNow = false, trios = {}, peekOn = false, stars = [], links = [], lastStar = null, chain = 0, recBest = 0;
@@ -605,11 +605,11 @@
         }
         hud();
       }
-      function stolen(e) {        // 그림자가 가로챘다: 하트는 줄지 않지만 괴물이 자라고, 그 식은 놓친 것으로 남는다
+      function stolen(e) {        // 벨트가 끌고 갔다: 하트는 줄지 않지만 괴물이 자라고, 그 식은 놓친 것으로 남는다. 식이 괴물 쪽으로 밀려 올라가며 사라진다
         e.dead = true; steals++; stealE = null; combo = 0; fever = false; fld.classList.remove('fev'); missed.push(e.card);
         var cb = $('#wvcombo', box); cb.textContent = ''; cb.classList.remove('fever');
-        var el = e.el; el.classList.add('gone'); setTimeout(function () { el.remove(); }, 320); burst(e.x + e.w / 2, e.y + e.h / 2, 12, '#8d8ab8');
-        if (frozen === e) { frozen = null; tip(''); } SND.sfx('miss'); buzz(30); hud(); gheal('steal', .03, '그림자가 가로챘다'); if (o.onSteal) o.onSteal(e.card);
+        var el = e.el; el.classList.add('gone'); el.style.transition = 'transform .42s cubic-bezier(.6,0,.9,.5),opacity .42s'; el.style.transform = 'translate3d(' + Math.round(e.x) + 'px,40px,0)'; setTimeout(function () { el.remove(); }, 440); burst(e.x + e.w / 2, e.y + e.h / 2, 12, '#8d8ab8');
+        if (frozen === e) { frozen = null; tip(''); } SND.sfx('miss'); buzz(30); hud(); gheal('steal', .03, '벨트에 끌려갔다'); if (o.onSteal) o.onSteal(e.card);
       }
 
       // ── 받아침 ──
@@ -630,7 +630,7 @@
             else if (GM === 'peek' && peekOn && !e.tut) { mul = 3; tag = '빈틈!'; }
             else if (e.shadow) { mul = 2; tag = '떼어 냈다!'; }
             else if (e.kn) { mul = 3; tag = '쓰러뜨렸다!'; }
-            else if (stealE === e) tag = '먼저!';               // 그림자가 노리던 식을 먼저 쳤다(덤은 없다: 늦게 치는 버릇이 들지 않게)
+            else if (stealE === e) tag = '먼저!';               // 벨트에 올라간 식을 먼저 쳤다(덤은 없다: 늦게 치는 버릇이 들지 않게)
             if (GM === 'record' && !e.tut && (!recBest || e.age < recBest)) recBest = e.age;
             if (GM === 'stars') { var st = { x: e.x + e.w / 2, y: e.y + e.h / 2, t: t }; if (lastStar && t - lastStar.t <= 3000) { links.push({ a: lastStar, b: st }); chain++; mul = 2; tag = '같이!'; } else chain = 1; stars.push(st); lastStar = st; }
           }
@@ -840,7 +840,7 @@
           if (!e.ghosted && !e.tut && !e.ask && (e.ps > 1 ? 1 - (1 - fr) * e.ps : fr) >= e.ghostAt) ghost(e);      // 밀려 내려온 식은 자리가 낮아도 남은 시간은 그대로이므로 시간으로 따진다
           place(e);
           if (e.door && fr >= .58) { leave(e); return; }
-          if (GM === 'steal' && !e.tut && !e.ask) {       // 그림자: 책상 가까이 온 식을 노린다
+          if (GM === 'steal' && !e.tut && !e.ask) {       // 벨트: 책상 가까이 온 식이 벨트에 올라간다(밑의 줄이 다 줄면 끌려간다)
             if (!e.sb && !stealE && steals < 2 && fr >= .58) { stealE = e; e.sl = 2600; e.el.classList.add('stl'); e.sb = badge(e, 'gst', '<b></b>'); SND.sfx('warn', .8, .35); gev('aim', 0); }
             if (e.sb && stealE === e) { if (!frz && !frozen) e.sl -= dt * (slow < 1 ? .5 : 1); if (e.sl <= 0) { stolen(e); return; } e.sb.firstChild.style.width = Math.max(0, e.sl / 26).toFixed(0) + '%'; }
           }

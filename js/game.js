@@ -1085,9 +1085,11 @@
       if (pc) { sp = Math.max(5, Math.round(sp * pc[0])); if (pc[1]) rest = Math.min(6 + Math.round(80 / sp), Math.max(2, Math.round(1500 / (sp * Math.max(1, t.split('…').length - 2)))));   // 쉼이 많은 줄은 쉼마다 짧게 쉬어, 한 줄에서 쉬는 시간이 모두 1.5초쯤을 넘지 않는다
         lag = Math.min(900, Math.max(0, t.length * (sp - 22)) + (t.split('…').length - 1) * rest * sp); }
       var every = tk ? Math.max(1, Math.round(tk.gap / sp)) : 0, tn = -99, sv0 = SV;   // every 글자마다 한 번(띄어쓰기·문장부호는 쉰다)
+      var dl = l.del ? fill(l.del) : '', dp = 0, dw = 0;   // del: 먼저 적혔다가 지워지는 글. 상태창이 하려다 못 한 말이다(까닭은 진엔딩에서 밝혀진다)
       var iv = SV.typing = setInterval(function () {
         if (SV !== sv0) { clearInterval(iv); return; }   // 장면이 바뀌었으면 이 타이머는 스스로 꺼진다(남의 장면의 글을 건드리지 않는다)
         if (HELP) return;   /* 설정·도움말이 떠 있는 동안에는 글도 멈춘다 */
+        if (dl) { if (dw > 0) { dw--; return; } dp++; el.textContent = dl.slice(0, dp <= dl.length ? dp : 2 * dl.length - dp); if (tk && dp <= dl.length) tickHit(tk, dp - 1); dw = Math.round((dp === dl.length ? 900 : dp < dl.length ? 240 : 160) / sp); if (dp >= 2 * dl.length) { dl = ''; hold = Math.round(700 / sp); } return; }
         if (hold > 0) { hold--; return; }
         n += 1; if (jump[n]) n = jump[n]; el.innerHTML = mark(glue(esc(t.slice(0, n)))) + (SV.kp && n < t.length ? '<i class="wkz">' + glue(esc(t.slice(n))) + '</i>' : '');   // kp: 낱말 가운데서 줄을 바꾸지 않는 장면. 아직 안 찍힌 글도 자리를 차지하게 해서 낱말이 줄을 옮겨 다니지 않게 한다
         if (rest && n > 1 && n < t.length && t.charAt(n - 1) === '…') hold = rest;   // 말 가운데의 쉼: 잠깐 멈췄다가 잇는다(줄 첫머리·끝의 … 에서는 멈추지 않는다)
@@ -1146,7 +1148,7 @@
     if (!S || !id) return 0;
     var at = SV && SV.at, ch = at ? at[0] : S.ch, node = at ? at[1] : S.node, done = at ? at[0] >= 17 : S.cleared;   // at: 다시 보는 장면은 처음 본 때를 따른다
     if (id === S.av) return done ? 1 : ch >= 16 ? -4 : ch >= 14 ? -3 : ch >= 12 ? -2 : 0;     // 나의 '백지': 라이벌이 알려 준 뒤(11장 뒤 막간)부터 흐릿하게
-    if (id === rival()) return done || ch > 15 ? 1 : (ch === 15 && node >= 4) ? 2 : 0;       // 라이벌의 그림자: 그 장의 싸움 뒤부터
+    if (id === rival()) return done || ch > 15 ? 1 : (ch === 15 && node >= 4) ? 2 : 0;       // 라이벌의 러닝머신: 그 장의 싸움 뒤부터
     var c = charById(id); if (!c || !c.ch) return 0;
     if (done || c.ch < ch) return 1;
     if (c.ch > ch) return 3;
@@ -1825,7 +1827,7 @@
     return cm.intro.concat(k >= 0 ? c.intro.slice(k) : []);
   }
   function nodeList() { if (S.ch <= 14) return NODE_KINDS; if (S.ch === 15) return RIVAL_KINDS; return FINAL_KINDS; }
-  function chip() { return S.ch <= 14 ? '챕터 ' + S.ch + ' · ' + chapterChar(S.ch).title : S.ch === 15 ? '마지막 챕터 · 2등의 그림자' : '최종장 · 백지'; }
+  function chip() { return S.ch <= 14 ? '챕터 ' + S.ch + ' · ' + chapterChar(S.ch).title : S.ch === 15 ? '마지막 챕터 · 제자리 러닝머신' : '최종장 · 백지'; }
   function advance() { S.node++; var L = nodeList(), end = S.node >= L.length; if (end) { S.node = 0; S.ch++; } save(); if (end) cloudLater(true); }
   function runNode() {
     SND.unlock();
@@ -1907,7 +1909,7 @@
         return story(EX.open({ id: 'rival', name: r.name }).map(function (l) { return { w: l.w, t: l.t.replace('rival의', r.name + '의'), m: l.m }; }).concat(EX.gather).concat(mus(EX.rivalIntro[r.id], 'story')), function () { lkSet(15); after(runNode)(); }, o);
       case 1: return duel(r, 15, after());
       case 2: return story([{ w: 'nar', t: '기억 카드 1 · 「' + r.steps[0].title + '」' }].concat(r.steps[0].lines), after(function () { var had = (S.cards[r.id] || [])[0]; S.cards[r.id] = [true, (S.cards[r.id] || [])[1] || false]; if (!had) addBond(r.id, SB.card); save(); hub(); }), o);
-      case 3: return battle({ owner: r.id, strong: true, story: true, onWin: after(), intro: '{rv1}의 등 뒤, ‘2’가 적힌 메달을 건 그림자가 일어선다.' });
+      case 3: return battle({ owner: r.id, strong: true, story: true, onWin: after(), intro: '{rv1}의 등 뒤에서 러닝머신이 교실 천장까지 커진다. 벨트가 쉬지 않고 돌기 시작한다.' });
       case 4: return story([{ w: 'nar', t: '기억 카드 2 · 「' + r.steps[1].title + '」' }].concat(r.steps[1].lines).concat(EX.close({ id: 'rival' })), function () { var had2 = (S.cards[r.id] || [])[1]; S.cards[r.id] = [true, true]; if (!had2) addBond(r.id, SB.card); addChalk(40); advance(); hub(); }, { chip: chip(), bg: 'class', music: 'sad', rc: o.rc });
     }
   }
@@ -1993,8 +1995,8 @@
   function seatPose(q) { return q[4].length > 1 && rival() === 'c16' ? q[4].charAt(1) : q[4].charAt(0); }
   function tReady(k) {
     if (!TWK) TWK = WKF(tEnv()); var ids = D.chars.map(function (c) { return c.id; });
-    if (k === 'open') {   // 내 모습만 기다린다. 친구들의 등은 방과 문제집이 나오는 동안 받아 둔다
-      var J0 = TWK.sprite('me', stand(S.av, 0), 'kr', '#ffffff'); J0.then(function () { ids.forEach(function (id) { TWK.sprite(id, stand(id, 0), 'ks', colorOf(id)); }); });
+    if (k === 'open') {   // 내 모습만 기다린다. 그만두는 친구들의 얼굴, 단톡의 작은 얼굴, 친구들의 등은 문제집과 편지가 나오는 동안 받아 둔다
+      var J0 = TWK.sprite('me', stand(S.av, 0), 'kr', '#ffffff'); J0.then(function () { TWK.load('img/end/av.webp'); return Promise.all(EX.start.film.filter(function (b) { return b[1] === 'quit'; }).map(function (b) { return TWK.bust(b[2].who); })); }).then(function () { ids.forEach(function (id) { TWK.sprite(id, stand(id, 0), 'ks', colorOf(id)); }); });
       return Promise.race([J0, new Promise(function (ok) { setTimeout(ok, 5000); })]).then(function () { return {}; });
     }
     var jobs = [], me = { walk: 'krwnb', come: 'h', last: 'hn' }[k], rv = { walk: 'hnk' }[k], ex = {};
@@ -2016,9 +2018,9 @@
         if (ep !== EP || !box.isConnected) return; box.innerHTML = '';
         var ids = D.chars.map(function (c) { return c.id; }), rv = rival(), notes = {}, order = ids.slice().reverse(); ids.forEach(function (id) { notes[id] = { before: X.pages[id][0], after: X.pages[id][1] }; });
         var DD = { ids: ids, nn: X.days, notes: notes, fw: deep(X.fw), said: X.calls.map(function (c) { return c[rv === 'c01' ? 1 : 2]; }), pf: deep(X.pf),
-          base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id], side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0]; }), seats: X.seats.map(function (q, i) { return { key: q[0], x: q[1], y: q[2], h: q[3], po: seatPose(q), p: i * 1.7 }; }) } };
+          base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id] + 1, side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0] + 1; }), seats: X.seats.map(function (q, i) { return { key: q[0], x: q[1], y: q[2], h: q[3], po: seatPose(q), p: i * 1.7 }; }) } };
         if (op || k === 'end') { DD.base = { av: S.av, rv: rv, ids: ids, lost: { rv: X.lost }, cols: { rv: colorOf(rv) } }; ids.forEach(function (id) { DD.base.cols[id] = colorOf(id); DD.base.lost[id] = EX.start.lost[id]; }); }
-        if (k === 'end') { DD.base.talk = deep(X.talk).map(function (q) { var id = whoId(q[0]); return [q[0], q[1], [given(id), colorOf(id)]]; }); DD.base.mt = S.tl || ''; } DD.base.pic = ex.pic;
+        if (op) DD.chat = deep(EX.start.chat); if (k === 'end') { DD.base.talk = deep(X.talk).map(function (q) { var id = whoId(q[0]); return [q[0], q[1], [given(id), colorOf(id)]]; }); DD.base.mt = S.tl || ''; } DD.base.pic = ex.pic;
         var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op || calm, calm: calm, brisk: k !== 'roof' && k !== 'end', lock: op && !SV.replay, still: op, slow: !op && !calm && slowRead(), save: function (v) { S.tl = v; save(); }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; if (k === 'end') box.classList.add('bye'); else box.remove(); done([]); });      // 맨 끝의 제목 화면은 마지막 창 뒤에 그대로 남는다(truthEnd 가 거둔다)
         if (DEV) window.__wk = P;
       });
@@ -2545,7 +2547,7 @@
     S.pc = Math.max(PCMIN, Math.min(1.7, S.pc * (slips >= 2 ? 1.15 : slips === 1 ? 1.08 : res.helped > 1 || res.close >= 2 ? 1.03 : res.avgFr < .4 ? .97 : 1)));
     var msg, ev;
     if (res.perfect) { BT.boost = 1.3; addChalk(2); msg = '식 ' + res.kills + '개를 하나도 놓치지 않았다. 다음 공격이 30% 강해진다.'; ev = 'perf'; }
-    else if (!res.lands && res.stolen) { msg = '그림자가 식 ' + res.stolen + '개를 가로챘다. ' + BT.mi.name + iga(BT.mi.name) + ' 조금 자랐다.'; ev = 'ok'; }
+    else if (!res.lands && res.stolen) { msg = '벨트가 식 ' + res.stolen + '개를 끌고 갔다. ' + BT.mi.name + iga(BT.mi.name) + ' 조금 자랐다.'; ev = 'ok'; }
     else if (!res.lands) { msg = '몰려온 식을 모두 넘겼다.'; ev = 'ok'; }
     else { if (res.kills * 2 >= res.spawned) addChalk(1); msg = '식 ' + res.lands + '개를 놓쳤다. ' + BT.mi.name + iga(BT.mi.name) + ' 조금 자랐다.'; ev = res.lands >= 2 ? 'bad' : 'ok'; }
     if (GRAD) { msg += ' 덮어 둔 문제 ' + GRAD + '개를 끝까지 받아쳤다(분필 +' + GRAD * 3 + ').'; GRAD = 0; }

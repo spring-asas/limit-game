@@ -642,7 +642,7 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .glamp::before{content:'';position:absolute;left:6px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#fff}
 .en.lit .glamp{display:block}
 .gsw{position:absolute;right:-6px;top:-11px;min-width:36px;text-align:center;font-style:normal;font-size:11px;line-height:1.55;padding:0 6px;border-radius:9px;background:#0f0d28;border:1.5px solid var(--sky);color:var(--sky);font-variant-numeric:tabular-nums}
-.gst{position:absolute;left:10px;right:10px;bottom:-9px;height:7px;border-radius:4px;background:#2b2858;border:1px solid #9a97c9;overflow:hidden}.gst b{display:block;height:100%;width:100%;background:#9a97c9}
+.gst{position:absolute;left:10px;right:10px;bottom:-9px;height:7px;border-radius:4px;background:#2b2858;border:1px solid #9a97c9;overflow:hidden}.gst b{display:block;height:100%;width:100%;background:repeating-linear-gradient(90deg,#9a97c9 0 7px,#6f6ca6 7px 11px)}
 .gpk{position:absolute;left:8px;top:-13px;width:34px;height:15px}
 .gpk::before{content:'';position:absolute;left:0;bottom:0;width:22px;height:13px;border-radius:11px 11px 3px 3px;background:#3f9b6b;border:2px solid #17402c;box-sizing:border-box}
 .gpk b{position:absolute;left:12px;bottom:1px;width:11px;height:9px;border-radius:6px;background:#9fe0b4;border:2px solid #17402c;box-sizing:border-box;opacity:0;transform:translateX(0);transition:transform .2s,opacity .2s}
@@ -979,6 +979,15 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 #snext.wait{background:#2a2660;border-color:#6d66b8;color:#a9a6c4;opacity:.62}#snext:not(.wait):active{transform:translateY(3px);box-shadow:0 1px 0 #0c0b22}#snext.nud{animation:nud .44s ease-out}
 @keyframes nud{0%,100%{transform:none}30%{transform:translateY(-9px) scale(1.07)}62%{transform:translateY(2px) scale(.98)}}#stage[data-fs="1"] #snext{font-size:17px}#stage[data-fs="2"] #snext{font-size:19px}
 @media (max-height:640px){.wkn.pen{bottom:calc(66px + var(--safe-b));padding:14px 12px 12px;font-size:25px}}
+/* 여는 이야기: 수능 전날의 단톡 · 어둠 속의 목소리 · 유리창에 쓴 글자가 상태창이 되는 순간 */
+.wkl.tkl{background:#1b2338;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:calc(18px + var(--safe-t)) 0 calc(14px + var(--safe-b));z-index:3}.tkl .tkh{padding:4px 56px 12px;text-align:center}.tkl .tkb{padding:6px 14px 14px;overflow:hidden}.tky{width:fit-content;margin:6px auto 4px;padding:4px 12px;border-radius:12px;background:#ffffff14;color:#b9c3e0;font-size:12px}
+.tkm .fc.av{background:#33405f url(img/end/av.webp) calc(var(--i)*100%/15) 0/1600% 100%}.tkm.mine{justify-content:flex-end}.tkm.mine p{margin:0;border-radius:13px 3px 13px 13px;background:#ffe45c}
+.tki{flex:none;display:flex;align-items:center;gap:10px;margin:0 12px;padding:7px 7px 7px 16px;border-radius:22px;background:#2b3553;min-height:28px}.tki p{flex:1;margin:0;font-size:15px;line-height:1.5;color:#fff}.tki p::after{content:"";display:inline-block;width:1.5px;height:17px;margin-left:2px;vertical-align:-3px;background:#ffe45c;animation:wkcar 1s steps(1) infinite}@keyframes wkcar{50%{opacity:0}}.tki i{width:28px;height:28px;border-radius:50%;background:#46527a}.tki.on i{background:#ffe45c}
+.wkq.god{top:47%;left:20px;right:20px;font-family:inherit;font-size:22px;line-height:1.75;letter-spacing:1.5px;color:#fff3d6;word-break:keep-all;text-shadow:0 0 22px #ffe9b088,0 1px 3px #000;animation:none;transition:opacity .9s}.mg.wk.rf .wkq.god{top:15%}
+.wkg{position:relative;width:calc(100% - 32px);max-width:430px;perspective:900px}.wkg .g1,.wkg .wkw{transition:transform .32s ease-in,opacity .05s linear .3s;backface-visibility:hidden;-webkit-backface-visibility:hidden}.wkg .wkw{position:absolute;inset:0;width:auto;box-sizing:border-box;transform:rotateY(90deg);opacity:0;transition:transform .36s ease-out .3s,opacity .05s linear .3s}
+.wkg .g1{min-height:150px;box-sizing:border-box;padding:20px 20px 18px;border-radius:4px;border:5px solid #5d4c46;background:linear-gradient(160deg,#dfe9f6e8,#b9c9e2e0 60%,#cddaece6);box-shadow:inset 0 0 26px #fff9,0 14px 30px #0008}.wkg .g1 p{margin:0;font-family:LimitPen;font-size:25px;line-height:1.4;color:#1d2b52;word-break:keep-all;text-shadow:0 0 1px #1d2b5288;transition:opacity .7s,filter .7s}.wkg .g1 p.wipe{opacity:0;filter:blur(5px)}
+.wkg.flip .g1{transform:rotateY(-90deg);opacity:0}.wkg.flip .wkw{transform:none;opacity:1}
+@media (max-width:365px){.wkq.god{font-size:20px}.tkl .tkm p{font-size:14.5px}}
 </style>
 </head>
 <body>
@@ -1015,29 +1024,29 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 <script src="js/math.js?v=256d54403f"></script>
 <script src="js/tex.js?v=d76c86cebd"></script>
 <script src="js/bg.js?v=c5fb423896"></script>
-<script src="js/story_extra.js?v=46e1f8009e"></script>
-<script src="js/truth.js?v=9a9b6847fd"></script>
+<script src="js/story_extra.js?v=19cee488b5"></script>
+<script src="js/truth.js?v=e2d2fad1b4"></script>
 <script src="js/concepts.js?v=3f2abc7ae7"></script>
 <script src="js/learn.js?v=b2bba2001a"></script>
 <script src="js/lessons.js?v=9f94f81136"></script>
 <script src="js/lessons_a.js?v=271aeee65c"></script>
 <script src="js/lessons_p.js?v=e2d7f0bde9"></script>
-<script src="js/charm.js?v=8e18204ac5"></script>
+<script src="js/charm.js?v=c6ff9f4f87"></script>
 <script src="js/outfits.js?v=049e7a0416"></script>
-<script src="js/sheets.js?v=24a895296e"></script>
+<script src="js/sheets.js?v=3fd605eae6"></script>
 <script src="js/faces.js?v=b0f34248ec"></script>
-<script src="js/items.js?v=73928651a7"></script>
-<script src="js/talk.js?v=57f3b5e5a2"></script>
+<script src="js/items.js?v=f620eb6ac4"></script>
+<script src="js/talk.js?v=fb9ed8a1dc"></script>
 <script src="js/keepart.js?v=71147b7ae5"></script>
 <script src="js/kice.js?v=b13147afae"></script>
 <script src="js/cloud.js?v=a5e99ae174"></script>
-<script src="js/fight.js?v=d90f902666"></script>
-<script src="js/fightdata.js?v=95117f686e"></script>
+<script src="js/fight.js?v=cabede914a"></script>
+<script src="js/fightdata.js?v=12cde9c647"></script>
 <script src="js/missile.js?v=5811a08805"></script>
-<script src="js/walk.js?v=dd968ffb06"></script>
+<script src="js/walk.js?v=0c354df5bb"></script>
 <script src="js/pets.js?v=2ed6b31f6b"></script>
 <script src="js/guide.js?v=34a062241b"></script>
-<script src="js/recap.js?v=e89e549923"></script>
-<script src="js/game.js?v=11baada2e5" data-story="c902cf6e2d"></script>
+<script src="js/recap.js?v=c17b18cb69"></script>
+<script src="js/game.js?v=684b4478c3" data-story="cb91d5d945"></script>
 </body>
 </html>
