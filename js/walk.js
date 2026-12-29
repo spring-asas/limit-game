@@ -220,7 +220,7 @@
         fig(g, SP[c.key].n, x, y - hp * Math.max(.13 * s, 9), tall(c.id) * s, 0, 0, a); if (c.hop > 0) c.hop -= dt * 1.9;
       }
       s = P.s(HN); y = P.y(HN); var two = [[SP.bkr, .31, S.rv, PI], [SP.bk, -.31, S.av, 0]];
-      two.forEach(function (q) { if (!q[0] || !q[0].n) return; g.globalAlpha = .24; g.fillStyle = '#1a1830'; g.beginPath(); g.ellipse(P.x(q[1], HN), y, .27 * s, .06 * s, 0, 0, 6.29); g.fill(); g.globalAlpha = 1; fig(g, q[0].n, P.x(q[1], HN), y, tall(q[2]) * s, v.ph + q[3], v.mv); });
+      two.forEach(function (q) { if (!q[0] || !q[0].n) return; g.globalAlpha = .24; g.fillStyle = '#1a1830'; g.beginPath(); g.ellipse(P.x(q[1], HN), y, .27 * s, .06 * s, 0, 0, 6.29); g.fill(); g.globalAlpha = 1; fig(g, q[0].n, P.x(q[1], HN), y, tall(q[2]) * s, 0, 0); });      // 뒷모습은 걷게 하지 않는다(걷는 다리가 어색하다). 서 있는 모습만
       drift(v, dt, false, 0, false); shade(v, .8);
     }
 
@@ -789,11 +789,11 @@
         },
         /* 1년 뒤의 나에게 한 줄: 편지지에 바로 적는다. 비워 두어도 된다 */
         ask: function () {
-          clr(); hide(strip); o.cp(i); var me = bt, f = El(box, 'wka'), a, r; f.innerHTML = '<textarea maxlength="40" rows="4" autocomplete="off" enterkeyhint="done" placeholder="아직도 풀고 있어?" aria-label="1년 뒤의 나에게 적는 한 줄"></textarea><div><button>비워 둔다</button><button>적는다</button></div>'; a = f.firstChild; r = f.lastChild; a.value = D.base.mt || '';
+          clr(); hide(strip); o.cp(i); var me = bt, f = El(box, 'wka'), a, r; f.innerHTML = '<textarea maxlength="40" rows="4" autocomplete="off" enterkeyhint="done" placeholder="여기를 눌러 직접 써 보세요" aria-label="1년 뒤의 나에게 적는 한 줄"></textarea><div><button>비워 둔다</button><button>적는다</button></div><p>키보드로 직접 쓸 수 있어요 · 40자까지</p>'; a = f.firstChild; r = f.children[1]; a.value = D.base.mt || '';
           function end(v) { if (dead || bt !== me) return; v = v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); a.blur(); box.removeChild(f); S.mt = v; S.mon = 1; if (v) o.save(v); SND.sfx(v ? 'tpen' : 'tap'); nxt(); }
           r.firstChild.onclick = function (e) { e.stopPropagation(); end(''); }; r.lastChild.onclick = function (e) { e.stopPropagation(); if (a.value.trim()) end(a.value); else a.focus(); };
           a.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (a.value.trim()) end(a.value); } });
-          me.end = end; me.tick = function () { var q = S.geo; if (!q || me.g === q.x + '|' + q.w + '|' + q.y) return; me.g = q.x + '|' + q.w + '|' + q.y; a.style.cssText = 'left:' + q.x + 'px;top:' + q.y + 'px;width:' + q.w + 'px;height:' + q.lh * 4 + 'px;line-height:' + q.lh + 'px;font-size:' + q.fs + 'px'; r.style.cssText = 'left:' + q.x + 'px;width:' + q.w + 'px;top:' + (q.y + q.lh * 4 + 12) + 'px'; f.className = 'wka on'; };
+          me.end = end; me.tick = function () { var q = S.geo; if (!q || me.g === q.x + '|' + q.w + '|' + q.y) return; me.g = q.x + '|' + q.w + '|' + q.y; a.style.cssText = 'left:' + q.x + 'px;top:' + q.y + 'px;width:' + q.w + 'px;height:' + q.lh * 4 + 'px;line-height:' + q.lh + 'px;font-size:' + q.fs + 'px'; r.style.cssText = 'left:' + q.x + 'px;width:' + q.w + 'px;top:' + (q.y + q.lh * 4 + 12) + 'px'; f.lastChild.style.cssText = 'left:' + q.x + 'px;width:' + q.w + 'px;top:' + Math.round(q.y + q.lh * 4 + (q.lh * 2 - 56 >= 24 ? 56 + (q.lh * 2 - 74) / 2 : q.lh * 2 + 5)) + 'px'; f.className = 'wka on'; };
         },
         mine: function (b) {
           clr(); o.cp(i); S.mon = 1; S.mc = b[1]; S.mk = 0; var n = 0, c = 0, w = 1.1; bt.tick = function (dt) { if (n >= b[1].length) { if (!bt.rd && (w -= dt) <= 0) { bt.rd = 1; bt.lit = true; bt.tap = nxt; } return; } if (w > 0) { w -= dt; return; } c += dt * 6.2; if (c < 1) return; c -= 1; S.mk++; SND.sfx('tpen', .92 + (S.mk % 4) * .05, .85); var k = 0, j; for (j = 0; j <= n; j++) k += b[1][j].length; if (S.mk >= k) { n++; w = n < b[1].length ? 1 : .5; } };
