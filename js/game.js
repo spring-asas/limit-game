@@ -504,7 +504,7 @@
   function charById(id) { if (!D) return null; for (var i = 0; i < D.chars.length; i++) if (D.chars[i].id === id) return D.chars[i]; for (i = 0; i < D.players.length; i++) if (D.players[i].id === id) return D.players[i]; return null; }
   function rivalDef() { var r = rival(); for (var i = 0; i < D.rivals.length; i++) if (D.rivals[i].id === r) return D.rivals[i]; return D.rivals[0]; }
   function colorOf(id) { var c = charById(id); return c && c.color ? c.color : '#fff'; }
-  function fill(t) { return String(t).replace(/\{rv1\}/g, given(rival())).replace(/\{me1\}/g, given(S.av)).replace(/\{me1야\}/g, given(S.av) + aya(given(S.av))).replace(/\{me0\}/g, nameOf(S.av)).replace(/\{([^{}|]*)\|\|([^{}]*)\}/g, function (m, a, b) { return rival() === 'c16' ? b : a; }).replace(/(^|\s)…(?=[가-힣A-Za-z0-9])/g, '$1…\u2060').replace(/([’”」』])(?=[가-힣])/g, '$1\u2060'); }   // {가||나}: 라이벌이 이준이면 가, 지안이면 나 · 낱말 앞의 … 는 그 낱말과 떨어져 줄 끝에 남지 않게, 닫는 따옴표 뒤의 조사(‘…’가)는 줄 첫머리로 떨어지지 않게 붙인다
+  function fill(t) { return String(t).replace(/\{rv1\}/g, given(rival())).replace(/\{me1\}/g, given(S.av)).replace(/\{me1야\}/g, given(S.av) + aya(given(S.av))).replace(/\{me0\}/g, nameOf(S.av)).replace(/\{([^{}|]*)\|\|([^{}]*)\}/g, function (m, a, b) { return rival() === 'c16' ? b : a; }).replace(/(^|\s)…(?=[가-힣A-Za-z0-9])/g, '$1…\u2060').replace(/([’”」』])(?=[가-힣])/g, '$1\u2060').replace(/([가-힣]) (?=[가-힣](?: [가-힣])*(?:[.,!?…’”」』)]|$))/g, '$1\u00a0'); }   // {가||나}: 라이벌이 이준이면 가, 지안이면 나 · 낱말 앞의 … 는 그 낱말과 떨어져 줄 끝에 남지 않게, 닫는 따옴표 뒤의 조사(‘…’가)는 줄 첫머리로 떨어지지 않게 붙인다 · 문장을 맺는 한 글자(‘해 줘.’의 줘)는 혼자 다음 줄로 넘어가지 않게 앞말과 붙인다("줘. 가 다음줄로 바뀌니 거슬려", 2026-12-29)
   function wearOf(id) { if (SV && SV.wov && SV.wov[id] !== undefined) return SV.wov[id]; return (S && S.wear && S.wear[id]) || 0; }   // 그날 다시 보기에서는 그날의 옷
   function bust(id) { return 'img/bs/' + id + '_' + wearOf(id) + '.webp'; }
   /* 표정 7장이 한 파일에 가로로 붙어 있다. 표정을 바꿀 때는 보이는 칸만 옮긴다. */
@@ -843,7 +843,7 @@
   /* 말의 빠르기가 남다른 사람: [글자 사이를 늘리는 배수, 말 가운데 쉼(…)에서 멈추는가]. 고은채는 느긋하게 찍히고 쉼에서 한 박자 멈춘다. 윤이서는 쉴 틈 없이 찍힌다.
      주인공의 속말(w:'me')과 해설에는 쓰지 않는다. 배수가 1 이면 다른 사람과 똑같다. */
   var PACE = { c14: [1.25, 1], c02: [.8, 0] };
-  var TKSKIP = ' \n.,!?…·:;\'"‘’“”()「」『』~-–—', TKSEED = 7, TKEND = { '?': 5, '!': 4, '…': 3, '.': 2, ',': 1 };   // 씨앗의 이름을 말 걸기의 TKS(장 진행 표시)와 겹치지 않게 둔다: 겹치면 글자 소리가 한 번 난 뒤로 말 걸기가 같은 말만 되풀이한다
+  var TKSKIP = ' \u00a0\n.,!?…·:;\'"‘’“”()「」『』~-–—', TKSEED = 7, TKEND = { '?': 5, '!': 4, '…': 3, '.': 2, ',': 1 };   // 씨앗의 이름을 말 걸기의 TKS(장 진행 표시)와 겹치지 않게 둔다: 겹치면 글자 소리가 한 번 난 뒤로 말 걸기가 같은 말만 되풀이한다
   function tkRand() { TKSEED = (TKSEED * 1103515245 + 12345) & 0x7fffffff; return ((TKSEED >> 8) % 1000) / 1000; }
   /* 한 줄의 가락을 짠다: 글자마다 [판 번호, 세기, 낱말 번호]. 띄어쓰기·문장부호 사이의 글자들을 낱말 하나로 보고 낱말마다 음 하나를 준다.
      마침표 앞의 낱말은 한 음 내리고, 물음표 앞은 올리고(들뜬 사람은 두 음), 느낌표 앞은 한 음 올리며 그 마디를 세게, 말줄임표 앞은 내리며 여리게 친다.
@@ -987,7 +987,7 @@
   function setWho(id, e, uni) { var who = $('#who'), src = uni ? 'img/bs/' + id + '_0.webp' : bust(id), z = (window.BS || {})[id + '_' + (uni ? 0 : wearOf(id))] || [344, 500]; if (who.dataset.src !== src) { who.dataset.src = src; who.style.backgroundImage = 'url(' + src + ')'; who.style.aspectRatio = z[0] + '/' + z[1]; } who.style.backgroundPosition = bpos(e); }
   /* ── 처음 보는 말 ──
      "처음 보는 대화는 클릭해도 한꺼번에 다 안나오게 해." "그러니까 처음보는 대화는 휙 넘기지 말고 읽어볼 수 있게 해."(2026-12-28)
-     처음 보는 말은 찍히는 동안 눌러도 그대로 찍히고, 읽을 시간(글자마다 0.045초에 0.3초)이 지나야 「넘기기」가 켜진다. 건너뛰기 단추도 처음 보는 말에서는 안 보인다.
+     처음 보는 말은 찍히는 동안 눌러도 그대로 찍히고, 다 나오면 「넘기기」가 켜진다. 건너뛰기 단추도 처음 보는 말에서는 안 보인다.
      한 번 읽은 말은 누르면 한꺼번에 뜨고 건너뛸 수 있다. 읽은 말은 이 기기에 계정마다 적어 두고(글이 아니라 짧은 지문만), 새로 시작하면 지운다. */
   var RD = { k: null, s: {}, tm: 0 };
   function rdOf(l) { var t = (l.w || '') + '|' + (l.t || ''), h = 2166136261, i; for (i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
@@ -1003,33 +1003,33 @@
   function slowRead() { return !(SV && SV.old) && !(DEV && window.__quick); }
   function isNew(l) { return !!(l && l.t && !l.game && slowRead() && !rdSet()[rdOf(l)]); }
   /* 「넘기기」: 다 나온 말은 이 단추로만 넘어간다. "다 출력되고 나서 넘기는건 넘기기 버튼을 눌러야 넘길 수 있도록 해."(2026-12-29)
-     찍히는 중이거나 읽을 시간이 남았으면 흐리고(wait) 넘길 수 있으면 켜진다. 고를 말이 있는 줄 · 놀이 · 저절로 흐르는 장면(여는 이야기와 엔딩들)에는 없다(off).
+     찍히는 동안에는 흐리고(wait) 다 나오면 바로 켜진다. 고를 말이 있는 줄과 놀이에는 없다(off).
      다른 곳을 누르면 넘어가지 않고 단추가 한 번 튀어서 누를 자리를 알려 준다. */
-  function nextBtn() { var l = SV && SV.q[SV.i]; $('#snext').className = !l || SV.game || flowOn() || (l.opts && l.opts.length) ? 'off' : SV.typing || SV.lock ? 'wait' : ''; }
-  function nudge() { var b = $('#snext'); if (b.className) return; b.className = 'nud'; setTimeout(function () { b.classList.remove('nud'); }, 460); }
-  /* 저절로 흐르기(엔딩과 진엔딩): 첫 줄부터 마지막 글까지 누르지 않아도 읽을 만한 빠르기로 넘어간다. 눌러도 빨라지지 않고, 고를 말과 손으로 하는 놀이만 기다린다. 다시 볼 때도 똑같이 흐르고 「건너뛰기」만 더 보인다.
-     "맨마지막도 터치해서 후루룩 지나가는 느낌이야. 좀 더 여운있게", "맨마지막 시작부분 부터 그렇게 해도 될 거 같아."(2026-12-28). 줄의 rest 는 그 줄에서 더 머무는 시간(초) */
+  function nextBtn() { var l = SV && SV.q[SV.i]; $('#snext').className = !l || SV.game || (l.opts && l.opts.length) ? 'off' : SV.typing || SV.lock ? 'wait' : ''; }
+  function nudge(b) { if (!b) { b = $('#snext'); if (b.className) return; } b.classList.add('nud'); setTimeout(function () { b.classList.remove('nud'); }, 460); }
+  /* 엔딩과 진엔딩의 대화(story 의 flow): 글자가 조금 더 천천히 찍히고, 처음 볼 때는 「건너뛰기」가 없다. 넘기는 것은 다른 대화와 같다.
+     "그냥 맨마지막에도 넘기기 버튼을 만들자. 자동으로 넘어가는 것 보다."(2026-12-29) 저절로 흐르는 것은 여는 이야기(walk.js 의 o.auto)뿐이다 */
   function flowOn() { return !!(SV && SV.flow) && !(DEV && window.__quick); }
-  function flowMs(n, rest) { return ((1000 + n * 88) * (S.opt.speed === 0 ? 1.25 : S.opt.speed === 2 ? .85 : 1) + (rest || 0) * 1000) * (DEV && window.__rdk || 1); }
-  function flowTip() { var b = $('#sbox'); b.classList.add('tip'); clearTimeout(flowTip.t); flowTip.t = setTimeout(function () { b.classList.remove('tip'); }, 1500); }
-  function readMs(n) { return (300 + n * 45) * (DEV && window.__rdk || 1); }
-  /* 처음 보는 말을 붙들고 있는 시계. 창이나 안내가 떠 있는 동안에는 멈춘다. 자동으로 넘길 때는 1초에 10글자를 읽는 빠르기로 기다린다 */
-  function readHold(l, t) {
+  /* 글자 하나가 찍히는 시간(ms). "대사 출력속도를 조금 늦춰."(2026-12-29): 22 에서 33 으로(60Hz 화면에서 두 번 그릴 때마다 한 글자). 설정의 느리게 50 · 빠르게 16. 엔딩은 조금 더 천천히 */
+  function typeMs() { return Math.max(1, Math.round((S.opt.speed === 2 ? 16 : S.opt.speed === 0 ? 50 : 33) * (flowOn() ? 1.2 : 1) * (DEV && window.__rdk || 1))); }
+  /* 처음 보는 말을 붙들고 있는 시계. 찍히는 동안에는 눌러도 한꺼번에 나오지 않고, 다 나오면 「넘기기」(고를 말이 있으면 그 말)가 바로 켜진다.
+     "넘기기 버튼은 말끝나면 바로 활성화되게 하고"(2026-12-29). all: 한꺼번에 뜨는 글이 찍혔다면 걸렸을 시간(찍히는 글은 0).
+     창이나 안내가 떠 있는 동안에는 멈춘다. 자동으로 넘길 때는 1초에 10글자를 읽는 빠르기로 기다린다 */
+  function readHold(l, t, all) {
     var me = SV, i = SV.i, e = 0, end = 0, last = Date.now(), op = !!(l.opts && l.opts.length), calm = (800 + t.length * 100) * (S.opt.speed === 0 ? 1.25 : S.opt.speed === 2 ? .85 : 1);
-    var flow = flowOn(), stay = flow ? flowMs(t.length, l.rest) : 0, tail = flow ? flowMs(4, l.rest) : 0; SV.lock = true; $('#sbox').classList.add('nogo');
+    SV.lock = true; $('#sbox').classList.add('nogo');
     var iv = setInterval(function () {
       if (SV !== me || SV.i !== i) { clearInterval(iv); return; }
       var now = Date.now(), dt = Math.min(250, now - last); last = now; if (HELP || document.hidden || (SV.typing && SV.rub) || document.querySelector('#stage .modal')) return;   // rub: 먼저 적힌 말이 지워지는 동안은 읽을 시간에 넣지 않는다
       e += dt; if (SV.typing) { end = e; return; }
-      if (flow) { if (op ? e < Math.max(readMs(t.length) * 1.5, end + readMs(4)) : e < Math.max(stay, end + tail)) return; clearInterval(iv); SV.lock = false; rdAdd(l); if (op) SV.showOpts(); else next(); return; }
-      if (SV.lock) { if (e < Math.max(readMs(t.length), end + readMs(0) * .83)) return; SV.lock = false; rdAdd(l); if (op) { clearInterval(iv); SV.showOpts(); return; } $('#sbox').classList.remove('nogo'); nextBtn(); }
+      if (SV.lock) { if (e < all) return; SV.lock = false; rdAdd(l); if (op) { clearInterval(iv); SV.showOpts(); return; } $('#sbox').classList.remove('nogo'); nextBtn(); }
       if (!SV.auto) { clearInterval(iv); return; }
       if (e >= Math.max(calm, end + 900)) { clearInterval(iv); next(); }
     }, 40);
   }
   /* 건너뛰기: 한 줄씩 넘기지 않고 다음 선택지(또는 놀이, 없으면 장면 끝)로 바로 간다. 처음 보는 말이 나오면 거기서 선다. */
   function skipAhead() {
-    if (!SV || SV.game || (SV.lock && !(flowOn() && SV.replay))) return; SV.lock = false;
+    if (!SV || SV.game || SV.lock) return;
     if (SV.wait) { if (SV.showOpts) SV.showOpts(); return; }
     clearInterval(SV.typing); SV.typing = null;
     var j = SV.i + 1, bg = null, st = null, off = false;
@@ -1053,7 +1053,7 @@
     if (SV.wait) { if (SV.showOpts) SV.showOpts(); return; }
     paceMark(); SV.i++;
     if (SV.i >= SV.q.length) { var d = SV.done, rc = SV.hr > SV.rd && SV.hr >= 60 ? SV.rc : ''; if (SV.key && S.rs && S.rs.key === SV.key) delete S.rs; petHide(true); SV = null; save(); rdPut(); if (rc && recapCard(rc, d)) return; if (d) d(); return; }
-    var l = SV.q[SV.i]; syncMusic(); petFlags(); var nw = isNew(l); SV.nu = nw || (flowOn() && !l.game); $('#story').classList.toggle('nosk', nw || (SV.nu && !SV.replay));
+    var l = SV.q[SV.i]; syncMusic(); petFlags(); SV.nu = isNew(l); $('#story').classList.toggle('nosk', SV.nu);
     if (l.game) { if (SV.key) { S.rs = { key: SV.key, i: SV.i, q: SV.q, bg: SV.bg }; save(); } SV.fast = false; SV.game = true; clearInterval(SV.typing); SV.typing = null; nextBtn(); $('#choices').innerHTML = ''; $('#story').classList.add('gaming'); showPic(); petSet({ w: '' }, '', true); return mini(l, function (lines) { $('#story').classList.remove('gaming'); if (!SV) return; SV.game = false; tune(SV.mus, SV.who); SV.q.splice.apply(SV.q, [SV.i + 1, 0].concat(lines || [])); next(); }); }
     var w = l.w, t = fill(l.t);
     var nb = bgOf(l, t); if (nb) { if (nb !== SV.bg) SV.pn++; setBg(nb); }
@@ -1075,15 +1075,15 @@
     }
     SV.lw = w;
     petSet(l, t);
-    SV.full = mark(glue(esc(t))); SV.t0 = Date.now(); showPic(l.pic); if (l.tell) tellSoon(l.tell, $('#story'), 350); var lag = 0;   // lag: 말씨가 느린 사람의 줄이 다 찍히기까지 더 걸리는 시간(ms)
+    SV.full = mark(glue(esc(t))); SV.t0 = Date.now(); showPic(l.pic); if (l.tell) tellSoon(l.tell, $('#story'), 350); var lag = Math.min(1400, t.length * 22 + 200);   // lag: 고를 말이 있는 줄(이미 본 것)에서 대답을 띄우기까지의 시간(ms). 찍히는 줄이면 다 찍히는 때
     if (!typed) { $('#stext').innerHTML = SV.full; if (!SV.fast) autoNext(); }
     else {
       var n = 0, el = $('#stext'); el.textContent = '';
       var jump = {}; t.replace(GLUET, function (m, at) { for (var q = at + 1; q < at + m.length; q++) jump[q] = at + m.length; return m; });   // 숫자와 단위는 한 번에 찍는다(찍히다가 다음 줄로 옮겨 가지 않게)
-      var sp = S.opt.speed === 2 ? 8 : S.opt.speed === 0 ? 38 : 22; if (flowOn()) sp = Math.round(sp * 1.4 * (DEV && window.__rdk || 1));
+      var sp = typeMs();
       var pc = w !== 'me' && id && PACE[id] ? PACE[id] : null, rest = 0, hold = 0;   // rest: 말 가운데 쉼에서 쉬는 박자 수(보통 빠르기에서 0.25초쯤) · hold: 남은 쉬는 박자
-      if (pc) { sp = Math.max(5, Math.round(sp * pc[0])); if (pc[1]) rest = Math.min(6 + Math.round(80 / sp), Math.max(2, Math.round(1500 / (sp * Math.max(1, t.split('…').length - 2)))));   // 쉼이 많은 줄은 쉼마다 짧게 쉬어, 한 줄에서 쉬는 시간이 모두 1.5초쯤을 넘지 않는다
-        lag = Math.min(900, Math.max(0, t.length * (sp - 22)) + (t.split('…').length - 1) * rest * sp); }
+      if (pc) { sp = Math.max(5, Math.round(sp * pc[0])); if (pc[1]) rest = Math.min(6 + Math.round(80 / sp), Math.max(2, Math.round(1500 / (sp * Math.max(1, t.split('…').length - 2))))); }   // 쉼이 많은 줄은 쉼마다 짧게 쉬어, 한 줄에서 쉬는 시간이 모두 1.5초쯤을 넘지 않는다
+      lag = Math.min(60, t.length) * sp + Math.min(900, (t.split('…').length - 1) * rest * sp) + 150;
       var every = tk ? Math.max(1, Math.round(tk.gap / sp)) : 0, tn = -99, sv0 = SV;   // every 글자마다 한 번(띄어쓰기·문장부호는 쉰다)
       var dl = l.del ? fill(l.del) : '', dp = 0, dw = 0; SV.rub = !!dl;   // del: 먼저 적혔다가 지워지는 글. 상태창이 하려다 못 한 말이다(까닭은 진엔딩에서 밝혀진다)
       var iv = SV.typing = setInterval(function () {
@@ -1118,14 +1118,14 @@
           };
         });
       };
-      if (quick) SV.showOpts(); else if (!SV.nu) setTimeout(SV.showOpts, Math.min(1400, t.length * 22 + 200) + lag);
+      if (quick) SV.showOpts(); else if (!SV.nu) setTimeout(SV.showOpts, lag);
     }
-    if (SV.nu && !(quick && l.opts && l.opts.length)) readHold(l, t);
+    if (SV.nu && !(quick && l.opts && l.opts.length)) readHold(l, t, typed ? 0 : t.length * typeMs());
     nextBtn();
   }
   function autoNext() { if (SV && SV.auto && !SV.nu && !(SV.q[SV.i].opts)) setTimeout(function () { if (HELP) return autoNext(); if (SV && SV.auto && !SV.typing && !$('#choices').innerHTML) next(); }, 1300); }
   var TAPT = 0;   // 두 번 연달아 눌린 것(0.14초 안)은 한 번으로 친다: 글을 다 띄우려던 손이 다음 말까지 넘겨 버리지 않게
-  $('#story').addEventListener('click', function (e) { if ((SV && SV.game) || e.target.closest('.skip') || e.target.closest('#choices button')) return; if ($('#choices').innerHTML) return; if (e.isTrusted) { if (Date.now() - TAPT < 140) return; TAPT = Date.now(); } SND.unlock(); if (flowOn() && SV.lock) return flowTip(); if (!SV) return; var nb = e.target.closest('#snext'); if (nb) nb.blur(); if (nb || SV.typing || SV.wait || (DEV && window.__quick)) return next(); nudge(); });   // 찍히는 중이면 한꺼번에 띄우고, 다 나온 말은 「넘기기」로만 넘어간다
+  $('#story').addEventListener('click', function (e) { if ((SV && SV.game) || e.target.closest('.skip') || e.target.closest('#choices button')) return; if ($('#choices').innerHTML) return; if (e.isTrusted) { if (Date.now() - TAPT < 140) return; TAPT = Date.now(); } SND.unlock(); if (!SV) return; var nb = e.target.closest('#snext'); if (nb) nb.blur(); if (nb || SV.typing || SV.wait || (DEV && window.__quick)) return next(); nudge(); });   // 찍히는 중이면 한꺼번에 띄우고, 다 나온 말은 「넘기기」로만 넘어간다
   $('#slog').onclick = function (e) { e.stopPropagation(); logOpen(); };
   $('#sfast').onclick = function (e) { e.stopPropagation(); SND.unlock(); skipAhead(); };
   $('#sout').onclick = function (e) { e.stopPropagation(); goBack(); };
@@ -1919,7 +1919,7 @@
     if (n === 1) return battle({ owner: 'boss', strong: true, story: true, boss: true, onWin: after(), intro: '‘백지’가 빈 시험지를 펼친다.' });
     /* 보다가 나갔다 온 것이면 그때 나온 사람들 그대로 잇는다(인연이 같은 사람끼리는 고를 때마다 섞이므로 다시 고르지 않는다. 스무 줄은 다섯 명이 정해져 있던 예전 판의 장면이라 새로 엮는다) */
     var rs = S.rs, on = rs && /^16\|2\|/.test(rs.key) && Array.isArray(rs.q) && rs.q.length > 20;
-    return story(on ? rs.q : endScene(), function () { S.cleared = true; S.ch = 17; S.node = 0; addChalk(100); save(); credits(); }, { chip: '에필로그', bg: 'night', music: 'story', pets: { me: 2 }, rc: 'me|2', flow: true });   // "맨처음 시작이랑 맨마지막 엔딩들은 못넘어가게 유지하고."(2026-12-29): 진엔딩처럼 저절로 흐른다
+    return story(on ? rs.q : endScene(), function () { S.cleared = true; S.ch = 17; S.node = 0; addChalk(100); save(); credits(); }, { chip: '에필로그', bg: 'night', music: 'story', pets: { me: 2 }, rc: 'me|2', flow: true });   // "맨처음 시작이랑 맨마지막 엔딩들은 못넘어가게 유지하고."(2026-12-29): 처음 볼 때는 건너뛸 수 없다
   }
   /* 사이의 깊이(엔딩과 마지막 전투의 말): 0 인연 80 앞 · 1 80부터 · 2 140부터. 이야기만 따라가면 친구는 많아야 60이라 그 위는 이야기 밖에서 함께한 만큼이다. */
   function endTier(id) { var b = bond(id); return b >= 140 ? 2 : b >= 80 ? 1 : 0; }
@@ -1982,6 +1982,14 @@
   /* 놀이: 큰 화면 하나를 만들고 끝나면 거둔다. 도중에 설정이나 나가기 창이 뜨면 멈춰 있다 */
   function tBox(c) { var box = document.createElement('div'); box.className = 'mg ' + c; $('#story').appendChild(box); return box; }
   function deep(x) { if (typeof x === 'string') return fill(x); if (Array.isArray(x)) return x.map(deep); if (x && typeof x === 'object') { var o = {}; Object.keys(x).forEach(function (k) { o[k] = deep(x[k]); }); return o; } return x; }
+  /* 놀이 화면의 「넘기기」. set('wait') 흐리게, set('') 켜짐, set('off') 감춤. 켜졌을 때 누르거나 Enter · Space 면 go, 다른 곳을 누르면 단추가 튄다 */
+  function tNext(box, go) {
+    var b = document.createElement('button'); b.className = 'snx off'; b.setAttribute('aria-label', '다음으로 넘기기'); b.innerHTML = '넘기기<i></i>'; box.appendChild(b);
+    function press() { if (b.className.replace(' nud', '') !== 'snx' || tPaused() || !box.isConnected) return; SND.unlock(); go(); }
+    b.onclick = function (e) { e.stopPropagation(); press(); }; box.addEventListener('click', function (e) { if (b.className === 'snx' && !e.defaultPrevented) nudge(b); });
+    document.addEventListener('keydown', function kd(e) { if (!box.isConnected) return document.removeEventListener('keydown', kd); if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat || b.className !== 'snx') return; e.preventDefault(); press(); });
+    return function (s) { b.className = 'snx' + (s ? ' ' + s : ''); };
+  }
   function tPaused() { return HELP || document.hidden || !!document.querySelector('#stage .modal'); }
   function tEnv() {
     return {
@@ -1995,8 +2003,8 @@
   function seatPose(q) { return q[4].length > 1 && rival() === 'c16' ? q[4].charAt(1) : q[4].charAt(0); }
   function tReady(k) {
     if (!TWK) TWK = WKF(tEnv()); var ids = D.chars.map(function (c) { return c.id; });
-    if (k === 'open') {   // 내 모습만 기다린다. 그만두는 친구들의 얼굴, 단톡의 작은 얼굴, 친구들의 등은 문제집과 편지가 나오는 동안 받아 둔다
-      var J0 = TWK.sprite('me', stand(S.av, 0), 'kr', '#ffffff'); J0.then(function () { TWK.load('img/end/av.webp'); return Promise.all(EX.start.film.filter(function (b) { return b[1] === 'quit'; }).map(function (b) { return TWK.bust(b[2].who); })); }).then(function () { ids.forEach(function (id) { TWK.sprite(id, stand(id, 0), 'ks', colorOf(id)); }); });
+    if (k === 'open') {   // 내 모습만 기다린다. 단톡의 작은 얼굴과 친구들의 등은 문제집과 편지가 나오는 동안 받아 둔다
+      var J0 = TWK.sprite('me', stand(S.av, 0), 'kr', '#ffffff'); J0.then(function () { return TWK.load('img/end/av.webp'); }).then(function () { ids.forEach(function (id) { TWK.sprite(id, stand(id, 0), 'ks', colorOf(id)); }); });
       return Promise.race([J0, new Promise(function (ok) { setTimeout(ok, 5000); })]).then(function () { return {}; });
     }
     var jobs = [], me = { walk: 'krwnb', come: 'h', last: 'hn' }[k], rv = { walk: 'hnk' }[k], ex = {};
@@ -2012,7 +2020,7 @@
   }
   var TPLAY = {
     play: function (l, done, ep) {
-      var X = EX.truth, k = l.k, op = k === 'open', calm = !op && (flowOn() || SV.replay) && !(DEV && window.__quick), box = tBox('wk' + (op ? ' opn' : '')), T = deep(op ? EX.start.film : X.play[k]), rep = SV.replay || op, m = /^(\w+)\|(\d+)$/.exec(S.tw || ''), from = !rep && m && m[1] === k ? +m[2] : 0;
+      var X = EX.truth, k = l.k, op = k === 'open', box = tBox('wk' + (op ? ' opn' : '')), T = deep(op ? EX.start.film : X.play[k]), rep = SV.replay || op, m = /^(\w+)\|(\d+)$/.exec(S.tw || ''), from = !rep && m && m[1] === k ? +m[2] : 0;
       box.innerHTML = '<div class="wkload">…</div>';
       tReady(k).then(function (ex) {
         if (ep !== EP || !box.isConnected) return; box.innerHTML = '';
@@ -2021,14 +2029,14 @@
           base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id] + 1, side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0] + 1; }), seats: X.seats.map(function (q, i) { return { key: q[0], x: q[1], y: q[2], h: q[3], po: seatPose(q), p: i * 1.7 }; }) } };
         if (op || k === 'end') { DD.base = { av: S.av, rv: rv, ids: ids, lost: { rv: X.lost }, cols: { rv: colorOf(rv) } }; ids.forEach(function (id) { DD.base.cols[id] = colorOf(id); DD.base.lost[id] = EX.start.lost[id]; }); }
         if (op) DD.chat = deep(EX.start.chat); if (k === 'end') { DD.base.talk = deep(X.talk).map(function (q) { var id = whoId(q[0]); return [q[0], q[1], [given(id), colorOf(id)]]; }); DD.base.mt = S.tl || ''; } DD.base.pic = ex.pic;
-        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op || calm, calm: calm, brisk: k !== 'roof' && k !== 'end', lock: op && !SV.replay, still: op, slow: !op && !calm && slowRead(), save: function (v) { S.tl = v; save(); }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; if (k === 'end') box.classList.add('bye'); else box.remove(); done([]); });      // 맨 끝의 제목 화면은 마지막 창 뒤에 그대로 남는다(truthEnd 가 거둔다)
+        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op, next: !op, calm: !op, lock: op && !SV.replay, pace: op ? 1.3 : 1, slow: slowRead(), save: function (v) { S.tl = v; save(); }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; if (k === 'end') box.classList.add('bye'); else box.remove(); done([]); });      // 맨 끝의 제목 화면은 마지막 창 뒤에 그대로 남는다(truthEnd 가 거둔다)
         if (DEV) window.__wk = P;
       });
     },
     /* 단톡: 말풍선이 하나씩 올라온다. 손가락으로 밀면 앞의 말을 되돌아보고, 되돌아보는 동안에는 새 말이 오지 않는다. 아래 단추나 화면을 누르면 맨 아래로 돌아온다.
-       읽을 만한 빠르기로 오고 눌러도 빨라지지 않는다. 다 오면 저절로 닫힌다. 다시 볼 때는 「건너뛰기」로 바로 닫을 수 있다 */
+       읽을 만한 빠르기로 오고, 다 오면 「넘기기」가 켜진다. 처음 볼 때는 눌러도 빨라지지 않는다. 다시 볼 때는 「건너뛰기」로 바로 닫을 수 있다 */
     chat: function (l, done, ep) {
-      var X = EX.truth, box = tBox('wk tk'), all = l.k === 'eve', L = X.chat[l.k], n = 0, t = 0, last = Date.now(), fast = 0, end = 0, typing = false, flow = flowOn(), slow = slowRead() || flow, stick = true, hand = false;
+      var X = EX.truth, box = tBox('wk tk'), all = l.k === 'eve', L = X.chat[l.k], n = 0, t = 0, last = Date.now(), fast = 0, end = 0, typing = false, slow = slowRead(), stick = true, hand = false;
       box.innerHTML = '<div class="tkh"><b>별똥별 1개 본 사람들</b><span>16</span></div><div class="tkb" tabindex="0"></div><button class="tkd" aria-label="맨 아래로" hidden>▼</button>' + (SV.replay ? '<div class="wks"><button>건너뛰기</button></div>' : ''); var skb = box.querySelector('.wks button'); if (skb) skb.onclick = function (e) { e.stopPropagation(); if (end > 2) return; end = 3; box.remove(); done(); }; var body = box.querySelector('.tkb'), dn = box.querySelector('.tkd');
       if (!all) { X.chat.eve.forEach(function (q) { add(q, 0, true); }); body.style.scrollBehavior = 'auto'; low(); body.style.scrollBehavior = ''; }
       function low() { stick = true; hand = false; dn.hidden = true; box.classList.remove('upw'); body.scrollTop = body.scrollHeight; }
@@ -2036,38 +2044,41 @@
       ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'keydown'].forEach(function (k) { body.addEventListener(k, function () { hand = true; }, { passive: true }); });
       body.addEventListener('scroll', function () { if (!hand) return; stick = body.scrollHeight - body.scrollTop - body.clientHeight < 40; dn.hidden = stick; box.classList.toggle('upw', !stick); });
       dn.onclick = function (e) { e.stopPropagation(); low(); };
-      box.addEventListener('click', function () { if (tPaused()) return; if (!stick) return low(); if (!end) { if (!slow) fast = 1; return; } if (end !== 2 || flow) return; end = 3; box.remove(); done(); });
+      box.addEventListener('click', function (e) { if (tPaused()) return; if (!stick) { e.preventDefault(); return low(); } if (!end && !slow) fast = 1; }); var nb = tNext(box, function () { if (end !== 2) return; end = 3; box.remove(); done(); }); nb('wait');
       var iv = setInterval(function () {
         if (ep !== EP || !box.isConnected) { clearInterval(iv); return; } var now = Date.now(), dt = Math.min(200, now - last); last = now; if (box.scrollTop) box.scrollTop = 0; if (tPaused() || end || !stick) return; t += dt;
         var need = fast ? 260 : !n ? 500 : slow ? Math.min(2600, 500 + L[n - 1][1].length * 50) : Math.min(1500, 520 + L[n - 1][1].length * 22);
         if (all && n === L.length - 1 && !typing) { typing = true; var ty = document.createElement('div'); ty.className = 'tkt'; ty.textContent = X.typing; body.appendChild(ty); low(); t = fast ? -300 : -1500; return; }
         if (t < need) return; t = 0; if (typing) { var q = body.querySelector('.tkt'); if (q) q.style.display = 'none'; }
-        add(L[n], all, false); SND.sfx('pop', 1 + (n % 3) * .04, .5); n++; if (n >= L.length) { end = 1; setTimeout(shut, Math.max(700, slow ? readMs(L[n - 1][1].length) + 300 : 0)); }
+        add(L[n], all, false); SND.sfx('pop', 1 + (n % 3) * .04, .5); n++; if (n >= L.length) { end = 1; setTimeout(shut, 700); }
       }, 50);
-      function shut() { if (!box.isConnected || end > 1) return; end = 2; if (flow) return later(); var h = document.createElement('div'); h.className = 'wkh on ar'; h.textContent = '▼'; box.appendChild(h); }
-      function later() { var w = 0, was = Date.now(), iv2 = setInterval(function () { if (ep !== EP || !box.isConnected) { clearInterval(iv2); return; } var now = Date.now(); if (!stick || tPaused()) w = 0; else w += Math.min(200, now - was); was = now; if (w < flowMs(14)) return; clearInterval(iv2); end = 3; box.remove(); done(); }, 60); }      // 되돌아보는 동안에는 닫히지 않는다
+      function shut() { if (!box.isConnected || end > 1) return; end = 2; nb(''); }
       if (DEV) window.__chat = function () { while (n < L.length) { add(L[n], all, true); n++; } end = 1; shut(); };
     },
-    /* 뜯긴 장을 제자리에: 끌어다 놓거나 한 번 누르면 맞는다 */
+    /* 뜯긴 장을 제자리에: 끌어다 놓거나 한 번 누르면 맞는다. 맞은 다음에는 그 장이 크게 보이고, 다 읽고 「넘기기」를 누르면 파랗게 밝아지며 닫힌다.
+       "노트 제자리에 가져다 놓는 활동에서 글 읽을 수 있게 넘기기 버튼을 넣어."(2026-12-29) */
     page: function (l, done, ep) {
-      var box = tBox('wk pg'); box.innerHTML = '<div class="pgb"><div class="pgl"><p>2027년 11월 10일</p><p>' + esc(EX.truth.pages.c11[0]) + '</p></div><div class="pgr"></div><i class="pgs"></i></div><div class="pgt"><p class="tx">' + EX.truth.torn.map(esc).join('<br>') + '</p><p>' + esc(fill('{me0}')) + '</p></div><div class="wkh on">종이를 제자리로 옮긴다</div>';
-      var pg = box.querySelector('.pgt'), sl = box.querySelector('.pgr'), id = null, x0, y0, dx = 0, dy = 0, mv = 0, ok = false; SND.sfx('note');
+      var box = tBox('wk pg'); box.innerHTML = '<div class="pgz"><div class="pgb"><div class="pgl"><p>2027년 11월 10일</p><p>' + esc(EX.truth.pages.c11[0]) + '</p></div><div class="pgr"></div><i class="pgs"></i></div><div class="pgt"><p class="tx">' + EX.truth.torn.map(esc).join('<br>') + '</p><p>' + esc(fill('{me0}')) + '</p></div></div><div class="wkh on">종이를 제자리로 옮긴다</div>';
+      var pg = box.querySelector('.pgt'), sl = box.querySelector('.pgr'), id = null, x0, y0, dx = 0, dy = 0, mv = 0, ok = false, zm = box.querySelector('.pgz'); SND.sfx('note');
+      var nb = tNext(box, function () { nb('off'); box.classList.add('blue'); SND.sfx('sys'); setTimeout(function () { if (ep !== EP || !box.isConnected) return; box.remove(); done(); }, 1300); });
+      /* 맞춘 장을 화면 너비에 맞게 키운다: 위 단추 줄과 「넘기기」 사이에 다 들어오는 만큼만 */
+      function zoom() { var b = box.getBoundingClientRect(), r = pg.getBoundingClientRect(), t = 48, e = 66, k = Math.min((b.width - 20) / r.width, (b.height - t - e) / r.height); zm.style.transform = 'translate(' + (b.width / 2 - (r.left - b.left + r.width / 2) * k) + 'px,' + (t + (b.height - t - e) / 2 - (r.top - b.top + r.height / 2) * k) + 'px) scale(' + k + ')'; box.querySelector('.wkh').className = 'wkh'; }
       function put(sm) { pg.style.transition = sm ? 'transform .35s' : 'none'; pg.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + (sm === 2 ? 0 : -5) + 'deg)'; }
       function gap() { var a = pg.getBoundingClientRect(), b = sl.getBoundingClientRect(); return [b.left + b.width / 2 - a.left - a.width / 2, b.top + b.height / 2 - a.top - a.height / 2]; }
-      function snap() { if (ok) return; ok = true; var g = gap(); dx += g[0]; dy += g[1]; put(2); SND.sfx('card'); setTimeout(function () { if (ep !== EP) return; pg.classList.add('fit'); box.classList.add('blue'); SND.sfx('sys'); }, 380); setTimeout(function () { if (ep !== EP || !box.isConnected) return; box.remove(); done(); }, 1700); }
+      function snap() { if (ok) return; ok = true; var g = gap(); dx += g[0]; dy += g[1]; put(2); SND.sfx('card'); setTimeout(function () { if (ep !== EP || !box.isConnected) return; pg.classList.add('fit'); setTimeout(zoom, 420); }, 380); setTimeout(function () { if (ep === EP && box.isConnected) nb(''); }, 1750); }
       put();
       pg.addEventListener('pointerdown', function (e) { if (ok || id !== null || tPaused()) return; e.preventDefault(); id = e.pointerId; x0 = e.clientX - dx; y0 = e.clientY - dy; mv = 0; try { pg.setPointerCapture(id); } catch (er) { } });
       pg.addEventListener('pointermove', function (e) { if (e.pointerId !== id || ok) return; mv += 1; dx = e.clientX - x0; dy = e.clientY - y0; put(); });
       var up = function (e) { if (e.pointerId !== id) return; id = null; if (ok) return; var g = gap(), near = Math.abs(g[0]) < 70 && Math.abs(g[1]) < 80; if (near || mv < 4) snap(); else put(1); };
-      pg.addEventListener('pointerup', up); pg.addEventListener('pointercancel', up); pg.tabIndex = 0; pg.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); snap(); } }); pg.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      pg.addEventListener('pointerup', up); pg.addEventListener('pointercancel', up); pg.tabIndex = 0; pg.addEventListener('keydown', function (e) { if (!ok && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); snap(); } }); pg.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       if (DEV) window.__page = snap;
     },
-    /* 똑같은 쪽지 2장 */
+    /* 똑같은 쪽지 2장: 나란히 놓였다가 겹쳐진다 */
     two: function (l, done, ep) {
-      var X = EX.truth, t = fill(X.postit), box = tBox('wk tw'), k = 0, flow = flowOn(), slow = slowRead() || flow, go = false; box.innerHTML = '<div class="tws"><div class="wkpo on a">' + esc(t) + '</div><div class="wkpo on b">' + esc(t) + '</div></div><div class="wkt on n"></div><div class="wkh ar">▼</div>';
-      var tx = box.querySelector('.wkt'), ar = box.querySelector('.wkh'); SND.sfx('card'); function show2() { var s = fill(X.two[k]); go = !slow; ar.className = 'wkh ar'; setTimeout(function () { if (!box.isConnected || k > 90) return; go = true; if (flow) return tap(); ar.className = 'wkh on ar'; }, flow ? flowMs(s.length, 1) : slow ? readMs(s.length) + 400 : 300); tx.innerHTML = fill(X.two[k]).split('\n').map(function (r) { return '<span class="wkln">' + glue(esc(r)) + '</span>'; }).join(''); } setTimeout(function () { if (box.isConnected) { show2(); k = 1; } }, 900);
-      function tap() { if (tPaused()) { if (flow) setTimeout(tap, 300); return; } if (!k || !go || !box.isConnected) return; if (k < X.two.length) { show2(); k++; box.querySelector('.tws').classList.add('on'); return; } if (k > 90) return; k = 99; box.remove(); done(); }
-      box.addEventListener('click', function () { if (!flow) tap(); });
+      var X = EX.truth, t = fill(X.postit), box = tBox('wk tw'), k = -1; box.innerHTML = '<div class="tws"><div class="wkpo on a">' + esc(t) + '</div><div class="wkpo on b">' + esc(t) + '</div></div><div class="wkt n"></div>';
+      var tx = box.querySelector('.wkt'), nb = tNext(box, function () { nb('wait'); tx.classList.remove('on'); setTimeout(function () { if (ep !== EP || !box.isConnected) return; if (k + 1 < X.two.length) say(); else { box.remove(); done(); } }, 280); }); SND.sfx('card');
+      function say() { var s = fill(X.two[++k]), me = k; tx.innerHTML = s.split('\n').map(function (r) { return '<span class="wkln">' + glue(esc(r)) + '</span>'; }).join(''); tx.classList.add('on'); if (k) box.querySelector('.tws').classList.add('on'); nb('wait'); setTimeout(function () { if (box.isConnected && k === me) nb(''); }, Math.max(k ? 1100 : 0, s.length * typeMs())); }      // 한꺼번에 뜨는 글이라, 찍혔다면 걸렸을 시간이 지나야 켜진다
+      setTimeout(function () { if (ep === EP && box.isConnected) say(); }, 900);
     }
   };
 
