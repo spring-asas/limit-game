@@ -2858,7 +2858,7 @@
   var RLV = [{ n: '몸풀기', t: [1, 1, 1], pace: 2 }, { n: '기본기', t: [2, 1, 2], pace: 1.6 }, { n: '맞수', t: [2, 2, 2], pace: 1.2 }, { n: '진검승부', t: [3, 3, 3], free: 1 }, { n: '한 수 위', t: [4, 4, 4], free: 1 }, { n: '끝장', t: [5, 5, 5], free: 1 }], DUT = { 1: 20, 2: 30 }, DTN = { 1: '암산', 2: '개념', 3: '계산', 4: '기출 3점', 5: '기출 4점' }, DST = [1, 2, 2], RDB = [3, 3, 4, 5, 6, 8];   // RDB: 따로 하는 승부의 단계마다 이겼을 때의 인연
   function rivalPage() {
     var r = rivalDef(), top = S.rvl || 0, g = given(r.id);
-    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">3문제 가운데 2판을 먼저 따면 이긴다. 1~3단계는 눈으로 보고 암산으로 풀리는 문제를 ' + esc(g) + '보다 먼저 푸는 승부이고, 단계가 오를수록 ' + esc(g) + '의 풀이가 빨라진다. 4단계부터는 써서 푸는 문제와 수능 기출이라 시간제한이 없다. 한 단계를 이기면 다음 단계가 열리고, 처음 이긴 단계마다 ' + esc(g) + '의 옷을 한 벌 받는다.</p><div class="kv" style="margin:0 16px 8px"><span>전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div><div class="rlvs">' +
+    var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">3문제 가운데 2판을 먼저 따면 이긴다. 1~3단계는 눈으로 보고 암산으로 풀리는 문제를 ' + esc(g) + '보다 먼저 푸는 승부이고, 단계가 오를수록 ' + esc(g) + '의 풀이가 빨라진다. 4단계부터는 써서 푸는 문제와 수능 기출이라 시간제한이 없다. 한 단계를 이기면 다음 단계가 열리고, 처음 이긴 단계마다 ' + esc(g) + '의 옷을 한 벌 받는다.</p><div class="kv" style="margin:0 16px 8px"><span>전적</span><b>' + S.duel.W + '승 ' + S.duel.L + '패</b></div>' + (r.memo ? '<p class="rmemo" style="margin:2px 16px 10px;padding:7px 12px;background:var(--paper);color:#2a2440;font-family:LimitPen,LimitHand,cursive;font-size:21px;line-height:1.25;transform:rotate(-.5deg)">' + esc(fill(r.memo[dband() - 1])) + '</p>' : '') + '<div class="rlvs">' +
       RLV.map(function (L, i) {
         var k = i + 1, won = k <= top, open = k <= top + 1;
         return '<button class="rlv' + (won ? ' won' : open ? ' open' : ' lock') + '" data-l="' + k + '"><b>' + k + '단계 · ' + L.n + '</b><span>' + (L.free ? DTN[L.t[0]] + ' 3문제 · 시간제한 없음' : L.t.map(function (t) { return DTN[t] + ' ' + Math.round(DUT[t] * L.pace) + '초'; }).join(' · ')) + '</span><em>' + (won ? '✓ 이김 · 다시 겨루기' : open ? (owns(r.id, k) ? '이기면 다음 단계가 열린다' : '이기면 옷 「' + esc((OUT[r.id] || {})[k] || '') + '」') : (k - 1) + '단계를 이기면 열린다') + '</em></button>';
@@ -2867,8 +2867,13 @@
     el.querySelectorAll('[data-l]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.l; if (k > (S.rvl || 0) + 1) { toast((k - 1) + '단계를 먼저 이겨야 한다'); return; } SND.sfx('tap'); duel(r, 15, rivalPage, k); }; });
   }
   var DSCOPE = '전체';   // 승부에서 마지막으로 고른 문제 범위
+  /* 승부 때 라이벌이 하는 말은 이야기의 때에 따라 달라진다(2026-12-29): 5장까지 · 6~11장 · 12장부터(노트를 본 날을 털어놓은 뒤) · 찢긴 장을 편 뒤.
+     뒤로 갈수록 챙기는 말과 ‘아직 안 한 말’이 섞이고, 결과 밑에 라이벌의 몸짓 한 줄(duelNar)이 붙는다. 방금 한 말은 바로 다시 하지 않는다. */
+  var DLAST = {};
+  function dband() { return S.tr ? 4 : S.cleared || S.ch > 11 ? 3 : S.ch > 5 ? 2 : 1; }
+  function dpick(r, k) { var b = dband(), a = (b > 1 && r[k + b]) || (k === 'duelNar' ? null : r[k]), key = r.id + k + b, i; if (!a || !a.length) return ''; i = Math.floor(Math.random() * a.length); if (a.length > 1 && i === DLAST[key]) i = (i + 1) % a.length; DLAST[key] = i; return a[i]; }
   function duel(r, ch, done, lv) {
-    var LV = lv ? RLV[lv - 1] : null, FREE = !!(LV && LV.free), pace = LV ? (LV.pace || 1) : 2.2 - (Math.min(ch, 15) - 1) * (1 / 14), DT = DUT, round = 0, me = 0, rv = 0, scope = DSCOPE, KLV = LV && LV.t[0] >= 4 ? LV.t[0] : 0, kused = {}, askLine = fill(r.duelAsk[Math.floor(Math.random() * r.duelAsk.length)]);
+    var LV = lv ? RLV[lv - 1] : null, FREE = !!(LV && LV.free), pace = LV ? (LV.pace || 1) : 2.2 - (Math.min(ch, 15) - 1) * (1 / 14), DT = DUT, round = 0, me = 0, rv = 0, scope = DSCOPE, KLV = LV && LV.t[0] >= 4 ? LV.t[0] : 0, kused = {}, askLine = fill(dpick(r, 'duelAsk'));
     show('battle'); tune('tense', r.id); setBackdrop('class');
     var el = $('#battle');
     function top() {
@@ -2888,10 +2893,11 @@
     }
     function finish() {
       var won = me > rv; SND.bgm(null); SND.sfx(won ? 'win' : 'lose'); if (won) S.duel.W++; else S.duel.L++; var first = !!(LV && won && lv > (S.rvl || 0)); if (first) S.rvl = lv; grantPlayerOutfits(); addChalk(LV ? (won ? 6 + 2 * lv : 2) : won ? 15 : 5); addBond(r.id, LV ? (won ? RDB[lv - 1] : 1) : won ? SB.dw : SB.dl); save();
-      var lines = won ? r.duelWin : r.duelLose;
-      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + (won ? '승리!' : '패배') + '</b> · 전적 ' + S.duel.W + '승 ' + S.duel.L + '패</div><div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(fill(lines[Math.floor(Math.random() * lines.length)])) + '</div>' + (first ? '<div class="line" style="font-size:14px;color:var(--chalk)">' + lv + '단계를 처음 이겼다. ' + (lv < 6 ? (lv + 1) + '단계가 열렸다.' : '마지막 단계까지 이겼다.') + '</div>' : '') + '<div style="padding:12px;margin-top:auto"><button class="btn y" id="dok" style="width:100%">계속</button></div>';
+      var said = fill(dpick(r, won ? 'duelWin' : 'duelLose')), seen = fill(dpick(r, 'duelNar'));
+      el.innerHTML = top() + '<div class="line" style="font-size:15px"><b>' + (won ? '승리!' : '패배') + '</b> · 전적 ' + S.duel.W + '승 ' + S.duel.L + '패</div><div class="line" style="font-size:15px"><b>' + esc(r.name) + '</b>: ' + esc(said) + '</div>' + (seen ? '<div class="line" style="font-size:14px;min-height:0;color:var(--dim,#b9b4dc)">' + esc(seen) + '</div>' : '') + (first ? '<div class="line" style="font-size:14px;color:var(--chalk)">' + lv + '단계를 처음 이겼다. ' + (lv < 6 ? (lv + 1) + '단계가 열렸다.' : '마지막 단계까지 이겼다.') + '</div>' : '') + '<div style="padding:12px;margin-top:auto"><button class="btn y" id="dok" style="width:100%">계속</button></div>';
       $('#dok').onclick = function () { done(won); };
     }
+    if (DEV) window.__duel = { fin: function (w) { me = w ? 2 : 0; rv = w ? 0 : 2; round = 2; finish(); } };
     intro();
   }
 
