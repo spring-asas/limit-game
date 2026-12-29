@@ -1589,6 +1589,9 @@
     var un = MG.unit(uid), u = CN[uid], ts = lnTopics(uid), nx = lnNext(uid); if (!S.read) S.read = {};
     if (!S.read[uid]) { S.read[uid] = 1; if (!ts.length) { addChalk(3); toast('새 단원 개념 읽기 · 분필 +3'); } save(); }
     var body = '<div class="lu-hd"><div class="small">' + esc(un.s) + '</div><h2>' + esc(un.n) + '</h2></div>';
+    /* 먼저 알아 둘 것(prereq.js): 이 단원의 카드가 풀이 없이 쓰는 앞 내용. 접혀 있고, 그 과목을 「차근차근」으로 고른 학생에게는 이 단원의 카드를 읽기 시작하기 전까지 펼쳐 둔다(읽기 시작한 뒤에도 펼쳐 있으면 주제 목록이 화면 아래로 밀린다) */
+    var pre = (window.PREREQ || {})[uid], pon = lvAt(uid) === 1 && !ts.some(function (T) { return lnBits(uid, T) & 1; });
+    if (pre && pre.length) body += '<div class="ltys lpre"><div class="lty' + (pon ? ' on' : '') + '"><button class="lty-h"><span class="nm">먼저 알아 둘 것<small>앞에서 배운 내용 ' + pre.length + '가지</small></span><span class="ar"></span></button><div class="lty-b"' + (pon ? '' : ' hidden') + '><ul class="cn-key">' + pre.map(function (x) { return '<li><b>' + esc(x[0]) + '</b> ' + MX.html(x[1]) + '</li>'; }).join('') + '</ul></div></div></div>';
     if (ts.length) body += '<div class="subh">그림으로 배우기 <span class="small">' + lnCount(uid) + '/' + ts.length + '</span></div><div class="lts">' + ts.map(function (T, i) {
       var b = lnBits(uid, T), ok = lnOk(uid, T);
       return '<button class="lt' + (ok ? ' ok' : b & 1 ? ' rd' : '') + (i === nx ? ' nx' : '') + '" data-ti="' + i + '"><i>' + (i + 1) + '</i><span class="nm">' + esc(T.n) + '<small>' + esc(T.s) + '</small></span><span class="st">' + (ok ? '익힘' : b & 1 ? '확인 문제 남음' : '카드 ' + T.cards.length + '장') + '</span></button>'; }).join('') + '</div>';
