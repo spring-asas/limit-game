@@ -1019,7 +1019,7 @@
     var flow = flowOn(), stay = flow ? flowMs(t.length, l.rest) : 0, tail = flow ? flowMs(4, l.rest) : 0; SV.lock = true; $('#sbox').classList.add('nogo');
     var iv = setInterval(function () {
       if (SV !== me || SV.i !== i) { clearInterval(iv); return; }
-      var now = Date.now(), dt = Math.min(250, now - last); last = now; if (HELP || document.hidden || document.querySelector('#stage .modal')) return;
+      var now = Date.now(), dt = Math.min(250, now - last); last = now; if (HELP || document.hidden || (SV.typing && SV.rub) || document.querySelector('#stage .modal')) return;   // rub: 먼저 적힌 말이 지워지는 동안은 읽을 시간에 넣지 않는다
       e += dt; if (SV.typing) { end = e; return; }
       if (flow) { if (op ? e < Math.max(readMs(t.length) * 1.5, end + readMs(4)) : e < Math.max(stay, end + tail)) return; clearInterval(iv); SV.lock = false; rdAdd(l); if (op) SV.showOpts(); else next(); return; }
       if (SV.lock) { if (e < Math.max(readMs(t.length), end + readMs(0) * .83)) return; SV.lock = false; rdAdd(l); if (op) { clearInterval(iv); SV.showOpts(); return; } $('#sbox').classList.remove('nogo'); nextBtn(); }
@@ -1085,11 +1085,11 @@
       if (pc) { sp = Math.max(5, Math.round(sp * pc[0])); if (pc[1]) rest = Math.min(6 + Math.round(80 / sp), Math.max(2, Math.round(1500 / (sp * Math.max(1, t.split('…').length - 2)))));   // 쉼이 많은 줄은 쉼마다 짧게 쉬어, 한 줄에서 쉬는 시간이 모두 1.5초쯤을 넘지 않는다
         lag = Math.min(900, Math.max(0, t.length * (sp - 22)) + (t.split('…').length - 1) * rest * sp); }
       var every = tk ? Math.max(1, Math.round(tk.gap / sp)) : 0, tn = -99, sv0 = SV;   // every 글자마다 한 번(띄어쓰기·문장부호는 쉰다)
-      var dl = l.del ? fill(l.del) : '', dp = 0, dw = 0;   // del: 먼저 적혔다가 지워지는 글. 상태창이 하려다 못 한 말이다(까닭은 진엔딩에서 밝혀진다)
+      var dl = l.del ? fill(l.del) : '', dp = 0, dw = 0; SV.rub = !!dl;   // del: 먼저 적혔다가 지워지는 글. 상태창이 하려다 못 한 말이다(까닭은 진엔딩에서 밝혀진다)
       var iv = SV.typing = setInterval(function () {
         if (SV !== sv0) { clearInterval(iv); return; }   // 장면이 바뀌었으면 이 타이머는 스스로 꺼진다(남의 장면의 글을 건드리지 않는다)
         if (HELP) return;   /* 설정·도움말이 떠 있는 동안에는 글도 멈춘다 */
-        if (dl) { if (dw > 0) { dw--; return; } dp++; el.textContent = dl.slice(0, dp <= dl.length ? dp : 2 * dl.length - dp); if (tk && dp <= dl.length) tickHit(tk, dp - 1); dw = Math.round((dp === dl.length ? 900 : dp < dl.length ? 240 : 160) / sp); if (dp >= 2 * dl.length) { dl = ''; hold = Math.round(700 / sp); } return; }
+        if (dl) { if (dw > 0) { dw--; return; } dp++; el.textContent = dl.slice(0, dp <= dl.length ? dp : 2 * dl.length - dp); if (tk && dp <= dl.length) tickHit(tk, dp - 1); dw = Math.round((dp === dl.length ? 900 : dp < dl.length ? 240 : 160) / sp); if (dp >= 2 * dl.length) { dl = ''; SV.rub = false; hold = Math.round(700 / sp); } return; }
         if (hold > 0) { hold--; return; }
         n += 1; if (jump[n]) n = jump[n]; el.innerHTML = mark(glue(esc(t.slice(0, n)))) + (SV.kp && n < t.length ? '<i class="wkz">' + glue(esc(t.slice(n))) + '</i>' : '');   // kp: 낱말 가운데서 줄을 바꾸지 않는 장면. 아직 안 찍힌 글도 자리를 차지하게 해서 낱말이 줄을 옮겨 다니지 않게 한다
         if (rest && n > 1 && n < t.length && t.charAt(n - 1) === '…') hold = rest;   // 말 가운데의 쉼: 잠깐 멈췄다가 잇는다(줄 첫머리·끝의 … 에서는 멈추지 않는다)
