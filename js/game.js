@@ -1063,7 +1063,7 @@
     box.className = 'box ' + (['sys', 'note', 'note2', 'nar'].indexOf(w) >= 0 ? w : '') + (l.big ? ' big' : '') + (l.opts && l.opts.length ? ' ask' : '');   // ask: 고를 말이 있는 줄. 「넘기기」가 없으니 그 자리를 비워 두지 않는다
     var id = whoId(w), typed = !(SV.fast || l.big || (l.tell && !(S.gd & GDB[l.tell]) && guide())), tk = typed ? tickOf(w, id, t) : null;
     if (id) {
-      nm.textContent = w === 'me' ? '나' : w === 'fu' ? '처음의 나' : nameOf(id); nm.style.background = w === 'me' ? '#fff' : w === 'fu' ? '#9fd8f2' : colorOf(id);
+      nm.textContent = w === 'me' ? '나' : w === 'fu' ? '처음의 나' : nameOf(id); nm.style.background = w === 'me' ? '#fff' : w === 'fu' ? '#dfe9fb' : colorOf(id);
       setWho(id, l.e, w === 'fu');
       who.className = 'who' + (w === 'me' ? ' me' : w === 'fu' ? ' fu' : '') + (SV.last !== id || (SV.lw === 'fu') !== (w === 'fu') ? ' bump' : ''); who.style.filter = '';
       SV.last = id; if (!tk || !(SND.has(tk.n) || SND.has('tick'))) SND.sfx('talk');       // 글자 소리가 나는 줄은 그 소리가 말소리를 대신한다(글자 소리를 아직 못 받았으면 예전처럼 한 번)
@@ -1996,7 +1996,7 @@
     return {
       SND: SND, DEV: DEV, paused: tPaused, esc: esc, html: function (t) { return glue(esc(t)); }, speed: function () { return S.opt.speed === 2 ? 9 : S.opt.speed === 0 ? 38 : 24; },
       tick: function (k, t) { return tickOf(k === 'say' ? 'me' : k, k === 'nar' ? null : k === 'sys' || k === 'note' ? null : whoId(k), t); }, hit: function (tk, i) { tickHit(tk, i); },
-      who: function (w) { var id = whoId(w); return { id: id, name: w === 'me' ? '나' : w === 'fu' ? '처음의 나' : nameOf(id), color: w === 'me' ? '#ffffff' : w === 'fu' ? '#9fd8f2' : colorOf(id), vo: (VOICE[id] || VOICE0)[0] }; },
+      who: function (w) { var id = whoId(w); return { id: id, name: w === 'me' ? '나' : w === 'fu' ? '처음의 나' : nameOf(id), color: w === 'me' ? '#ffffff' : w === 'fu' ? '#dfe9fb' : colorOf(id), vo: (VOICE[id] || VOICE0)[0] }; },
       mus: function (n) { SND.duck(1); if (n === 'hush') SND.bgm(null); else SND.bgm('true', n); }, pre: function (n) { SND.pre('true', n); }, pos: function (n) { return SND.pos('true', n); }, sound: function () { return S.opt.bgm !== false && SND.on(); }
     };
   }
