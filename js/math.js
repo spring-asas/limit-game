@@ -2312,7 +2312,9 @@
   // 수능 과목의 단원이 풀이 없이 쓰는 앞 내용만 다룬다(2026-12-30 "공통수학1,2와 중학수학 기본 개념도 모르는 애들도").
   // UNITS 에는 넣지 않는다: 전투의 범위 · 러시 · 탑 · 기출 · 약점 표에 섞이지 않는다. 개념 공부의 「기초 다지기」와 「기초부터」 수준에서만 쓴다.
   // 원본은 tools/basics/z_gens.js (python3 tools/basics/patch_z.py 가 여기에 끼운다). 이 구간을 직접 고치지 말 것.
-  var ZUNITS = [{ id: 'Z1', s: '기초', n: '중학 수학' }, { id: 'Z2', s: '기초', n: '공통수학1' }, { id: 'Z3', s: '기초', n: '공통수학2' }];
+  var ZUNITS = [{ id: 'Z1', s: '기초', n: '중학 수학' }, { id: 'Z2', s: '기초', n: '공통수학1' }, { id: 'Z3', s: '기초', n: '공통수학2' },
+    { id: 'X0', s: '심화', n: '문제를 푸는 생각의 흐름' }, { id: 'X1', s: '심화', n: '대수 실전' }, { id: 'X2', s: '심화', n: '미적분Ⅰ 실전' }, { id: 'X3', s: '심화', n: '확률과 통계 실전' }];   // X 는 심화 · 실전(문제 유형 없이 카드만)
+  ZUNITS.forEach(function (u) { G[u.id] = G[u.id] || []; });
   var Yz = v('y');
   function zn(n) { return n < 0 ? par(sg(n)) : String(n); }                    // 음수만 괄호에: (−3)
   function zpt(x, y) { return '(' + sg(x) + ', ' + sg(y) + ')'; }             // 점의 좌표
@@ -3009,6 +3011,261 @@
     sol = t === 1 ? [nm + ' 의 성분은 ' + AV + ' 의 행과 ' + BV + ' 의 열에서 차례대로 곱해서 더한 값이다.', nm + ' = ' + zmt(P), '모든 성분의 합은 ' + sg(val)]
       : [(t === 2 ? AV + sup(2) + ' = ' + AV + AV + ' 이다. ' : '') + par((i0 + 1) + ', ' + (j0 + 1)) + ' 성분은 앞 행렬의 제' + (i0 + 1) + '행 ' + par(row) + ' 과 뒤 행렬의 제' + (j0 + 1) + '열 ' + par(colm) + ' 을 차례대로 곱해서 더한 값이다.', calc + ' = ' + sg(val)];
     return { q: q, a: String(val), p: { A: A, B: B, t: t, i: i0, j: j0 }, hint: hint, sol: sol };
+  });
+  // ── Z2 공통수학1 보충(2026-12-30 민우 "세제곱 또다른 식도 넣어. 그리고 절댓값 포함 부등식에서 절댓값 2개 있는 경우도 다뤄. … 교과서에 있는 모든 개념과 유형은 다뤄져야해.") ──
+  var zY = v('y'), zX4 = X + sup(4), zK = v('k'), zVa = v('a'), zB = v('b'), zOm = 'ω';
+  function zco(c, x) { return (Math.abs(c) === 1 ? (c < 0 ? M : '') : sg(c)) + x; }   // 계수 c 와 문자: 1x → x, −1x → −x
+  function zpc(c, x) { return (c < 0 ? ' ' + M + ' ' : ' + ') + (Math.abs(c) === 1 ? '' : Math.abs(c)) + x; }   // 이어 붙이는 항: + 2x, − x
+  add('Z2', 'pvar', 2, function () {
+    var a, b, t = ri(0, 3), s, d, p, val, cond, ask, sol, xy = X + zY, sum = X + ' + ' + zY, dif = X + ' ' + M + ' ' + zY;
+    do { a = ri(1, 3); b = nz(-2, 2); } while (a <= b || a + b === 0);
+    s = a + b; d = a - b; p = a * b;
+    var x2 = zX2 + ' + ' + zY + sup(2), x3p = zX3 + ' + ' + zY + sup(3), x3m = zX3 + ' ' + M + ' ' + zY + sup(3);
+    if (t === 0) { val = s * s - 2 * p; cond = sum + ' = ' + sg(s); ask = x2; sol = [x2 + ' = ' + par(sum) + sup(2) + ' ' + M + ' 2' + xy, '= ' + pn(s) + sup(2) + ' ' + M + ' 2 × ' + pn(p) + ' = ' + sg(val)]; }
+    else if (t === 1) { val = s * s * s - 3 * p * s; cond = sum + ' = ' + sg(s); ask = x3p; sol = [x3p + ' = ' + par(sum) + sup(3) + ' ' + M + ' 3' + xy + par(sum), '= ' + pn(s) + sup(3) + ' ' + M + ' 3 × ' + pn(p) + ' × ' + pn(s) + ' = ' + sg(val)]; }
+    else if (t === 2) { val = d * d * d + 3 * p * d; cond = dif + ' = ' + sg(d); ask = x3m; sol = [x3m + ' = ' + par(dif) + sup(3) + ' + 3' + xy + par(dif), '= ' + d + sup(3) + ' + 3 × ' + pn(p) + ' × ' + d + ' = ' + sg(val)]; }
+    else { val = d * d + 2 * p; cond = dif + ' = ' + sg(d); ask = x2; sol = [x2 + ' = ' + par(dif) + sup(2) + ' + 2' + xy, '= ' + d + sup(2) + ' + 2 × ' + pn(p) + ' = ' + sg(val)]; }
+    return { q: cond + ', ' + xy + ' = ' + sg(p) + ' 일 때, ' + ask + ' 의 값은?', a: String(val), p: { t: t, a: a, b: b },
+      hint: (t < 2 ? '합' : '차') + '과 곱이 주어졌어. ' + X + ' 와 ' + zY + ' 를 따로 구하지 말고 곱셈 공식의 변형을 써.', sol: sol };
+  });
+  add('Z2', 'prec', 2, function () {
+    var t = ri(0, 2), k = t === 2 ? ri(2, 4) : ri(3, 5), inv = fr('1', X), op = t === 2 ? ' ' + M + ' ' : ' + ', val, ask, sol, base = par(X + op + inv);
+    if (t === 1) { val = k * k * k - 3 * k; ask = zX3 + ' + ' + fr('1', zX3); sol = [X + ' 와 ' + inv + ' 의 곱은 1 이다.', ask + ' = ' + base + sup(3) + ' ' + M + ' 3 × 1 × ' + k, '= ' + k + sup(3) + ' ' + M + ' ' + 3 * k + ' = ' + val]; }
+    else { val = t ? k * k + 2 : k * k - 2; ask = zX2 + ' + ' + fr('1', zX2); sol = [X + ' 와 ' + inv + ' 의 곱은 1 이다.', ask + ' = ' + base + sup(2) + (t ? ' + 2' : ' ' + M + ' 2'), '= ' + k + sup(2) + (t ? ' + 2' : ' ' + M + ' 2') + ' = ' + val]; }
+    return { q: znb(X + op + inv + ' = ' + k) + ' 일 때, ' + znb(ask) + ' 의 값은?', a: String(val), p: { t: t, k: k },
+      hint: X + ' 와 ' + inv + ' 는 곱하면 1 이야. ' + (t === 2 ? '차' : '합') + '과 곱을 아는 두 수로 봐.', sol: sol };
+  });
+  add('Z2', 'psq3', 1, function () {
+    var s = ri(2, 5), m, c = v('c');
+    do { m = nz(-3, 6); } while (3 * m > s * s);
+    var val = s * s - 2 * m, e = zVa + sup(2) + ' + ' + zB + sup(2) + ' + ' + c + sup(2), sm = zVa + ' + ' + zB + ' + ' + c, pr = zVa + zB + ' + ' + zB + c + ' + ' + c + zVa;
+    return { q: sm + ' = ' + s + ', ' + pr + ' = ' + sg(m) + ' 일 때, ' + e + ' 의 값은?', a: String(val), p: { s: s, m: m },
+      hint: par(sm) + sup(2) + ' 을 전개하면 제곱의 합에 2' + par(pr) + ' 가 더해져.',
+      sol: [e + ' = ' + par(sm) + sup(2) + ' ' + M + ' 2' + par(pr), '= ' + s + sup(2) + ' ' + M + ' 2 × ' + pn(m) + ' = ' + sg(val)] };
+  });
+  add('Z2', 'idenk', 2, function () {
+    var x0, y0, a = ri(1, 3), b = -ri(1, 3), c, d;
+    do { x0 = nz(-3, 3); y0 = nz(-3, 3); c = -(x0 + y0); d = -(a * x0 + b * y0); } while (c === 0 || d === 0);
+    var e1 = X + ' + ' + zY + zpm(c), e2 = zco(a, X) + zpc(b, zY) + zpm(d);
+    return { q: '등식 ' + par(zK + zpm(a)) + X + ' + ' + par(zK + zpm(b)) + zY + zpc(c, zK) + zpm(d) + ' = 0 이 ' + zK + ' 의 값에 관계없이 항상 성립할 때, 상수 ' + X + ', ' + zY + ' 에 대하여 ' + X + zY + ' 의 값은?', a: String(x0 * y0), p: { a: a, b: b, c: c, d: d },
+      hint: zK + ' 에 대한 항등식이야. ' + zK + ' 가 있는 항과 없는 항으로 나누어 정리해.',
+      sol: [zK + ' 에 대하여 정리하면 ' + par(e1) + zK + ' + ' + par(e2) + ' = 0', zK + ' 의 값에 관계없이 성립하므로 ' + e1 + ' = 0 이고 ' + e2 + ' = 0 이다.', '연립해서 풀면 ' + X + ' = ' + sg(x0) + ', ' + zY + ' = ' + sg(y0), X + zY + ' = ' + sg(x0 * y0)] };
+  });
+  add('Z2', 'rem2', 2, function () {
+    var a = nz(-3, 3), b = ri(-4, 4), p = ri(1, 3), q = -ri(1, 2), A = a * p + b, B = a * q + b, k0 = pick([0, 4, 5]), val = a * k0 + b, f = v('f') + par(X), Rx = v('R') + par(X);
+    return { q: '다항식 ' + f + ' 를 ' + poly([-p, 1]) + ' 로 나누었을 때의 나머지가 ' + sg(A) + ' 이고, ' + poly([-q, 1]) + ' 로 나누었을 때의 나머지가 ' + sg(B) + ' 이다. ' + f + ' 를 ' + lf(p) + lf(q) + ' 로 나누었을 때의 나머지를 ' + Rx + ' 라 할 때, ' + v('R') + par(k0) + ' 의 값은?', a: String(val), p: { a: a, b: b, p: p, q: q, k: k0 },
+      hint: '이차식으로 나눈 나머지는 일차 이하의 식이야. ' + Rx + ' = ' + zVa + X + ' + ' + zB + ' 로 놓고 ' + X + ' = ' + p + ', ' + X + ' = ' + sg(q) + ' 를 넣어.',
+      sol: [Rx + ' = ' + zVa + X + ' + ' + zB + ' 로 놓으면 ' + f + ' = ' + lf(p) + lf(q) + v('Q') + par(X) + ' + ' + zVa + X + ' + ' + zB, v('f') + par(p) + ' = ' + sg(A) + ', ' + v('f') + par(sg(q)) + ' = ' + sg(B) + ' 이므로 ' + zco(p, zVa) + ' + ' + zB + ' = ' + sg(A) + ', ' + zco(q, zVa) + ' + ' + zB + ' = ' + sg(B), zVa + ' = ' + sg(a) + ', ' + zB + ' = ' + sg(b) + ' 이므로 ' + Rx + ' = ' + poly([b, a]), v('R') + par(k0) + ' = ' + sg(val)] };
+  });
+  add('Z2', 'remab', 1, function () {
+    var s = pick([1, -1]), c = 2 * nz(-3, 3), d = ri(-3, 5), val = 1 + s * c / 2 + d, r = (s < 0 ? M : '') + fr('1', '2'), f = v('f');
+    return { q: '다항식 ' + f + par(X) + ' = ' + poly([d, c, 4]) + ' 를 ' + poly([-s, 2]) + ' 로 나누었을 때의 나머지는?', a: String(val), p: { s: s, c: c, d: d },
+      hint: poly([-s, 2]) + ' = 0 이 되는 ' + X + ' 의 값을 ' + f + par(X) + ' 에 넣어.',
+      sol: [poly([-s, 2]) + ' = 0 이 되는 ' + X + ' 의 값은 ' + r + ' 이므로 나머지는 ' + znb(f + par(r)) + ' 이다.', '4 × ' + fr('1', '4') + ' = 1 이고 ' + sg(c) + ' × ' + (s < 0 ? par(r) : r) + ' = ' + sg(s * c / 2) + ' 이다.', '1' + zpm(s * c / 2) + (d ? zpm(d) : '') + ' = ' + sg(val)] };
+  });
+  add('Z2', 'fbiq', 2, function () {
+    var a = ri(1, 3), b = ri(a + 1, 4), S = a * a + b * b, Q = a * a * b * b, t = v('t');
+    return { q: zX4 + ' ' + M + ' ' + S + zX2 + ' + ' + Q + ' 을 인수분해하면 ' + par(X + ' ' + M + ' ' + zVa) + par(X + ' + ' + zVa) + par(X + ' ' + M + ' ' + zB) + par(X + ' + ' + zB) + ' 이다. 자연수 ' + zVa + ', ' + zB + ' (' + zVa + ' &lt; ' + zB + ') 에 대하여 ' + zVa + ' + ' + zB + ' 의 값은?', a: String(a + b), p: { a: a, b: b },
+      hint: zX2 + ' 을 한 문자 ' + t + ' 로 놓으면 이차식이야.',
+      sol: [zX2 + ' = ' + t + ' 로 놓으면 ' + t + sup(2) + ' ' + M + ' ' + S + t + ' + ' + Q + ' = ' + par(t + ' ' + M + ' ' + a * a) + par(t + ' ' + M + ' ' + b * b), '= ' + par(zX2 + ' ' + M + ' ' + a * a) + par(zX2 + ' ' + M + ' ' + b * b), '= ' + lf(a) + lf(-a) + lf(b) + lf(-b), zVa + ' = ' + a + ', ' + zB + ' = ' + b + ' 이므로 ' + zVa + ' + ' + zB + ' = ' + (a + b)] };
+  });
+  add('Z2', 'fnum', 1, function () {
+    if (R() < .5) { var pr = pick([[103, 97], [52, 48], [101, 99], [75, 25], [64, 36], [55, 45]]), n = pr[0], m = pr[1];
+      return { q: n + sup(2) + ' ' + M + ' ' + m + sup(2) + ' 의 값은?', a: String((n - m) * (n + m)), p: { t: 0, n: n, m: m }, hint: zVa + sup(2) + ' ' + M + ' ' + zB + sup(2) + ' = ' + par(zVa + ' ' + M + ' ' + zB) + par(zVa + ' + ' + zB) + ' 를 써.',
+        sol: [n + sup(2) + ' ' + M + ' ' + m + sup(2) + ' = ' + par(n + ' ' + M + ' ' + m) + par(n + ' + ' + m), '= ' + (n - m) + ' × ' + (n + m) + ' = ' + (n - m) * (n + m)] }; }
+    var k = pick([9, 19, 99]), e = k + sup(3) + ' + 3 × ' + k + sup(2) + ' + 3 × ' + k + ' + 1';
+    return { q: e + ' 의 값은?', a: String((k + 1) * (k + 1) * (k + 1)), p: { t: 1, n: k }, hint: zVa + sup(3) + ' + 3' + zVa + sup(2) + zB + ' + 3' + zVa + zB + sup(2) + ' + ' + zB + sup(3) + ' = ' + par(zVa + ' + ' + zB) + sup(3) + ' 에서 ' + zB + ' = 1 인 꼴이야.',
+      sol: [zVa + ' = ' + k + ', ' + zB + ' = 1 로 보면 ' + zVa + sup(3) + ' + 3' + zVa + sup(2) + zB + ' + 3' + zVa + zB + sup(2) + ' + ' + zB + sup(3) + ' 꼴이다.', '= ' + par(k + ' + 1') + sup(3) + ' = ' + (k + 1) + sup(3) + ' = ' + (k + 1) * (k + 1) * (k + 1)] };
+  });
+  add('Z2', 'cxdiv', 2, function () {
+    var p, q, c, d, n1, n2;
+    do { p = nz(-3, 3); q = nz(-3, 3); c = pick([1, 2]); d = pick([1, -1]); n1 = p * c - q * d; n2 = p * d + q * c; } while (!n1 || !n2);
+    var N = c * c + d * d;
+    return { q: znb(fr(zcx(n1, n2), zcx(c, d)) + ' = ' + zVa + ' + ' + zB + zI) + ' 일 때, 실수 ' + zVa + ', ' + zB + ' 에 대하여 ' + zVa + ' + ' + zB + ' 의 값은?', a: String(p + q), p: { n1: n1, n2: n2, c: c, d: d },
+      hint: '분모의 켤레복소수 ' + zcx(c, -d) + ' 를 분모와 분자에 곱해.',
+      sol: ['분모의 켤레복소수 ' + zcx(c, -d) + ' 를 분모와 분자에 곱한다.', '분모: ' + par(zcx(c, d)) + par(zcx(c, -d)) + ' = ' + c * c + ' + ' + d * d + ' = ' + N, '분자: ' + par(zcx(n1, n2)) + par(zcx(c, -d)) + ' = ' + zcx(N * p, N * q), fr(zcx(N * p, N * q), N) + ' = ' + zcx(p, q) + ' 이므로 ' + zVa + ' + ' + zB + ' = ' + sg(p + q)] };
+  });
+  add('Z2', 'cxneg', 1, function () {
+    var pr = pick([[2, 8], [3, 12], [2, 18], [3, 27], [5, 20], [4, 9], [2, 32]]), a = pr[0], b = pr[1], r = Math.round(Math.sqrt(a * b)), e = rt(M + a) + ' × ' + rt(M + b);
+    return { q: znb(e) + ' 의 값은?', a: String(-r), p: { a: a, b: b },
+      hint: '근호 안이 음수면 먼저 ' + zI + ' 를 써서 고쳐. ' + rt(M + a) + ' = ' + rt(a) + ' ' + zI + ' 야.',
+      sol: [rt(M + a) + ' = ' + rt(a) + ' ' + zI + ', ' + rt(M + b) + ' = ' + rt(b) + ' ' + zI + ' 로 고친다.', rt(a) + ' ' + zI + ' × ' + rt(b) + ' ' + zI + ' = ' + rt(a * b) + ' ' + zI + sup(2), '= ' + r + ' × ' + par(sg(-1)) + ' = ' + sg(-r)] };
+  });
+  add('Z2', 'dreal', 2, function () {
+    var m, c, N, t = ri(0, 2);
+    do { m = pick([1, 2, 3]) * pick([1, -1]); c = ri(-2, 2); N = m * m - c; } while (N < 3 || N > 9);
+    var eq = zX2 + zpc(2 * m, X) + ' + ' + zK + (c ? zpm(c) : '') + ' = 0', val = t === 0 ? N : t === 1 ? N - 1 : N + 1, D4 = fr(v('D'), '4');
+    return { q: '이차방정식 ' + eq + ' 이 ' + ['실근을 갖도록 하는 자연수 ' + zK + ' 의 개수는?', '서로 다른 두 실근을 갖도록 하는 자연수 ' + zK + ' 의 개수는?', '서로 다른 두 허근을 갖도록 하는 자연수 ' + zK + ' 의 최솟값은?'][t], a: String(val), p: { t: t, m: m, c: c },
+      hint: ['실근을 가지면 ' + v('D') + ' ≥ 0 이야. 중근도 실근이야.', '서로 다른 두 실근이면 ' + v('D') + ' &gt; 0 이야.', '허근이면 ' + v('D') + ' &lt; 0 이야.'][t],
+      sol: [znb(D4 + ' = ' + pn(m) + sup(2) + ' ' + M + ' ' + par(zK + (c ? zpm(c) : '')) + ' = ' + N + ' ' + M + ' ' + zK), [N + ' ' + M + ' ' + zK + ' ≥ 0 에서 ' + zK + ' ≤ ' + N, N + ' ' + M + ' ' + zK + ' &gt; 0 에서 ' + zK + ' &lt; ' + N, N + ' ' + M + ' ' + zK + ' &lt; 0 에서 ' + zK + ' &gt; ' + N][t], t === 2 ? '가장 작은 자연수는 ' + val : '자연수 ' + zK + ' 는 ' + dotted(upto(1, val), ', ', 3) + ' 의 ' + val + '개'] };
+  });
+  add('Z2', 'qmake', 2, function () {
+    var s = ri(2, 5), p = nz(-4, 4), t = ri(0, 2), ns = [s + 2, 2 * s, s + p][t], np = [p + s + 1, 4 * p, s * p][t], al = 'α', be = 'β', nm = [al + ' + 1, ' + be + ' + 1', '2' + al + ', 2' + be, al + ' + ' + be + ', ' + al + be][t];
+    return { q: '이차방정식 ' + poly([p, -s, 1]) + ' = 0 의 두 근을 ' + al + ', ' + be + ' 라 하자. 두 수 ' + nm + ' 를 근으로 하는 이차방정식이 ' + zX2 + ' + ' + zVa + X + ' + ' + zB + ' = 0 일 때, 상수 ' + zVa + ', ' + zB + ' 에 대하여 ' + zVa + ' + ' + zB + ' 의 값은?', a: String(np - ns), p: { t: t, s: s, p: p },
+      hint: al + ', ' + be + ' 를 구하지 마. 근과 계수의 관계로 새 두 근의 합과 곱을 구해.',
+      sol: ['근과 계수의 관계에서 ' + al + ' + ' + be + ' = ' + s + ', ' + al + be + ' = ' + sg(p), ['새 두 근의 합은 ' + al + ' + ' + be + ' + 2 = ' + ns + ', 곱은 ' + al + be + ' + ' + al + ' + ' + be + ' + 1 = ' + sg(np), '새 두 근의 합은 2' + par(al + ' + ' + be) + ' = ' + ns + ', 곱은 4' + al + be + ' = ' + sg(np), '새 두 근의 합은 ' + s + zpm(p) + ' = ' + sg(ns) + ', 곱은 ' + s + ' × ' + pn(p) + ' = ' + sg(np)][t], zX2 + ' ' + M + ' (합)' + X + ' + (곱) = 0 이므로 ' + zVa + ' = ' + sg(-ns) + ', ' + zB + ' = ' + sg(np), zVa + ' + ' + zB + ' = ' + sg(np - ns)] };
+  });
+  add('Z2', 'conj', 2, function () {
+    var p = nz(-3, 3), q = ri(1, 3), a = -2 * p, b = p * p + q * q;
+    return { q: '실수 ' + zVa + ', ' + zB + ' 에 대하여 이차방정식 ' + zX2 + ' + ' + zVa + X + ' + ' + zB + ' = 0 의 한 근이 ' + zcx(p, q) + ' 일 때, ' + zVa + ' + ' + zB + ' 의 값은?', a: String(a + b), p: { p: p, q: q },
+      hint: '계수가 실수면 켤레복소수 ' + zcx(p, -q) + ' 도 근이야. 두 근의 합과 곱을 구해.',
+      sol: ['계수가 실수이므로 다른 한 근은 ' + zcx(p, -q) + ' 다.', '두 근의 합은 ' + sg(2 * p) + ' 이고 이것이 ' + M + zVa + ' 이므로 ' + zVa + ' = ' + sg(a), '두 근의 곱은 ' + pn(p) + sup(2) + ' + ' + q + sup(2) + ' = ' + b + ' 이므로 ' + zB + ' = ' + b, zVa + ' + ' + zB + ' = ' + sg(a + b)] };
+  });
+  add('Z2', 'qxax', 2, function () {
+    var m = ri(2, 4) * pick([1, -1]), t = ri(0, 2), N = m * m, val = [N - 1, N, N + 1][t], e = v('y') + ' = ' + zX2 + zpc(-2 * m, X) + ' + ' + zK, D4 = fr(v('D'), '4');
+    return { q: '이차함수 ' + e + ' 의 그래프가 ' + [X + '축과 서로 다른 두 점에서 만나도록 하는 자연수 ' + zK + ' 의 개수는?', X + '축에 접할 때, 상수 ' + zK + ' 의 값은?', X + '축과 만나지 않도록 하는 정수 ' + zK + ' 의 최솟값은?'][t], a: String(val), p: { t: t, m: m },
+      hint: '이차방정식 ' + zX2 + zpc(-2 * m, X) + ' + ' + zK + ' = 0 의 판별식을 봐. ' + ['두 점에서 만나면 ' + v('D') + ' &gt; 0', '접하면 ' + v('D') + ' = 0', '만나지 않으면 ' + v('D') + ' &lt; 0'][t] + ' 이야.',
+      sol: [znb(D4 + ' = ' + pn(-m) + sup(2) + ' ' + M + ' ' + zK + ' = ' + N + ' ' + M + ' ' + zK), [N + ' ' + M + ' ' + zK + ' &gt; 0 에서 ' + zK + ' &lt; ' + N, N + ' ' + M + ' ' + zK + ' = 0 에서 ' + zK + ' = ' + N, N + ' ' + M + ' ' + zK + ' &lt; 0 에서 ' + zK + ' &gt; ' + N][t]].concat(t === 0 ? ['자연수 ' + zK + ' 는 ' + dotted(upto(1, val), ', ', 3) + ' 의 ' + val + '개'] : t === 2 ? ['가장 작은 정수는 ' + val] : []) };
+  });
+  add('Z2', 'qreal', 2, function () {
+    var n = ri(3, 8), t = ri(0, 1), L = 4 * n, val = t ? 2 * n * n : n * n, um = zup('m'), m2 = um + sup(2);
+    return { q: t ? '길이가 ' + L + ' ' + um + ' 인 철망을 모두 써서, 벽을 한 변으로 하는 직사각형 모양의 닭장을 만든다. 벽에는 철망을 치지 않을 때, 닭장의 넓이의 최댓값은 몇 ' + m2 + ' 인가?' : '길이가 ' + L + ' ' + um + ' 인 줄을 모두 써서 직사각형 모양의 꽃밭을 만들 때, 꽃밭의 넓이의 최댓값은 몇 ' + m2 + ' 인가?', a: String(val), p: { t: t, n: n },
+      hint: '한 변의 길이를 ' + X + ' 로 놓고 넓이를 ' + X + ' 에 대한 이차식으로 써. 그다음 완전제곱식으로 고쳐.',
+      sol: t ? ['벽과 수직인 변의 길이를 ' + X + ' ' + um + ' 라 하면 벽과 나란한 변의 길이는 ' + par(L + ' ' + M + ' 2' + X) + ' ' + um + ' 다.', '넓이는 ' + X + par(L + ' ' + M + ' 2' + X) + ' = ' + M + '2' + par(X + ' ' + M + ' ' + n) + sup(2) + ' + ' + val, X + ' = ' + n + ' 일 때 최댓값 ' + val]
+        : ['가로의 길이를 ' + X + ' ' + um + ' 라 하면 세로의 길이는 ' + par(2 * n + ' ' + M + ' ' + X) + ' ' + um + ' 다.', '넓이는 ' + X + par(2 * n + ' ' + M + ' ' + X) + ' = ' + M + par(X + ' ' + M + ' ' + n) + sup(2) + ' + ' + val, X + ' = ' + n + ' 일 때 최댓값 ' + val] };
+  });
+  add('Z2', 'omega', 2, function () {
+    var t = ri(0, 2), a = 3 * ri(1, 5) + 1, b = 3 * ri(1, 5) + 2, c = 3 * ri(2, 6), w = zOm, e, val, sol;
+    if (t === 0) { e = w + sup(a) + ' + ' + w + sup(b) + ' + 1'; val = 0; sol = [w + sup(3) + ' = 1 이므로 ' + w + sup(a) + ' = ' + w + ', ' + w + sup(b) + ' = ' + w + sup(2), w + ' + ' + w + sup(2) + ' + 1 = 0']; }
+    else if (t === 1) { e = w + sup(a) + ' + ' + w + sup(b); val = -1; sol = [w + sup(3) + ' = 1 이므로 ' + w + sup(a) + ' = ' + w + ', ' + w + sup(b) + ' = ' + w + sup(2), w + sup(2) + ' + ' + w + ' + 1 = 0 에서 ' + w + ' + ' + w + sup(2) + ' = ' + M + '1']; }
+    else { e = w + sup(c) + ' + ' + w + sup(a) + ' + ' + w + sup(b); val = 0; sol = [w + sup(3) + ' = 1 이므로 ' + w + sup(c) + ' = 1, ' + w + sup(a) + ' = ' + w + ', ' + w + sup(b) + ' = ' + w + sup(2), '1 + ' + w + ' + ' + w + sup(2) + ' = 0']; }
+    return { q: '방정식 ' + zX3 + ' = 1 의 한 허근을 ' + w + ' 라 할 때, ' + e + ' 의 값은?', a: String(val), p: { t: t, a: a, b: b, c: c },
+      hint: w + sup(3) + ' = 1 로 지수를 낮춰. 지수를 3 으로 나눈 나머지만 보면 돼. 그다음 ' + w + sup(2) + ' + ' + w + ' + 1 = 0 을 써.', sol: sol };
+  });
+  add('Z2', 'sysym', 2, function () {
+    var r1 = ri(1, 4), r2 = ri(r1 + 1, 7), s = r1 + r2, p = r1 * r2, t = ri(0, 1), sq = r1 * r1 + r2 * r2, tt = v('t'), xy = X + zY;
+    if (t) return { q: '연립방정식 ' + zsys(X + ' + ' + zY + ' = ' + s, zX2 + ' + ' + zY + sup(2) + ' = ' + sq) + ' 을 만족시키는 ' + X + ', ' + zY + ' 에 대하여 ' + xy + ' 의 값은?', a: String(p), p: { t: 1, r1: r1, r2: r2 },
+      hint: zX2 + ' + ' + zY + sup(2) + ' = ' + par(X + ' + ' + zY) + sup(2) + ' ' + M + ' 2' + xy + ' 를 써.',
+      sol: [zX2 + ' + ' + zY + sup(2) + ' = ' + par(X + ' + ' + zY) + sup(2) + ' ' + M + ' 2' + xy + ' 이므로 ' + sq + ' = ' + s + sup(2) + ' ' + M + ' 2' + xy, '2' + xy + ' = ' + (s * s - sq) + ' 에서 ' + xy + ' = ' + p] };
+    return { q: '연립방정식 ' + zsys(X + ' + ' + zY + ' = ' + s, xy + ' = ' + p) + ' 의 해 가운데 ' + X + ' &lt; ' + zY + ' 인 것에 대하여 ' + zY + ' ' + M + ' ' + X + ' 의 값은?', a: String(r2 - r1), p: { t: 0, r1: r1, r2: r2 },
+      hint: '합이 ' + s + ', 곱이 ' + p + ' 인 두 수는 ' + tt + sup(2) + ' ' + M + ' ' + s + tt + ' + ' + p + ' = 0 의 두 근이야.',
+      sol: [X + ', ' + zY + ' 는 이차방정식 ' + tt + sup(2) + ' ' + M + ' ' + s + tt + ' + ' + p + ' = 0 의 두 근이다.', par(tt + ' ' + M + ' ' + r1) + par(tt + ' ' + M + ' ' + r2) + ' = 0 에서 ' + tt + ' = ' + r1 + ' 또는 ' + tt + ' = ' + r2, X + ' &lt; ' + zY + ' 이므로 ' + X + ' = ' + r1 + ', ' + zY + ' = ' + r2 + ' 이고 ' + zY + ' ' + M + ' ' + X + ' = ' + (r2 - r1)] };
+  });
+  add('Z2', 'lsysa', 2, function () {
+    var p = ri(-2, 3), q = ri(p + 2, p + 5), c = ri(1, 4), a = 2 * p - 1, b = q + c;
+    return { q: '연립부등식 ' + zsys('2' + X + ' ' + M + ' ' + zVa + ' &gt; 1', X + ' + ' + c + ' ≤ ' + zB) + ' 의 해가 ' + sg(p) + ' &lt; ' + X + ' ≤ ' + sg(q) + ' 일 때, 상수 ' + zVa + ', ' + zB + ' 에 대하여 ' + zVa + ' + ' + zB + ' 의 값은?', a: String(a + b), p: { p: p, q: q, c: c },
+      hint: zVa + ', ' + zB + ' 를 수처럼 다루어 두 부등식을 먼저 풀어. 그다음 주어진 해와 양 끝을 맞춰.',
+      sol: ['첫째 부등식을 풀면 ' + znb(X + ' &gt; ' + fr(zVa + ' + 1', '2')) + ', 둘째 부등식을 풀면 ' + X + ' ≤ ' + zB + ' ' + M + ' ' + c, znb(fr(zVa + ' + 1', '2') + ' = ' + sg(p)) + ' 에서 ' + zVa + ' = ' + sg(a), zB + ' ' + M + ' ' + c + ' = ' + sg(q) + ' 에서 ' + zB + ' = ' + sg(b), zVa + ' + ' + zB + ' = ' + sg(a + b)] };
+  });
+  add('Z2', 'lsysk', 2, function () {
+    var p = ri(-2, 3), n = ri(2, 4), val = p + n;
+    return { q: '연립부등식 ' + zsys(X + ' &gt; ' + sg(p), X + ' ≤ ' + zVa) + ' 를 만족시키는 정수 ' + X + ' 가 ' + n + '개가 되도록 하는 실수 ' + zVa + ' 의 최솟값은?', a: String(val), p: { p: p, n: n },
+      hint: sg(p) + ' 보다 큰 정수를 작은 것부터 ' + n + '개 적어 봐. ' + zVa + ' 는 그 가운데 가장 큰 수를 넣어야 해.',
+      sol: ['정수 ' + X + ' 는 ' + upto(p + 1, p + n, sg).join(', ') + ' 의 ' + n + '개다.', sg(val) + ' 는 넣고 ' + sg(val + 1) + ' 은 넣지 않아야 하므로 ' + sg(val) + ' ≤ ' + zVa + ' &lt; ' + sg(val + 1), zVa + ' 의 최솟값은 ' + sg(val)] };
+  });
+  add('Z2', 'absout', 1, function () {
+    var m = nz(-3, 4), r = ri(2, 5), t = ri(0, 1), e = '|' + poly([-m, 1]) + '|', val = t ? 2 * r : 2 * m;
+    return { q: '부등식 ' + e + ' ≥ ' + r + ' 의 해가 ' + X + ' ≤ ' + zVa + ' 또는 ' + X + ' ≥ ' + zB + ' 일 때, ' + (t ? zB + ' ' + M + ' ' + zVa : zVa + ' + ' + zB) + ' 의 값은?', a: String(val), p: { t: t, m: m, r: r },
+      hint: '절댓값이 ' + r + ' 이상이면 안의 식은 ' + sg(-r) + ' 이하이거나 ' + r + ' 이상이야. 바깥쪽 두 군데로 갈라져.',
+      sol: [poly([-m, 1]) + ' ≤ ' + sg(-r) + ' 또는 ' + poly([-m, 1]) + ' ≥ ' + r, X + ' ≤ ' + sg(m - r) + ' 또는 ' + X + ' ≥ ' + sg(m + r), zVa + ' = ' + sg(m - r) + ', ' + zB + ' = ' + sg(m + r) + ' 이므로 ' + (t ? zB + ' ' + M + ' ' + zVa : zVa + ' + ' + zB) + ' = ' + sg(val)] };
+  });
+  function zab2(a, b) { return '|' + poly([-a, 1]) + '| + |' + poly([-b, 1]) + '|'; }
+  add('Z2', 'abs2n', 2, function () {
+    var a = ri(-3, 1), d = ri(1, 3), b = a + d, e = ri(1, 2), c = d + 2 * e, eq = R() < .5, lo = a - e, hi = b + e, n = eq ? c + 1 : c - 1, rel = eq ? ' ≤ ' : ' &lt; ';
+    return { q: '부등식 ' + zab2(a, b) + rel + c + ' ' + jo(c, '을', '를') + ' 만족시키는 정수 ' + X + ' 의 개수는?', a: String(n), p: { a: a, b: b, c: c, eq: eq },
+      hint: '절댓값 기호 안이 0 이 되는 ' + X + ' = ' + sg(a) + ', ' + X + ' = ' + sg(b) + ' 를 경계로 세 구간을 나누어 풀어.',
+      sol: [X + ' &lt; ' + sg(a) + ' 일 때: ' + poly([a + b, -2]) + rel + c + ' 에서 ' + X + (eq ? ' ≥ ' : ' &gt; ') + sg(lo) + ' 이므로 ' + sg(lo) + rel + X + ' &lt; ' + sg(a), sg(a) + ' ≤ ' + X + ' &lt; ' + sg(b) + ' 일 때: 식의 값이 ' + d + ' 이고 ' + d + rel + c + ' 이므로 언제나 성립한다.', X + ' ≥ ' + sg(b) + ' 일 때: ' + poly([-(a + b), 2]) + rel + c + ' 에서 ' + X + rel + sg(hi) + ' 이므로 ' + sg(b) + ' ≤ ' + X + rel + sg(hi), '합치면 ' + sg(lo) + rel + X + rel + sg(hi) + ' 이고, 정수 ' + X + ' 는 ' + n + '개다.'] };
+  });
+  add('Z2', 'absx', 2, function () {
+    var a = ri(-3, 1), d = ri(1, 3), b = a + d, e = ri(1, 3), c = d + 2 * e, lo = a - e, hi = b + e, t = ri(0, 1), val = t ? hi - lo : lo + hi;
+    return { q: '방정식 ' + zab2(a, b) + ' = ' + c + ' 의 두 근을 ' + 'α, β (α &lt; β) 라 할 때, ' + (t ? 'β ' + M + ' α' : 'α + β') + ' 의 값은?', a: String(val), p: { a: a, b: b, c: c, t: t },
+      hint: X + ' = ' + sg(a) + ', ' + X + ' = ' + sg(b) + ' 를 경계로 세 구간을 나누어 풀어. 구한 값이 그 구간에 들어가는지도 확인해.',
+      sol: [X + ' &lt; ' + sg(a) + ' 일 때: ' + poly([a + b, -2]) + ' = ' + c + ' 에서 ' + X + ' = ' + sg(lo) + ' (구간에 들어간다)', sg(a) + ' ≤ ' + X + ' &lt; ' + sg(b) + ' 일 때: 식의 값이 ' + d + ' 로 일정하므로 근이 없다.', X + ' ≥ ' + sg(b) + ' 일 때: ' + poly([-(a + b), 2]) + ' = ' + c + ' 에서 ' + X + ' = ' + sg(hi) + ' (구간에 들어간다)', 'α = ' + sg(lo) + ', β = ' + sg(hi) + ' 이므로 ' + (t ? 'β ' + M + ' α' : 'α + β') + ' = ' + sg(val)] };
+  });
+  add('Z2', 'qgiven', 2, function () {
+    var p = ri(-4, 1), q = ri(p + 2, p + 6), a = -(p + q), b = p * q;
+    if (!a || !b) { p = -1; q = 3; a = -2; b = -3; }
+    return { q: '이차부등식 ' + zX2 + ' + ' + zVa + X + ' + ' + zB + ' &lt; 0 의 해가 ' + sg(p) + ' &lt; ' + X + ' &lt; ' + sg(q) + ' 일 때, 상수 ' + zVa + ', ' + zB + ' 에 대하여 ' + zVa + ' + ' + zB + ' 의 값은?', a: String(a + b), p: { p: p, q: q },
+      hint: '해가 ' + sg(p) + ' 와 ' + sg(q) + ' 사이인 이차부등식을 거꾸로 만들어. ' + lf(p) + lf(q) + ' &lt; 0 이야.',
+      sol: ['해가 ' + sg(p) + ' &lt; ' + X + ' &lt; ' + sg(q) + ' 이고 ' + zX2 + ' 의 계수가 1 인 이차부등식은 ' + lf(p) + lf(q) + ' &lt; 0', '전개하면 ' + poly([b, a, 1]) + ' &lt; 0', zVa + ' = ' + sg(a) + ', ' + zB + ' = ' + sg(b) + ' 이므로 ' + zVa + ' + ' + zB + ' = ' + sg(a + b)] };
+  });
+  add('Z2', 'qd0', 2, function () {
+    var m = nz(-4, 4), t = ri(0, 1), N = m * m, base = zX2 + zpc(-2 * m, X);
+    if (t) return { q: '이차부등식 ' + base + ' + ' + N + ' &gt; 0 의 해가 ' + X + ' ≠ ' + zVa + ' 인 모든 실수일 때, 상수 ' + zVa + ' 의 값은?', a: String(m), p: { t: 1, m: m },
+      hint: '왼쪽을 인수분해하면 완전제곱식이야. 제곱은 0 이 될 때만 빼고 언제나 양수야.',
+      sol: [base + ' + ' + N + ' = ' + lf(m) + sup(2), lf(m) + sup(2) + ' 은 ' + X + ' = ' + sg(m) + ' 일 때만 0 이고 나머지는 모두 양수다.', '해는 ' + X + ' ≠ ' + sg(m) + ' 인 모든 실수이므로 ' + zVa + ' = ' + sg(m)] };
+    return { q: '이차부등식 ' + base + ' + ' + zK + ' ≤ 0 의 해가 오직 하나일 때, 상수 ' + zK + ' 의 값은?', a: String(N), p: { t: 0, m: m },
+      hint: '해가 하나뿐이려면 그래프가 ' + X + '축에 접해야 해. 판별식이 0 이야.',
+      sol: ['이차함수 ' + v('y') + ' = ' + base + ' + ' + zK + ' 의 그래프가 ' + X + '축에 접할 때, 0 이하인 곳이 접하는 점 하나뿐이다.', znb(fr(v('D'), '4') + ' = ' + pn(-m) + sup(2) + ' ' + M + ' ' + zK + ' = 0') + ' 에서 ' + zK + ' = ' + N] };
+  });
+  add('Z2', 'divn', 1, function () {
+    var n = pick([12, 18, 24, 36, 48, 54, 60, 72, 90, 100, 108, 200]), m = n, fs = [], val = 1;
+    [2, 3, 5].forEach(function (pp) { var e = 0; while (m % pp === 0) { m /= pp; e++; } if (e) { fs.push([pp, e]); val *= e + 1; } });
+    return { q: n + ' 의 양의 약수의 개수는?', a: String(val), p: { n: n },
+      hint: '소인수분해한 다음, 지수마다 1 을 더해서 곱해.',
+      sol: [n + ' = ' + fs.map(function (f) { return f[0] + (f[1] > 1 ? sup(f[1]) : ''); }).join(' × '), '소인수마다 0번부터 지수만큼 곱할 수 있으므로 ' + fs.map(function (f) { return par(f[1] + ' + 1'); }).join(' × ') + ' = ' + val] };
+  });
+  add('Z2', 'color', 1, function () {
+    var n = ri(3, 5), k = ri(3, 4), val = k * Math.pow(k - 1, n - 1);
+    return { q: '가로로 이어진 ' + n + '개의 칸을 서로 다른 ' + k + '가지 색으로 칠한다. 같은 색을 여러 번 써도 되지만 이웃한 칸은 서로 다른 색으로 칠할 때, 칠하는 경우의 수는?', a: String(val), p: { n: n, k: k },
+      hint: '왼쪽 칸부터 차례로 칠해. 둘째 칸부터는 바로 앞 칸의 색만 못 써.',
+      sol: ['첫 칸에 칠할 수 있는 색은 ' + k + '가지', '둘째 칸부터는 바로 앞 칸의 색을 뺀 ' + (k - 1) + '가지씩', k + ' × ' + upto(1, n - 1, function () { return String(k - 1); }).join(' × ') + ' = ' + val] };
+  });
+  add('Z2', 'pnb', 2, function () {
+    var n = ri(4, 6), t = ri(0, 1), nb = 2 * fact(n - 1), val = t ? fact(n) - nb : nb;
+    return { q: 'A, B 를 포함한 ' + n + '명을 한 줄로 세울 때, A 와 B 가 서로 ' + (t ? '이웃하지 않는' : '이웃하는') + ' 경우의 수는?', a: String(val), p: { n: n, t: t },
+      hint: t ? '전체 경우의 수에서 A 와 B 가 이웃하는 경우의 수를 빼.' : 'A 와 B 를 한 묶음으로 보고 세워. 묶음 안에서 자리를 바꾸는 것도 세야 해.',
+      sol: ['A 와 B 를 한 묶음으로 보면 ' + (n - 1) + '개를 세우는 경우의 수는 ' + (n - 1) + '! = ' + fact(n - 1), '묶음 안에서 A 와 B 가 자리를 바꾸는 경우가 2가지이므로 이웃하는 경우의 수는 ' + fact(n - 1) + ' × 2 = ' + nb].concat(t ? ['전체 ' + n + '! = ' + fact(n) + ' 에서 빼면 ' + fact(n) + ' ' + M + ' ' + nb + ' = ' + val] : []) };
+  });
+  add('Z2', 'pdig', 2, function () {
+    var k = ri(3, 5), t = ri(0, 1), val = t ? k * (k - 1) : k * k * (k - 1), cards = upto(0, k).join(', ');
+    return { q: cards + ' 의 숫자가 하나씩 적힌 ' + (k + 1) + '장의 카드에서 서로 다른 3장을 뽑아 만들 수 있는 세 자리 자연수' + (t ? ' 가운데 일의 자리의 숫자가 0 인 것의 개수는?' : '의 개수는?'), a: String(val), p: { k: k, t: t },
+      hint: t ? '일의 자리를 0 으로 정해 놓고, 백의 자리와 십의 자리를 차례로 정해.' : '백의 자리에는 0 이 올 수 없어. 백의 자리부터 정해.',
+      sol: t ? ['일의 자리는 0 으로 정해졌다.', '백의 자리는 0 을 뺀 ' + k + '가지, 십의 자리는 남은 ' + (k - 1) + '가지', k + ' × ' + (k - 1) + ' = ' + val]
+        : ['백의 자리는 0 을 뺀 ' + k + '가지', '십의 자리는 백의 자리에 쓴 숫자를 뺀 ' + k + '가지, 일의 자리는 남은 ' + (k - 1) + '가지', k + ' × ' + k + ' × ' + (k - 1) + ' = ' + val] };
+  });
+  add('Z2', 'pend', 1, function () {
+    var n = ri(5, 6), t = ri(0, 1), val = t ? fact(n - 1) : 2 * fact(n - 2);
+    return { q: 'A, B 를 포함한 ' + n + '명을 한 줄로 세울 때, ' + (t ? 'A 가 맨 앞에 서는' : 'A 와 B 가 양 끝에 서는') + ' 경우의 수는?', a: String(val), p: { n: n, t: t },
+      hint: '조건이 붙은 자리부터 정해. 남은 사람은 남은 자리에 세우면 돼.',
+      sol: t ? ['A 를 맨 앞에 세운다. 1가지다.', '남은 ' + (n - 1) + '명을 세우는 경우의 수는 ' + (n - 1) + '! = ' + val]
+        : ['양 끝에 A 와 B 를 세우는 경우의 수는 2! = 2', '가운데 ' + (n - 2) + '자리에 남은 ' + (n - 2) + '명을 세우는 경우의 수는 ' + (n - 2) + '! = ' + fact(n - 2), '2 × ' + fact(n - 2) + ' = ' + val] };
+  });
+  add('Z2', 'cinc', 2, function () {
+    var n = ri(6, 9), r = ri(3, 4), t = ri(0, 2), nn = t === 2 ? n - 2 : n - 1, rr = t === 1 ? r : r - 1, val = C(nn, rr);
+    return { q: 'A, B 를 포함한 ' + n + '명 가운데 ' + r + '명을 뽑을 때, ' + ['A 를 반드시 뽑는', 'A 를 뽑지 않는', 'A 는 뽑고 B 는 뽑지 않는'][t] + ' 경우의 수는?', a: String(val), p: { n: n, r: r, t: t },
+      hint: ['A 를 먼저 뽑아 놓고, 남은 사람 가운데 나머지 인원을 뽑아.', 'A 를 빼고 남은 사람 가운데 뽑아.', 'A 를 먼저 뽑아 놓고 B 를 빼. 남은 사람 가운데 나머지 인원을 뽑아.'][t],
+      sol: [['A 를 먼저 뽑으면 남은 ' + nn + '명 가운데 ' + rr + '명을 더 뽑으면 된다.', 'A 를 빼면 ' + nn + '명 가운데 ' + rr + '명을 뽑으면 된다.', 'A 를 먼저 뽑고 B 를 빼면 남은 ' + nn + '명 가운데 ' + rr + '명을 더 뽑으면 된다.'][t], cnr(nn, rr) + ' = ' + val] };
+  });
+  add('Z2', 'catl', 2, function () {
+    var a = ri(3, 5), b = ri(2, 4), r = ri(2, 3), all = C(a + b, r), no = C(a, r), val = all - no;
+    return { q: '남학생 ' + a + '명과 여학생 ' + b + '명 가운데 ' + r + '명을 뽑을 때, 여학생이 적어도 한 명 뽑히는 경우의 수는?', a: String(val), p: { a: a, b: b, r: r },
+      hint: '전체 경우의 수에서 여학생이 한 명도 뽑히지 않는 경우의 수를 빼.',
+      sol: ['전체 ' + (a + b) + '명 가운데 ' + r + '명을 뽑는 경우의 수는 ' + cnr(a + b, r) + ' = ' + all, '여학생이 한 명도 없는 경우는 남학생 ' + a + '명 가운데 ' + r + '명을 뽑는 ' + cnr(a, r) + ' = ' + no, all + ' ' + M + ' ' + no + ' = ' + val] };
+  });
+  add('Z2', 'cgeo', 1, function () {
+    var t = ri(0, 2), n = t === 0 ? ri(5, 9) : ri(5, 8), val = t === 0 ? n * (n - 3) / 2 : t === 1 ? C(n, 3) : C(n, 2), nm = ['', '', '', '', '', '오', '육', '칠', '팔', '구'][n] + '각형';
+    return { q: [nm + '의 대각선의 개수는?', '원 위에 있는 서로 다른 ' + n + '개의 점 가운데 3개를 꼭짓점으로 하는 삼각형의 개수는?', '원 위에 있는 서로 다른 ' + n + '개의 점 가운데 2개를 이어 만들 수 있는 직선의 개수는?'][t], a: String(val), p: { t: t, n: n },
+      hint: ['꼭짓점 2개를 이은 선분의 개수에서 변의 개수를 빼.', '원 위의 점은 어느 3개도 한 직선 위에 있지 않아. 3개를 뽑기만 하면 삼각형이 돼.', '점 2개를 뽑으면 직선이 하나 정해져.'][t],
+      sol: [['꼭짓점 ' + n + '개에서 2개를 뽑아 이은 선분은 ' + cnr(n, 2) + ' = ' + C(n, 2) + '개', '그 가운데 변이 ' + n + '개이므로 대각선은 ' + C(n, 2) + ' ' + M + ' ' + n + ' = ' + val + '개'], ['어느 세 점도 한 직선 위에 있지 않으므로 3개를 뽑으면 삼각형이 하나 정해진다.', cnr(n, 3) + ' = ' + val], ['점 2개를 뽑으면 직선이 하나 정해진다.', cnr(n, 2) + ' = ' + val]][t] };
+  });
+  add('Z2', 'cmix', 2, function () {
+    var a = ri(3, 5), b = ri(2, 4), t = ri(0, 1), c2 = C(a, 2), val = c2 * b * (t ? 6 : 1);
+    return { q: '남학생 ' + a + '명과 여학생 ' + b + '명 가운데 남학생 2명과 여학생 1명을 뽑' + (t ? '아 한 줄로 세우는' : '는') + ' 경우의 수는?', a: String(val), p: { a: a, b: b, t: t },
+      hint: '남학생을 뽑는 일과 여학생을 뽑는 일을 따로 세어서 곱해.' + (t ? ' 뽑은 3명을 세우는 경우의 수도 곱해.' : ''),
+      sol: ['남학생 2명을 뽑는 경우의 수는 ' + cnr(a, 2) + ' = ' + c2, '여학생 1명을 뽑는 경우의 수는 ' + b].concat(t ? ['뽑은 3명을 한 줄로 세우는 경우의 수는 3! = 6', c2 + ' × ' + b + ' × 6 = ' + val] : [c2 + ' × ' + b + ' = ' + val]) };
+  });
+  add('Z2', 'meq', 1, function () {
+    var x0 = ri(2, 5), y0 = ri(1, x0 - 1 || 1), c = ri(1, 6), d = ri(-3, 3);
+    return { q: '등식 ' + zmt([[X + ' + ' + zY, c], [d, X + ' ' + M + ' ' + zY]]) + ' = ' + zmt([[x0 + y0, c], [d, x0 - y0]]) + ' 을 만족시키는 실수 ' + X + ', ' + zY + ' 에 대하여 ' + X + zY + ' 의 값은?', a: String(x0 * y0), p: { x: x0, y: y0 },
+      hint: '두 행렬이 서로 같으면 같은 자리의 성분이 모두 같아.',
+      sol: ['(1, 1) 성분에서 ' + X + ' + ' + zY + ' = ' + (x0 + y0) + ', (2, 2) 성분에서 ' + X + ' ' + M + ' ' + zY + ' = ' + (x0 - y0), '두 식을 더하면 2' + X + ' = ' + 2 * x0 + ' 이므로 ' + X + ' = ' + x0 + ', ' + zY + ' = ' + y0, X + zY + ' = ' + x0 * y0] };
+  });
+  add('Z2', 'mpow', 2, function () {
+    var t = ri(0, 1), A = v('A');
+    if (t) { var a = nz(-2, 3), n = ri(5, 10); return { q: '행렬 ' + A + ' = ' + zmt([[1, a], [0, 1]]) + ' 에 대하여 ' + A + sup(n) + ' 의 (1, 2) 성분은?', a: String(n * a), p: { t: 1, a: a, n: n },
+      hint: A + sup(2) + ', ' + A + sup(3) + ' 을 직접 구해서 규칙을 찾아.',
+      sol: [A + sup(2) + ' = ' + zmt([[1, 2 * a], [0, 1]]) + ', ' + A + sup(3) + ' = ' + zmt([[1, 3 * a], [0, 1]]), '곱할 때마다 (1, 2) 성분이 ' + sg(a) + ' 씩 ' + (a < 0 ? '달라진다.' : '커진다.'), A + sup(n) + ' 의 (1, 2) 성분은 ' + n + ' × ' + pn(a) + ' = ' + sg(n * a)] }; }
+    var m = [[nz(-2, 3), nz(-2, 3)], [nz(-2, 3), nz(-2, 3)]], m2 = zmmul(m, m), i = ri(0, 1), j = ri(0, 1);
+    return { q: '행렬 ' + A + ' = ' + zmt(m) + ' 에 대하여 ' + A + sup(2) + ' 의 (' + (i + 1) + ', ' + (j + 1) + ') 성분은?', a: String(m2[i][j]), p: { t: 0, m: m, i: i, j: j },
+      hint: A + sup(2) + ' 은 ' + A + ' 를 두 번 곱한 거야. 성분을 제곱하는 게 아니야.',
+      sol: [A + sup(2) + ' = ' + A + A + ' 이다. ' + A + ' 의 제' + (i + 1) + '행과 ' + A + ' 의 제' + (j + 1) + '열을 곱해서 더한다.', pn(m[i][0]) + ' × ' + pn(m[0][j]) + ' + ' + pn(m[i][1]) + ' × ' + pn(m[1][j]) + ' = ' + sg(m2[i][j])] };
+  });
+  add('Z2', 'mreal', 1, function () {
+    var a = ri(1, 4), b = ri(1, 4), c = pick([2, 3, 5]) * 1000, d = pick([1, 2, 4]) * 1000, val = a * c + b * d;
+    return { q: '어느 가게에서 공책은 한 권에 ' + c + '원, 펜은 한 자루에 ' + d + '원이다. 공책 ' + a + '권과 펜 ' + b + '자루의 값을 행렬의 곱 ' + znb(zmt([[a, b]]) + zmt([[c], [d]])) + ' 으로 나타낼 때, 이 곱의 성분은?', a: String(val), p: { a: a, b: b, c: c, d: d },
+      hint: '앞 행렬의 행과 뒤 행렬의 열을 차례대로 곱해서 더해.',
+      sol: ['행의 성분과 열의 성분을 차례대로 곱해서 더한다.', a + ' × ' + c + ' + ' + b + ' × ' + d + ' = ' + val, '값은 모두 ' + val + '원이다.'] };
   });
   // ── Z3 공통수학2: 교과 내용 전부(2026-12-30 민우 "공통수학1, 2는 모든 교과 내용이 들어가 있어야해.") ──
   function zlin(a, b, c) { var s = (a === 1 ? '' : a === -1 ? M : sg(a)) + X; if (b) s += (b < 0 ? ' ' + M + ' ' : ' + ') + (Math.abs(b) === 1 ? '' : Math.abs(b)) + Yz; if (c) s += pm(c); return s; }   // ax + by + c

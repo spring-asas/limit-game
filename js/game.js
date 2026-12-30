@@ -156,7 +156,7 @@
     r.ep = Math.max(0, Math.min(32767, Math.floor(r.ep) || 0));   // 본 에필로그(비트 = 그 사람의 장 2~14). lk 의 16칸이 다 차서 따로 둔다
     r.lv = { a: lv03(r.lv.a), c: lv03(r.lv.c), p: lv03(r.lv.p), q: r.lv.q ? 1 : 0, z: r.lv.z ? 1 : 0 };   // 과목별 수준(0 아직 · 1~3) · z 기초부터
     /* 그림으로 배우기: '단원.주제' → 1 읽음 · 2 확인 문제 통과(합 3), '단원' → 1 단원 덤을 받음. 모르는 꼴은 버린다. */
-    Object.keys(r.ln).forEach(function (k3) { var v = Math.floor(+r.ln[k3]) || 0; if (!/^[ACPZ]\d(\.[a-z0-9]{1,10})?$/.test(k3) || v < 1) { delete r.ln[k3]; return; } r.ln[k3] = k3.indexOf('.') < 0 ? 1 : Math.min(3, v); });
+    Object.keys(r.ln).forEach(function (k3) { var v = Math.floor(+r.ln[k3]) || 0; if (!/^[ACPZX]\d(\.[a-z0-9]{1,10})?$/.test(k3) || v < 1) { delete r.ln[k3]; return; } r.ln[k3] = k3.indexOf('.') < 0 ? 1 : Math.min(3, v); });
     /* 인연: 사람마다 0~200의 정수. bv 2 보다 앞선 저장은 30점쯤에서 끝나던 때의 값이라 20/3 배로 옮긴다(예전 4·9·15·22·30 → 지금 20·60·100·140·200 을 넘긴다). */
     var oldBond = !(typeof o.bv === 'number' && o.bv >= 2);
     Object.keys(r.bond).forEach(function (k3) { var v = +r.bond[k3]; if (!/^c\d\d$/.test(k3) || !isFinite(v)) { delete r.bond[k3]; return; } r.bond[k3] = Math.max(0, Math.min(200, oldBond ? Math.round(v * 20 / 3) : Math.floor(v))); });
@@ -1589,32 +1589,34 @@
     zFrom = null;
     var subs = ['대수', '미적분Ⅰ', '확률과 통계']; if (!S.read) S.read = {};
     /* 기초 다지기(중학 수학 · 공통수학1 · 공통수학2): 카드는 lessons_z.js, 개념 노트는 concepts_z.js. 일반 전투·러시에는 나오지 않는다 */
-    var zs = (MG.ZUNITS || []).filter(function (u) { return CN[u.id] && lnTopics(u.id).length; });
-    var zb = zs.length ? '<div class="subh">기초 다지기 <span class="small">처음부터 다시 보고 싶을 때</span></div><div class="lus">' + zs.map(function (u) {
-        return '<button class="btn lu" data-u="' + u.id + '"><span class="nm">' + esc(u.n) + lnDots(u.id) + '</span><span class="small">그림 ' + lnCount(u.id) + '/' + lnTopics(u.id).length + ' ▶</span></button>'; }).join('') + '</div>' : '';
+    var zall = (MG.ZUNITS || []).filter(function (u) { return CN[u.id] && lnTopics(u.id).length; }), zs = zall.filter(function (u) { return u.s === '기초'; }), xs = zall.filter(function (u) { return u.s === '심화'; });
+    var zrow = function (u) { return '<button class="btn lu" data-u="' + u.id + '"><span class="nm">' + esc(u.n) + lnDots(u.id) + '</span><span class="small">그림 ' + lnCount(u.id) + '/' + lnTopics(u.id).length + ' ▶</span></button>'; };
+    /* 심화 · 실전(2026-12-30 민우 "심화 공부를 하고 싶은 애들한테는 … 실제 모의고사나 수능현장 등에서 유용하게 … 사고의 흐름을 알 수 있도록"): 카드는 lessons_z.js 의 X 단원. 전투에는 나오지 않는다 */
+    var xb = xs.length ? '<div class="subh">심화 · 실전 <span class="small">모의고사와 수능에서 쓰는 생각</span></div><div class="lus">' + xs.map(zrow).join('') + '</div>' : '';
+    var zb = zs.length ? '<div class="subh">기초 다지기 <span class="small">처음부터 다시 보고 싶을 때</span></div><div class="lus">' + zs.map(zrow).join('') + '</div>' : '';
     var body = zb + subs.map(function (s) { return '<div class="subh">' + s + '</div><div class="lus">' + MG.UNITS.filter(function (u) { return u.s === s; }).map(function (u) {
         var n = lnTopics(u.id).length, m = S.mastery[u.id];
-        return '<button class="btn lu" data-u="' + u.id + '"><span class="nm">' + esc(u.n) + (n ? lnDots(u.id) : '') + '</span><span class="small">' + (n ? '그림 ' + lnCount(u.id) + '/' + n : m && m.tot ? '정답률 ' + Math.round(m.ok / m.tot * 100) + '%' : '유형 ' + MG.G[u.id].length + '개') + ' ▶</span></button>'; }).join('') + '</div>'; }).join('') + '<div style="height:18px"></div>';
+        return '<button class="btn lu" data-u="' + u.id + '"><span class="nm">' + esc(u.n) + (n ? lnDots(u.id) : '') + '</span><span class="small">' + (n ? '그림 ' + lnCount(u.id) + '/' + n : m && m.tot ? '정답률 ' + Math.round(m.ok / m.tot * 100) + '%' : '유형 ' + MG.G[u.id].length + '개') + ' ▶</span></button>'; }).join('') + '</div>'; }).join('') + xb + '<div style="height:18px"></div>';
     var el = page('개념 공부', body);
     el.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); conceptUnit(b.dataset.u); }; });
   }
   /* 단원 화면: 그림으로 배우기(주제 목록) · 유형별 문제 풀이 · 핵심 공식. open 은 펼쳐 둘 유형 */
   function conceptUnit(uid, open) {
-    var un = MG.unit(uid), u = CN[uid], ts = lnTopics(uid), nx = lnNext(uid), isZ = /^Z/.test(uid); if (!S.read) S.read = {};
+    var un = MG.unit(uid), u = CN[uid], ts = lnTopics(uid), nx = lnNext(uid), isX = /^X/.test(uid), isZ = isX || /^Z/.test(uid), gs = MG.G[uid] || []; if (!S.read) S.read = {};
     if (!S.read[uid]) { S.read[uid] = 1; if (!ts.length) { addChalk(3); toast('새 단원 개념 읽기 · 분필 +3'); } save(); }
-    var body = '<div class="lu-hd"><div class="small">' + esc(isZ ? '기초 다지기' : un.s) + '</div><h2>' + esc(un.n) + '</h2></div>';
+    var body = '<div class="lu-hd"><div class="small">' + esc(isX ? '심화 · 실전' : isZ ? '기초 다지기' : un.s) + '</div><h2>' + esc(un.n) + '</h2></div>';
     /* 먼저 알아 둘 것(prereq.js): 이 단원의 카드가 풀이 없이 쓰는 앞 내용. 접혀 있고, 그 과목을 「차근차근」으로 고른 학생에게는 이 단원의 카드를 읽기 시작하기 전까지 펼쳐 둔다(읽기 시작한 뒤에도 펼쳐 있으면 주제 목록이 화면 아래로 밀린다) */
     var pre = (window.PREREQ || {})[uid], pon = lvAt(uid) === 1 && !ts.some(function (T) { return lnBits(uid, T) & 1; });
     if (pre && pre.length) body += '<div class="ltys lpre"><div class="lty' + (pon ? ' on' : '') + '"><button class="lty-h"><span class="nm">먼저 알아 둘 것<small>앞에서 배운 내용 ' + pre.length + '가지</small></span><span class="ar"></span></button><div class="lty-b"' + (pon ? '' : ' hidden') + '><ul class="cn-key">' + pre.map(function (x) { var z = zLink(uid, x[0]); return '<li><b>' + esc(x[0]) + '</b> ' + MX.html(x[1]) + (z ? '<button class="lnk lty-go lpz" data-zu="' + z.u + '" data-zi="' + z.i + '">기초 다지기 · ' + esc(z.n) + ' ▶</button>' : '') + '</li>'; }).join('') + '</ul></div></div></div>';
     if (ts.length) body += '<div class="subh">그림으로 배우기 <span class="small">' + lnCount(uid) + '/' + ts.length + '</span></div><div class="lts">' + ts.map(function (T, i) {
       var b = lnBits(uid, T), ok = lnOk(uid, T);
       return '<button class="lt' + (ok ? ' ok' : b & 1 ? ' rd' : '') + (i === nx ? ' nx' : '') + '" data-ti="' + i + '"><i>' + (i + 1) + '</i><span class="nm">' + esc(T.n) + '<small>' + esc(T.s) + '</small></span><span class="st">' + (ok ? '익힘' : b & 1 ? '확인 문제 남음' : '카드 ' + T.cards.length + '장') + '</span></button>'; }).join('') + '</div>';
-    body += '<div class="subh">유형별 문제 풀이</div><div class="ltys">' + MG.G[uid].map(function (g) {
+    body += (gs.length ? '<div class="subh">유형별 문제 풀이</div>' : '') + '<div class="ltys">' + gs.map(function (g) {
       var k = g.id.split('.')[1], t = u.types[k] || { n: '이 유형', how: [] }, ti = LN ? LN.topicOf(uid, k) : -1;
       return '<div class="lty' + (open === k ? ' on' : '') + '" data-k="' + k + '"><button class="lty-h"><span class="lvl t' + g.t + '">' + TNAME[g.t] + '</span><span class="nm">' + MX.html(t.n) + '</span><span class="ar"></span></button><div class="lty-b"' + (open === k ? '' : ' hidden') + '><ol class="cn-how">' + t.how.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ol>' + noteHtml(t) +
         (ti >= 0 ? '<button class="lnk lty-go" data-go="' + ti + '">바탕 개념 · ' + esc(ts[ti].n) + ' ▶</button>' : '') +
         '<div class="row"><button class="btn" data-ex="' + g.id + '">예제 따라 풀기</button><button class="btn y" data-try="' + g.id + '">직접 풀기</button></div><div class="cn-ex" id="ex-' + k + '"></div></div></div>'; }).join('') + '</div>' +
-      '<div class="subh">핵심 공식</div><div class="cn-card' + (isZ ? ' zk' : '') + '"><ul class="cn-key" style="margin-top:10px">' + u.key.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="subh">' + (isX ? '한눈에 보기' : '핵심 공식') + '</div><div class="cn-card' + (isZ ? ' zk' : '') + '"><ul class="cn-key" style="margin-top:10px">' + u.key.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ul></div>' +
       (isZ ? '<div style="height:20px"></div>' : '<div style="padding:6px 14px 20px"><button class="btn" id="cnb" style="width:100%">이 단원으로 전투 연습</button></div>');
     var el = page(un.n, body, function () { if (!zBack(uid)) conceptPage(); }); MX.fit(el);
     el.querySelectorAll('.lpz').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); zFrom = uid; learnTopic(b.dataset.zu, +b.dataset.zi, 0); }; });
