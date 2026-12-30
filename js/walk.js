@@ -606,10 +606,12 @@
       [-3, 1.5, 0, .5, 4, 1, 5, 1], [7, 1.5, 4, .5, 0, 2], [5, 1, 4, .5, 2, .5, -3, 2], [-2, 1, 2, 1, 5, 1.5, 4, .5], [2, 2, -2, 1, -5, 1], [0, 1.5, -2, .5, -5, 1, -8, 1], [-7, 2, -3, 1, 0, 1], [5, 2, 4, 2]];   // 제목 음악의 가락 16마디(도 = 0): [반음, 박, …]. 앞으로 걸을 때 한 사람에 한 마디씩 이어져 노래가 된다
 
     function play(o, done) {
-      var box = o.box, T = o.T, D = o.D, V = Pane(box), i = -1, S = null, bt = null, ty = null, dead = false, fade = 0, idle = 0, last = 0, raf = 0, tw = [], Q = [], ptr = null, kd = false, stepAt = 0, call = null, hinted = 0, dayq = false, PK = o.pace || 1, spk = 0;
+      var box = o.box, T = o.T, D = o.D, V = Pane(box), i = -1, S = null, bt = null, ty = null, dead = false, fade = 0, idle = 0, last = 0, raf = 0, tw = [], Q = [], ptr = null, kd = false, stepAt = 0, call = null, hinted = 0, dayq = false, PK = o.pace || 1, spk = 0, SPD = 1;
       V.cv.setAttribute('aria-hidden', 'true');
       var topE = El(box, 'wkd'), strip = El(box, 'wkn'), ask = El(box, 'wkq'), txt = El(box, 'wkt'), hint = El(box, 'wkh'), btns = El(box, 'wkb'), lay = El(box, 'wkl'), sk = null;
       if (o.rep && !o.lock) { box.classList.add('hsk'); sk = El(box, 'wks'); sk.innerHTML = '<button>건너뛰기</button>'; sk.firstChild.onclick = function (e) { e.stopPropagation(); fin(); }; }
+      /* 여는 이야기(o.auto)의 「2배속」: 누르면 그림·글·기다림이 모두 2배로 흐르고, 다시 누르면 돌아온다. 처음 볼 때도 쓸 수 있다(2026-12-30 민우: "1분으로 줄이지 말고 2배속 버튼을 넣어") */
+      if (o.auto) { var x2 = document.createElement('button'); x2.className = 'wkx2'; x2.setAttribute('aria-pressed', 'false'); x2.textContent = '2배속'; box.classList.add('hx2'); x2.onclick = function (e) { e.stopPropagation(); SPD = SPD > 1 ? 1 : 2; x2.classList.toggle('on', SPD > 1); x2.setAttribute('aria-pressed', SPD > 1 ? 'true' : 'false'); SND.sfx('tap'); }; box.appendChild(x2); }
       /* 「넘기기」. bt.rd: 읽을 글이 있는 칸 · bt.lit: 켜도 되는지(정하지 않았으면 다 찍힌 때) · bt.go: 눌러서 글이 스러지는 동안 */
       var nx = null, nxc = 'off'; if (o.next) { nx = document.createElement('button'); nx.className = 'snx off'; nx.setAttribute('aria-label', '다음 말로 넘기기'); nx.innerHTML = '넘기기<i></i>'; nx.onclick = function (e) { e.stopPropagation(); press(); }; box.appendChild(nx); }
       function lit() { return !!(bt && bt.rd && !bt.go && (bt.lit === undefined ? !ty : bt.lit)); }
@@ -840,7 +842,7 @@
       function chat(w, t) { var q = env.who(w); if (!/ on wkc2/.test(txt.className)) txt.innerHTML = ''; txt.className = 'wkt on wkc2'; ty = null; var p = document.createElement('p'); p.innerHTML = '<b style="color:' + q.color + '">' + env.esc(q.name) + '</b>' + env.html(t); txt.appendChild(p); while (txt.children.length > 3) txt.removeChild(txt.firstChild); SND.sfx('vo' + (q.vo === undefined ? 6 : q.vo), 1, .4); }
 
       function frame(now) {
-        if (dead) return; if (!box.isConnected) return stop(); raf = requestAnimationFrame(frame); var dt = Math.min(.05, (now - last) / 1000 || 0) * (env.DEV && window.__wks || 1); last = now; if (env.paused()) { let0(); return; }
+        if (dead) return; if (!box.isConnected) return stop(); raf = requestAnimationFrame(frame); var dt = Math.min(.05, (now - last) / 1000 || 0) * (env.DEV && window.__wks || 1) * SPD; last = now; if (env.paused()) { let0(); return; }
         V.t += dt; var want = bt && bt.hold && held() ? 1 : 0; if (bt && bt.auto || S && S.walk && V.z < (S.wm || 365)) want = 1;      // wm: 저절로 걷는 장면에서 넘기지 않고 오래 두면 이만큼 걷고 선다
         V.mv += (want - V.mv) * Math.min(1, dt * (want ? 6 : 9)); if (V.mv < .012 && !want) V.mv = 0; if (V.mv > .995) V.mv = 1;
         if (V.mv > 0 && S && S.fn !== drawMeet) { var p0 = V.ph; V.ph += V.mv * dt * PI * 2; if (Math.floor(V.ph / PI) !== Math.floor(p0 / PI)) SND.sfx('step', (S.fn === drawFront ? 1.08 : .92) + .06 * Math.random(), (S.fn === drawFront ? .2 : .32) * V.mv); }
