@@ -27,7 +27,7 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, sl: {}, snh: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, exm: {}, bw: {}, mgs: '', bm4: 1, bmv: 0, lk: 0, lv: { a: 0, c: 0, p: 0, q: 0 }, ln: {}, tr: 0, tw: '', tl: '', gd: 0, fw: 0 }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, sl: {}, snh: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, exm: {}, bw: {}, mgs: '', bm4: 1, bmv: 0, lk: 0, lv: { a: 0, c: 0, p: 0, q: 0 }, ln: {}, tr: 0, tw: '', tl: '', gd: 0, fw: 0, ep: 0 }; }
   /* 설정: 저장(S)이 아직 없을 때(처음 화면)는 OPT0 에 쥐고 있다가 새 저장이 넘겨받는다. 새로 시작하거나 저장을 지워도 소리·글 속도는 그대로 둔다.
      bl · sl = 음악 · 효과음 크기(1 작게 · 2 보통 · 3 크게). pen = 필기장의 펜('b' 검은 펜 · 'w' 흰 펜 · '' 기기의 테마를 따름). fs = 이야기 글자 크기(0 보통 · 1 크게 · 2 더 크게). */
   var OPT0 = null;
@@ -153,6 +153,7 @@
     /* 따라 하기로 한 번 해 본 것(비트, FWB). 이 값이 생기기 전부터 하던 저장은 첫 전투를 지났으면 다 해 본 것으로 친다. */
     r.fw = typeof o.fw === 'number' ? Math.max(0, Math.min(7, Math.floor(r.fw) || 0)) : r.ch > 1 || r.node > 2 || r.cleared ? 7 : 0;
     r.lk = Math.max(0, Math.min(65535, Math.floor(r.lk) || 0));   // 본 '이어지는 이야기'(비트)
+    r.ep = Math.max(0, Math.min(32767, Math.floor(r.ep) || 0));   // 본 에필로그(비트 = 그 사람의 장 2~14). lk 의 16칸이 다 차서 따로 둔다
     r.lv = { a: lv03(r.lv.a), c: lv03(r.lv.c), p: lv03(r.lv.p), q: r.lv.q ? 1 : 0 };   // 과목별 수준(0 아직 · 1~3)
     /* 그림으로 배우기: '단원.주제' → 1 읽음 · 2 확인 문제 통과(합 3), '단원' → 1 단원 덤을 받음. 모르는 꼴은 버린다. */
     Object.keys(r.ln).forEach(function (k3) { var v = Math.floor(+r.ln[k3]) || 0; if (!/^[ACP]\d(\.[a-z0-9]{1,10})?$/.test(k3) || v < 1) { delete r.ln[k3]; return; } r.ln[k3] = k3.indexOf('.') < 0 ? 1 : Math.min(3, v); });
@@ -1902,10 +1903,14 @@
         var pk = {}; pk[c.id] = 1; var cl = EX.close(c).concat([{ w: 'sys', t: '챕터 ' + c.ch + ' 「' + c.title + '」 완료. ' + c.name + '의 덮어 둔 문제가 다룰 수 있는 크기가 되었습니다.', sfx: 'clear', pet: pk, ps: c.id, pf: 3 }]);
         addChalk(30); S.xp += 60; giveOutfit(c.id, 1);
         story(cl, function () {
-          var it = EX.inter[c.ch]; advance();
-          if (c.ch === 1) return story(EX.link[c.id], function () { lkSet(0); save(); hub(); }, { chip: '금요일 방과 후', bg: 'hall', music: 'warm', who: c.id });   // 다른 사람들의 것은 그 장의 첫머리에 있다
-          if (it) story([{ w: 'nar', t: it.title }].concat(it.lines), function () { hub(); }, { chip: it.title, bg: 'class', music: it.music || 'sad', pets: it.pets, who: 'me', rc: c.id + '|x' });
-          else hub();
+          var it = EX.inter[c.ch], ep = EX.epi[c.id]; advance();
+          var rest = function () {
+            if (it) story([{ w: 'nar', t: it.title }].concat(it.lines), function () { hub(); }, { chip: it.title, bg: 'class', music: it.music || 'sad', pets: it.pets, who: 'me', rc: c.id + '|x' });
+            else hub();
+          };
+          if (c.ch === 1) return story(EX.link[c.id], function () { lkSet(0); save(); hub(); }, { chip: '금요일 방과 후', bg: 'hall', music: 'warm', who: c.id });   // 다른 사람들의 잇는 장면은 그 장의 첫머리에 있다
+          if (ep) return story(ep.lines, function () { lkSet(16 + c.ch); save(); rest(); }, { chip: ep.chip, bg: ep.bg, music: 'warm', who: c.id });   // 에필로그: 장이 끝난 바로 뒤, 막간보다 앞
+          rest();
         }, { chip: chip(), bg: bg, music: 'warm' });
       });
     }
@@ -1914,9 +1919,11 @@
      장과 장을 잇는 장면(EX.link), 라이벌의 선전포고(1장의 첫 승부 앞), 옥상의 밤(15장 첫머리).
      이야기를 따라가며 한 번 보고, 그 뒤에는 인물 화면의 「이어진 이야기」에서 다시 본다.
      나중에 생긴 장면이라, 그 자리를 이미 지나온 기록에서는 못 본 채로 열려 있다. 그때는 인물 화면에 점이 뜬다.
-     S.lk = 본 장면(비트): 0 서윤의 「다 다른 글씨」(1장이 끝난 그날 방과 후) · 2~14 그 장의 잇는 장면 · 1 선전포고 · 15 옥상의 밤. */
-  function lkSeen(bit) { return !!((S.lk || 0) >> bit & 1); }
-  function lkSet(bit) { S.lk = (S.lk || 0) | 1 << bit; }
+     S.lk = 본 장면(비트): 0 서윤의 「다 다른 글씨」(1장이 끝난 그날 방과 후) · 2~14 그 장의 잇는 장면 · 1 선전포고 · 15 옥상의 밤.
+     에필로그(EX.epi, "스토리가 끝난 후 그 캐릭터의 에필로그" 2026-12-30): 그 사람의 장이 끝난 자리에서 한 번 보고 여기서 다시 본다.
+     S.ep = 본 에필로그(비트 = 장 2~14). 아래에서는 16 + 장 번호로 부른다(서윤의 것은 예전대로 lk 의 0). */
+  function lkSeen(bit) { return bit < 16 ? !!((S.lk || 0) >> bit & 1) : !!((S.ep || 0) >> (bit - 16) & 1); }
+  function lkSet(bit) { if (bit < 16) S.lk = (S.lk || 0) | 1 << bit; else S.ep = (S.ep || 0) | 1 << (bit - 16); }
   function lkList(id) {
     var a = [], c, r;
     if (id === rival()) {
@@ -1926,6 +1933,7 @@
     } else if ((c = charById(id)) && c.ch && EX.link[id]) {
       if (c.ch === 1) a.push({ bit: 0, title: EX.linkTitle[id], open: S.cleared || S.ch > 1, bg: 'hall', music: 'warm', at: [1, 10], lines: function () { return EX.link[id]; } });
       else a.push({ bit: c.ch, title: EX.linkTitle[id], open: S.cleared || S.ch > c.ch || (S.ch === c.ch && S.node > 0), bg: LOC[id], music: 'story', at: [c.ch, 0], lines: function () { return EX.link[id]; } });
+      if (EX.epi[id]) a.push({ bit: 16 + c.ch, title: EX.epi[id].title, open: S.cleared || S.ch > c.ch, bg: EX.epi[id].bg, music: 'warm', at: [c.ch, 10], lines: function () { return EX.epi[id].lines; } });
     }
     return a;
   }
