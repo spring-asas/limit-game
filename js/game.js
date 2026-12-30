@@ -27,7 +27,7 @@
 
   // ── 저장 ──
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, sl: {}, snh: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, exm: {}, bw: {}, mgs: '', bm4: 1, bmv: 0, lk: 0, lv: { a: 0, c: 0, p: 0, q: 0 }, ln: {}, tr: 0, tw: '', tl: '', gd: 0, fw: 0, ep: 0 }; }
+  function fresh() { return { v: 1, av: null, ch: 1, node: 0, bond: {}, like: {}, cards: {}, chalk: 0, xp: 0, wrong: [], mastery: {}, tower: {}, duel: { W: 0, L: 0 }, streak: { last: '', n: 0 }, daily: null, opt: keepOpt(), stat: { solved: 0, maxCombo: 0, wk: 0, wc: 0 }, cleared: false, seen: {}, read: {}, wear: {}, owned: {}, fresh: {}, chalkTot: 0, outGot: 0, tf: 0, pGot: 0, cl: {}, keeps: {}, kw: 0, kd: {}, snk: {}, sl: {}, snh: {}, rvl: 0, kc: {}, kp: {}, zp: {}, tk: {}, pc: 1.3, pv: 2, wt: 0, cd: {}, ru: {}, rp: '', bv: 4, bs: {}, bk: {}, sd: { d: '', n: {}, f: {} }, ex: {}, exg: [0, 0], exs: {}, exm: {}, bw: {}, mgs: '', bm4: 1, bmv: 0, lk: 0, lv: { a: 0, c: 0, p: 0, q: 0, z: 0 }, ln: {}, tr: 0, tw: '', tl: '', gd: 0, fw: 0, ep: 0 }; }
   /* 설정: 저장(S)이 아직 없을 때(처음 화면)는 OPT0 에 쥐고 있다가 새 저장이 넘겨받는다. 새로 시작하거나 저장을 지워도 소리·글 속도는 그대로 둔다.
      bl · sl = 음악 · 효과음 크기(1 작게 · 2 보통 · 3 크게). pen = 필기장의 펜('b' 검은 펜 · 'w' 흰 펜 · '' 기기의 테마를 따름). fs = 이야기 글자 크기(0 보통 · 1 크게 · 2 더 크게). */
   var OPT0 = null;
@@ -154,7 +154,7 @@
     r.fw = typeof o.fw === 'number' ? Math.max(0, Math.min(7, Math.floor(r.fw) || 0)) : r.ch > 1 || r.node > 2 || r.cleared ? 7 : 0;
     r.lk = Math.max(0, Math.min(65535, Math.floor(r.lk) || 0));   // 본 '이어지는 이야기'(비트)
     r.ep = Math.max(0, Math.min(32767, Math.floor(r.ep) || 0));   // 본 에필로그(비트 = 그 사람의 장 2~14). lk 의 16칸이 다 차서 따로 둔다
-    r.lv = { a: lv03(r.lv.a), c: lv03(r.lv.c), p: lv03(r.lv.p), q: r.lv.q ? 1 : 0 };   // 과목별 수준(0 아직 · 1~3)
+    r.lv = { a: lv03(r.lv.a), c: lv03(r.lv.c), p: lv03(r.lv.p), q: r.lv.q ? 1 : 0, z: r.lv.z ? 1 : 0 };   // 과목별 수준(0 아직 · 1~3) · z 기초부터
     /* 그림으로 배우기: '단원.주제' → 1 읽음 · 2 확인 문제 통과(합 3), '단원' → 1 단원 덤을 받음. 모르는 꼴은 버린다. */
     Object.keys(r.ln).forEach(function (k3) { var v = Math.floor(+r.ln[k3]) || 0; if (!/^[ACPZ]\d(\.[a-z0-9]{1,10})?$/.test(k3) || v < 1) { delete r.ln[k3]; return; } r.ln[k3] = k3.indexOf('.') < 0 ? 1 : Math.min(3, v); });
     /* 인연: 사람마다 0~200의 정수. bv 2 보다 앞선 저장은 30점쯤에서 끝나던 때의 값이라 20/3 배로 옮긴다(예전 4·9·15·22·30 → 지금 20·60·100·140·200 을 넘긴다). */
@@ -2426,6 +2426,18 @@
   }
   /* 처음 두 번 만나는 종류는 내려오는 도중에 실마리가 뜬다(실마리를 보고 받아친 것은 '도움 없이'로 세지 않는다) */
   function itemOf(c) { var seen = (S.cd[c.gid] || [])[4] || 0; return { card: c, ghostAt: seen < 2 ? .5 : 9, hint: seen < 2 && c.k === 'v' ? c.why : '' }; }
+  /* 「기초부터」(S.lv.z, 2026-12-30 민우 "공통수학1,2와 중학수학 기본 개념도 모르는 애들도"): 전투의 물결마다 그 단원에 필요한 중학 수학 · 공통수학 식이 먼저 온다(첫 물결 2개, 마지막 싸움 3개, 그 뒤 물결 1개).
+     어느 기초 주제인지는 그 단원의 「먼저 알아 둘 것」이 가리키는 기초 다지기 주제(ZLINK)에서 고른다. 덮어 둔 식으로 남지 않고(S.cd 에 안 적음), 러시 · 복습 · 여느 식의 자리에는 섞이지 않는다. */
+  function zTopics(scope) {
+    var L = window.ZLINK || {}, P = window.PREREQ || {}, seen = {}, out = [];
+    zunits(scope).forEach(function (u) { (P[u.id] || []).forEach(function (x) { var k = L[x[0]]; if (k && !seen[k]) { seen[k] = 1; out.push(k); } }); });
+    return out.length ? out : ['Z1.int', 'Z1.expr'];
+  }
+  function zBase(scope, n, kinds) {
+    var tps = zTopics(scope), out = [], avoid = [], i, c;
+    for (i = 0; i < n; i++) { c = MG.zcard(tps, { kinds: kinds, avoid: avoid }); if (!c) break; avoid.push(c.gid); out.push({ card: c, ghostAt: .5, hint: c.k === 'v' ? c.why : '', zb: 1 }); }
+    return out;
+  }
   function waveItem(scope, kinds, avoid, lv) { return itemOf(MG.card(scope, { kinds: kinds, lv: lv || lvCap, avoid: avoid })); }
   /* 새 손동작을 배우는 판이면 맨 앞에 배우는 식 하나를 세우고, 괴물의 버릇은 그다음 식부터 시작한다(배우는 판에서도 버릇과 그 안내가 빠지지 않는다). */
   /* 백지가 들고 올 식: 덮어 둔 것 가운데 이 판에 아직 안 나온 것. 오늘 다시 올 차례인 것부터, 그다음은 아직 날이 안 된 것 */
@@ -2433,6 +2445,8 @@
   function wavePlan(scope, n, elite, gim, glv, mine) {
     var tk = tutKind(scope), kinds = learned() + (tk && tk !== 'v' ? tk : ''), plan = [], avoid = [], slots = {}, tut = tk ? tutItem(scope, tk) : null, i, c, it;
     if (tut) { n--; avoid.push(tut.card.gid); }
+    var zb = S.lv.z && !tut && !mine && MG.zcard ? zBase(scope, Math.min(n - 3, BT && BT.wn > 1 ? 1 : BT && BT.o && BT.o.boss ? 3 : 2), kinds.replace('s', '')) : [];   // 기초 식. 새 손동작을 배우는 판과 백지의 판에는 넣지 않는다
+    n -= zb.length;
     if (!FD.gim || !FD.gim[gim]) gim = '';
     if (tk !== 'v') (mine ? cdMine(kinds) : shuf(cdDue(kinds))).slice(0, elite).forEach(function (g) { if (mine) BT.mu[g] = 1; var p, guard = 0; do { p = 1 + Math.floor(Math.random() * (n - 1)); } while (slots[p] && ++guard < 20); if (!slots[p]) slots[p] = g; });
     for (i = 0; i < n; i++) {
@@ -2442,6 +2456,7 @@
     }
     if (gim && gimPlan(plan, scope, kinds, gim, glv || 1, avoid) === false) gim = '';      // 버릇을 차릴 수 없는 물결(열쇠로 세울 식이 모자람)은 버릇 없이 간다
     if (tut) plan.unshift(tut);
+    if (zb.length) plan = zb.concat(plan);
     plan.gim = gim;
     return plan;
   }
@@ -2548,13 +2563,13 @@
     }
   }
   function waveKill(card, k) {
-    var r = cdOf(card.gid); r[4]++;
+    var r = card.z ? [0, 0, 0, 0, 0] : cdOf(card.gid); r[4]++;      // 기초 식은 적어 두지 않는다
     if (k.tut) S.wt |= k.tut === 'v' ? 1 : k.tut === 'c' ? 2 : k.tut === 's' ? 4 : 16;
     if (k.clean) { r[0]++; if (k.elite && r[2] > 0 && r[3] <= dayNo()) {      // 다시 올 날이 된 것만 한 칸 나아간다
        if (r[2] >= 5) { r[2] = 0; r[3] = 0; GRAD++; addChalk(3); } else { r[2]++; r[3] = dayNo() + CGAP[r[2]]; } } }
     S.stat.wk++; S.stat.wc = Math.max(S.stat.wc, k.combo); mission('wk', 1);
   }
-  function waveLand(card) { var r = cdOf(card.gid); r[1]++; r[4]++; r[2] = 1; r[3] = dayNo(); }
+  function waveLand(card) { if (card.z) return; var r = cdOf(card.gid); r[1]++; r[4]++; r[2] = 1; r[3] = dayNo(); }
   /* 옆에 있는 사람: 그 장의 인물(마지막 싸움에서는 BT.co 의 차례로 돌아가며). 인연이 깊을수록 도움이 빨리 찬다. */
   function partnerOf() { var o = BT.o; return o.boss ? BT.co[BT.turn % BT.co.length] : o.owner; }
   function fdOf(id) { return !id ? null : isPlayer(id) ? FD.rival : FD[id] || null; }
@@ -2574,7 +2589,7 @@
       (cn ? keyHtml(keysFor(u.id, 'card', c.gid) || []) : '') +
       '</div><p class="small" style="margin:8px 0">보는 동안 식은 멈춰 있습니다.</p><button class="btn y" id="cnok" data-esc="1" style="width:100%">돌아가기</button>',
       function (m) { m.classList.add('tall'); MX.fit(m); $('#cnok', m).onclick = function () { m.remove(); HELP = false; }; });
-    if (!S.read) S.read = {}; S.read[u.id] = 1;
+    if (!c.z) { if (!S.read) S.read = {}; S.read[u.id] = 1; }
   }
   function fullTip(W) { if (!W || (S.wt & 8)) return; S.wt |= 8; var d = Math.max(0, 3500 - W.state().t); setTimeout(function () { if (WV === W) W.whisper('', 4600, '도움이 찼다 · 왼쪽 아래 얼굴을 누른다'); }, d); }
   /* 괴물의 버릇: 그 인물의 괴물과 싸우는 모든 판에 나온다(이야기 · 연습). 마지막 싸움의 「백지」는 그때 옆에 선 사람의 괴물을 흉내 낸다. */
@@ -5238,20 +5253,21 @@
       return '<div class="lvr"><div class="optr"><span>' + x[1] + '</span><div class="seg" data-lv="' + x[0] + '">' + [1, 2, 3].map(function (v) { return '<button data-v="' + v + '"' + (cur[x[0]] === v ? ' class="on"' : '') + '>' + LVN[v] + '</button>'; }).join('') + '</div></div><p class="small">' + x[2] + '</p></div>';
     }).join('');
   }
-  function lvSummary() { return LVS.map(function (x) { return x[1] + ' ' + LVN[lvOf(S.lv[x[0]])]; }).join(' · '); }
+  function lvSummary() { return LVS.map(function (x) { return x[1] + ' ' + LVN[lvOf(S.lv[x[0]])]; }).join(' · ') + (S.lv.z ? ' · 기초부터' : ''); }
   function levelForm(done, mode) {
-    var cur = { a: lvOf(S.lv.a), c: lvOf(S.lv.c), p: lvOf(S.lv.p) };
+    var cur = { a: lvOf(S.lv.a), c: lvOf(S.lv.c), p: lvOf(S.lv.p), z: S.lv.z ? 1 : 0 };
     return modal('<h2>과목별 수준 고르기</h2><div class="cn-scroll"><p class="small lvp">과목마다 지금의 나에게 가까운 쪽을 고르세요. 고른 쪽에 맞춰 도움이 달라집니다.</p><div id="lvb"></div>' +
+      '<div class="lvr lvz"><div class="optr"><span>기초부터</span><div class="seg" id="lvz"><button data-v="0">끄기</button><button data-v="1">켜기</button></div></div><p class="small">중학 수학이나 공통수학이 가물가물하면 켜세요. 전투마다 그 단원에 필요한 기초 식이 먼저 나옵니다.</p></div>' +
       '<dl class="lvd"><dt>차근차근 <i>개념이 가물가물하다</i></dt><dd>전투에 시간제한이 없고 하트가 넉넉합니다. 식이 천천히 내려오고, 문제마다 설명을 볼 수 있습니다. 힌트를 봐도 손해가 없습니다.</dd>' +
       '<dt>보통 <i>수업은 따라간다</i></dt><dd>2번 틀리면 힌트가 열립니다.</dd>' +
       '<dt>혼자서 <i>혼자 힘으로 풀고 싶다</i></dt><dd>힌트는 직접 눌렀을 때만 나옵니다.</dd></dl>' +
       '<p class="small lvp">받는 보상과 옷을 얻는 조건은 어느 쪽이나 같습니다. 설정에서 언제든 바꿀 수 있습니다.</p></div>' +
       '<div class="row" style="margin-top:12px">' + (mode === 'first' ? '' : '<button class="btn" id="lfn" data-esc="1">' + (mode === 'ask' ? '나중에' : '취소') + '</button>') + '<button class="btn y" id="lfok">' + (mode === 'first' ? '이대로 시작' : '이대로 정하기') + '</button></div>', function (m) {
         m.classList.add('tall', 'lvm');
-        var draw = function () { $('#lvb', m).innerHTML = lvRowsHtml(cur); m.querySelectorAll('[data-lv] button').forEach(function (b) { b.onclick = function () { cur[b.parentNode.dataset.lv] = +b.dataset.v; SND.sfx('tap'); draw(); }; }); };
+        var draw = function () { $('#lvb', m).innerHTML = lvRowsHtml(cur); m.querySelectorAll('[data-lv] button').forEach(function (b) { b.onclick = function () { cur[b.parentNode.dataset.lv] = +b.dataset.v; SND.sfx('tap'); draw(); }; }); m.querySelectorAll('#lvz button').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === cur.z); b.onclick = function () { cur.z = +b.dataset.v; SND.sfx('tap'); draw(); }; }); };
         draw();
         if ($('#lfn', m)) $('#lfn', m).onclick = function () { m.remove(); if (mode === 'ask') { S.lv.q = 1; save(); } if (done) done(false); };
-        $('#lfok', m).onclick = function () { m.remove(); S.lv = { a: cur.a, c: cur.c, p: cur.p, q: 1 }; if (mode !== 'first') save(); if (done) done(true); };
+        $('#lfok', m).onclick = function () { m.remove(); S.lv = { a: cur.a, c: cur.c, p: cur.p, q: 1, z: cur.z }; if (mode !== 'first') save(); if (done) done(true); };
       });
   }
   /* 프롤로그를 다 보기 전에 나가면 S.pro가 남아, 이어하기를 눌렀을 때 보던 줄부터 다시 이어진다. */
