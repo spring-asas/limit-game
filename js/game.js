@@ -2168,23 +2168,23 @@
       '<div class="hero" style="background-image:url(' + BGs.draw(bg) + ')"><img src="' + img + '" alt="" id="himg"><button class="hcl" id="hcl">옷장' + (S.fresh[heroId] ? '<i class="dot"></i>' : '') + '</button><div class="tx"><div class="no">' + esc(no) + '</div><h2>' + esc(title) + '</h2><div class="q">' + esc(theme) + '</div>' + (pred ? '<div class="pred">' + esc(fill(pred)) + '</div>' : '') + '</div>' +
       '<button class="btn y go" id="hgo">' + (S.ch <= 16 ? '이어서 · ' : '') + esc(nextName) + '</button></div>' + rcCard() + truthCard() +
       (S.ch <= 16 ? trackHtml(L, S.node) + '<div class="next">다음: <b>' + esc(nextName) + '</b>' + (S.ch <= 14 ? ' · 추천 단원 ' + esc(MG.unit(REC[c.id]).n) : '') + '</div>' + (gateLeft() ? '<button class="gatec" id="hgate"><span class="g1">이야기를 이으려면</span><span class="g2">' + esc(gateWhat()) + '</span><span class="g3">풀기 ▶</span></button>' : '') + (lsn >= 0 ? '<button class="gatec lgo" id="hlrn"><span class="g1">그림으로 먼저 익히기 · ' + esc(MG.unit(lsu).n) + '</span><span class="g2">' + esc(lnTopics(lsu)[lsn].n) + '</span><span class="g3">보기 ▶</span></button>' : '') : '') +
-      '<div class="daily"><h3>오늘의 미션</h3>' + S.daily.m.map(function (m) { return '<div class="mis' + (m.ok ? ' ok' : '') + '"><span style="flex:1">' + (m.ok ? '완료 · ' : '') + esc(m.t) + '</span><span class="bar"><i style="width:' + Math.min(100, m.v / m.n * 100) + '%"></i></span><span>' + Math.min(m.v, m.n) + '/' + m.n + '</span></div>'; }).join('') + '</div>' +
-      '<h3 class="gh" id="hstd">공부 · 복습</h3><div class="grid">' +
-      tile('concept', '✦', '개념 공부', '그림과 비유로 배우기 · 유형별 풀이 · 공식').replace('class="tile"', 'class="tile wide"') +
-      tile('ex', '✐', '예제 풀이', '써서 푸는 문제 · 시간제한 없음 · 도장 ' + exAll(), gateLeft() || '') +
-      tile('kice', '✍', '수능 기출', '수능 · 평가원 · 교육청 · 맞힌 ' + ksolved() + '/' + KI.length) +
-      tile('fit', '◎', '맞춤 연습', '지금 수준에 딱 맞는 문제 6개') +
-      tile('wrong', '✎', '오답노트', '틀린 문제 다시 풀기', wrongN) +
-      tile('stats', '▤', '단원 숙련도', '단원마다 5단계 · 지금 내 자리').replace('class="tile"', 'class="tile low"') +
-      '</div><h3 class="gh">겨루기</h3><div class="grid">' +
-      (noWave() ? '' : tile('rush', '≫', '러시', '몰려오는 식을 받아치는 한 판 · 최고 ' + (S.ru['전체'] || 0) + '점', cdDue(learned()).length || '').replace('class="tile"', 'class="tile wide"')) +
-      tile('free', '⚔', '자유 전투', '만난 사람의 덮어 둔 문제 흩기', mineOn() && S.cl.me === 1 ? 'N' : '') +
-      tile('tower', '▲', '무한의 탑', '최고 ' + (S.tower['전체'] || 0) + '층 · 시간과의 싸움') +
-      tile('rival', '⚑', '라이벌 승부', '단계를 골라 겨루기 · ' + ((S.rvl || 0) ? S.rvl + '단계까지 이김' : '6단계')).replace('class="tile"', 'class="tile low"') +
-      '</div><h3 class="gh">친구</h3><div class="grid">' +
-      tile('people', '♥', '인연', '만난 사람 · 인연 점수 · 받은 물건', (stepWaitAll() + sayWaitAll()) || '') +
-      tile('closet', '♢', '옷장', '모은 옷 입혀 보기', freshIds().length ? 'N' : '') +
-      tile('save', '▣', '저장 · 불러오기', '저장한 칸 ' + SLOT.slice(0, 3).filter(Boolean).length + ' / 3').replace('class="tile"', 'class="tile low"') +
+      '<div class="daily"><h3>오늘의 미션<small>하나 마칠 때마다 분필 +20</small></h3>' + S.daily.m.map(function (m) { return '<div class="mis' + (m.ok ? ' ok' : '') + '"><span style="flex:1">' + (m.ok ? '완료 · ' : '') + esc(m.t) + '</span><span class="bar"><i style="width:' + Math.min(100, m.v / m.n * 100) + '%"></i></span><span>' + Math.min(m.v, m.n) + '/' + m.n + '</span></div>'; }).join('') + '</div>' +
+      '<h3 class="gh" id="hstd">공부 · 복습</h3><div class="grid g1">' +
+      tile('concept', '✦', '개념 공부', '개념을 처음부터 그림으로 배웁니다. 유형별 풀이와 공식도 여기서 봅니다.').replace('class="tile"', 'class="tile wide"') +
+      tile('ex', '✐', '예제 풀이', '교과서 예제 같은 문제를 써서 풉니다. 시간제한이 없고, 맞히면 도장을 받습니다.', gateLeft() || '', '도장 ' + exAll()) +
+      tile('kice', '✍', '수능 기출', '수능, 평가원, 교육청 시험에 실제로 나온 문제를 풉니다.', '', '맞힌 ' + ksolved() + '/' + KI.length) +
+      tile('fit', '◎', '맞춤 연습', '지금 내 수준에 맞는 문제 6개를 골라 줍니다.') +
+      tile('wrong', '✎', '오답노트', '3번 틀린 문제가 여기 모입니다. 다시 풀어 맞히면 목록에서 빠집니다.', wrongN) +
+      tile('stats', '▤', '단원 숙련도', '단원마다 내 실력이 5단계 가운데 어디인지 봅니다.') +
+      '</div><h3 class="gh">겨루기</h3><div class="grid g1">' +
+      (noWave() ? '' : tile('rush', '≫', '러시', '몰려오는 짧은 식을 암산으로 받아칩니다. 오래 버틸수록 점수가 커집니다.', cdDue(learned()).length || '', '최고 ' + (S.ru['전체'] || 0) + '점').replace('class="tile"', 'class="tile wide"')) +
+      tile('free', '⚔', '자유 전투', '이야기에서 만난 괴물을 골라 언제든 다시 싸웁니다.', mineOn() && S.cl.me === 1 ? 'N' : '') +
+      tile('tower', '▲', '무한의 탑', '60초로 시작해 암산 문제를 풉니다. 맞히면 시간이 늘고 한 층 올라갑니다.', '', '최고 ' + (S.tower['전체'] || 0) + '층') +
+      tile('rival', '⚑', '라이벌 승부', '라이벌과 3문제로 겨룹니다. 이기면 다음 단계가 열립니다.', '', (S.rvl || 0) + ' / ' + RLV.length + '단계') +
+      '</div><h3 class="gh">친구</h3><div class="grid g1">' +
+      tile('people', '♥', '인연', '만난 친구에게 말을 걸고, 분필로 간식을 사 줍니다. 가까워지면 새 이야기와 옷이 생깁니다.', (stepWaitAll() + sayWaitAll()) || '') +
+      tile('closet', '♢', '옷장', '모은 옷을 골라 입혀 봅니다.', freshIds().length ? 'N' : '') +
+      tile('save', '▣', '저장 · 불러오기', '지금까지 한 것을 칸에 남겨 두고, 나중에 그때로 돌아갑니다.', '', SLOT.slice(0, 3).filter(Boolean).length + ' / 3칸') +
       '</div><p class="small" style="padding:0 16px 18px">문제는 숫자를 바꿔 끝없이 나옵니다. 범위: 2028 수능 공통(대수 · 미적분Ⅰ · 확률과 통계).</p></div>';
     $('#hgo').onclick = function () { SND.sfx('tap'); runNode(); }; $('#hopt').onclick = optPage;
     if ($('#htr')) $('#htr').onclick = truthTap;
@@ -2211,7 +2211,7 @@
     }
     return '<div class="track">' + h + '</div>';
   }
-  function tile(k, ic, t, p, badge) { return '<button class="tile" data-t="' + k + '"><span class="ic">' + ic + '</span><h3>' + t + '</h3><p>' + esc(p) + '</p>' + (badge ? '<span class="badge">' + badge + '</span>' : '') + '</button>'; }
+  function tile(k, ic, t, p, badge, st) { return '<button class="tile" data-t="' + k + '"><span class="ic">' + ic + '</span><h3>' + t + '</h3>' + (st ? '<span class="st">' + esc(st) + '</span>' : '') + (badge ? '<span class="badge">' + badge + '</span>' : '') + '<p>' + esc(p) + '</p></button>'; }
 
   // ════════ 전투 ════════
   var BT = null;
