@@ -93,7 +93,7 @@
   // ── 마디 → LaTeX ──
   var OPEN = { '(': ')', '[': ']', '{': '}' }, CLOSE = { ')': '(', ']': '[', '}': '{' };
   var FN = ['sin', 'cos', 'tan', 'log', 'lim', 'max', 'min'];
-  var OPS = { '−': '-', '-': '-', '+': '+', '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', '≤': '\\le ', '≥': '\\ge ', '≠': '\\ne ', '<': '<', '>': '>', '→': '\\to ', '⇔': '\\Leftrightarrow ', '⇒': '\\Rightarrow ', '∪': '\\cup ', '∩': '\\cap ', '…': '\\cdots ', '±': '\\pm ', '≈': '\\approx ', ',': ',', '/': '/', ':': ':', ';': ';' };
+  var OPS = { '−': '-', '-': '-', '+': '+', '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', '≤': '\\le ', '≥': '\\ge ', '≠': '\\ne ', '<': '<', '>': '>', '→': '\\to ', '⇔': '\\Leftrightarrow ', '⇒': '\\Rightarrow ', '∪': '\\cup ', '∩': '\\cap ', '\u2208': '\\in ', '\u2209': '\\notin ', '\u2282': '\\subset ', '\u2261': '\\equiv ', '\u223D': '\\backsim ', '\u22A5': '\\perp ', '\u2225': '\\parallel ', '…': '\\cdots ', '±': '\\pm ', '∓': '\\mp ', '≈': '\\approx ', ',': ',', '/': '/', ':': ':', ';': ';' };
   var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', 'Δ': '\\Delta ', '∅': '\\varnothing ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '{?}', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
   function conv(items, o) {
     o = o || {}; items = slash(items);
@@ -199,6 +199,7 @@
       if ((c === '−' || c === '-') && bo === out.length && bo > 0) { put('{-}', false); i++; continue; }   // 절댓값 기호 바로 안의 음수 부호(|−h|): 뺄셈처럼 띄우지 않는다
       if (c === ',' && st.length && st[st.length - 1].ch === '{') { put(',\\,', false); i++; continue; }   // 집합 { } 바로 안의 쉼표: 원소가 붙어 보이지 않게 조금 더 띄운다
       if (OPS[c] !== undefined) { if ('+−-×÷±'.indexOf(c) >= 0) { if (gap && out.length) tb = out.length; else if (!out.length && /\s/.test(str(i + 1))) lb = true; } put(OPS[c], false); i++; continue; }
+      if (c === '~' && (/^[pqrPQR]$/.test(str(i + 1)) || (items[i + 1] && items[i + 1].tag === 'i'))) { out.push('{\\sim}'); base = true; gap = false; i++; continue; }   // 조건의 부정 ~p: 글자에 붙여 쓴다
       if (ATOM[c] !== undefined) { out.push(ATOM[c]); base = true; gap = false; i++; continue; }
       if (c === '^' || c === '\\' || c === '`' || c === '\u0304' || c === '\u0302') { i++; continue; }
       put(c.charCodeAt(0) > 126 ? '\\text{' + c + '}' : c); i++;

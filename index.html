@@ -190,6 +190,12 @@ h1,h2,h3,.btn,.top,.back,.toast{font-family:var(--pix)}
 #story .box.note2{background:#fffbe9;border-color:#d8c98f;color:#30283a;font-size:14px}
 #story .box.nar{color:#d9d4f0}
 .nbu{white-space:nowrap}
+.mtx{display:inline-flex;flex-direction:column;vertical-align:middle;position:relative;padding:1px 9px;margin:0 3px;line-height:1.4}
+.mtx .mr{display:flex;gap:11px;justify-content:space-between}.mtx .mc{flex:1;text-align:center;min-width:.9em;white-space:nowrap}
+.mtx::before,.mtx::after{content:'';position:absolute;top:0;bottom:0;width:6px;border:1.6px solid currentColor;border-top-color:transparent;border-bottom-color:transparent}
+.mtx::before{left:0;border-right:0;border-radius:8px 0 0 8px / 50% 0 0 50%}.mtx::after{right:0;border-left:0;border-radius:0 8px 8px 0 / 0 50% 50% 0}
+.sysq{display:inline-flex;align-items:center;vertical-align:middle;margin:2px 2px}.sysq .sb{font-size:2.5em;line-height:1;font-weight:300;margin-right:1px;transform:scaleX(.62);opacity:.85;font-family:serif}
+.sysq .sr{display:flex;flex-direction:column;line-height:1.45;text-align:left}.sysq .sr>span{white-space:nowrap}
 #story .box.big{text-align:center;font-family:Galmuri14;font-size:42px;letter-spacing:8px;color:#fff;text-shadow:0 0 16px #7fd3f5;padding-top:40px}
 #story .name{position:absolute;left:14px;top:-16px;padding:4px 12px;border-radius:4px;font-size:14px;color:#151330;background:#fff;box-shadow:0 3px 0 #0007}
 #story .name:empty{display:none}
@@ -1040,20 +1046,20 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 </div>
 <script src="js/boot.js?v=5edccf3a9d"></script>
 <script src="lib/katex/katex.min.js?v=fa140498b8"></script>
-<script src="js/math.js?v=b5949e1b70"></script>
-<script src="js/tex.js?v=3a163bcf6f"></script>
+<script src="js/math.js?v=712d46e65e"></script>
+<script src="js/tex.js?v=e2a2427f1d"></script>
 <script src="js/bg.js?v=c5fb423896"></script>
 <script src="js/story_extra.js?v=e9ad483c53"></script>
 <script src="js/truth.js?v=b1c03a07ac"></script>
 <script src="js/concepts.js?v=3f2abc7ae7"></script>
 <script src="js/cpick.js?v=3daa88f465"></script>
-<script src="js/concepts_z.js?v=73d8e08a34"></script>
+<script src="js/concepts_z.js?v=b717d159fa"></script>
 <script src="js/learn.js?v=b2bba2001a"></script>
 <script src="js/prereq.js?v=60e04cf1a8"></script>
 <script src="js/lessons.js?v=cbea0a9bd5"></script>
 <script src="js/lessons_a.js?v=271aeee65c"></script>
 <script src="js/lessons_p.js?v=e2d7f0bde9"></script>
-<script src="js/lessons_z.js?v=fdea5a08b6"></script>
+<script src="js/lessons_z.js?v=e7dfa4ab23"></script>
 <script src="js/charm.js?v=994c66b94c"></script>
 <script src="js/outfits.js?v=049e7a0416"></script>
 <script src="js/sheets.js?v=3fd605eae6"></script>

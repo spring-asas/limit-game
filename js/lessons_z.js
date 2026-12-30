@@ -1,6 +1,6 @@
 // LIMIT 웹판 · 그림으로 배우는 개념 — 기초 다지기 (중학 수학 · 공통수학1 · 공통수학2)
 // 2026-12-30 민우: "공통수학1,2와 중학수학 기본 개념도 모르는 애들도 꼼꼼하게 개념공부할 수 있게" · "수학에 별 [..] 관심도 없는 아이들이 읽어보고 이해가 될 정도로 쉽고 직관적으로 최대한 다양한 그림과 그래프를 쓰면서"
-// 약속: 카드마다 그림이 하나 있다. 생활 장면에서 시작한다. 문장은 짧게. 수능 과목의 단원이 실제로 쓰는 내용만 다룬다.
+// 약속: 카드마다 그림이 하나 있다. 생활 장면에서 시작한다. 문장은 짧게. 공통수학1 · 2 는 교과 내용을 모두 다룬다(2026-12-30 민우 "공통수학1, 2는 모든 교과 내용이 들어가 있어야해.").
 // 원본은 tools/basics/z_head.js · z1.js · z2.js · z3.js (bash tools/basics/build.sh 가 이 파일을 만든다). 이 파일을 직접 고치지 말 것.
 (function () {
   'use strict';
@@ -18,12 +18,13 @@
   function lb(x, y, s, o) { o = o || {}; s = String(s); var c = col(o.c); if (/√\d/.test(s) && !/^[−×]?\d*√\d+$/.test(s) && !han(s)) return lbm(x, y, s, o); if (han(s)) return tx(x, y, s, { z: o.z || 12.5, a: o.a, c: c, n: o.n }); var m = /^(−?)([^\/ ]+)\/([^\/ ]+)$/.exec(s); if (m) { var w = Math.max(tw(m[2], 13), tw(m[3], 13)) + 6, xc = o.a === 's' ? x + w / 2 + (m[1] ? 9 : 0) : o.a === 'e' ? x - w / 2 : x; return (m[1] ? mt(xc - w / 2 - 5, y, '−', { z: 14, c: c }) : '') + frs(xc, y - 5, m[2], m[3], { z: o.z || 13, c: c, b: o.b }); } return mt(x, y, s, { z: o.z || 14, a: o.a, c: c, b: o.b }); }
   function sgn(n) { return n < 0 ? '−' + Math.abs(n) : String(n); }
 
-  /* 수직선: o = { min, max, st: 눈금 글자 간격, pts: [[x, 색, 위 이름표]], hops: [[from, to, 색, 글]], seg: [[a, b, 색, a 쪽이 빈 점인가, b 쪽이 빈 점인가, 글]], dist: [[a, b, 색, 글]] 아래쪽 길이 표시 } */
+  /* 수직선: o = { min, max, st: 눈금 글자 간격, pts: [[x, 색, 위 이름표]], hops: [[from, to, 색, 글]], seg: [[a, b, 색, a 쪽이 빈 점인가, b 쪽이 빈 점인가, 글, 몇 층(0 · 1)]], on: [[a, b]] 축 위에 굵게 칠할 구간(겹치는 부분), dist: [[a, b, 색, 글]] 아래쪽 길이 표시 } */
   F.znum = function (o) {
-    var W = 300, mg = 20, n = o.max - o.min, u = (W - 2 * mg) / n, hop = (o.hops || []).length, top = hop ? 46 : (o.seg || []).length ? 34 : 24, yl = top, s = '', i, X = function (x) { return mg + (x - o.min) * u; }, st = o.st || (n > 14 ? 2 : 1);
+    var W = 300, mg = 20, n = o.max - o.min, u = (W - 2 * mg) / n, hop = (o.hops || []).length, lvm = Math.max.apply(null, [0].concat((o.seg || []).map(function (g) { return g[6] || 0; }))), top = (hop ? 46 : (o.seg || []).length ? 34 : 24) + lvm * 26, yl = top, s = '', i, X = function (x) { return mg + (x - o.min) * u; }, st = o.st || (n > 14 ? 2 : 1);
     s += ar(W - 8, yl, W - 2, yl, INK, 1.3) + ar(8, yl, 2, yl, INK, 1.3) + ln(6, yl, W - 6, yl, INK, 1.3);
     for (i = o.min; i <= o.max; i++) { s += ln(X(i), yl - (i % st ? 2.5 : 4), X(i), yl + (i % st ? 2.5 : 4), INK, 1.1); if (i % st === 0) s += mt(X(i), yl + 18, sgn(i), { z: 12.5, c: i === 0 ? RED : INK, b: i === 0 }); }
-    (o.seg || []).forEach(function (g) { var a = Math.max(g[0], o.min - .45), b = Math.min(g[1], o.max + .45), c = col(g[2]), y = yl - 12; s += ln(X(a), y, X(b), y, c, 3.4); if (g[0] < o.min) s += ar(X(a) + 4, y, X(a) - 3, y, c, 3); else s += ln(X(a), y, X(a), yl, c, 1, '2 2') + ci(X(a), y, 4, g[3] ? PAPER : c, c, 1.8); if (g[1] > o.max) s += ar(X(b) - 4, y, X(b) + 3, y, c, 3); else s += ln(X(b), y, X(b), yl, c, 1, '2 2') + ci(X(b), y, 4, g[4] ? PAPER : c, c, 1.8); if (g[5]) s += lb((X(a) + X(b)) / 2, y - 8, g[5], { c: g[2], z: 12.5, b: 1 }); });
+    (o.seg || []).forEach(function (g) { var a = Math.max(g[0], o.min - .45), b = Math.min(g[1], o.max + .45), c = col(g[2]), y = yl - 12 - (g[6] || 0) * 26; s += ln(X(a), y, X(b), y, c, 3.4); if (g[0] < o.min) s += ar(X(a) + 4, y, X(a) - 3, y, c, 3); else s += ln(X(a), y, X(a), yl, c, 1, '2 2') + ci(X(a), y, 4, g[3] ? PAPER : c, c, 1.8); if (g[1] > o.max) s += ar(X(b) - 4, y, X(b) + 3, y, c, 3); else s += ln(X(b), y, X(b), yl, c, 1, '2 2') + ci(X(b), y, 4, g[4] ? PAPER : c, c, 1.8); if (g[5]) s += lb(lvm && g[0] < o.min ? X(a) + 34 : lvm && g[1] > o.max ? X(b) - 34 : (X(a) + X(b)) / 2, y - 8, g[5], { c: g[2], z: 12.5, b: 1 }); });
+    (o.on || []).forEach(function (g) { s += ln(X(Math.max(g[0], o.min - .45)), yl, X(Math.min(g[1], o.max + .45)), yl, GRN, 5.5); });
     (o.hops || []).forEach(function (h) { var c = col(h[2]), d = Math.abs(h[1] - h[0]); s += cv(X(h[0]), yl - 6, X(h[1]), yl - 6, Math.min(34, 14 + d * 4), c, h[3], { w: 1.8, z: 12.5 }); });
     var low = hop && !o.up; (o.pts || []).forEach(function (p) { var c = col(p[1]); s += ci(X(p[0]), yl, 4.2, c) + (p[2] ? lb(X(p[0]), low ? yl + 35 : yl - 9, p[2], { c: p[1], z: 12.5, b: 1 }) : ''); });
     var yb = yl + 30 + (low ? 16 : 0); (o.dist || []).forEach(function (d) { var c = col(d[2]); s += ar(X(d[0]) + 3, yb, X(d[1]), yb, c, 1.4) + ar(X(d[1]) - 3, yb, X(d[0]), yb, c, 1.4) + lb((X(d[0]) + X(d[1])) / 2, yb + 15, d[3], { c: d[2], z: 12.5 }); });
@@ -105,6 +106,44 @@
   };
 
   /* 화살표 그림(대응): o = { cols: [{ n: 이름, it: [원소…] }], ar: [[몇째 칸 사이, 왼쪽 번호, 오른쪽 번호, 색, 점선]], fn: [칸 사이 위에 쓰는 함수 이름…] } */
+  /* 도형 그림(300 × h 의 좌표로 직접 그린다): o = { h, P: { A: [x, y], … }, poly: [['ABC', 선색, 칠색, 점선]], sg: [['AB', 색, 점선, 굵기]], ci: [[중심, r, 색, 칠색, 점선]],
+     arc: [[중심, r, 시작 점 이름, 끝 점 이름, 색, 굵기]](시작에서 끝으로 시계 반대 방향), ang: [['ABC', 글, 색, 반지름, 글까지 거리, 겹호 수]](꼭짓점은 가운데 글자), rt: ['ABC', …](직각 표시),
+     tk: [['AB', 개수, 색]](길이가 같다는 표시), par: [['AB', 개수, 색]](평행 표시), len: [['AB', 글, 색, 쪽(1 | −1), 거리]], nm: { A: 'nw', … }(이름표 자리), dot: 'ABC', tx: [[x, y, 글, { c, a, z, b }]] } */
+  F.zgeo = function (o) {
+    var H = o.h || 160, P = o.P || {}, s = '', top = '';
+    var pt = function (k) { return typeof k === 'string' ? P[k] : k; }, nms = function (t) { return typeof t === 'string' ? t.match(/[A-Z]'?/g).map(pt) : t.map(pt); };
+    var un = function (a, b) { var d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+    (o.poly || []).forEach(function (g) { var q = nms(g[0]); s += pa('M' + q.map(function (p) { return r1(p[0]) + ' ' + r1(p[1]); }).join('L') + 'Z', FIL[g[2]] || 'none', g[1] === 'n' ? null : col(g[1] || 'k'), 1.7, g[3] ? '4 3' : null); });
+    (o.ci || []).forEach(function (c) { var q = pt(c[0]); s += '<circle cx="' + r1(q[0]) + '" cy="' + r1(q[1]) + '" r="' + c[1] + '" fill="' + (FIL[c[3]] || 'none') + '" stroke="' + col(c[2] || 'k') + '" stroke-width="1.7"' + (c[4] ? ' stroke-dasharray="4 3"' : '') + '/>'; });
+    (o.arc || []).forEach(function (c) { var q = pt(c[0]), a = pt(c[2]), b = pt(c[3]), a1 = Math.atan2(a[1] - q[1], a[0] - q[0]), a2 = Math.atan2(b[1] - q[1], b[0] - q[0]), d = a1 - a2; while (d < 0) d += 2 * Math.PI;
+      s += pa('M' + r1(q[0] + c[1] * Math.cos(a1)) + ' ' + r1(q[1] + c[1] * Math.sin(a1)) + 'A' + c[1] + ' ' + c[1] + ' 0 ' + (d > Math.PI ? 1 : 0) + ' 0 ' + r1(q[0] + c[1] * Math.cos(a2)) + ' ' + r1(q[1] + c[1] * Math.sin(a2)), 'none', col(c[4] || 'r'), c[5] || 3); });
+    (o.sg || []).forEach(function (g) { var q = nms(g[0]); s += ln(q[0][0], q[0][1], q[1][0], q[1][1], col(g[1] || 'k'), g[3] || 1.7, g[2] ? '4 3' : null); });
+    (o.rt || []).forEach(function (t) { var q = nms(t), u = un(q[1], q[0]), v = un(q[1], q[2]), k = 9; s += pa('M' + r1(q[1][0] + u[0] * k) + ' ' + r1(q[1][1] + u[1] * k) + 'L' + r1(q[1][0] + (u[0] + v[0]) * k) + ' ' + r1(q[1][1] + (u[1] + v[1]) * k) + 'L' + r1(q[1][0] + v[0] * k) + ' ' + r1(q[1][1] + v[1] * k), 'none', INK, 1.1); });
+    (o.ang || []).forEach(function (g) { var q = nms(g[0]), B = q[1], a1 = Math.atan2(q[0][1] - B[1], q[0][0] - B[0]), a2 = Math.atan2(q[2][1] - B[1], q[2][0] - B[0]), d = a2 - a1, R = g[3] || 17, c = col(g[2] || 'a'), k, n = g[5] || 1;
+      while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+      for (k = 0; k < n; k++) { var Rk = R - k * 3.5; s += pa('M' + r1(B[0] + Rk * Math.cos(a1)) + ' ' + r1(B[1] + Rk * Math.sin(a1)) + 'A' + Rk + ' ' + Rk + ' 0 0 ' + (d > 0 ? 1 : 0) + ' ' + r1(B[0] + Rk * Math.cos(a2)) + ' ' + r1(B[1] + Rk * Math.sin(a2)), 'none', c, 1.6); }
+      if (g[1]) { var m = a1 + d / 2, L2 = g[4] || R + 13; top += lb(B[0] + L2 * Math.cos(m), B[1] + L2 * Math.sin(m) + 4.5, g[1], { c: g[2] || 'a', z: 12.5, b: 1 }); } });
+    (o.tk || []).forEach(function (g) { var q = nms(g[0]), u = un(q[0], q[1]), mx = (q[0][0] + q[1][0]) / 2, my = (q[0][1] + q[1][1]) / 2, n = g[1] || 1, k; for (k = 0; k < n; k++) { var t = (k - (n - 1) / 2) * 4.5, x = mx + u[0] * t, y = my + u[1] * t; s += ln(x - u[1] * 5, y + u[0] * 5, x + u[1] * 5, y - u[0] * 5, col(g[2] || 'r'), 1.5); } });
+    (o.par || []).forEach(function (g) { var q = nms(g[0]), u = un(q[0], q[1]), mx = (q[0][0] + q[1][0]) / 2, my = (q[0][1] + q[1][1]) / 2, n = g[1] || 1, k; for (k = 0; k < n; k++) { var t = (k - (n - 1) / 2) * 6, x = mx + u[0] * t, y = my + u[1] * t; s += pa('M' + r1(x - u[0] * 5 - u[1] * 4.5) + ' ' + r1(y - u[1] * 5 + u[0] * 4.5) + 'L' + r1(x) + ' ' + r1(y) + 'L' + r1(x - u[0] * 5 + u[1] * 4.5) + ' ' + r1(y - u[1] * 5 - u[0] * 4.5), 'none', col(g[2] || 'g'), 1.5); } });
+    (o.len || []).forEach(function (g) { var q = nms(g[0]), u = un(q[0], q[1]), sd = g[3] || 1, d = g[4] || 13; top += lb((q[0][0] + q[1][0]) / 2 - u[1] * d * sd, (q[0][1] + q[1][1]) / 2 + u[0] * d * sd + 4.5, g[1], { c: g[2] || 'b', z: 13, b: 1 }); });
+    (o.dot || '').replace(/[A-Z]'?/g, function (k) { s += ci(P[k][0], P[k][1], 3.2, INK); return k; });
+    var OFF = { n: [0, -8, 'm'], s: [0, 17, 'm'], e: [8, 5, 's'], w: [-8, 5, 'e'], ne: [6, -6, 's'], nw: [-6, -6, 'e'], se: [6, 15, 's'], sw: [-6, 15, 'e'] };
+    Object.keys(o.nm || {}).forEach(function (k) { var f = OFF[o.nm[k]] || OFF.n; top += mt(P[k][0] + f[0], P[k][1] + f[1], k.replace("'", '′'), { z: 13.5, up: 1, b: 1, a: f[2] }); });
+    (o.tx || []).forEach(function (t) { var q = t[3] || {}; top += lb(t[0], t[1], t[2], { c: q.c, a: q.a, z: q.z || 12.5, b: q.b }); });
+    return svg(H, s + top);
+  };
+
+  /* 큰 원 안에 작은 원: 진리집합의 포함 관계. { U, big, small, st: 작은 원 안의 글('|' 로 줄바꿈), bt: 큰 원에만 드는 글, out, hl: 'small'|'big' } */
+  F.znest = function (o) {
+    var H = o.h || 150, cy = H / 2 + 5, R = Math.min(60, H / 2 - 14), r = R * .5, cx = 150, sx = cx - R * .36, s = '';
+    var nm = function (x, y, t, c) { return han(t) ? lb(x, y, t, { z: 12.5, c: c, b: 1 }) : mt(x, y, t, { z: 14, c: col(c), up: 1, b: 1 }); };
+    var put = function (x, t) { if (t === undefined || t === '') return; String(t).split('|').forEach(function (l, i, a) { s += lb(x, cy + 5 + (i - (a.length - 1) / 2) * 17, l, { z: 14 }); }); };
+    if (o.U) s += rc(24, 8, 252, H - 12, 'none', INK, 1.3, 6) + mt(36, 24, o.U, { z: 13, up: 1 });
+    s += ci(cx, cy, R, o.hl === 'big' ? fAMB : PAPER, RED, 1.8) + ci(sx, cy, r, o.hl === 'small' ? fAMB : fBLU, BLU, 1.8);
+    s += nm(cx + R * .9, cy - R * .76, o.big || 'Q', 'r') + nm(sx, cy - r - 6, o.small || 'P', 'b');
+    put(sx, o.st); put(cx + R * .56, o.bt); if (o.out) s += lb(252, H - 14, o.out, { z: 13.5, a: 'e' });
+    return svg(H, s);
+  };
   F.zmap = function (o) {
     var nc = o.cols.length, cw = nc === 2 ? 62 : 54, gapx = nc === 2 ? 150 : 106, x0 = 150 - gapx * (nc - 1) / 2, rows = o.cols.reduce(function (m, c) { return Math.max(m, c.it.length); }, 0), rh = 27, top = 30, H = top + rows * rh + 16, s = '';
     var ypos = function (c, i) { var n = o.cols[c].it.length; return top + (rows - n) * rh / 2 + rh * i + rh / 2 + 4; };
@@ -162,6 +201,45 @@
     var s = '', y = 8, bw = 196, x0 = 76, bh = 24;
     o.bars.forEach(function (b) { var d = b.cut || b.d, n = b.cut ? b.n * b.cut / b.d : b.n, k, c = b.c || 'b'; s += rc(x0, y, bw * n / d, bh, FIL[c], 'none') + rc(x0, y, bw, bh, 'none', INK, 1.5); for (k = 1; k < d; k++) s += ln(x0 + bw * k / d, y, x0 + bw * k / d, y + bh, INK, b.cut && k % (b.cut / b.d) ? .8 : 1.4, b.cut && k % (b.cut / b.d) ? '3 2' : ''); if (b.lab) s += lb(x0 - 10, y + bh / 2 + 5, b.lab, { z: 13.5, c: c, a: 'e', b: 1 }); y += bh + 16; });
     return svg(y - 6, s);
+  };
+
+  /* ── 공통수학1 · 2 의 모든 내용을 넣으면서 더한 그림 도구(2026-12-30 민우 "공통수학1, 2는 모든 교과 내용이 들어가 있어야해.") ── */
+  /* 글 속의 행렬: MT([[1, 2], [3, 4]]) → 괄호로 묶은 표(.mtx, index.html) */
+  var MT = function (m) { return '<span class="mtx">' + m.map(function (r) { return '<span class="mr">' + r.map(function (e) { return '<span class="mc">' + e + '</span>'; }).join('') + '</span>'; }).join('') + '</span>'; };
+  /* 행렬 그림: o = { it: [ '글'(+ = × 2 같은 사이 글) | { m: [[성분…]…], n: 위 이름, cw: 칸 너비, rl: [행 이름…], cl: [열 이름…], hr: [[행, 색]], hc: [[열, 색]], hl: [[행, 열, 색]], ec: { '행,열': 글자 색 } } ], rh: 줄 높이, cap } */
+  F.zmat = function (o) {
+    var RH = o.rh || 26, its = o.it, top = its.some(function (t) { return t.n || t.cl; }) ? 26 : 8, maxR = 1, s = '', x, ws, W;
+    ws = its.map(function (t) { if (typeof t === 'string') return (han(t) ? t.length * 12.5 : tw(t, 15)) + 12; maxR = Math.max(maxR, t.m.length); return t.m[0].length * (t.cw || 30) + 16 + (t.rl ? 34 : 0); });
+    W = ws.reduce(function (a, b) { return a + b; }, 0); x = (300 - W) / 2;
+    var H = maxR * RH, yc = top + H / 2;
+    its.forEach(function (t, k) {
+      if (typeof t === 'string') { s += lb(x + ws[k] / 2, yc + 5, t, { z: 15, c: 'k', b: 1 }); x += ws[k]; return; }
+      var R = t.m.length, C = t.m[0].length, cw = t.cw || 30, h = R * RH, y0 = yc - h / 2, xl = x + (t.rl ? 34 : 0), xi = xl + 8, xr = xi + C * cw;
+      (t.hr || []).forEach(function (q) { s += rc(xi - 1, y0 + q[0] * RH + 2, C * cw + 2, RH - 4, FIL[q[1]] || fAMB, col(q[1]), 1.2, 4); });
+      (t.hc || []).forEach(function (q) { s += rc(xi + q[0] * cw + 2, y0 + 1, cw - 4, h - 2, FIL[q[1]] || fAMB, col(q[1]), 1.2, 4); });
+      (t.hl || []).forEach(function (q) { s += rc(xi + q[1] * cw + 2, y0 + q[0] * RH + 2, cw - 4, RH - 4, FIL[q[2]] || fAMB, col(q[2]), 1.4, 4); });
+      s += pa('M' + r1(xl + 7) + ' ' + r1(y0 - 2) + 'Q' + r1(xl - 3) + ' ' + r1(yc) + ' ' + r1(xl + 7) + ' ' + r1(y0 + h + 2), 'none', INK, 1.6) + pa('M' + r1(xr + 1) + ' ' + r1(y0 - 2) + 'Q' + r1(xr + 11) + ' ' + r1(yc) + ' ' + r1(xr + 1) + ' ' + r1(y0 + h + 2), 'none', INK, 1.6);
+      t.m.forEach(function (row, i) { row.forEach(function (e, j) { s += lb(xi + j * cw + cw / 2, y0 + i * RH + RH / 2 + 5, String(e), { z: t.z || 14.5, c: (t.ec && t.ec[i + ',' + j]) || t.c || 'k', b: 1 }); }); });
+      if (t.n) s += lb((xi + xr) / 2, y0 - 9, t.n, { z: 13, c: 'k', b: 1 });
+      if (t.rl) t.rl.forEach(function (n, i) { s += lb(xl - 2, y0 + i * RH + RH / 2 + 4, n, { z: 11.5, c: 'b', a: 'e' }); });
+      if (t.cl) t.cl.forEach(function (n, j) { s += lb(xi + j * cw + cw / 2, y0 - 8, n, { z: 11.5, c: 'r' }); });
+      x += ws[k];
+    });
+    if (o.cap) s += lb(150, top + H + 22, o.cap, { z: 12.5 });
+    return svg(top + H + (o.cap ? 32 : 10), s);
+  };
+  /* 세로로 쓰는 다항식의 나눗셈: o = { d: 나누는 식, q: [몫을 칸마다], rows: [[칸마다 글…]…], rule: [밑줄을 긋는 줄 번호…], note: [[줄 번호, 글, 색]], cw } 칸은 차수가 높은 것부터 */
+  F.zdiv = function (o) {
+    var cw = o.cw || 50, n = o.rows[0].length, RH = 23, dw = tw(o.d, 14) + 14, nw = o.note ? 92 : 0, x0 = (300 - (dw + n * cw + nw)) / 2 + dw, y0 = 34, s = '', i;
+    o.q.forEach(function (t, j) { if (t !== '') s += lb(x0 + j * cw + cw / 2, y0 - 12, t, { z: 14, c: 'r', b: 1 }); });
+    s += ln(x0 - 4, y0 - 4, x0 + n * cw + 2, y0 - 4, INK, 1.5) + pa('M' + r1(x0 - 4) + ' ' + (y0 - 4) + 'Q' + r1(x0 + 3) + ' ' + (y0 + 9) + ' ' + r1(x0 - 5) + ' ' + (y0 + 21), 'none', INK, 1.5) + lb(x0 - 10, y0 + 14, o.d, { z: 14, a: 'e', c: 'b', b: 1 });
+    o.rows.forEach(function (row, r) {
+      var y = y0 + r * RH + 14;
+      row.forEach(function (t, j) { if (t !== '') s += lb(x0 + j * cw + cw / 2, y, t, { z: 14 }); });
+      if ((o.rule || []).indexOf(r) >= 0) s += ln(x0, y + 7, x0 + n * cw + 2, y + 7, GRY, 1.2);
+    });
+    (o.note || []).forEach(function (q) { s += lb(x0 + n * cw + 8, y0 + q[0] * RH + 14, q[1], { z: 11.5, c: q[2] || 'g', a: 's' }); });
+    return svg(y0 + o.rows.length * RH + 6, s);
   };
 
   // ════════ Z1 중학 수학 다지기 ════════
@@ -554,7 +632,7 @@
   var Z2NM = ['가', '나', '다', '라', '마'];
   var Z2PAIR = function (v) { return ['zgrid', { top: Z2NM, left: Z2NM, cw: 40, ch: 22, lw: 30, z: 13, cell: function (r, c) { return r === c ? '' : Z2NM[r] + Z2NM[c]; }, on: function (r, c) { return v ? r < c : (r === 0 && c === 1) || (r === 1 && c === 0); } }]; };
 
-  L.add('Z2', [
+  var Z2OLD = [
     { id: 'rem', n: '나머지정리와 인수정리', s: '나누지 않고 나머지를 안다', ty: ['remv', 'fthm'], chk: ['Z2.remv', 'Z2.fthm'],
       gist: { f: ['zrow', { rows: [{ it: ['f(x)', '=', '(x − a)', '×', 'Q(x)', '+', 'R'], gap: 40, z: 16, c: 'k k r k r k b', grp: [[2, 4, 'x = a 를 넣으면 0', 'r'], [6, 6, '나머지', 'b']] }] }], box: ['<b>나머지정리</b>: 다항식 f(x) 를 x − a 로 나누었을 때의 나머지는 ' + NB('f(a)') + ' 이다.', '<b>인수정리</b>: ' + NB('f(a) = 0') + ' 이면 f(x) 는 x − a 로 나누어떨어진다.'], t: ['x + 1 로 나눌 때는 x + 1 = 0 이 되는 x = −1 을 넣는다.'] },
       cards: [
@@ -722,7 +800,307 @@
           f: ['zgrid', { top: ['순서', '경우의 수'], left: ['반장과 부반장', '대표 2명'], tl: '5명 가운데', cw: 74, ch: 26, lw: 104, z: 13, cell: function (r, c) { return c ? ['20', '10'][r] : ['있다', '없다'][r]; }, on: function (r, c) { return c === 0; } }],
           bad: '5명 가운데 반장 1명과 부반장 1명을 뽑는 경우의 수는 ' + cn(5, 2) + ' = 10 이다.', good: '두 사람이 뽑혀도 누가 반장이고 누가 부반장인지에 따라 다른 경우다. 자리가 구별되면 순서가 있는 것이므로 순열 ' + NB(cn(5, 2, 'P') + ' = 20') + ' 이다. 문제를 읽을 때 "자리를 바꾸면 다른 경우인가" 를 먼저 묻는다.' }
       ] }
-  ]);
+  ];
+
+  // ════════ Z2 공통수학1: 교과 내용 전부 (2026-12-30 민우 "공통수학1, 2는 모든 교과 내용이 들어가 있어야해.") ════════
+  /* 글을 쉽게 쓰는 도우미: 'x^2', 'x^{10}', 'a_1', ' < ', ' > ' 를 화면 표기로 바꾼다 */
+  var T = function (s) { return s.replace(/ < /g, ' &lt; ').replace(/ > /g, ' &gt; ').replace(/\^\{([^}]+)\}|\^(\w)/g, function (m, a, b) { return '<sup>' + (a || b) + '</sup>'; }).replace(/_\{([^}]+)\}|_(\w)/g, function (m, a, b) { return '<sub>' + (a || b) + '</sub>'; }); };
+  var TN = function (s) { return NB(T(s)); };
+  /* 대문자 두 개가 붙은 곱(AB, BQ)을 기울인 글씨로: 조판기는 붙은 대문자를 선분 이름처럼 세워 쓴다 */
+  var IT = function (s) { return s.replace(/[A-Z]{2,}/g, function (m) { return m.split('').map(function (ch) { return '<i>' + ch + '</i>'; }).join(''); }); };
+  var TM = function (s) { return IT(T(s)); };
+  /* 연립방정식 · 연립부등식: 중괄호 하나에 식 두 줄(.sysq, index.html) */
+  var SYS = function (a, b) { return '<span class="sysq"><span class="sb">{</span><span class="sr"><span>' + T(a) + '</span><span>' + T(b) + '</span></span></span>'; };
+  var Z2SYN = function (tp, lf, rows, hot, o) { o = o || {}; return ['zgrid', { top: tp, left: lf, tl: o.tl, cw: o.cw || 44, ch: o.ch || 24, lw: o.lw || 56, z: o.z || 14, cell: function (r, c) { return String(rows[r][c]); }, on: function (r, c) { return hot ? hot(r, c) : false; } }]; };
+  var Z2CO = ['x^2', 'x', '상수항'];
+  var Z2OPS = function (v) { return [Z2SYN(['실수부분', '허수부분'], ['2 + 3i', '1 − i', '더하면'], [[2, 3], [1, '−1'], [3, 2]], function (r) { return r === 2; }, { cw: 78, lw: 64 }), Z2SYN(['실수부분', '허수부분'], ['2 + 3i', '1 − i', '빼면'], [[2, 3], [1, '−1'], [1, 4]], function (r) { return r === 2; }, { cw: 78, lw: 64 }), Z2SYN(['1', '−i'], ['2', '3i'], [['2', '−2i'], ['3i', '−3i^2 = 3']], function (r, c) { return r === 1 && c === 1; }, { cw: 96, lw: 40 }), Z2SYN(['분자', '분모'], ['처음', '× (1 + i)'], [['2 + 3i', '1 − i'], ['−1 + 5i', '2']], function (r) { return r === 1; }, { cw: 84, lw: 74 })][v]; };
+  var Z2N = {};
+
+  Z2N.poly = { id: 'poly', n: '다항식의 연산', s: '같은 것끼리 모으고, 하나씩 모두 곱한다', ty: ['padd', 'pmul', 'pdiv'], chk: ['Z2.padd', 'Z2.pmul', 'Z2.pdiv'],
+    gist: { f: Z2SYN(Z2CO, ['A', 'B', 'A + B', 'A − B'], [[3, 2, '−1'], [1, '−4', 5], [4, '−2', 4], [2, 6, '−6']], function (r) { return r > 1; }, { cw: 56, lw: 62 }),
+      box: ['<b>덧셈 · 뺄셈</b>: 동류항끼리 계수를 더하거나 뺀다.', '<b>곱셈</b>: 분배법칙으로 하나씩 모두 곱한 뒤 동류항끼리 모은다.', '<b>나눗셈</b>: ' + NB(IT('A = BQ + R')) + '<br>(R 의 차수는 B 의 차수보다 낮다)'], t: ['일차식 x − a 로 나눌 때는 계수만 적는 조립제법이 빠르다.'] },
+    cards: [
+      { k: 'hook', h: '같은 것끼리 모은다',
+        t0: ['사과 3개와 귤 2개에 사과 1개와 귤 4개를 더하면 사과 4개와 귤 6개다. 사과는 사과끼리, 귤은 귤끼리 센다.', T('다항식도 똑같다. 3x^2 과 x^2 처럼 문자와 차수가 같은 항을 <b>동류항</b>이라 하고, 동류항끼리 계수를 더하거나 뺀다.')],
+        f: Z2SYN(Z2CO, ['A', 'B', 'A + B', 'A − B'], [[3, 2, '−1'], [1, '−4', 5], [4, '−2', 4], [2, 6, '−6']], function (r) { return r > 1; }, { cw: 56, lw: 62 }),
+        cap: T('A = 3x^2 + 2x − 1,  B = x^2 − 4x + 5 의 계수를 차수별로 적은 표'),
+        t: [TN('A + B = 4x^2 − 2x + 4') + ', ' + TN('A − B = 2x^2 + 6x − 6') + ' 이다.', '이렇게 차수가 높은 항부터 차례로 쓰는 것을 <b>내림차순</b>으로 정리한다고 한다.'] },
+      { k: 'see', h: '곱할 때는 하나씩 모두 곱한다',
+        t0: [T('(x + 2)(x^2 + 3x + 1) 을 계산해 보자. 가로가 x^2 + 3x + 1, 세로가 x + 2 인 직사각형의 넓이를 칸마다 구해서 더하는 것과 같다.')],
+        f: ['zarea', { cols: [['x^2', 96], ['3x', 80], ['1', 56]], rows: [['x', 44], ['2', 40]], cells: [['x^3', '3x^2', 'x'], ['2x^2', '6x', '2']], fc: [['b', 'a', 'g'], ['a', 'g', 'r']], tot: 'x^3 + 5x^2 + 7x + 2' }],
+        rh: ['그림에서', '식에서'], rows: [['색이 같은 칸', '동류항. 더해서 한 항으로 만든다'], [T('3x^2 + 2x^2'), T('5x^2')], ['x + 6x', '7x']],
+        t: ['곱을 풀어서 하나의 다항식으로 쓰는 것을 <b>전개</b>라고 한다. 앞 식의 항 하나하나를 뒤 식의 모든 항에 곱한다(분배법칙).'] },
+      { k: 'rule', h: '곱셈 공식',
+        t0: [T('중학교에서 배운 (a + b)^2 = a^2 + 2ab + b^2 처럼, 자주 나오는 곱은 결과를 외워 두고 쓴다. 한 변이 a + b + c 인 정사각형을 9칸으로 나누면 첫 번째 공식이 보인다.')],
+        f: ['zarea', { cols: [['a', 84], ['b', 64], ['c', 48]], rows: [['a', 44], ['b', 36], ['c', 30]], cells: [['a^2', 'ab', 'ca'], ['ab', 'b^2', 'bc'], ['ca', 'bc', 'c^2']], fc: [['b', 'a', 'r'], ['a', 'b', 'g'], ['r', 'g', 'b']] }],
+        box: [TN('(a + b + c)^2') + ' = ' + TN('a^2 + b^2 + c^2 + 2ab + 2bc + 2ca'), TN('(a + b)^3 = a^3 + 3a^2b + 3ab^2 + b^3') + '<br>' + TN('(a − b)^3 = a^3 − 3a^2b + 3ab^2 − b^3'), TN('(a + b)(a^2 − ab + b^2) = a^3 + b^3') + '<br>' + TN('(a − b)(a^2 + ab + b^2) = a^3 − b^3')],
+        ex: [T('(x + 2)^3 을 전개하기'), T('x^3 + 3 × x^2 × 2 + 3 × x × 2^2 + 2^3'), T('= x^3 + 6x^2 + 12x + 8')] },
+      { k: 'see', h: '다항식의 나눗셈',
+        t0: ['수의 나눗셈을 세로로 하듯이, 다항식도 차수가 높은 항부터 차례로 지워 나간다.', T('2x^2 + 5x + 4 를 x + 1 로 나누어 보자.')],
+        f: ['zdiv', { d: 'x + 1', q: ['', '2x', '+ 3'], rows: [['2x^2', '+ 5x', '+ 4'], ['2x^2', '+ 2x', ''], ['', '3x', '+ 4'], ['', '3x', '+ 3'], ['', '', '1']], rule: [1, 3], note: [[1, '(x + 1) × 2x', 'g'], [3, '(x + 1) × 3', 'g'], [4, '나머지', 'r']] }],
+        rh: ['차례', '하는 일'], rows: [[T('2x^2 을 지우려면'), 'x + 1 에 2x 를 곱해서 뺀다. 3x + 4 가 남는다'], ['3x 를 지우려면', 'x + 1 에 3 을 곱해서 뺀다. 1 이 남는다'], ['남은 식의 차수가 나누는 식보다 낮으면', '끝. 몫은 2x + 3, 나머지는 1']],
+        box: ['다항식 A 를 다항식 B 로 나눈 몫을 Q, 나머지를 R 라 하면<br>' + NB(IT('A = BQ + R')) + '<br>(R 의 차수는 B 의 차수보다 낮다)'],
+        t: ['검산: ' + TN('(x + 1)(2x + 3) + 1 = 2x^2 + 5x + 4') + '. 처음 식과 같다.'] },
+      { k: 'rule', h: '조립제법',
+        t0: ['일차식 x − a 로 나눌 때는 계수만 적어서 빠르게 나눌 수 있다. 이 방법을 <b>조립제법</b>이라고 한다.', T('x^3 − 2x^2 − x + 5 를 x − 2 로 나눈다. 곱하는 수는 x − 2 = 0 이 되는 2 다.')],
+        f: Z2SYN(['x^3', 'x^2', 'x', '상수항'], ['계수', '2 를 곱함', '더한 값'], [[1, '−2', '−1', 5], ['', 2, 0, '−2'], [1, 0, '−1', 3]], function (r, c) { return r === 2 && c === 3; }, { cw: 50, lw: 76 }),
+        rh: ['차례', '하는 일'], rows: [['맨 앞의 계수 1', '그대로 내려 쓴다'], ['내려 쓴 수에 2 를 곱해', '다음 칸에 적고 위의 계수와 더한다'], ['끝까지 되풀이하면', '마지막 수 3 이 나머지, 그 앞의 1, 0, −1 이 몫의 계수']],
+        box: ['x − a 로 나눌 때: 계수를 차례로 적고, a 를 곱해서 더하기를 되풀이한다.<br>마지막 수가 나머지, 그 앞의 수들이 몫의 계수다.'],
+        t: [T('몫은 x^2 + 0x − 1, 곧 x^2 − 1 이고 나머지는 3 이다.'), '빠진 차수가 있으면 그 자리에 0 을 적는다.'] },
+      { k: 'trap', h: '빼는 식의 부호',
+        f: Z2SYN(Z2CO, ['A', '−B', 'A − B'], [[2, 3, 1], ['−1', '+2', '−4'], [1, 5, '−3']], function (r) { return r === 1; }, { cw: 56, lw: 62 }),
+        bad: T('(2x^2 + 3x + 1) − (x^2 − 2x + 4) = x^2 + x + 5 다.'), good: T('괄호 앞의 − 는 괄호 안의 모든 항에 걸린다. −(x^2 − 2x + 4) = −x^2 + 2x − 4 이므로 답은 ') + TN('x^2 + 5x − 3') + ' 이다.' }
+    ] };
+
+  Z2N.iden = { id: 'iden', n: '항등식', s: '어떤 수를 넣어도 성립하는 등식', ty: ['iden'], chk: ['Z2.iden'],
+    gist: { f: Z2SYN(Z2CO, ['좌변', '우변'], [['a', 'b', 'c'], [2, '−3', 5]], null, { cw: 60, lw: 50 }),
+      box: ['<b>항등식</b>: 문자에 어떤 값을 넣어도 언제나 성립하는 등식', TN('ax^2 + bx + c = px^2 + qx + r') + ' 가 x 에 대한 항등식이면 ' + NB('a = p, b = q, c = r')], t: ['모르는 계수는 양변의 계수를 견주거나(계수비교법) 수를 넣어서(수치대입법) 구한다.'] },
+    cards: [
+      { k: 'hook', h: '가끔 맞는 식, 언제나 맞는 식',
+        t0: ['등식 ' + NB('2x + 1 = 7') + ' 은 x = 3 일 때만 참이다. 이런 등식이 <b>방정식</b>이다.', '등식 ' + NB('2(x + 1) = 2x + 2') + ' 는 x 에 어떤 수를 넣어도 참이다. 이런 등식을 x 에 대한 <b>항등식</b>이라고 한다.'],
+        f: Z2SYN(['x = 0', 'x = 1', 'x = 2', 'x = 3'], ['방정식', '항등식'], [['거짓', '거짓', '거짓', '참'], ['참', '참', '참', '참']], function (r, c) { return r === 1 || c === 3; }, { cw: 54, lw: 60, z: 13 }),
+        t: ['항등식은 좌변을 정리하면 우변과 똑같은 식이 된다.', '문제에서는 "모든 실수 x 에 대하여 성립한다", "x 의 값에 관계없이 성립한다" 라고 쓴다.'] },
+      { k: 'rule', h: '항등식의 성질',
+        t0: [T('ax^2 + bx + c = 2x^2 − 3x + 5 가 x 에 대한 항등식이라고 하자. 양변이 똑같은 식이어야 하므로 차수가 같은 항의 계수가 서로 같다.')],
+        f: Z2SYN(Z2CO, ['좌변', '우변'], [['a', 'b', 'c'], [2, '−3', 5]], null, { cw: 60, lw: 50 }),
+        cap: 'a = 2,  b = −3,  c = 5',
+        box: [TN('ax^2 + bx + c = 0') + ' 이 x 에 대한 항등식이면 ' + NB('a = 0, b = 0, c = 0'), TN('ax^2 + bx + c = px^2 + qx + r') + ' 가 x 에 대한 항등식이면 ' + NB('a = p, b = q, c = r')],
+        ex: ['(a − 1)x + (b + 2) = 0 이 x 에 대한 항등식일 때', 'a − 1 = 0,  b + 2 = 0', 'a = 1,  b = −2'],
+        t: ['모르는 계수를 구하는 방법은 두 가지다. 양변의 계수를 견주는 <b>계수비교법</b>과 x 에 알맞은 수를 넣는 <b>수치대입법</b>이다.'] },
+      { k: 'walk', h: '수를 넣어서 계수 구하기', q: T('등식 x^2 + 3x + 4 = (x − 1)^2 + a(x − 1) + b 가 x 에 대한 항등식일 때, 상수 a, b 의 값은?'),
+        f: Z2SYN(['좌변', '우변'], ['x = 1', 'x = 0'], [['8', 'b'], ['4', '1 − a + b']], null, { cw: 96, lw: 60 }),
+        steps: [['1 + 3 + 4 = b', 'x = 1 을 넣는다. (x − 1) 이 0 이 되어 a 가 붙은 항이 사라진다. b = 8 이다.'], ['4 = 1 − a + b', T('계산하기 쉬운 x = 0 을 하나 더 넣는다. (0 − 1)^2 = 1 이다.')], ['4 = 9 − a', 'b = 8 을 넣어 정리한다.'], ['a = 5', '9 − a = 4 이므로 a = 5 다.']], a: 'a = 5,  b = 8',
+        ask: ['계수비교법으로도 같은 답이 나올까?', T('우변을 전개하면 x^2 + (a − 2)x + (1 − a + b) 다. a − 2 = 3 에서 a = 5, 1 − a + b = 4 에서 b = 8. 같다.')] },
+      { k: 'trap', h: '항등식은 푸는 식이 아니다',
+        f: ['zrow', { rows: [{ it: ['(a − 2)', 'x', '+', '(3 − b)', '=', '0'], gap: 50, z: 16, c: 'r k k r k k', grp: [[0, 0, '0', 'r'], [3, 3, '0', 'r']] }] }],
+        bad: '(a − 2)x + (3 − b) = 0 이 x 에 대한 항등식일 때, 이 식을 x 에 대하여 풀어서 x 의 값을 구한다.', good: 'x 를 구하는 문제가 아니다. 모든 x 에서 성립해야 하므로 x 의 계수와 상수항이 둘 다 0 이다. ' + NB('a − 2 = 0, 3 − b = 0') + ' 에서 ' + NB('a = 2, b = 3') + ' 이다.' }
+    ] };
+
+  Z2N.fac = { id: 'fac', n: '인수분해', s: '전개를 거꾸로 해서 곱으로 되돌린다', ty: ['fcub', 'fthr'], chk: ['Z2.fcub', 'Z2.fthr'],
+    gist: { f: Z2SYN(['a^3 + b^3', 'a^3 − b^3'], ['일차식', '이차식'], [['a + b', 'a − b'], ['a^2 − ab + b^2', 'a^2 + ab + b^2']], null, { cw: 114, lw: 50 }),
+      box: [TN('a^3 + b^3 = (a + b)(a^2 − ab + b^2)') + '<br>' + TN('a^3 − b^3 = (a − b)(a^2 + ab + b^2)'), '삼차 이상의 식: f(a) = 0 이 되는 a 를 찾아 x − a 로 나눈다(인수정리와 조립제법).'], t: ['같은 덩어리가 되풀이되면 한 문자로 바꾸어 놓고 인수분해한다.'] },
+    cards: [
+      { k: 'hook', h: '전개를 거꾸로',
+        t0: [T('넓이가 x^2 + 5x + 6 인 직사각형이 있다. 가로와 세로의 길이를 찾는 일이 <b>인수분해</b>다. 전개를 거꾸로 하는 것이다.')],
+        f: ['zarea', { cols: [['x', 84], ['3', 54]], rows: [['x', 60], ['2', 34]], cells: [['x^2', '3x'], ['2x', '6']], fc: [['b', 'a'], ['a', 'r']], tot: 'x^2 + 5x + 6 = (x + 2)(x + 3)' }],
+        t: ['곱셈 공식을 오른쪽에서 왼쪽으로 읽으면 인수분해 공식이 된다. 여기서는 세제곱이 들어간 공식과, 공식이 바로 보이지 않을 때 쓰는 방법 두 가지를 더 배운다.'] },
+      { k: 'rule', h: '세제곱이 들어간 공식',
+        f: Z2SYN(['a^3 + b^3', 'a^3 − b^3'], ['일차식', '이차식'], [['a + b', 'a − b'], ['a^2 − ab + b^2', 'a^2 + ab + b^2']], null, { cw: 114, lw: 50 }),
+        t: ['일차식의 부호는 처음 식의 가운데 부호와 같고, 이차식의 가운데 항 ab 의 부호는 그 반대다.'],
+        box: [TN('a^3 + b^3 = (a + b)(a^2 − ab + b^2)') + '<br>' + TN('a^3 − b^3 = (a − b)(a^2 + ab + b^2)'), TN('a^3 + 3a^2b + 3ab^2 + b^3 = (a + b)^3') + '<br>' + TN('a^3 − 3a^2b + 3ab^2 − b^3 = (a − b)^3'), TN('a^2 + b^2 + c^2 + 2ab + 2bc + 2ca') + ' = ' + TN('(a + b + c)^2')],
+        ex: [T('x^3 + 8 을 인수분해하기'), T('x^3 + 2^3 = (x + 2)(x^2 − 2x + 4)')] },
+      { k: 'see', h: '같은 덩어리는 한 문자로',
+        t0: [T('(x^2 + x)^2 − 8(x^2 + x) + 12 를 전개하면 사차식이 되어 복잡하다. 그런데 x^2 + x 가 두 번 나온다. 이 덩어리를 t 라는 한 문자로 바꾸면 이차식이 된다.')],
+        f: Z2SYN(['식'], ['처음 식', 't 로 바꾸기', '인수분해', '되돌리기'], [['(x^2 + x)^2 − 8(x^2 + x) + 12'], ['t^2 − 8t + 12'], ['(t − 2)(t − 6)'], ['(x^2 + x − 2)(x^2 + x − 6)']], function (r) { return r === 3; }, { cw: 206, lw: 78, z: 13 }),
+        t: [T('아직 끝이 아니다. x^2 + x − 2 = (x + 2)(x − 1), x^2 + x − 6 = (x + 3)(x − 2) 로 더 나누어진다. 답은 ') + NB('(x + 2)(x − 1)(x + 3)(x − 2)') + ' 다.', T('x^4 − 5x^2 + 4 처럼 x^2 만 나오는 식은 x^2 을 t 로 바꾼다. t^2 − 5t + 4 = (t − 1)(t − 4) 이므로 (x^2 − 1)(x^2 − 4) 가 된다.')] },
+      { k: 'walk', h: '삼차식의 인수분해', q: T('x^3 − 4x^2 + x + 6 을 인수분해하면?'),
+        f: Z2SYN(['x^3', 'x^2', 'x', '상수항'], ['계수', '−1 을 곱함', '더한 값'], [[1, '−4', 1, 6], ['', '−1', 5, '−6'], [1, '−5', 6, 0]], function (r, c) { return r === 2 && c === 3; }, { cw: 50, lw: 82 }),
+        steps: [['f(−1) = −1 − 4 − 1 + 6 = 0', T('f(x) = x^3 − 4x^2 + x + 6 이라 하고 f(a) = 0 이 되는 a 를 찾는다. 상수항 6 의 약수 ±1, ±2, ±3, ±6 을 차례로 넣어 본다. f(1) = 4 는 아니고 f(−1) = 0 이다.')], ['f(x) = (x + 1)Q(x)', '인수정리에 따라 f(−1) = 0 이면 x + 1 이 인수다.'], [T('Q(x) = x^2 − 5x + 6'), '조립제법으로 x + 1 로 나눈 몫을 구한다(위 표). 마지막 수가 0 이므로 나누어떨어진다.'], ['f(x) = (x + 1)(x − 2)(x − 3)', '몫을 한 번 더 인수분해한다.']], a: '(x + 1)(x − 2)(x − 3)',
+        ask: ['f(2) 와 f(3) 의 값은?', '둘 다 0 이다. x − 2 와 x − 3 이 인수이기 때문이다.'] },
+      { k: 'trap', h: '더 나눌 수 있는데 멈추기',
+        f: ['zrow', { rows: [{ it: ['x^4 − 1'], z: 16, c: 'k', sp: 2 }, { it: ['x^2 + 1', 'x^2 − 1'], gap: 110, z: 16, c: 'g r', sp: 2 }, { it: ['x^2 + 1', 'x + 1', 'x − 1'], gap: 84, z: 16, c: 'g b b' }] }],
+        bad: T('x^4 − 1 을 인수분해하면 (x^2 + 1)(x^2 − 1) 이다.'), good: T('x^2 − 1 은 (x + 1)(x − 1) 로 더 나누어진다. 답은 ') + TN('(x^2 + 1)(x + 1)(x − 1)') + T(' 이다. 계수가 실수인 범위에서 x^2 + 1 은 더 나눌 수 없다.') }
+    ] };
+
+  Z2N.cx = { id: 'cx', n: '복소수', s: '제곱해서 −1 이 되는 수 i', ty: ['cxop', 'cxeq', 'cxpow'], chk: ['Z2.cxop', 'Z2.cxeq', 'Z2.cxpow'],
+    gist: { f: ['zrow', { rows: [{ it: ['3', '+', '2', 'i'], gap: 34, z: 18, c: 'b k r k', grp: [[0, 0, '실수부분', 'b'], [2, 2, '허수부분', 'r']] }] }],
+      box: [TN('i^2 = −1'), '<b>복소수</b> a + bi (a, b 는 실수): a 는 실수부분, b 는 허수부분', '<b>켤레복소수</b>: a + bi 와 a − bi. 곱하면 ' + TN('a^2 + b^2')], t: [T('계산할 때는 i 를 문자처럼 다루고, i^2 이 나오면 −1 로 바꾼다.')] },
+    cards: [
+      { k: 'hook', h: '제곱해서 −1 이 되는 수',
+        t0: [T('실수는 제곱하면 언제나 0 이상이다. 그래서 방정식 x^2 = −1 은 실수 안에서는 풀 수 없다.')],
+        f: Z2SYN(['−2', '−1', '0', '1', '2'], ['x^2'], [[4, 1, 0, 1, 4]], null, { cw: 44, lw: 44, tl: 'x' }),
+        t: ['그래서 제곱하면 −1 이 되는 새로운 수를 하나 만들고 <b>i</b> 라고 쓴다. 이 수를 <b>허수단위</b>라고 한다.'],
+        box: [TN('i^2 = −1') + ',  ' + NB('i = ' + rt('−1'))] },
+      { k: 'rule', h: '복소수',
+        t0: ['실수 a, b 에 대하여 ' + NB('a + bi') + ' 꼴로 나타내는 수를 <b>복소수</b>라고 한다. a 를 <b>실수부분</b>, b 를 <b>허수부분</b>이라고 한다.'],
+        f: ['zrow', { rows: [{ it: ['3', '+', '2', 'i'], gap: 34, z: 18, c: 'b k r k', grp: [[0, 0, '실수부분', 'b'], [2, 2, '허수부분', 'r']] }] }],
+        rh: ['허수부분 b', '어떤 수인가'], rows: [['b = 0 일 때', 'a + 0i = a. 실수다'], ['b ≠ 0 일 때', '실수가 아닌 복소수. <b>허수</b>라고 한다 (3 + 2i, −i 등)']],
+        box: ['<b>서로 같을 조건</b> (a, b, c, d 는 실수)<br>' + NB('a + bi = c + di') + ' 이면 ' + NB('a = c, b = d') + '<br>' + NB('a + bi = 0') + ' 이면 ' + NB('a = 0, b = 0')],
+        t: ['실수부분은 실수부분끼리, 허수부분은 허수부분끼리 같아야 두 복소수가 같다.'] },
+      { k: 'see', h: '복소수의 사칙연산',
+        f: Z2OPS, ctl: { k: 'tabs', o: ['덧셈', '뺄셈', '곱셈', '나눗셈'], v: 0 },
+        cap: '2 + 3i 와 1 − i 의 계산. 아래에서 연산을 고른다.',
+        rh: ['연산', '계산하는 방법'], rows: [['덧셈 · 뺄셈', '실수부분끼리, 허수부분끼리 계산한다'], ['곱셈', T('i 를 문자처럼 보고 전개한 뒤 i^2 을 −1 로 바꾼다')], ['나눗셈', '분모의 켤레복소수를 분모와 분자에 똑같이 곱한다']],
+        t: function (v) { return [['(2 + 3i) + (1 − i) = 3 + 2i'], ['(2 + 3i) − (1 − i) = 1 + 4i'], [T('(2 + 3i)(1 − i) = 2 − 2i + 3i − 3i^2'), T('i^2 = −1 이므로 −3i^2 = 3 이다. 답은 5 + i 다.')], [fr('2 + 3i', '1 − i') + ' = ' + fr('(2 + 3i)(1 + i)', '(1 − i)(1 + i)') + ' = ' + fr('−1 + 5i', '2'), T('분모는 (1 − i)(1 + i) = 1 − i^2 = 2, 분자는 2 + 2i + 3i + 3i^2 = −1 + 5i 다.')]][v]; } },
+      { k: 'rule', h: '켤레복소수',
+        t0: ['복소수 a + bi 에서 허수부분의 부호만 바꾼 a − bi 를 a + bi 의 <b>켤레복소수</b>라고 한다.'],
+        f: Z2SYN(['복소수', '켤레복소수', '합', '곱'], ['예'], [['3 + 2i', '3 − 2i', '6', '13']], function (r, c) { return c > 1; }, { cw: 66, lw: 30, z: 13 }),
+        box: [NB('(a + bi) + (a − bi) = 2a'), TN('(a + bi)(a − bi) = a^2 + b^2')],
+        t: ['켤레복소수끼리 더하거나 곱하면 언제나 실수가 된다. 나눗셈에서 분모를 실수로 만들 때 이 성질을 쓴다.'],
+        ex: [fr('1', '1 + i') + ' 을 a + bi 꼴로 나타내기', fr('1 − i', '(1 + i)(1 − i)') + ' = ' + fr('1 − i', '2') + ' = ' + fr('1', '2') + ' − ' + fr('1', '2') + 'i'] },
+      { k: 'see', h: 'i 의 거듭제곱은 4개가 되풀이된다',
+        f: Z2SYN(['i', 'i^2', 'i^3', 'i^4', 'i^5', 'i^6'], ['값'], [['i', '−1', '−i', '1', 'i', '−1']], function (r, c) { return c === 3; }, { cw: 42, lw: 34 }),
+        t: [T('i^3 = i^2 × i = −i, i^4 = (i^2)^2 = 1 이다. i^4 = 1 이므로 그 뒤로는 i, −1, −i, 1 이 차례로 되풀이된다.'), T('지수를 4 로 나눈 나머지만 보면 된다. i^{10} 은 10 = 4 × 2 + 2 이므로 i^2 = −1 이다.')],
+        box: [T('i^4 = 1.  i 의 거듭제곱은 i, −1, −i, 1 이 되풀이된다.')] },
+      { k: 'rule', h: '음수의 제곱근',
+        t0: [T('(2i)^2 = 4i^2 = −4 이고 (−2i)^2 = −4 다. 그래서 −4 의 제곱근은 2i 와 −2i 다.')],
+        f: Z2SYN(['x^2 = −1', 'x^2 = −4', 'x^2 = −9'], ['x'], [['±i', '±2i', '±3i']], null, { cw: 80, lw: 30 }),
+        box: ['a &gt; 0 일 때<br>' + NB(rt('−a') + ' = ' + rt('a') + ' i') + '<br>−a 의 제곱근은 ' + NB('±' + rt('a') + ' i')],
+        t: [NB(rt('−4') + ' = 2i') + ', ' + NB(rt('−3') + ' = ' + rt('3') + ' i') + ' 다.', '근호 안이 음수인 수끼리 계산할 때는 먼저 i 를 써서 고친다. ' + NB(rt('−2') + ' × ' + rt('−8') + ' = ' + rt('2') + ' i × ' + rt('8') + ' i') + T(' = 4i^2 = −4 다.')] },
+      { k: 'walk', h: '근호 안이 음수가 되는 이차방정식', q: T('이차방정식 x^2 − 4x + 5 = 0 의 근은?'),
+        f: Z2DISC(2),
+        steps: [['x = ' + fr('4 ± ' + rt('16 − 20'), '2'), '근의 공식에 a = 1, b = −4, c = 5 를 넣는다.'], ['x = ' + fr('4 ± ' + rt('−4'), '2'), '근호 안이 음수다. 그래프가 x축과 만나지 않으므로 실근은 없다. 그러나 복소수 범위에서는 근이 있다.'], ['x = ' + fr('4 ± 2i', '2'), rt('−4') + ' = 2i 로 고친다.'], ['x = 2 ± i', '2 로 약분한다.']], a: 'x = 2 + i 또는 x = 2 − i',
+        ask: ['두 근은 서로 어떤 사이일까?', '켤레복소수다. 허수인 근을 <b>허근</b>이라고 한다. 계수가 실수인 이차방정식이 허근을 가지면 두 허근은 언제나 켤레복소수다.'] }
+    ] };
+
+  // ──────── Z2 (이어서): 이차방정식과 이차함수, 여러 가지 방정식, 연립일차부등식, 행렬 ────────
+  var Z2SQ = function (x) { return x * x; };
+  var Z2MEET = ['zplane', { x: [-3, 4], y: [-1, 6], h: 204, grid: 1, xt: [-1, 2], yt: [1, 4], fs: [{ f: Z2SQ, c: 'b', w: 2.2 }, { f: function (x) { return x + 2; }, c: 'g', w: 1.8 }], sg: [[-1, 0, -1, 1, 'r', 1, 1.2], [2, 0, 2, 4, 'r', 1, 1.2]], ps: [[-1, 1, '', 'n', 'r'], [2, 4, '', 'n', 'r']], tx: [[-1.1, 5.3, 'y = x^2', { c: 'b' }], [3.9, 3.3, 'y = x + 2', { c: 'g', a: 'e' }]] }];
+  var Z2LK = function (v) { var k = [3, -1, -3][v]; return ['zplane', { x: [-3, 4], y: [-4, 10], h: 220, grid: 1, xt: v === 0 ? [-1, 3] : v === 1 ? [1] : [], yt: [], fs: [{ f: Z2SQ, c: 'b', w: 2.2 }, { f: function (x) { return 2 * x + k; }, c: 'g', w: 1.8 }], ps: [[[-1, 1, '', 'n', 'r'], [3, 9, '', 'n', 'r']], [[1, 1, '', 'n', 'r']], []][v], tx: [[3.9, -3.1, ['두 점에서 만난다', '한 점에서 만난다 (접한다)', '만나지 않는다'][v], { c: 'r', a: 'e', b: 1 }]] }]; };
+  var Z2RNG = function (v) { var a = [0, 3, 0][v], b = [3, 4, 1][v], hi = [[0, 5], [4, 5], [0, 5]][v], lo = [[2, 1], [3, 2], [1, 2]][v]; return ['zplane', { x: [-1, 5], y: [-1, 7], h: 204, grid: 1, xt: [a, b].filter(function (t) { return t; }), yt: [hi[1], lo[1]], fs: [{ f: Z2F, c: 'y', d: 1, w: 1.4 }, { f: Z2F, a: a, b: b, c: 'b', w: 3.2 }], sg: [[a, 0, b, 0, 'r', 0, 4.2], [0, hi[1], hi[0], hi[1], 'r', 1, 1.1], [0, lo[1], lo[0], lo[1], 'g', 1, 1.1]], ps: [[hi[0], hi[1], '최대', hi[0] ? 'e' : 'ne', 'r'], [lo[0], lo[1], '최소', 's', 'g']] }]; };
+  var Z2CUB = function (x) { return (x + 1) * (x - 2) * (x - 3); };
+  var Z2QUA = function (x) { return x * x * x * x - 5 * x * x + 4; };
+  var Z2R5 = Math.sqrt(5), Z2R10 = Math.sqrt(10);
+  var Z2OVL = function (v) { return ['znum', { min: -1, max: 6, seg: [[[1, 99, 'b', 1, 0, 'x > 1', 1], [-99, 4, 'r', 0, 0, 'x ≤ 4', 0]], [[3, 99, 'b', 0, 0, 'x ≥ 3', 1], [-99, 3, 'r', 0, 0, 'x ≤ 3', 0]], [[4, 99, 'b', 1, 0, 'x > 4', 1], [-99, 1, 'r', 0, 1, 'x < 1', 0]], [[1, 99, 'b', 1, 0, 'x > 1', 1], [4, 99, 'r', 1, 0, 'x > 4', 0]]][v], on: [[[1, 4]], [], [], [[4, 99]]][v], pts: v === 1 ? [[3, 'g', '']] : [] }]; };
+  var Z2MA = [[3, 2], [1, 4]], Z2MB = [[1, 0], [2, 5]], Z2MP = [[1, 2], [3, 4]], Z2MQ = [[2, 0], [1, 3]];
+  var Z2MOP = function (v) { return ['zmat', { it: [{ m: Z2MA, n: v === 2 ? '' : 'A' }, ['+', '−', ''][v], { m: Z2MB, n: 'B' }, '=', { m: [[[4, 2], [3, 9]], [[2, 2], ['−1', '−1']]][v] || Z2MA, c: 'r' }] }]; };
+  var Z2MOP2 = function (v) { return v < 2 ? Z2MOP(v) : ['zmat', { it: ['2', { m: Z2MA, n: 'A' }, '=', { m: [[6, 4], [2, 8]], c: 'r', n: '2A' }] }]; };
+  var Z2MUL = function (v) { var i = v >> 1, j = v & 1; return ['zmat', { it: [{ m: Z2MP, n: 'A', hr: [[i, 'b']] }, { m: Z2MQ, n: 'B', hc: [[j, 'r']] }, '=', { m: [[4, 6], [10, 12]], n: 'AB', cw: 34, hl: [[i, j, 'a']] }], cap: ['1 × 2 + 2 × 1 = 4', '1 × 0 + 2 × 3 = 6', '3 × 2 + 4 × 1 = 10', '3 × 0 + 4 × 3 = 12'][v] }]; };
+
+  Z2N.qfun = { id: 'qfun', n: '이차방정식과 이차함수', s: '만나는 점은 방정식의 근, 범위가 있으면 끝 값도 본다', ty: ['qline', 'qmax'], chk: ['Z2.qline', 'Z2.qmax'],
+    gist: { f: Z2LK(1), box: [T('이차함수 y = ax^2 + bx + c 의 그래프와 직선 y = mx + n 의 위치 관계는 ') + TN('ax^2 + bx + c = mx + n') + ' 을 정리한 이차방정식의 판별식 D 로 안다.', 'D &gt; 0 :  서로 다른 두 점에서 만난다<br>D = 0 :  한 점에서 만난다 (접한다)<br>D &lt; 0 :  만나지 않는다', 'x 의 범위가 정해진 이차함수의 최댓값과 최솟값: 꼭짓점(범위 안에 있을 때)과 양 끝 값을 견준다.'] },
+    cards: [
+      { k: 'hook', h: '만나는 점에서는 y 가 같다',
+        t0: [T('이차함수 y = x^2 의 그래프와 직선 y = x + 2 가 만나는 점을 찾아보자. 만나는 점에서는 두 식의 y 값이 같다. 그래서 ') + TN('x^2 = x + 2') + ' 를 풀면 된다.'],
+        f: Z2MEET,
+        t: [TN('x^2 − x − 2 = 0') + ', ' + NB('(x + 1)(x − 2) = 0') + ' 이므로 x = −1 또는 x = 2 다. 그림에서 두 그래프가 만나는 점의 x 좌표와 같다.', '두 그래프가 만나는 점의 x 좌표는 두 식을 같다고 놓은 방정식의 실근이다.'] },
+      { k: 'see', h: '직선을 위아래로 움직이면',
+        f: Z2LK, ctl: { k: 'tabs', o: ['y = 2x + 3', 'y = 2x − 1', 'y = 2x − 3'], v: 0 },
+        cap: T('y = x^2 의 그래프와 기울기가 2 인 직선. 아래에서 직선을 고른다.'),
+        t: [T('x^2 = 2x + k, 곧 x^2 − 2x − k = 0 의 판별식은 D = 4 + 4k 다. k = 3 이면 D = 16, k = −1 이면 D = 0, k = −3 이면 D = −8 이다.')],
+        rh: ['판별식 D', '그래프와 직선'], rows: [['D &gt; 0', '서로 다른 두 점에서 만난다'], ['D = 0', '한 점에서 만난다 (접한다)'], ['D &lt; 0', '만나지 않는다']],
+        box: [T('이차함수 y = ax^2 + bx + c 의 그래프와 직선 y = mx + n 의 위치 관계는 이차방정식 ') + TN('ax^2 + bx + c = mx + n') + ' 의 판별식 D 의 부호로 정해진다.'] },
+      { k: 'walk', h: '접할 때의 k', q: T('이차함수 y = x^2 − 2x + 3 의 그래프와 직선 y = 2x + k 가 접할 때, 상수 k 의 값은?'),
+        f: ['zplane', { x: [-2, 5], y: [-2, 8], h: 204, grid: 1, xt: [2], yt: [3], fs: [{ f: function (x) { return x * x - 2 * x + 3; }, c: 'b', w: 2.2 }, { f: function (x) { return 2 * x - 1; }, c: 'g', w: 1.8 }], sg: [[2, 0, 2, 3, 'r', 1, 1.1], [0, 3, 2, 3, 'r', 1, 1.1]], ps: [[2, 3, '', 'n', 'r']], tx: [[4.9, 1.2, '접하는 점 (2, 3)', { c: 'r', a: 'e' }]] }],
+        steps: [[T('x^2 − 2x + 3 = 2x + k'), '만나는 점에서는 y 가 같다. 두 식을 같다고 놓는다.'], [T('x^2 − 4x + 3 − k = 0'), '한쪽으로 모아 정리한다.'], ['D = 16 − 4(3 − k) = 0', '접하면 만나는 점이 하나뿐이다. 이 이차방정식이 중근을 가져야 하므로 판별식이 0 이다.'], ['k = −1', '16 − 12 + 4k = 0 에서 4k = −4 다.']], a: 'k = −1',
+        ask: ['접하는 점의 좌표는?', T('k = −1 을 넣으면 x^2 − 4x + 4 = 0, 곧 (x − 2)^2 = 0 이므로 x = 2 다. y = 2 × 2 − 1 = 3. 접하는 점은 (2, 3) 이다.')] },
+      { k: 'see', h: 'x 의 범위가 정해지면',
+        t0: [T('이차함수 y = x^2 − 4x + 5 의 그래프에서 굵게 그린 부분만 본다. 가장 높은 점의 높이가 최댓값, 가장 낮은 점의 높이가 최솟값이다.')],
+        f: Z2RNG, ctl: { k: 'tabs', o: ['0 ≤ x ≤ 3', '3 ≤ x ≤ 4', '0 ≤ x ≤ 1'], v: 0 },
+        t: function (v) { return [['0 ≤ x ≤ 3: 꼭짓점 (2, 1) 이 범위 안에 있다. 최솟값은 1, 최댓값은 f(0) = 5 다.', '3 ≤ x ≤ 4: 꼭짓점이 범위 밖이다. 최솟값은 f(3) = 2, 최댓값은 f(4) = 5 다.', '0 ≤ x ≤ 1: 꼭짓점이 범위 밖이다. 최댓값은 f(0) = 5, 최솟값은 f(1) = 2 다.'][v]]; },
+        rh: ['경우', '최댓값과 최솟값'], rows: [['꼭짓점 (2, 1) 이 범위 안에 있을 때', '꼭짓점에서 최소. 최대는 양 끝 가운데 높은 쪽'], ['꼭짓점이 범위 밖에 있을 때', '양 끝 값이 최댓값과 최솟값이다']],
+        box: ['x 의 범위가 α ≤ x ≤ β 일 때: f(α), f(β) 와 꼭짓점의 y 좌표(꼭짓점이 범위 안에 있을 때만)를 견준다. 가장 큰 값이 최댓값, 가장 작은 값이 최솟값이다.'] },
+      { k: 'walk', h: '범위가 있을 때의 최댓값과 최솟값', q: T('0 ≤ x ≤ 3 에서 이차함수 y = −x^2 + 2x + 4 의 최댓값과 최솟값은?'),
+        f: ['zplane', { x: [-2, 4], y: [-1, 6], h: 204, grid: 1, xt: [1, 3], yt: [1, 4, 5], fs: [{ f: function (x) { return -x * x + 2 * x + 4; }, c: 'y', d: 1, w: 1.4 }, { f: function (x) { return -x * x + 2 * x + 4; }, a: 0, b: 3, c: 'b', w: 3.2 }], sg: [[0, 0, 3, 0, 'r', 0, 4.2], [0, 5, 1, 5, 'r', 1, 1.1], [0, 1, 3, 1, 'g', 1, 1.1]], ps: [[1, 5, '최대', 'n', 'r'], [3, 1, '최소', 'e', 'g'], [0, 4, '', 'n', 'b']] }],
+        steps: [[T('y = −(x − 1)^2 + 5'), T('완전제곱 꼴로 고친다. −(x^2 − 2x) + 4 = −(x − 1)^2 + 1 + 4 다. 꼭짓점은 (1, 5) 이고 위로 볼록하다.')], ['x = 1 에서 y = 5', '꼭짓점의 x 좌표 1 이 범위 0 ≤ x ≤ 3 안에 있다. 위로 볼록하므로 여기가 가장 높다.'], ['f(0) = 4,  f(3) = 1', '양 끝 값을 구한다. f(3) = −9 + 6 + 4 = 1 이다.'], ['최댓값 5, 최솟값 1', '5, 4, 1 가운데 가장 큰 값과 가장 작은 값이다.']], a: '최댓값 5, 최솟값 1',
+        ask: ['범위가 2 ≤ x ≤ 3 으로 바뀌면?', '꼭짓점이 범위 밖이다. 양 끝 값 f(2) = 4, f(3) = 1 이 최댓값과 최솟값이다.'] },
+      { k: 'trap', h: '양 끝 값만 넣어 보기',
+        f: Z2RNG(0),
+        bad: T('0 ≤ x ≤ 3 에서 y = x^2 − 4x + 5 의 최솟값은 f(0) = 5 와 f(3) = 2 가운데 작은 값인 2 다.'), good: '꼭짓점 (2, 1) 이 범위 안에 있다. 최솟값은 1 이다. 양 끝 값을 넣기 전에 꼭짓점의 x 좌표가 범위 안에 있는지부터 본다.' }
+    ] };
+
+  Z2N.hieq = { id: 'hieq', n: '여러 가지 방정식', s: '차수가 높아도, 식이 둘이어도 인수분해와 대입으로', ty: ['cubic', 'sysq'], chk: ['Z2.cubic', 'Z2.sysq'],
+    gist: { f: ['zplane', { x: [-2, 4], y: [-4, 8], h: 196, grid: 1, xt: [], yt: [], fs: [{ f: Z2CUB, c: 'b', w: 2.2 }], ps: [[0, 6, '6', 'nw', 'b'], [-1, 0, '−1', 'se', 'r'], [2, 0, '2', 'sw', 'r'], [3, 0, '3', 'se', 'r']] }],
+      box: ['<b>삼차방정식 · 사차방정식</b>: f(x) = 0 꼴로 정리 → 인수분해 → 인수마다 0 으로 놓고 푼다.', '<b>연립이차방정식</b>: 일차식이 있으면 한 문자에 대해 정리해서 대입한다. 둘 다 이차식이면 한 식을 인수분해해서 일차식 두 개로 나눈다.'] },
+    cards: [
+      { k: 'hook', h: '삼차방정식도 곱이 0 이면',
+        t0: [T('삼차방정식 x^3 − 4x^2 + x + 6 = 0 을 풀어 보자. 좌변을 인수분해하면 ') + NB('(x + 1)(x − 2)(x − 3) = 0') + ' 이다.'],
+        f: ['zplane', { x: [-2, 4], y: [-4, 8], h: 204, grid: 1, xt: [], yt: [], fs: [{ f: Z2CUB, c: 'b', w: 2.2 }], ps: [[0, 6, '6', 'nw', 'b'], [-1, 0, '−1', 'se', 'r'], [2, 0, '2', 'sw', 'r'], [3, 0, '3', 'se', 'r']] }],
+        cap: T('y = x^3 − 4x^2 + x + 6 의 그래프'),
+        t: ['세 식을 곱해서 0 이면 셋 중 적어도 하나가 0 이다. 그래서 x = −1 또는 x = 2 또는 x = 3 이다. 그래프가 x축과 만나는 세 곳이다.'],
+        box: ['삼차방정식 · 사차방정식을 푸는 순서<br>① 모든 항을 좌변으로 옮긴다<br>② 좌변을 인수분해한다 (인수정리, 조립제법)<br>③ 인수마다 0 으로 놓고 푼다'] },
+      { k: 'walk', h: '허근이 나오는 삼차방정식', q: T('삼차방정식 x^3 − 1 = 0 의 근은?'),
+        f: ['zplane', { x: [-2, 3], y: [-4, 6], h: 196, grid: 1, xt: [1], yt: [], fs: [{ f: function (x) { return x * x * x - 1; }, c: 'b', w: 2.2 }], ps: [[1, 0, '', 'n', 'r']], tx: [[-1.9, 5.2, 'y = x^3 − 1', { c: 'b', a: 's' }]] }],
+        steps: [[T('(x − 1)(x^2 + x + 1) = 0'), T('a^3 − b^3 = (a − b)(a^2 + ab + b^2) 을 쓴다.')], [T('x − 1 = 0 또는 x^2 + x + 1 = 0'), '곱이 0 이면 둘 중 하나가 0 이다.'], ['x = ' + fr('−1 ± ' + rt('1 − 4'), '2'), T('x^2 + x + 1 = 0 에 근의 공식을 쓴다. 근호 안이 −3 이다.')], ['x = 1 또는 x = ' + fr('−1 ± ' + rt('3') + 'i', '2'), rt('−3') + ' = ' + rt('3') + 'i 로 고친다.']], a: 'x = 1 또는 x = ' + fr('−1 ± ' + rt('3') + 'i', '2'),
+        ask: ['실근은 몇 개일까?', '1개다. 그래프가 x축과 한 번만 만난다. 나머지 두 근은 허근이라서 그래프에는 나타나지 않는다.'] },
+      { k: 'see', h: T('사차방정식: x^2 을 한 문자로'),
+        t0: [T('x^4 − 5x^2 + 4 = 0 에는 x^2 만 나온다. x^2 = t 로 놓으면 ') + TN('t^2 − 5t + 4 = 0') + ', ' + NB('(t − 1)(t − 4) = 0') + ' 이다.'],
+        f: ['zplane', { x: [-3, 3], y: [-3, 6], h: 200, grid: 1, xt: [], yt: [], fs: [{ f: Z2QUA, c: 'b', w: 2.2 }], ps: [[-2, 0, '−2', 'sw', 'r'], [-1, 0, '−1', 'se', 'r'], [1, 0, '1', 'sw', 'r'], [2, 0, '2', 'se', 'r']] }],
+        cap: T('y = x^4 − 5x^2 + 4 의 그래프. x축과 네 곳에서 만난다.'),
+        t: [T('t = 1 또는 t = 4 이므로 x^2 = 1 또는 x^2 = 4 다. 따라서 x = ±1 또는 x = ±2 다.'), 't 의 값을 구한 데서 멈추지 말고 x 로 되돌려야 한다.'] },
+      { k: 'rule', h: '연립이차방정식: 일차식을 대입한다',
+        t0: ['미지수가 2개인 연립방정식에서 차수가 가장 높은 식이 이차식이면 <b>연립이차방정식</b>이라고 한다.', SYS('y = x + 1', 'x^2 + y^2 = 5') + ' 를 풀어 보자. 일차식을 이차식에 대입하면 미지수가 하나로 줄어든다.'],
+        f: ['zplane', { x: [-4, 4], y: [-3.4, 3.4], eq: 1, xt: [], yt: [], circ: [[0, 0, Z2R5, 'b']], fs: [{ f: function (x) { return x + 1; }, c: 'g', w: 1.8 }], ps: [[1, 2, '(1, 2)', 'e', 'r'], [-2, -1, '(−2, −1)', 'w', 'r']] }],
+        t: [TN('x^2 + (x + 1)^2 = 5') + T(' 를 정리하면 x^2 + x − 2 = 0, ') + NB('(x − 1)(x + 2) = 0') + ' 이다.', 'x = 1 이면 y = 2, x = −2 이면 y = −1 이다. 원과 직선이 만나는 두 점이다.'],
+        box: ['일차방정식을 한 문자에 대하여 정리한 다음 이차방정식에 대입한다.'],
+        ex: [SYS('x + y = 5', 'xy = 6'), 'y = 5 − x 를 대입하면 x(5 − x) = 6', T('x^2 − 5x + 6 = 0 에서 x = 2 또는 x = 3. 해는 x = 2, y = 3 또는 x = 3, y = 2')] },
+      { k: 'walk', h: '두 식이 모두 이차식일 때', q: '연립방정식 ' + SYS('x^2 − xy − 2y^2 = 0', 'x^2 + y^2 = 20') + ' 의 해 가운데 x, y 가 모두 정수인 것은?',
+        f: ['zplane', { x: [-6, 6], y: [-5, 5], eq: 1, xt: [], yt: [], circ: [[0, 0, Math.sqrt(20), 'b']], fs: [{ f: function (x) { return x / 2; }, c: 'g', w: 1.8 }, { f: function (x) { return -x; }, c: 'a', w: 1.8 }], ps: [[4, 2, '(4, 2)', 'se', 'r'], [-4, -2, '(−4, −2)', 'nw', 'r'], [Z2R10, -Z2R10, '', 'n', 'a'], [-Z2R10, Z2R10, '', 'n', 'a']], tx: [[5.9, 4.3, 'x = 2y', { c: 'g', a: 'e' }], [-5.9, 2.4, 'x = −y', { c: 'a', a: 's' }]] }],
+        steps: [['(x − 2y)(x + y) = 0', '상수항이 0 인 첫째 식을 인수분해한다.'], ['x = 2y 또는 x = −y', '일차식 두 개로 나뉘었다. 하나씩 둘째 식에 대입한다.'], [T('x = 2y 일 때: 5y^2 = 20'), T('(2y)^2 + y^2 = 20 이다. y = ±2 이므로 x = 4, y = 2 또는 x = −4, y = −2 다.')], [T('x = −y 일 때: 2y^2 = 20'), 'y = ±' + rt('10') + ' 이다. 정수가 아니다.']], a: 'x = 4, y = 2 또는 x = −4, y = −2',
+        ask: ['이 연립방정식의 해는 모두 몇 쌍일까?', '4쌍이다. 그림에서 원과 두 직선이 만나는 점이 4개다.'] },
+      { k: 'trap', h: 'x 와 y 를 아무렇게나 짝짓기',
+        f: Z2SYN(['x', 'y = x + 1'], ['첫째 해', '둘째 해'], [[1, 2], ['−2', '−1']], null, { cw: 80, lw: 70 }),
+        bad: 'x = 1 또는 x = −2 이고 y = 2 또는 y = −1 이므로 해는 (1, 2), (1, −1), (−2, 2), (−2, −1) 네 쌍이다.', good: 'x 의 값마다 일차식에 넣어서 짝이 되는 y 를 구한다. x = 1 이면 y = 2, x = −2 이면 y = −1 이다. 해는 두 쌍뿐이다.' }
+    ] };
+
+  Z2N.lsys = { id: 'lsys', n: '연립일차부등식', s: '두 범위가 겹치는 부분', ty: ['lsys', 'lsysn'], chk: ['Z2.lsys', 'Z2.lsysn'],
+    gist: { f: Z2OVL(0), box: ['<b>연립부등식의 해</b>: 각 부등식의 해를 수직선에 그렸을 때 겹치는 부분', 'A &lt; B &lt; C 꼴은 A &lt; B 와 B &lt; C 로 나누어 푼다.'], t: ['겹치는 부분이 없으면 해가 없다.'] },
+    cards: [
+      { k: 'hook', h: '두 조건을 모두 만족해야 할 때',
+        t0: ['어린이 요금은 8살 이상 13살 미만일 때만 낸다고 하자. 나이를 x 라 하면 ' + NB('x ≥ 8') + ' 과 ' + NB('x &lt; 13') + ' 을 <b>둘 다</b> 만족해야 한다.'],
+        f: ['znum', { min: 5, max: 16, seg: [[8, 99, 'b', 0, 0, 'x ≥ 8', 1], [-99, 13, 'r', 0, 1, 'x < 13', 0]], on: [[8, 13]] }],
+        t: ['부등식 두 개를 한 쌍으로 묶은 것을 <b>연립부등식</b>이라고 한다. 일차부등식끼리 묶으면 연립일차부등식이다.', '해는 수직선에서 두 범위가 겹치는 부분이다. 여기서는 ' + NB('8 ≤ x &lt; 13') + ' 이다.'] },
+      { k: 'see', h: '겹치는 모양 네 가지',
+        f: Z2OVL, ctl: { k: 'tabs', o: ['사이', '한 점', '없음', '한쪽'], v: 0 },
+        cap: '초록색으로 칠한 곳이 두 범위가 겹치는 부분이다.',
+        rh: ['두 부등식', '해'], rows: [['x &gt; 1,  x ≤ 4', '1 &lt; x ≤ 4'], ['x ≥ 3,  x ≤ 3', 'x = 3'], ['x &gt; 4,  x &lt; 1', '해가 없다'], ['x &gt; 1,  x &gt; 4', 'x &gt; 4']],
+        t: ['경계의 점이 색칠된 점(포함)인지 빈 점(포함하지 않음)인지까지 본다.'] },
+      { k: 'walk', h: '연립일차부등식 풀기', q: '연립부등식 ' + SYS('3x − 1 > 5', '2x + 1 ≤ x + 6') + ' 의 해는?',
+        f: ['znum', { min: -1, max: 8, seg: [[2, 99, 'b', 1, 0, 'x > 2', 1], [-99, 5, 'r', 0, 0, 'x ≤ 5', 0]], on: [[2, 5]] }],
+        steps: [['x &gt; 2', '첫째 부등식을 푼다. 3x &gt; 6 이다.'], ['x ≤ 5', '둘째 부등식을 푼다. x 를 왼쪽으로, 수를 오른쪽으로 옮기면 2x − x ≤ 6 − 1 이다.'], ['2 &lt; x ≤ 5', '수직선에 두 범위를 그리고 겹치는 부분을 읽는다.']], a: '2 &lt; x ≤ 5',
+        ask: ['이 해에 들어 있는 정수는 몇 개일까?', '3, 4, 5 의 3개다. 2 는 들어가지 않고 5 는 들어간다.'] },
+      { k: 'rule', h: 'A &lt; B &lt; C 꼴',
+        t0: [NB('−1 &lt; 2x + 1 ≤ 7') + ' 은 ' + NB('−1 &lt; 2x + 1') + ' 과 ' + NB('2x + 1 ≤ 7') + ' 을 한 줄로 이어 쓴 것이다.'],
+        f: ['znum', { min: -3, max: 5, seg: [[-1, 99, 'b', 1, 0, 'x > −1', 1], [-99, 3, 'r', 0, 0, 'x ≤ 3', 0]], on: [[-1, 3]] }],
+        box: ['A &lt; B &lt; C 꼴의 부등식은 연립부등식 ' + SYS('A < B', 'B < C') + ' 로 고쳐서 푼다.'],
+        t: ['x 가 가운데에만 있으면 세 변에 같은 계산을 한꺼번에 해도 된다. 세 변에서 1 을 빼면 −2 &lt; 2x ≤ 6, 2 로 나누면 ' + NB('−1 &lt; x ≤ 3') + ' 이다.', '음수를 곱하거나 음수로 나눌 때는 부등호의 방향이 모두 바뀐다.'] },
+      { k: 'trap', h: '이웃하지 않은 것끼리 묶기',
+        f: ['znum', { min: -1, max: 8, seg: [[1, 99, 'b', 1, 0, 'x > 1', 1], [-99, 6, 'r', 0, 1, 'x < 6', 0]], on: [[1, 6]] }],
+        bad: 'x &lt; 2x − 1 &lt; x + 5 를 x &lt; 2x − 1 과 x &lt; x + 5 로 나누어 푼다.', good: '이웃한 것끼리 묶어야 한다. ' + NB('x &lt; 2x − 1') + ' 과 ' + NB('2x − 1 &lt; x + 5') + ' 다. 풀면 x &gt; 1, x &lt; 6 이므로 해는 ' + NB('1 &lt; x &lt; 6') + ' 이다.' }
+    ] };
+
+  Z2N.qsysCard = { k: 'see', h: '연립이차부등식',
+    t0: ['이차부등식이 들어 있는 연립부등식도 푸는 방법은 같다. 하나씩 풀어서 수직선에 그리고 겹치는 부분을 찾는다.', SYS('x^2 − 4x + 3 ≤ 0', 'x^2 − x − 2 > 0') + ' 을 풀어 보자.'],
+    f: ['znum', { min: -3, max: 5, seg: [[1, 3, 'b', 0, 0, '1 ≤ x ≤ 3', 1], [-99, -1, 'r', 0, 1, 'x < −1', 0], [2, 99, 'r', 1, 0, 'x > 2', 0]], on: [[2, 3]] }],
+    rh: ['부등식', '해'], rows: [['(x − 1)(x − 3) ≤ 0', '1 ≤ x ≤ 3'], ['(x + 1)(x − 2) &gt; 0', 'x &lt; −1 또는 x &gt; 2'], ['겹치는 부분', '2 &lt; x ≤ 3']],
+    t: ['2 는 둘째 부등식의 해가 아니므로 들어가지 않는다. 3 은 두 부등식의 해에 모두 들어 있다.'] };
+
+  Z2N.mat = { id: 'mat', n: '행렬', s: '수를 표처럼 묶어서 한꺼번에 계산한다', ty: ['mel', 'madd', 'mmul'], chk: ['Z2.mel', 'Z2.madd', 'Z2.mmul'],
+    gist: { f: Z2MUL(0), box: ['<b>m × n 행렬</b>: 행(가로줄)이 m 개, 열(세로줄)이 n 개인 행렬', '<b>덧셈 · 뺄셈 · 실수배</b>: 같은 자리의 성분끼리 계산한다.', IT('<b>곱셈 AB</b>: A 의 행과 B 의 열에서 차례대로 곱해서 더한다. AB 와 BA 는 다를 수 있다.')] },
+    cards: [
+      { k: 'hook', h: '표에서 수만 뽑아 묶는다',
+        t0: ['매점에서 1반은 빵 3개와 우유 2개를, 2반은 빵 1개와 우유 4개를 샀다. 표로 정리한 다음 수만 뽑아서 괄호로 묶어 보자.'],
+        f: ['zmat', { it: [{ m: Z2MA, rl: ['1반', '2반'], cl: ['빵', '우유'], cw: 38 }] }],
+        t: ['이렇게 수나 문자를 직사각형 모양으로 늘어놓고 괄호로 묶은 것을 <b>행렬</b>이라고 한다. 늘어놓은 수 하나하나를 그 행렬의 <b>성분</b>이라고 한다.'] },
+      { k: 'rule', h: '행, 열, 성분',
+        t0: ['성분을 가로로 늘어놓은 줄을 <b>행</b>, 세로로 늘어놓은 줄을 <b>열</b>이라고 한다. 행은 위에서부터, 열은 왼쪽에서부터 센다.'],
+        f: ['zmat', { it: [{ m: [[1, 2, 3], [4, 5, 6]], rl: ['제1행', '제2행'], cl: ['제1열', '제2열', '제3열'], cw: 44, hr: [[1, 'b']], hc: [[2, 'r']], hl: [[1, 2, 'a']] }] }],
+        cap: '2 × 3 행렬. 제2행과 제3열이 만나는 자리의 성분은 6 이다.',
+        box: ['행이 m 개, 열이 n 개인 행렬: <b>m × n 행렬</b>', '제 i 행과 제 j 열이 만나는 자리의 성분: <b>(i, j) 성분</b>. ' + T('a_{ij}') + ' 로 나타낸다.', '행의 개수와 열의 개수가 같은 행렬: <b>정사각행렬</b>', '2 × 2 행렬은 <b>이차정사각행렬</b>이라고 한다.'],
+        t: ['두 행렬의 행의 개수와 열의 개수가 각각 같고, 같은 자리의 성분이 모두 같을 때 두 행렬은 <b>서로 같다</b>고 한다.'] },
+      { k: 'walk', h: '성분이 식으로 주어질 때', q: T('이차정사각행렬 A 의 (i, j) 성분 a_{ij} 가 a_{ij} = i + 2j 일 때, 행렬 A 의 모든 성분의 합은?'),
+        f: ['zmat', { it: [{ m: [[3, 5], [4, 6]], rl: ['i = 1', 'i = 2'], cl: ['j = 1', 'j = 2'], cw: 44 }] }],
+        steps: [[T('a_{11} = 1 + 2 × 1 = 3'), '제1행 제1열의 성분이다. i = 1, j = 1 을 넣는다.'], [T('a_{12} = 1 + 2 × 2 = 5'), '제1행 제2열. i = 1, j = 2 다. 앞의 수가 행, 뒤의 수가 열이다.'], [T('a_{21} = 4,  a_{22} = 6'), 'i = 2 일 때 j = 1, 2 를 차례로 넣는다.'], ['3 + 5 + 4 + 6 = 18', '네 성분을 모두 더한다.']], a: '18',
+        ask: [T('a_{12} 와 a_{21} 은 같을까?'), '다르다. 5 와 4 다. 행과 열의 순서를 바꾸면 다른 자리가 된다.'] },
+      { k: 'see', h: '덧셈, 뺄셈, 실수배',
+        t0: ['어제 산 것을 행렬 A 로, 오늘 산 것을 행렬 B 로 나타냈다고 하자. 이틀 동안 산 것은 같은 자리의 수끼리 더하면 된다.'],
+        f: Z2MOP2, ctl: { k: 'tabs', o: ['A + B', 'A − B', '2A'], v: 0 },
+        box: ['<b>덧셈 · 뺄셈</b>: 같은 자리의 성분끼리 더하거나 뺀다. 행의 개수와 열의 개수가 각각 같은 행렬끼리만 할 수 있다.', '<b>실수배 kA</b>: 모든 성분에 실수 k 를 곱한다.'],
+        t: ['성분이 모두 0 인 행렬을 <b>영행렬</b>이라 하고 O 로 나타낸다. A + O = A 다.', '덧셈은 수의 덧셈처럼 순서를 바꾸어도 된다. A + B = B + A,  (A + B) + C = A + (B + C).'] },
+      { k: 'see', h: '곱셈은 행과 열을 곱해서 더한다',
+        t0: ['빵이 1천 원, 우유가 2천 원이라고 하자. 1반이 낸 돈은 3 × 1 + 2 × 2 = 7(천 원), 2반이 낸 돈은 1 × 1 + 4 × 2 = 9(천 원)이다.'],
+        f: ['zmat', { it: [{ m: Z2MA, rl: ['1반', '2반'], cl: ['빵', '우유'], cw: 38, hr: [[0, 'b']] }, { m: [[1], [2]], cl: ['값'], hc: [[0, 'r']] }, '=', { m: [[7], [9]], cl: ['낸 돈'], hl: [[0, 0, 'a']], cw: 38 }] }],
+        t: ['앞 행렬의 <b>행</b>과 뒤 행렬의 <b>열</b>에서 같은 순서에 있는 성분끼리 곱한 다음 모두 더한다. 이것이 행렬의 곱셈이다.', '그래서 앞 행렬의 열의 개수와 뒤 행렬의 행의 개수가 같아야 곱할 수 있다. m × k 행렬과 k × n 행렬을 곱하면 m × n 행렬이 된다.'] },
+      { k: 'rule', h: '2 × 2 행렬의 곱',
+        f: Z2MUL, ctl: { k: 'tabs', o: ['(1, 1)', '(1, 2)', '(2, 1)', '(2, 2)'], v: 0 },
+        cap: IT('아래에서 AB 의 성분을 하나씩 고른다.') + ' (i, j) 성분은 A 의 제 i 행과 B 의 제 j 열로 만든다.',
+        box: [MT([['a', 'b'], ['c', 'd']]) + MT([['p', 'q'], ['r', 's']]) + ' = ' + MT([['ap + br', 'aq + bs'], ['cp + dr', 'cq + ds']])],
+        t: [TM('같은 정사각행렬을 거듭 곱한 것은 수처럼 A^2 = AA, A^3 = A^2A 로 나타낸다.')] },
+      { k: 'trap', h: IT('AB 와 BA'),
+        f: ['zmat', { it: [{ m: [[4, 6], [10, 12]], n: 'AB', cw: 34, ec: { '0,0': 'r', '0,1': 'r', '1,1': 'r' } }, '와', { m: [[2, 4], [10, 14]], n: 'BA', cw: 34, ec: { '0,0': 'b', '0,1': 'b', '1,1': 'b' } }] }],
+        bad: TM('수의 곱셈처럼 AB = BA 다. 그래서 (A + B)^2 = A^2 + 2AB + B^2 이다.'), good: TM('행렬의 곱셈은 순서를 바꾸면 결과가 달라질 수 있다. 앞 카드의 A, B 로 BA 를 계산하면 AB 와 다르다. (A + B)^2 = A^2 + AB + BA + B^2 까지만 쓸 수 있다.') },
+      { k: 'rule', h: '단위행렬과 곱셈의 성질',
+        t0: ['수 1 은 어떤 수에 곱해도 그 수를 바꾸지 않는다. 행렬에서 이런 일을 하는 것이 <b>단위행렬</b> E 다.'],
+        f: ['zmat', { it: [{ m: Z2MP, n: 'A' }, { m: [[1, 0], [0, 1]], n: 'E', ec: { '0,0': 'r', '1,1': 'r' } }, '=', { m: Z2MP, n: 'A' }] }],
+        box: ['<b>단위행렬 E</b>: 왼쪽 위에서 오른쪽 아래로 가는 대각선 위의 성분이 모두 1 이고 나머지 성분이 모두 0 인 정사각행렬.<br>' + NB(IT('AE = EA = A')), NB(IT('(AB)C = A(BC)')) + '<br>' + NB(IT('A(B + C) = AB + AC')) + '<br>' + NB(IT('(A + B)C = AC + BC'))],
+        t: ['묶는 순서는 바꾸어도 되고 분배법칙도 성립한다. 성립하지 않는 것은 곱하는 순서를 바꾸는 것(' + IT('AB = BA') + ') 하나다.'],
+        ex: ['A = ' + MT([[1, 1], [0, 1]]) + T(' 일 때 A^2, A^3'), T('A^2 = ') + MT([[1, 1], [0, 1]]) + MT([[1, 1], [0, 1]]) + ' = ' + MT([[1, 2], [0, 1]]), T('A^3 = A^2A = ') + MT([[1, 3], [0, 1]])] }
+    ] };
+
+  /* 공통수학1: 교과서 차례대로 늘어놓는다 */
+  (function () { var by = {}; Z2OLD.forEach(function (t) { by[t.id] = t; }); Object.keys(Z2N).forEach(function (k) { if (Z2N[k].id) by[Z2N[k].id] = Z2N[k]; });
+    by.qineq.cards.splice(by.qineq.cards.length - 1, 0, Z2N.qsysCard); by.qineq.ty.push('qsys'); by.qineq.chk.push('Z2.qsys');
+    L.add('Z2', ['poly', 'iden', 'rem', 'fac', 'cx', 'disc', 'qfun', 'hieq', 'lsys', 'abs', 'qineq', 'count', 'mat'].map(function (k) { if (!by[k]) throw new Error('Z2 ' + k); return by[k]; })); })();
 
   // ════════ Z3 공통수학2 다지기 ════════
   var FI = pw('f', '−1'), Y2 = pw('y', '2');
@@ -742,9 +1120,9 @@
   var Z3IRR = function (v) { var p = v ? 1 : 0, q = v > 1 ? -2 : 0; return ['zplane', { x: [-1, 8], y: [-3, 3], h: 196, grid: 1, xt: [], yt: [], fs: (v ? [{ f: function (x) { return x < 0 ? NaN : Math.sqrt(x); }, c: 'y', d: 1, w: 1.4 }] : []).concat([{ f: function (x) { return x < p ? NaN : Math.sqrt(x - p) + q; }, c: 'b', w: 2.2 }]), ps: [[p, q, v ? '(' + p + ', ' + sgn(q) + ')' : '', 'se', 'r']] }]; };
   var Z3DIR = function (v) { var f = [function (x) { return x < 0 ? NaN : Math.sqrt(x); }, function (x) { return x < 0 ? NaN : -Math.sqrt(x); }, function (x) { return x > 0 ? NaN : Math.sqrt(-x); }, function (x) { return x > 0 ? NaN : -Math.sqrt(-x); }][v]; return ['zplane', { x: [-5, 5], y: [-3, 3], h: 180, grid: 1, xt: [-4, 4], yt: [-2, 2], fs: [{ f: f, c: 'b', w: 2.4 }], ps: [[0, 0, '', 'n', 'r'], [[4, 2], [4, -2], [-4, 2], [-4, -2]][v].concat(['', 'n', 'b'])] }]; };
 
-  L.add('Z3', [
+  var Z3OLD = [
     { id: 'coord', n: '두 점 사이의 거리와 직선', s: '좌표로 길이와 기울기를 잰다', ty: ['dist', 'lperp', 'leq'], chk: ['Z3.dist', 'Z3.lperp', 'Z3.leq'],
-      gist: { f: Z3DIST(1), box: ['두 점 ' + NB('A(x<sub>1</sub>, y<sub>1</sub>)') + ', ' + NB('B(x<sub>2</sub>, y<sub>2</sub>)') + ' 사이의 거리  ' + NB(rt('(x<sub>2</sub> − x<sub>1</sub>)<sup>2</sup> + (y<sub>2</sub> − y<sub>1</sub>)<sup>2</sup>')), '기울기가 m 이고 점 ' + NB('(x<sub>1</sub>, y<sub>1</sub>)') + ' 을 지나는 직선  ' + NB('y − y<sub>1</sub> = m(x − x<sub>1</sub>)'), '평행한 두 직선은 기울기가 같다.  수직인 두 직선은 기울기의 곱이 −1 이다.'], t: ['거리는 직각삼각형의 빗변이다. 피타고라스 정리로 구한다.'] },
+      gist: { f: Z3DIST(1), box: ['두 점 ' + NB('A(x<sub>1</sub>, y<sub>1</sub>)') + ', ' + NB('<i>B</i>(x<sub>2</sub>, y<sub>2</sub>)') + ' 사이의 거리  ' + NB(rt('(x<sub>2</sub> − x<sub>1</sub>)<sup>2</sup> + (y<sub>2</sub> − y<sub>1</sub>)<sup>2</sup>')), '기울기가 m 이고 점 ' + NB('(x<sub>1</sub>, y<sub>1</sub>)') + ' 을 지나는 직선  ' + NB('y − y<sub>1</sub> = m(x − x<sub>1</sub>)'), '평행한 두 직선은 기울기가 같다.  수직인 두 직선은 기울기의 곱이 −1 이다.'], t: ['거리는 직각삼각형의 빗변이다. 피타고라스 정리로 구한다.'] },
       cards: [
         { k: 'hook', h: '지도 위의 직선거리',
           t0: ['A 에서 B 까지 길을 따라가면 오른쪽으로 4칸, 위로 3칸이다. 가로질러 곧장 가면 얼마나 될까?'],
@@ -752,7 +1130,7 @@
           t: ['가로 4, 세로 3 인 직각삼각형의 빗변이다. 피타고라스 정리로 ' + NB(rt('4<sup>2</sup> + 3<sup>2</sup>') + ' = ' + rt('25') + ' = 5') + ' 이다.', '가로 4 는 두 점의 x좌표의 차 5 − 1 이고, 세로 3 은 y좌표의 차 4 − 1 이다. 좌표만 알면 거리를 구할 수 있다.'] },
         { k: 'rule', h: '두 점 사이의 거리',
           f: Z3DIST(1),
-          box: ['두 점 ' + NB('A(x<sub>1</sub>, y<sub>1</sub>)') + ', ' + NB('B(x<sub>2</sub>, y<sub>2</sub>)') + ' 사이의 거리는', NB(rt('(x<sub>2</sub> − x<sub>1</sub>)<sup>2</sup> + (y<sub>2</sub> − y<sub>1</sub>)<sup>2</sup>'))],
+          box: ['두 점 ' + NB('A(x<sub>1</sub>, y<sub>1</sub>)') + ', ' + NB('<i>B</i>(x<sub>2</sub>, y<sub>2</sub>)') + ' 사이의 거리는', NB(rt('(x<sub>2</sub> − x<sub>1</sub>)<sup>2</sup> + (y<sub>2</sub> − y<sub>1</sub>)<sup>2</sup>'))],
           t: ['x좌표끼리 빼서 제곱하고, y좌표끼리 빼서 제곱한 다음, 더해서 근호를 씌운다. 제곱하므로 어느 쪽에서 빼도 결과가 같다.'],
           ex: ['두 점 (0, −3), (−8, 3) 사이의 거리', rt('(−8 − 0)<sup>2</sup> + (3 − (−3))<sup>2</sup>') + ' = ' + rt('64 + 36') + ' = ' + rt('100') + ' = 10'] },
         { k: 'see', h: '평행과 수직',
@@ -854,7 +1232,7 @@
         { k: 'see', h: '부분집합',
           t0: ['집합 {1, 2, 3} 의 원소 가운데 일부만 골라 만든 집합을 <b>부분집합</b>이라고 한다. 하나도 고르지 않은 것(공집합 ∅)과 전부 고른 것도 부분집합이다.'],
           f: ['zgrid', { top: ['1', '2', '3'], left: ['∅', '{1}', '{2}', '{3}', '{1, 2}', '{1, 3}', '{2, 3}', '{1, 2, 3}'], tl: '', cw: 36, ch: 20, lw: 78, z: 12.5, cell: function (r, c) { return Z3SUB[r].indexOf(c) >= 0 ? String(c + 1) : ''; }, on: function (r, c) { return Z3SUB[r].indexOf(c) >= 0; } }],
-          t: ['원소마다 "넣는다, 뺀다" 의 2가지가 있다. 원소가 3개이므로 ' + NB('2 × 2 × 2 = 2<sup>3</sup> = 8') + ' 개다.'],
+          t: ['집합 A 의 모든 원소가 집합 B 에 속할 때 A 를 B 의 부분집합이라 하고 ' + NB('A \u2282 B') + ' 로 쓴다. {1, 2} \u2282 {1, 2, 3} 이다.', '원소마다 “넣는다, 뺀다” 의 2가지가 있다. 원소가 3개이므로 ' + NB('2 × 2 × 2 = 2<sup>3</sup> = 8') + ' 개다.'],
           box: ['원소가 n개인 집합의 부분집합의 개수는 ' + NB('2<sup>n</sup>')] },
         { k: 'walk', h: '조건이 붙은 부분집합', q: '집합 A = {1, 2, 3, 4} 의 부분집합 중에서 원소 1 을 반드시 포함하는 것의 개수는?',
           f: ['zrow', { rows: [{ it: ['1', '2', '3', '4'], box: 1, gap: 60, z: 17, c: 'r b b b', grp: [[0, 0, '꼭 넣는다', 'r'], [1, 3, '넣거나 빼거나 2가지씩', 'b']] }] }],
@@ -936,5 +1314,210 @@
           f: ['znum', { min: -2, max: 6, seg: [[1, 9, 'b', 0, 0, 'x ≥ 1']] }],
           bad: 'y = ' + rt('x − 1') + ' − 2 는 근호가 있으니까 정의역이 x ≥ 0 이다.', good: '0 이상이어야 하는 것은 x 가 아니라 <b>근호 안의 식 전체</b>다. ' + NB('x − 1 ≥ 0') + ' 이므로 정의역은 ' + NB('x ≥ 1') + ' 이다. x = 0 을 넣으면 근호 안이 −1 이 되어 값이 없다.' }
       ] }
-  ]);
+  ];
+  // ════════ Z3 공통수학2: 교과 내용 전부(2026-12-30 민우 “공통수학1, 2는 모든 교과 내용이 들어가 있어야해.”) ════════
+  var Z3N = {};
+  var NOT = '~';
+  var Z3DV = function (v) { return ['znum', { min: 0, max: 8, pts: [[1, 'b', 'A'], [7, 'r', 'B']].concat(v === 2 ? [[3, 'y', '']] : []).concat([[5, 'g', 'P']]), dist: v === 1 ? [] : [[1, 5, 'b', '2칸'], [5, 7, 'r', '1칸']] }]; };
+  var Z3PD = function (v) { return ['zplane', { x: [-1, 9], y: [-1, 8], eq: 1, grid: 1, xt: [1, 4], yt: [3, 7], fs: [{ f: function (x) { return .75 * x; }, c: 'b', w: 2.2 }], sg: (v ? [] : [[1, 7, 0, 0, 'y', 1, 1.3], [1, 7, 8, 6, 'y', 1, 1.3]]).concat([[1, 7, 4, 3, 'r', 0, 2.6], [4.32, 3.24, 4.08, 3.56, 'k', 0, 1.1], [3.76, 3.32, 4.08, 3.56, 'k', 0, 1.1]]), ps: [[1, 7, 'P', 'ne', 'r'], [4, 3, 'H', 'se', 'b']], tx: [[2.5, 5, '5', { c: 'r', dx: 12, dy: 2, b: 1 }]] }]; };
+  var Z3CT = function (v) { var k = v + 1, h = Math.sqrt(3); return ['zplane', { x: [-4, 4], y: [-3, 4], eq: 1, grid: 1, xt: [], yt: [], circ: [[0, 0, 2, 'b']], fs: [{ f: function () { return k; }, c: 'r', w: 2.2 }], sg: [[0, 0, 0, k, 'g', 0, 2.6], [0, 0, 1.414, -1.414, 'b', 1, 1.4]], ps: v === 0 ? [[-h, 1, '', 'n', 'r'], [h, 1, '', 'n', 'r']] : v === 1 ? [[0, 2, '', 'n', 'r']] : [], tx: [[0, k / 2, 'd = ' + k, { c: 'g', dx: -24, dy: 4, b: 1 }], [.7, -.7, 'r = 2', { c: 'b', dx: 22, dy: 2, b: 1 }], [3.9, k, 'y = ' + k, { c: 'r', a: 'e', dy: -7 }]] }]; };
+  var Z3TQ = function (v) { return ['zballs', v ? { it: [['y', '1'], ['y', '2'], ['y', '3'], ['y', '4'], ['b', '5']], hl: [4], cap: 'x = 5 가 x ≥ 5 를 만족시킨다' } : { it: [['r', '1'], ['b', '2'], ['b', '3'], ['b', '4'], ['b', '5']], hl: [0], cap: 'x = 1 은 x ≥ 2 를 만족시키지 않는다' }]; };
+  var Z3AM = function (v) { var a = [7, 6, 4][v], b = [1, 2, 4][v]; return ['zarea', { cols: [[String(a), a * 22]], rows: [[String(b), b * 22]], cells: [[String(a * b)]], fc: [['a']], tot: '가로 + 세로 = 8,  넓이 ' + a * b }]; };
+  var Z3DM = function (v) { return ['zvenn', { U: 'U', a: '1|2', ab: '3|4', b: '5', out: '6, 7', hl: v ? 'a b out' : 'out' }]; };
+  var Z3FT = function (v) { return ['zmap', [{ cols: [{ n: 'X', it: ['1', '2', '3'] }, { n: 'Y', it: ['4', '5', '6', '7'] }], ar: [[0, 0, 0], [0, 1, 1], [0, 2, 2]], fn: ['f'] }, { cols: [{ n: 'X', it: ['1', '2', '3'] }, { n: 'Y', it: ['4', '5', '6'] }], ar: [[0, 0, 0], [0, 1, 1], [0, 2, 2]], fn: ['f'] }, { cols: [{ n: 'X', it: ['1', '2', '3'] }, { n: 'X', it: ['1', '2', '3'] }], ar: [[0, 0, 0], [0, 1, 1], [0, 2, 2]], fn: ['f'] }, { cols: [{ n: 'X', it: ['1', '2', '3'] }, { n: 'Y', it: ['4', '5', '6'] }], ar: [[0, 0, 1, 'r'], [0, 1, 1, 'r'], [0, 2, 1, 'r']], fn: ['f'] }][v]]; };
+
+  Z3N.divp = { id: 'divp', n: '선분의 내분', s: '선분을 정해진 비로 나누는 점', ty: ['divp', 'cent'], chk: ['Z3.divp', 'Z3.cent'],
+    gist: { f: Z3DV(0), box: ['두 점 ' + TN('A(x_1), <i>B</i>(x_2)') + ' 를 이은 선분 ' + IT('AB') + ' 를 m : n 으로 내분하는 점: ' + NB(fr(T('mx_2 + nx_1'), 'm + n')), '좌표평면에서는 x좌표, y좌표에 같은 식을 따로 쓴다.', '중점: ' + NB(fr(T('x_1 + x_2'), '2')), '무게중심: 세 꼭짓점의 좌표의 평균'], t: ['m 은 B 의 좌표에, n 은 A 의 좌표에 곱한다.'] },
+    cards: [
+      { k: 'hook', h: '2 : 1 로 나누는 곳',
+        t0: ['집 A 에서 학교 B 까지 곧은 길이 있다. 이 길을 집 쪽에서부터 2 : 1 로 나누는 곳에 편의점 P 가 있다. 수직선에서 집이 1, 학교가 7 이라면 편의점은 어디일까?'],
+        f: Z3DV(0),
+        t: ['전체 길이 6 을 3칸으로 똑같이 나누면 한 칸이 2 다. 집에서 2칸을 가면 ' + NB('1 + 2 × 2 = 5') + ' 다.', '선분 ' + IT('AB') + ' 위의 점 P 에 대하여 ' + NB(IT('AP') + ' : ' + IT('PB') + ' = m : n') + ' 일 때, 점 P 는 선분 ' + IT('AB') + ' 를 m : n 으로 <b>내분</b>한다고 하고 P 를 <b>내분점</b>이라고 한다.'] },
+      { k: 'rule', h: '수직선 위의 내분점',
+        f: Z3DV(1),
+        cap: 'A(1), <i>B</i>(7) 을 2 : 1 로 내분하는 점 <i>P</i>(5)',
+        box: ['두 점 ' + TN('A(x_1), <i>B</i>(x_2)') + ' 를 이은 선분 ' + IT('AB') + ' 를 ' + NB('m : n') + ' (m &gt; 0, n &gt; 0) 으로 내분하는 점 P 의 좌표', NB(fr(T('mx_2 + nx_1'), 'm + n')), '중점(1 : 1 로 내분하는 점)의 좌표: ' + NB(fr(T('x_1 + x_2'), '2'))],
+        ex: ['A(1), <i>B</i>(7) 을 2 : 1 로 내분하는 점', NB(fr('2 × 7 + 1 × 1', '2 + 1') + ' = ' + fr('15', '3') + ' = 5')],
+        t: ['비의 앞의 수 m 은 <b>뒤의 점 B</b> 의 좌표에, 뒤의 수 n 은 <b>앞의 점 A</b> 의 좌표에 곱한다. 엇갈려 곱한다고 기억한다.'] },
+      { k: 'see', h: '좌표평면에서도 똑같이',
+        f: ['zplane', { x: [-1, 8.5], y: [-1, 5.5], eq: 1, grid: 1, xt: [1, 5, 7], yt: [1, 3, 4], sg: [[1, 1, 7, 4, 'b', 0, 2.4], [5, 0, 5, 3, 'y', 1, 1.3], [0, 3, 5, 3, 'y', 1, 1.3]], ps: [[1, 1, 'A', 'nw', 'b'], [7, 4, 'B', 'n', 'r'], [5, 3, 'P', 'nw', 'g']] }],
+        cap: 'A(1, 1), <i>B</i>(7, 4) 를 2 : 1 로 내분하는 점 <i>P</i>(5, 3)',
+        t: ['x좌표는 x좌표끼리, y좌표는 y좌표끼리 수직선에서 하던 계산을 따로 한다.', 'x좌표: ' + NB(fr('2 × 7 + 1 × 1', '2 + 1') + ' = 5'), 'y좌표: ' + NB(fr('2 × 4 + 1 × 1', '2 + 1') + ' = 3')],
+        box: ['두 점 ' + TN('A(x_1, y_1), <i>B</i>(x_2, y_2)') + ' 를 이은 선분 ' + IT('AB') + ' 를 m : n 으로 내분하는 점', NB('(' + fr(T('mx_2 + nx_1'), 'm + n') + ', ' + fr(T('my_2 + ny_1'), 'm + n') + ')')] },
+      { k: 'walk', h: '내분점 구하기', q: '두 점 A(−2, 5), <i>B</i>(4, −1) 에 대하여 선분 ' + IT('AB') + ' 를 1 : 2 로 내분하는 점 P 의 좌표는?',
+        f: ['zplane', { x: [-4, 6], y: [-2.5, 6.5], eq: 1, grid: 1, xt: [-2, 4], yt: [3, 5], sg: [[-2, 5, 4, -1, 'b', 0, 2.4]], ps: [[-2, 5, 'A', 'ne', 'b'], [4, -1, 'B', 'ne', 'r'], [0, 3, 'P', 'ne', 'g']] }],
+        steps: [[NB('x = ' + fr('1 × 4 + 2 × (−2)', '1 + 2')), '1 은 B 의 x좌표 4 에, 2 는 A 의 x좌표 −2 에 곱한다.'], [NB('x = ' + fr('0', '3') + ' = 0'), '4 − 4 = 0 이다.'], [NB('y = ' + fr('1 × (−1) + 2 × 5', '1 + 2') + ' = 3'), 'y좌표도 같은 방법으로 구한다. −1 + 10 = 9, 9 ÷ 3 = 3 이다.']], a: '<i>P</i>(0, 3)',
+        ask: ['선분 ' + IT('AB') + ' 의 중점의 좌표는?', '두 좌표의 평균이다. x좌표는 ' + NB(fr('−2 + 4', '2') + ' = 1') + ', y좌표는 ' + NB(fr('5 + (−1)', '2') + ' = 2') + ' 이므로 (1, 2) 다.'] },
+      { k: 'rule', h: '삼각형의 무게중심',
+        f: ['zplane', { x: [-1.5, 9.5], y: [-.8, 8], eq: 1, grid: 1, xt: [], yt: [], sg: [[1, 7, 0, 1, 'b', 0, 2.2], [0, 1, 8, 1, 'b', 0, 2.2], [8, 1, 1, 7, 'b', 0, 2.2], [1, 7, 4, 1, 'r', 1, 1.6]], ps: [[1, 7, 'A', 'ne', 'b'], [0, 1, 'B', 'sw', 'b'], [8, 1, 'C', 'se', 'b'], [4, 1, 'M', 's', 'k'], [3, 3, 'G', 'e', 'r']] }],
+        cap: 'A(1, 7), <i>B</i>(0, 1), C(8, 1), 변 ' + IT('BC') + ' 의 중점 M(4, 1), 무게중심 G(3, 3)',
+        t: ['삼각형의 꼭짓점과 마주 보는 변의 중점을 이은 선분이 중선이다. <b>무게중심</b> G 는 중선을 꼭짓점 쪽에서부터 2 : 1 로 내분하는 점이다.', '선분 ' + IT('AM') + ' 을 2 : 1 로 내분하면 ' + NB('(' + fr('2 × 4 + 1 × 1', '3') + ', ' + fr('2 × 1 + 1 × 7', '3') + ') = (3, 3)') + ' 이다. 세 꼭짓점의 좌표를 더해 3 으로 나눈 것과 같다.'],
+        box: ['세 점 ' + TN('A(x_1, y_1), <i>B</i>(x_2, y_2), C(x_3, y_3)') + ' 을 꼭짓점으로 하는 삼각형의 무게중심', NB('(' + fr(T('x_1 + x_2 + x_3'), '3') + ', ' + fr(T('y_1 + y_2 + y_3'), '3') + ')')] },
+      { k: 'trap', h: '어느 쪽 좌표에 곱할까',
+        f: Z3DV(2),
+        cap: '노란 점이 3, 초록 점 P 가 5',
+        bad: 'A(1), <i>B</i>(7) 을 2 : 1 로 내분하는 점은 ' + NB(fr('2 × 1 + 1 × 7', '2 + 1') + ' = 3') + ' 이다.', good: '2 : 1 로 내분하면 A 에서 더 멀고 B 에 더 가까운 점이어야 한다. 3 은 A 쪽에 가깝다. 비의 앞의 수 2 는 B 의 좌표 7 에 곱한다. ' + NB(fr('2 × 7 + 1 × 1', '2 + 1') + ' = 5') + ' 가 맞다.' }
+    ] };
+
+  Z3N.pdist = { id: 'pdist', n: '점과 직선 사이의 거리', s: '직선까지 가는 가장 짧은 길', ty: ['pld'], chk: ['Z3.pld'],
+    gist: { f: Z3PD(1), box: ['점 ' + TN('(x_1, y_1)') + ' 과 직선 ' + NB('ax + by + c = 0') + ' 사이의 거리', NB(fr(T('|ax_1 + by_1 + c|'), rt(T('a^2 + b^2'))))], t: ['직선의 식은 반드시 ' + NB('ax + by + c = 0') + ' 꼴로 고친 다음에 쓴다.'] },
+    cards: [
+      { k: 'hook', h: '가장 가까운 길',
+        t0: ['점 P 에서 곧은 강가(직선)까지 가장 빨리 가려면 어느 쪽으로 걸어야 할까? 비스듬히 가는 길(노란 점선)은 모두 더 길다.'],
+        f: Z3PD(0),
+        cap: '<i>P</i>(1, 7), 직선 3x − 4y = 0, 수선의 발 H(4, 3)',
+        t: ['직선에 <b>수직</b>으로 가는 길이 가장 짧다. 점 P 에서 직선에 내린 수선의 발을 H 라 할 때, 선분 ' + IT('PH') + ' 의 길이를 <b>점과 직선 사이의 거리</b>라고 한다.', '여기서는 <i>P</i>(1, 7), H(4, 3) 이므로 ' + NB(IT('PH') + ' = ' + rt(T('3^2 + 4^2')) + ' = 5') + ' 다.'] },
+      { k: 'rule', h: '점과 직선 사이의 거리',
+        f: Z3PD(1),
+        cap: '<i>P</i>(1, 7) 과 직선 3x − 4y = 0 사이의 거리는 5',
+        t: ['수선의 발을 구하지 않아도 식 하나로 거리가 나온다.'],
+        box: ['점 ' + TN('(x_1, y_1)') + ' 과 직선 ' + NB('ax + by + c = 0') + ' 사이의 거리', NB(fr(T('|ax_1 + by_1 + c|'), rt(T('a^2 + b^2')))), '원점과 직선 사이의 거리: ' + NB(fr('|c|', rt(T('a^2 + b^2'))))],
+        ex: ['점 (1, 7) 과 직선 3x − 4y = 0 사이의 거리', NB(fr('|3 × 1 − 4 × 7|', rt(T('3^2 + (−4)^2'))) + ' = ' + fr('|−25|', rt('25')) + ' = ' + fr('25', '5') + ' = 5')],
+        rows: [['분자', '직선의 식의 좌변에 점의 좌표를 넣은 값의 절댓값'], ['분모', 'x 의 계수와 y 의 계수를 각각 제곱해서 더한 수의 양의 제곱근']], rh: ['자리', '넣는 것'] },
+      { k: 'walk', h: '평행한 두 직선 사이의 거리', q: '평행한 두 직선 3x + 4y − 2 = 0, 3x + 4y + 8 = 0 사이의 거리는?',
+        f: ['zplane', { x: [-5, 5], y: [-5, 4], eq: 1, grid: 1, xt: [], yt: [], fs: [{ f: function (x) { return (2 - 3 * x) / 4; }, c: 'b', w: 2.2 }, { f: function (x) { return (-8 - 3 * x) / 4; }, c: 'g', w: 2.2 }], sg: [[2, -1, .8, -2.6, 'r', 0, 2.6]], ps: [[2, -1, '(2, −1)', 'ne', 'r'], [.8, -2.6, '', 'n', 'r']], tx: [[-3.3, 3.55, '3x + 4y − 2 = 0', { c: 'b', a: 's' }], [-4.8, -2.3, '3x + 4y + 8 = 0', { c: 'g', a: 's' }]] }],
+        steps: [['점 (2, −1)', '한 직선 위의 점을 아무거나 하나 잡는다. ' + NB('3x + 4y − 2 = 0') + ' 에 x = 2 를 넣으면 y = −1 이다.'], [NB(fr('|3 × 2 + 4 × (−1) + 8|', rt(T('3^2 + 4^2')))), '이 점과 다른 직선 ' + NB('3x + 4y + 8 = 0') + ' 사이의 거리를 구한다.'], [NB('= ' + fr('10', '5') + ' = 2'), '분자는 6 − 4 + 8 = 10, 분모는 ' + rt('25') + ' = 5 다.']], a: '2',
+        ask: ['다른 점 (−2, 2) 를 잡아도 같은 답이 나올까?', '(−2, 2) 도 첫째 직선 위의 점이다. ' + NB(fr('|−6 + 8 + 8|', '5') + ' = 2') + ' 로 같다. 평행한 두 직선은 어디에서 재도 사이의 거리가 같다.'] },
+      { k: 'trap', h: '식의 꼴부터 고친다',
+        f: ['zgrid', { top: ['a', 'b', 'c'], left: ['y = 2x + 5', '2x − y + 5 = 0'], tl: '', cw: 44, ch: 26, lw: 118, z: 13, cell: function (r, c) { return [['?', '?', '?'], ['2', '−1', '5']][r][c]; }, on: function (r) { return r === 1; } }],
+        bad: '원점과 직선 y = 2x + 5 사이의 거리는 a = 2, b = 5 를 넣어 구한다.', good: '공식은 ' + NB('ax + by + c = 0') + ' 꼴일 때만 쓴다. ' + NB('y = 2x + 5') + ' 를 ' + NB('2x − y + 5 = 0') + ' 으로 고치면 a = 2, b = −1, c = 5 다. 거리는 ' + NB(fr('|5|', rt(T('2^2 + (−1)^2'))) + ' = ' + fr('5', rt('5')) + ' = ' + rt('5')) + ' 다.' }
+    ] };
+
+  Z3N.ctan = { id: 'ctan', n: '원과 직선', s: '만나거나, 스치거나, 떨어져 있거나', ty: ['ctl', 'tanl', 'chord'], chk: ['Z3.ctl', 'Z3.tanl', 'Z3.chord'],
+    gist: { f: Z3CT(1), box: ['원의 중심과 직선 사이의 거리 d, 반지름의 길이 r', 'd &lt; r : 서로 다른 두 점에서 만난다<br>d = r : 한 점에서 만난다 (접한다)<br>d &gt; r : 만나지 않는다', '원 ' + TN('x^2 + y^2 = r^2') + ' 위의 점 ' + TN('(x_1, y_1)') + ' 에서의 접선: ' + TN('x_1x + y_1y = r^2')], t: ['원과 직선의 식을 연립한 이차방정식의 판별식으로도 알 수 있다.'] },
+    cards: [
+      { k: 'see', h: '원과 직선의 위치 관계',
+        f: Z3CT, ctl: { k: 'tabs', o: ['y = 1', 'y = 2', 'y = 3'], v: 0 },
+        cap: '원 ' + T('x^2 + y^2 = 4') + ' 와 직선. 아래에서 직선을 고른다.',
+        rows: [['d &lt; r', '서로 다른 두 점에서 만난다'], ['d = r', '한 점에서 만난다 (접한다)'], ['d &gt; r', '만나지 않는다']], rh: ['d 와 r', '원과 직선'],
+        t: function (v) { return ['원의 중심과 직선 사이의 거리를 d, 반지름의 길이를 r 라 하자. 이 원은 r = 2 다.', ['직선 y = 1 은 d = 1 이다. d &lt; r 이므로 서로 다른 두 점에서 만난다.', '직선 y = 2 는 d = 2 다. d = r 이므로 한 점에서 만난다. 이때 직선이 원에 <b>접한다</b>고 하고, 이 직선을 <b>접선</b>, 만나는 점을 <b>접점</b>이라고 한다.', '직선 y = 3 은 d = 3 이다. d &gt; r 이므로 만나지 않는다.'][v]]; } },
+      { k: 'rule', h: '판별식으로도 알 수 있다',
+        t0: ['원 ' + TN('x^2 + y^2 = 2') + ' 와 직선 ' + NB('y = x + k') + ' 가 만나는 점은 두 식을 연립해서 구한다. y 자리에 x + k 를 넣는다.'],
+        f: ['zplane', { x: [-4, 4], y: [-3.5, 3.5], eq: 1, grid: 1, xt: [], yt: [], circ: [[0, 0, 1.4142, 'b']], fs: [{ f: function (x) { return x; }, c: 'y', d: 1, w: 1.5 }, { f: function (x) { return x + 2; }, c: 'r', w: 2.2 }, { f: function (x) { return x - 2; }, c: 'r', w: 2.2 }], ps: [[-1, 1, '', 'n', 'r'], [1, -1, '', 'n', 'r']], tx: [[-3.9, -1.2, 'k = 2', { c: 'r', a: 's', dy: -12 }], [1.2, -2.9, 'k = −2', { c: 'r', a: 's', dx: 22 }]] }],
+        t: [TN('x^2 + (x + k)^2 = 2') + ' 를 정리하면 ' + TN('2x^2 + 2kx + k^2 − 2 = 0') + ' 이다. 판별식은 ' + TN('D = (2k)^2 − 8(k^2 − 2) = 16 − 4k^2') + ' 이다.', '접하려면 D = 0 이므로 ' + NB(T('k^2') + ' = 4') + ', 곧 ' + NB('k = 2') + ' 또는 ' + NB('k = −2') + ' 다. 그림의 빨간 두 직선이다.'],
+        box: ['원과 직선의 식에서 한 문자를 없앤 이차방정식의 판별식을 D 라 하면', 'D &gt; 0 : 서로 다른 두 점에서 만난다<br>D = 0 : 접한다<br>D &lt; 0 : 만나지 않는다'] },
+      { k: 'rule', h: '원 위의 점에서의 접선',
+        f: ['zplane', { x: [-7, 9], y: [-6.5, 8], eq: 1, grid: 1, xt: [], yt: [], circ: [[0, 0, 5, 'b']], fs: [{ f: function (x) { return (25 - 3 * x) / 4; }, c: 'r', w: 2.2 }], sg: [[0, 0, 3, 4, 'g', 0, 2.4], [2.58, 3.44, 3.14, 3.02, 'k', 0, 1.1], [3.56, 3.58, 3.14, 3.02, 'k', 0, 1.1]], ps: [[3, 4, '(3, 4)', 'ne', 'r']] }],
+        cap: '원 ' + T('x^2 + y^2 = 25') + ' 위의 점 (3, 4) 에서의 접선(빨간 직선)',
+        t: ['접선은 접점을 지나는 반지름과 <b>수직</b>이다. 원점과 (3, 4) 를 이은 반지름의 기울기가 ' + NB(fr('4', '3')) + ' 이므로 접선의 기울기는 ' + NB('−' + fr('3', '4')) + ' 이다.', NB('y − 4 = −' + fr('3', '4') + '(x − 3)') + ' 을 정리하면 ' + NB('3x + 4y = 25') + ' 다. 접점의 좌표 3, 4 가 x, y 의 계수가 되었다.'],
+        box: ['원 ' + TN('x^2 + y^2 = r^2') + ' 위의 점 ' + TN('(x_1, y_1)') + ' 에서의 접선의 방정식', TN('x_1x + y_1y = r^2')] },
+      { k: 'rule', h: '기울기가 주어진 접선',
+        f: ['zplane', { x: [-6, 6], y: [-5.5, 5.5], eq: 1, grid: 1, xt: [], yt: [-5, 5], circ: [[0, 0, 2.236, 'b']], fs: [{ f: function (x) { return 2 * x + 5; }, c: 'r', w: 2.2 }, { f: function (x) { return 2 * x - 5; }, c: 'r', w: 2.2 }], ps: [[-2, 1, '', 'n', 'r'], [2, -1, '', 'n', 'r']] }],
+        cap: '원 ' + T('x^2 + y^2 = 5') + ' 에 접하고 기울기가 2 인 두 직선 y = 2x + 5, y = 2x − 5',
+        t: ['기울기가 같은 접선은 원의 양쪽에 하나씩, 모두 2개다.'],
+        box: ['원 ' + TN('x^2 + y^2 = r^2') + ' 에 접하고 기울기가 m 인 직선의 방정식', NB('y = mx ± r' + rt(T('m^2 + 1')))],
+        ex: ['원 ' + T('x^2 + y^2 = 5') + ' 에 접하고 기울기가 2 인 직선', NB('y = 2x ± ' + rt('5') + ' × ' + rt(T('2^2 + 1'))), NB('y = 2x ± 5')] },
+      { k: 'walk', h: '원 밖의 점에서 그은 접선', q: '점 (0, 5) 에서 원 ' + T('x^2 + y^2 = 5') + ' 에 그은 접선의 기울기는?',
+        f: ['zplane', { x: [-6, 6], y: [-3.5, 6.5], eq: 1, grid: 1, xt: [], yt: [], circ: [[0, 0, 2.236, 'b']], fs: [{ f: function (x) { return 2 * x + 5; }, c: 'r', w: 2.2 }, { f: function (x) { return -2 * x + 5; }, c: 'r', w: 2.2 }], ps: [[0, 5, '(0, 5)', 'e', 'k'], [-2, 1, '', 'n', 'g'], [2, 1, '', 'n', 'g']] }],
+        steps: [[NB('y = mx + 5'), '접선의 기울기를 m 이라 한다. 점 (0, 5) 를 지나므로 y절편이 5 다.'], [NB('mx − y + 5 = 0'), '거리 공식을 쓰려고 꼴을 고친다.'], [NB(fr('|5|', rt(T('m^2 + 1'))) + ' = ' + rt('5')), '접하면 원의 중심 (0, 0) 과 직선 사이의 거리가 반지름의 길이 ' + rt('5') + ' 와 같다.'], [NB(T('m^2 + 1') + ' = 5'), rt(T('m^2 + 1')) + ' = ' + fr('5', rt('5')) + ' = ' + rt('5') + ' 이므로 양변을 제곱한다.']], a: 'm = 2 또는 m = −2',
+        ask: ['두 접점의 좌표는?', '(−2, 1) 과 (2, 1) 이다. 원 밖의 한 점에서 원에 그을 수 있는 접선은 2개다.'] },
+      { k: 'see', h: '현의 길이',
+        f: ['zplane', { x: [-7, 7], y: [-6.2, 6.2], eq: 1, grid: 1, xt: [], yt: [], circ: [[0, 0, 5, 'b']], fs: [{ f: function () { return 3; }, c: 'y', w: 1.4 }], sg: [[-4, 3, 4, 3, 'r', 0, 3.2], [0, 0, 0, 3, 'g', 0, 2.4], [0, 0, 4, 3, 'b', 1, 1.6], [0, 2.6, .4, 2.6, 'k', 0, 1.1], [.4, 2.6, .4, 3, 'k', 0, 1.1]], ps: [[-4, 3, '', 'n', 'r'], [4, 3, '', 'n', 'r']], tx: [[0, 1.5, '3', { c: 'g', dx: -11, dy: 4, b: 1 }], [2, 1.5, '5', { c: 'b', dx: 12, dy: 10, b: 1 }], [2, 3, '4', { c: 'r', dy: -8, b: 1 }]] }],
+        cap: '반지름의 길이가 5 인 원, 중심에서 직선까지의 거리가 3',
+        t: ['원과 직선이 두 점에서 만날 때, 그 두 점을 이은 선분이 <b>현</b>이다. 원의 중심에서 현에 내린 수선은 현을 이등분한다.', '직각삼각형에서 현의 절반은 ' + NB(rt(T('5^2 − 3^2')) + ' = 4') + ' 이므로 현의 길이는 8 이다.'],
+        box: ['반지름의 길이가 r, 원의 중심과 직선 사이의 거리가 d 일 때', '현의 길이: ' + NB('2' + rt(T('r^2 − d^2')))] },
+      { k: 'trap', h: '식에 적힌 수는 반지름의 제곱',
+        f: ['zplane', { x: [-7, 7], y: [-4, 6.5], eq: 1, grid: 1, xt: [], yt: [], circ: [[0, 0, 3, 'b']], fs: [{ f: function () { return 5; }, c: 'r', w: 2.2 }], sg: [[0, 0, 0, 5, 'g', 0, 2.4], [0, 0, 2.12, -2.12, 'b', 1, 1.4]], tx: [[0, 3.6, 'd = 5', { c: 'g', dx: -26, b: 1 }], [2.6, -2.95, 'r = 3', { c: 'b', a: 's', b: 1 }]] }],
+        bad: '원 ' + T('x^2 + y^2 = 9') + ' 의 중심과 직선 사이의 거리가 5 이면, 9 &gt; 5 이므로 원과 직선은 두 점에서 만난다.', good: '식의 9 는 ' + T('r^2') + ' 이다. 반지름의 길이는 r = 3 이다. d = 5 가 r = 3 보다 크므로 원과 직선은 만나지 않는다. 견줄 때는 d 와 r 를 견준다.' }
+    ] };
+
+  Z3N.prop = { id: 'prop', n: '명제와 조건', s: '참과 거짓을 분명하게 가린다', ty: ['truth', 'incl', 'quant'], chk: ['Z3.truth', 'Z3.incl', 'Z3.quant'],
+    gist: { f: ['znest', { U: 'U', small: 'P', big: 'Q', st: '4|8', bt: '2|6', out: '1, 3, 5, 7' }], box: ['<b>명제</b>: 참, 거짓을 분명하게 가릴 수 있는 문장이나 식', '명제 p → q 가 참  ⇔  진리집합에서 ' + NB('P \u2282 Q') + '', '명제 p → q 와 그 <b>대우</b> ' + NOT + 'q → ' + NOT + 'p 는 참, 거짓이 같다.'], t: ['거짓임을 보일 때는 반례를 하나만 들면 된다.'] },
+    cards: [
+      { k: 'hook', h: '참인지 거짓인지 가릴 수 있는 말',
+        t0: ['“3 은 홀수다.” 는 누가 봐도 참이고, “6 은 홀수다.” 는 누가 봐도 거짓이다. 그런데 “x 는 홀수다.” 는 x 가 정해지기 전에는 가릴 수 없다.'],
+        f: ['zrow', { rows: [{ it: ['참', '거짓', '?'], box: 1, gap: 96, z: 15, c: 'b r y', grp: [[0, 0, '3 은 홀수다', 'b'], [1, 1, '6 은 홀수다', 'r'], [2, 2, 'x 는 홀수다', 'y']] }] }],
+        t: ['참인지 거짓인지를 분명하게 가릴 수 있는 문장이나 식을 <b>명제</b>라고 한다. 거짓인 문장도 명제다.', '문자의 값에 따라 참, 거짓이 정해지는 문장이나 식은 <b>조건</b>이라고 한다. “수학은 재미있다.” 처럼 사람마다 답이 다른 말은 명제가 아니다.'] },
+      { k: 'rule', h: '진리집합과 부정',
+        t0: ['전체집합 U = {1, 2, 3, 4, 5, 6, 7, 8} 에서 조건 p 가 “x 는 8 의 약수이다.” 라고 하자.'],
+        f: ['zballs', { it: [['b', '1'], ['b', '2'], ['y', '3'], ['b', '4'], ['y', '5'], ['y', '6'], ['y', '7'], ['b', '8']], cap: 'P = {1, 2, 4, 8}' }],
+        t: ['전체집합의 원소 가운데 조건 p 를 참이 되게 하는 것을 모은 집합이 p 의 <b>진리집합</b>이다. 조건은 p, q 로, 진리집합은 P, Q 로 쓴다.', '“p 가 아니다.” 를 p 의 <b>부정</b>이라 하고 ' + NOT + 'p 로 쓴다. ' + NOT + 'p 의 진리집합은 P 의 여집합 {3, 5, 6, 7} 이다.'],
+        rows: [['x = 1', 'x ≠ 1'], ['x &gt; 3', 'x ≤ 3'], ['p 그리고 q', '' + NOT + 'p 또는 ' + NOT + 'q'], ['p 또는 q', '' + NOT + 'p 그리고 ' + NOT + 'q']], rh: ['조건', '부정'] },
+      { k: 'rule', h: 'p 이면 q 이다',
+        t0: ['전체집합 U = {1, 2, 3, 4, 5, 6, 7, 8} 에서 명제 “x 가 4 의 배수이면 x 는 2 의 배수이다.” 를 보자. 앞의 조건을 p, 뒤의 조건을 q 라 하면 이 명제는 ' + NB('p → q') + ' 로 쓴다. p 를 <b>가정</b>, q 를 <b>결론</b>이라고 한다.'],
+        f: ['znest', { U: 'U', small: 'P', big: 'Q', st: '4|8', bt: '2|6', out: '1, 3, 5, 7' }],
+        cap: 'P = {4, 8},  Q = {2, 4, 6, 8}',
+        t: ['P 의 원소가 모두 Q 에 들어 있다. p 를 만족시키면 반드시 q 도 만족시키므로 이 명제는 참이다. 참인 명제는 ' + NB('p ⇒ q') + ' 로 쓴다.', '거꾸로 “x 가 2 의 배수이면 x 는 4 의 배수이다.” 는 거짓이다. x = 2 는 가정은 만족시키지만 결론은 만족시키지 않는다. 이런 예를 <b>반례</b>라고 한다.'],
+        box: ['명제 p → q 가 참  ⇔  ' + NB('P \u2282 Q') + '<br>(P 가 Q 의 부분집합)', '거짓임을 보이려면 P 에는 속하고 Q 에는 속하지 않는 원소(반례)를 하나 찾는다.'] },
+      { k: 'see', h: '모든, 어떤',
+        f: Z3TQ, ctl: { k: 'tabs', o: ['모든 x 에 대하여', '어떤 x 에 대하여'], v: 0 },
+        t: function (v) { return ['전체집합은 U = {1, 2, 3, 4, 5} 다.', v ? '“어떤 x 에 대하여 x ≥ 5 이다.” 는 참이다. 만족시키는 원소가 <b>하나라도 있으면</b> 참이다. 하나도 없을 때만 거짓이다.' : '“모든 x 에 대하여 x ≥ 2 이다.” 는 거짓이다. 만족시키지 않는 원소가 <b>하나라도 있으면</b> 거짓이다. 빠짐없이 만족시킬 때만 참이다.']; },
+        rows: [['모든 x 에 대하여 p 이다', '어떤 x 에 대하여 ' + NOT + 'p 이다'], ['어떤 x 에 대하여 p 이다', '모든 x 에 대하여 ' + NOT + 'p 이다']], rh: ['명제', '부정'] },
+      { k: 'rule', h: '역과 대우',
+        f: ['zrow', { rows: [{ it: ['p → q', 'q → p', '~q → ~p'], box: 1, gap: 92, z: 15, c: 'b r g', grp: [[0, 0, '명제', 'b'], [1, 1, '역', 'r'], [2, 2, '대우', 'g']] }] }],
+        t: ['가정과 결론의 자리를 바꾼 것이 <b>역</b>, 자리를 바꾸고 둘 다 부정한 것이 <b>대우</b>다.'],
+        rows: [['x = 2 이면 ' + T('x^2') + ' = 4 이다 (명제)', '참'], [T('x^2') + ' = 4 이면 x = 2 이다 (역)', '거짓. 반례 x = −2'], [T('x^2') + ' ≠ 4 이면 x ≠ 2 이다 (대우)', '참']], rh: ['문장', '참, 거짓'],
+        box: ['명제가 참이면 그 대우도 참이고, 명제가 거짓이면 그 대우도 거짓이다.', '명제가 참이어도 그 역은 참이 아닐 수 있다.'] },
+      { k: 'walk', h: '대우로 판단하기', q: '실수 x, y 에 대하여 명제 “x + y &gt; 4 이면 x &gt; 2 또는 y &gt; 2 이다.” 의 참, 거짓은?',
+        f: ['zplane', { x: [-1.5, 5.5], y: [-1.5, 5.5], eq: 1, grid: 1, xt: [2, 4], yt: [2, 4], fill: [{ f: function () { return 2; }, g: function () { return -1.5; }, a: -1.5, b: 2, c: 'b' }], fs: [{ f: function (x) { return 4 - x; }, c: 'r', w: 2.2 }], sg: [[2, -1.5, 2, 2, 'b', 0, 1.6], [-1.5, 2, 2, 2, 'b', 0, 1.6]], ps: [[2, 2, '(2, 2)', 'ne', 'k']] }],
+        steps: [['“x ≤ 2 그리고 y ≤ 2 이면 x + y ≤ 4 이다.”', '바로 판단하기 어려우면 대우를 만든다. 자리를 바꾸고 둘 다 부정한다. “또는” 의 부정은 “그리고” 다.'], ['x + y ≤ 2 + 2 = 4', 'x ≤ 2, y ≤ 2 를 변끼리 더한다. 대우는 참이다.'], ['명제도 참', '명제와 그 대우는 참, 거짓이 같다.']], a: '참',
+        ask: ['그림에서는 어떻게 보일까?', '색칠한 부분이 x ≤ 2 그리고 y ≤ 2 인 점들이다. 모두 빨간 직선 x + y = 4 의 아래쪽이나 직선 위에 있다. x + y 가 4 를 넘는 점은 색칠한 부분에 없다.'] },
+      { k: 'trap', h: '역도 참이라고 믿기',
+        f: ['znest', { small: 'P', big: 'Q', st: '', bt: '' }],
+        cap: 'P: 정사각형의 집합,  Q: 직사각형의 집합',
+        bad: '“정사각형이면 직사각형이다.” 가 참이니까 “직사각형이면 정사각형이다.” 도 참이다.', good: '뒤의 문장은 앞 문장의 역이다. 역은 따로 확인해야 한다. 가로와 세로의 길이가 다른 직사각형은 정사각형이 아니므로 거짓이다. 참, 거짓이 늘 같은 것은 역이 아니라 대우다.' }
+    ] };
+
+  Z3N.cond = { id: 'cond', n: '충분조건과 필요조건, 증명', s: '무엇이면 충분하고 무엇이 꼭 필요한가', ty: ['suff', 'amgm'], chk: ['Z3.suff', 'Z3.amgm'],
+    gist: { f: ['znest', { small: 'P', big: 'Q', st: '', bt: '' }], box: ['p ⇒ q 일 때  p 는 q 이기 위한 <b>충분조건</b>, q 는 p 이기 위한 <b>필요조건</b>', 'p ⇔ q 일 때  p 는 q 이기 위한 <b>필요충분조건</b>', 'a &gt; 0, b &gt; 0 일 때 ' + NB(fr('a + b', '2') + ' ≥ ' + rt('ab')) + ' (등호는 a = b 일 때)'], t: ['진리집합이 작은 쪽이 충분조건, 큰 쪽이 필요조건이다.'] },
+    cards: [
+      { k: 'hook', h: '충분하다, 필요하다',
+        t0: ['“서울에 살면 한국에 산다.” 는 참이다. 한국에 산다는 것을 보이는 데는 서울에 산다는 사실 하나면 <b>충분</b>하다. 거꾸로 서울에 살려면 한국에 사는 것이 꼭 <b>필요</b>하다.'],
+        f: ['znest', { small: '서울', big: '한국', st: '', bt: '' }],
+        t: ['명제 p → q 가 참일 때, 곧 ' + NB('p ⇒ q') + ' 일 때 p 는 q 이기 위한 <b>충분조건</b>, q 는 p 이기 위한 <b>필요조건</b>이라고 한다.', '화살표가 나가는 쪽이 충분조건, 화살표를 받는 쪽이 필요조건이다.'] },
+      { k: 'rule', h: '진리집합으로 가려내기',
+        f: ['znest', { small: 'P', big: 'Q', st: '2', bt: '−2' }],
+        cap: 'p: x = 2,   q: ' + T('x^2') + ' = 4.   P = {2},  Q = {−2, 2}',
+        t: ['P 가 Q 의 부분집합이므로 ' + NB('p ⇒ q') + ' 다. p 는 q 이기 위한 충분조건이다. 거꾸로 q → p 는 x = −2 가 반례여서 거짓이므로 p 는 q 이기 위한 필요조건은 아니다.'],
+        rows: [['P \u2282 Q', 'p 는 q 이기 위한 충분조건<br>q 는 p 이기 위한 필요조건'], ['P = Q', 'p 는 q 이기 위한 필요충분조건 (p ⇔ q)']], rh: ['진리집합', '조건'],
+        ex: ['p: x &gt; 3,  q: x &gt; 1 일 때', 'x &gt; 3 이면 반드시 x &gt; 1 이다. P 가 Q 의 부분집합이다.', 'p 는 q 이기 위한 충분조건이다.'] },
+      { k: 'walk', h: '대우를 이용한 증명', q: '자연수 n 에 대하여 “' + T('n^2') + ' 이 짝수이면 n 도 짝수이다.” 를 증명하면?',
+        f: ['zgrid', { top: ['1', '3', '5', '7'], left: ['홀수 n', 'n^2'], tl: '', cw: 44, ch: 26, lw: 64, z: 13.5, cell: function (r, c) { return [['1', '3', '5', '7'], ['1', '9', '25', '49']][r][c]; }, on: function (r) { return r === 1; } }],
+        steps: [['“n 이 홀수이면 ' + T('n^2') + ' 도 홀수이다.”', T('n^2') + ' 이 짝수라는 데서 시작하기는 어렵다. 대우를 만들어 그것이 참임을 보인다.'], ['n = 2k − 1', 'n 이 홀수이면 자연수 k 를 써서 이렇게 나타낼 수 있다.'], [TN('n^2 = 4k^2 − 4k + 1'), '제곱해서 전개한다.'], [TN('n^2 = 2(2k^2 − 2k) + 1'), '짝수에 1 을 더한 수이므로 홀수다. 대우가 참이다.']], a: '대우가 참이므로 주어진 명제도 참이다.',
+        ask: ['왜 대우를 증명하면 되는 걸까?', '명제와 그 대우는 참, 거짓이 언제나 같기 때문이다. 직접 보이기 어려운 명제는 대우가 더 쉬운지부터 본다.'] },
+      { k: 'rule', h: '귀류법',
+        f: ['zrow', { rows: [{ it: ['부정', '→', '모순', '→', '참'], box: 1, gap: 58, z: 14, c: 'y k r k b' }] }],
+        cap: '결론을 부정한다 → 모순이 생긴다 → 결론은 참이다',
+        t: ['결론이 거짓이라고 가정했을 때 앞뒤가 맞지 않는 일(모순)이 생기면, 결론은 참일 수밖에 없다. 이렇게 증명하는 방법이 <b>귀류법</b>이다.', '<b>' + rt('2') + ' 는 유리수가 아니다.</b> ' + rt('2') + ' 가 유리수라고 가정하면 서로소인 두 자연수 m, n 으로 ' + NB(rt('2') + ' = ' + fr('n', 'm')) + ' 이라 쓸 수 있다.', '제곱하면 ' + TN('n^2 = 2m^2') + ' 이므로 ' + T('n^2') + ' 이 짝수이고 n 도 짝수다. n = 2k 라 하면 ' + TN('4k^2 = 2m^2') + ', 곧 ' + TN('m^2 = 2k^2') + ' 이므로 m 도 짝수다.', 'm, n 이 모두 짝수이면 서로소라는 가정에 어긋난다. 따라서 ' + rt('2') + ' 는 유리수가 아니다.'] },
+      { k: 'rule', h: '절대부등식',
+        f: ['zplane', { x: [-2, 4], y: [-1, 5], h: 180, grid: 1, xt: [1], yt: [1], fs: [{ f: function (x) { return (x - 1) * (x - 1); }, c: 'b', w: 2.2 }], ps: [[1, 0, '', 'n', 'r']] }],
+        cap: T('y = x^2 − 2x + 1') + ' 의 그래프. x축 아래로 내려가지 않는다.',
+        t: [TN('x^2 − 2x + 1 ≥ 0') + ' 은 ' + TN('(x − 1)^2 ≥ 0') + ' 이므로 x 에 어떤 실수를 넣어도 성립한다. 이렇게 문자에 어떤 실수를 넣어도 항상 성립하는 부등식을 <b>절대부등식</b>이라고 한다.'],
+        box: ['A ≥ B 를 증명할 때는 A − B ≥ 0 임을 보인다.', '실수 a 에 대하여 ' + T('a^2') + ' ≥ 0 이다.'],
+        ex: ['실수 a, b 에 대하여 ' + T('a^2 + b^2') + ' ≥ 2ab 의 증명', TN('a^2 + b^2 − 2ab = (a − b)^2 ≥ 0'), '등호는 a = b 일 때 성립한다.'] },
+      { k: 'see', h: '산술평균과 기하평균',
+        f: Z3AM, ctl: { k: 'tabs', o: ['7 과 1', '6 과 2', '4 와 4'], v: 0 },
+        t: function (v) { return ['가로와 세로의 길이의 합이 8 인 직사각형이다. 합은 그대로 두고 두 길이를 바꾸어 본다.', ['가로 7, 세로 1 이면 넓이는 7 이다.', '가로 6, 세로 2 이면 넓이는 12 다. 두 길이가 가까워지자 넓이가 커졌다.', '가로 4, 세로 4 이면 넓이는 16 이다. 두 길이가 같을 때 넓이가 가장 크다.'][v]]; },
+        box: ['a &gt; 0, b &gt; 0 일 때 ' + NB(fr('a + b', '2') + ' ≥ ' + rt('ab')), '등호는 a = b 일 때 성립한다.'],
+        ex: ['x &gt; 0 일 때 ' + NB('x + ' + fr('4', 'x')) + ' 의 최솟값', NB('x + ' + fr('4', 'x') + ' ≥ 2' + rt('x × ' + fr('4', 'x')) + ' = 2' + rt('4') + ' = 4'), '등호는 ' + NB('x = ' + fr('4', 'x')) + ', 곧 x = 2 일 때 성립한다. 최솟값은 4 다.'] },
+      { k: 'trap', h: '양수일 때만 쓴다',
+        f: ['zplane', { x: [-4, 4], y: [-5, 5], h: 214, grid: 1, xt: [-1, 1], yt: [-2, 2], fs: [{ f: function (x) { return Math.abs(x) < .12 ? NaN : x + 1 / x; }, c: 'b', w: 2.2 }], ps: [[1, 2, '(1, 2)', 'se', 'r'], [-1, -2, '(−1, −2)', 'nw', 'r']] }],
+        cap: NB('y = x + ' + fr('1', 'x')) + ' 의 그래프',
+        bad: NB('x + ' + fr('1', 'x') + ' ≥ 2') + ' 이므로 x 가 0 이 아닌 어떤 실수여도 ' + NB('x + ' + fr('1', 'x')) + ' 은 2 이상이다.', good: 'x = −1 을 넣으면 −2 다. 산술평균과 기하평균의 관계는 두 수가 <b>모두 양수</b>일 때만 쓸 수 있다. 문제에 x &gt; 0 이라는 조건이 있는지부터 확인한다.' }
+    ] };
+
+  /* 집합 · 함수 주제에 끼워 넣는 카드 */
+  Z3N.setCards = [
+    { k: 'rule', h: '집합을 나타내는 방법',
+      f: ['zvenn', { a: '1|3', ab: '2', b: '4|6' }],
+      cap: 'A = {1, 2, 3},  B = {2, 4, 6}',
+      rows: [['원소를 { } 안에 늘어놓는다', '원소나열법<br>B = {2, 4, 6}'], ['원소가 될 조건을 적는다', '조건제시법<br>B = {x | x 는 6 이하의 짝수인 자연수}'], ['그림으로 나타낸다', '벤 다이어그램']], rh: ['방법', '이름과 예'],
+      box: ['2 는 집합 B 의 원소다: ' + NB('2 \u2208 B'), '3 은 집합 B 의 원소가 아니다: ' + NB('3 \u2209 B')],
+      t: ['원소가 똑같은 두 집합은 <b>서로 같다</b>고 하고 A = B 로 쓴다. 원소를 적는 순서는 상관없다.', '공통인 원소가 하나도 없는 두 집합, 곧 ' + NB('A ∩ B = ∅') + ' 인 두 집합은 <b>서로소</b>라고 한다.'] },
+    { k: 'see', h: '드모르간의 법칙',
+      f: Z3DM, ctl: { k: 'tabs', o: ['(A ∪ B)<sup>C</sup>', '(A ∩ B)<sup>C</sup>'], v: 0 },
+      cap: 'U = {1, 2, 3, 4, 5, 6, 7},  A = {1, 2, 3, 4},  B = {3, 4, 5}',
+      t: function (v) { return [v ? '둘 다에 속하는 것 {3, 4} 를 뺀 나머지 {1, 2, 5, 6, 7} 이다. A 에 속하지 않거나 B 에 속하지 않는 원소를 모은 것과 같다.' : 'A 또는 B 에 속하는 것을 뺀 나머지 {6, 7} 이다. A 에도 속하지 않고 B 에도 속하지 않는 원소를 모은 것과 같다.', '여집합 기호가 괄호 안으로 들어가면 ∪ 는 ∩ 로, ∩ 는 ∪ 로 바뀐다.']; },
+      box: [NB('(A ∪ B)<sup>C</sup> = A<sup>C</sup> ∩ B<sup>C</sup>'), NB('(A ∩ B)<sup>C</sup> = A<sup>C</sup> ∪ B<sup>C</sup>'), NB('A − B = A ∩ B<sup>C</sup>')] }
+  ];
+  Z3N.funcCard = { k: 'see', h: '여러 가지 함수',
+    f: Z3FT, ctl: { k: 'tabs', o: ['일대일함수', '일대일대응', '항등함수', '상수함수'], v: 0 },
+    t: function (v) { return [['서로 다른 원소는 서로 다른 값으로 간다. 화살표 두 개가 한 원소에 모이지 않는다. 이런 함수가 <b>일대일함수</b>다. Y 에 남는 원소(7)가 있어도 된다.', '일대일함수이면서 Y 에 남는 원소가 없다. 치역과 공역이 같다. 이런 함수가 <b>일대일대응</b>이다. 역함수는 일대일대응일 때만 있다.', '모든 원소가 자기 자신으로 간다. f(x) = x 다. 이런 함수가 <b>항등함수</b>다.', '모든 원소가 한 값으로 간다. f(x) = 5 다. 이런 함수가 <b>상수함수</b>다.'][v], '함숫값이 들어갈 수 있는 집합 Y 를 <b>공역</b>이라고 한다. 치역은 공역의 부분집합이다.']; },
+    rows: [['일대일함수', '서로 다른 x 에 서로 다른 f(x)'], ['일대일대응', '일대일함수이고 치역 = 공역'], ['항등함수', 'f(x) = x'], ['상수함수', 'f(x) = c (c 는 상수)']], rh: ['이름', '뜻'] };
+
+  /* 공통수학2: 교과서 차례대로 늘어놓는다 */
+  (function () { var by = {}; Z3OLD.forEach(function (t) { by[t.id] = t; }); if (typeof Z3N !== 'undefined') Object.keys(Z3N).forEach(function (k) { if (Z3N[k].id) by[Z3N[k].id] = Z3N[k]; });
+    by.set.cards.splice(by.set.cards.length - 1, 0, Z3N.setCards[0], Z3N.setCards[1]); by.set.ty.push('dmg'); by.set.chk.push('Z3.dmg');
+    by.func.cards.splice(2, 0, Z3N.funcCard); by.func.ty.push('ftype'); by.func.chk.push('Z3.ftype');
+    L.add('Z3', ['coord', 'divp', 'pdist', 'circ', 'ctan', 'move', 'set', 'prop', 'cond', 'func', 'rat'].filter(function (k) { return by[k]; }).map(function (k) { return by[k]; })); })();
 })();
