@@ -117,13 +117,27 @@
       hub: [
         { at: '#hrcp', t: '지난 이야기와 이번에 할 일은 늘 여기에 적혀 있습니다.' },
         { at: '#hgo', t: '이야기는 이 단추로 이어집니다.', demo: 'tap' },
-        { at: '#hstd,#hstd+.grid', t: '아래 단추마다 무엇을 하는 곳인지 적혀 있습니다. 이야기와 상관없이 언제든 쓸 수 있습니다.', see: true }
+        { at: '.daily', t: '「오늘의 미션」을 하나 마칠 때마다 분필을 20개 받습니다. 분필은 친구에게 간식을 사 줄 때 씁니다.', see: true },
+        { at: '.tile[data-t="concept"]', t: '여기부터는 이야기와 상관없이 언제든 쓸 수 있습니다. 「개념 공부」에서는 개념을 처음부터 그림으로 배우고, 유형별 풀이와 공식을 봅니다.', see: true },
+        { at: '.tile[data-t="ex"]', t: '「예제 풀이」는 교과서 예제 같은 문제를 써서 푸는 곳입니다. 시간제한이 없고, 맞히면 도장을 받습니다.', see: true },
+        { at: '.tile[data-t="kice"]', t: '「수능 기출」에서는 수능, 평가원, 교육청 시험에 실제로 나온 문제를 풉니다.', see: true },
+        { at: '.tile[data-t="fit"]', t: '「맞춤 연습」은 지금 내 수준에 맞는 문제 6개를 골라 줍니다.', see: true },
+        { at: '.tile[data-t="wrong"]', t: '「오답노트」에는 3번 틀린 문제가 모입니다. 언제든 다시 풀 수 있습니다.', see: true },
+        { at: '.tile[data-t="stats"]', t: '「단원 숙련도」에서는 단원마다 내 실력이 5단계 가운데 어디인지 봅니다.', see: true },
+        { at: '.tile[data-t="rush"]', t: '「러시」는 몰려오는 짧은 식을 암산으로 받아치는 한 판입니다. 오래 버틸수록 점수가 커집니다.', see: true },
+        { at: '.tile[data-t="free"]', t: '「자유 전투」에서는 이야기에서 만난 괴물을 골라 다시 싸웁니다.', see: true },
+        { at: '.tile[data-t="tower"]', t: '「무한의 탑」은 60초로 시작합니다. 암산 문제를 맞히면 시간이 늘고 한 층 올라갑니다.', see: true },
+        { at: '.tile[data-t="rival"]', t: '「라이벌 승부」에서는 라이벌과 3문제로 겨룹니다. 이기면 다음 단계가 열립니다.', see: true },
+        { at: '.tile[data-t="people"]', t: '「인연」에서는 만난 친구에게 말을 걸고, 분필로 간식을 사 줍니다. 가까워지면 새 이야기와 옷이 생깁니다.', see: true },
+        { at: '.tile[data-t="closet"]', t: '「옷장」에서는 모은 옷을 골라 입혀 봅니다.', see: true },
+        { at: '.tile[data-t="save"]', t: '「저장 · 불러오기」에서는 지금까지 한 것을 칸에 남겨 두고, 나중에 그때로 돌아갑니다.', see: true },
+        { at: '#hopt', t: '이 안내는 「설정」의 「게임 설명」에서 다시 볼 수 있습니다.' }
       ]
     };
     /* 손가락이 써 보이는 식 x = 3 (가로 100, 세로 40 안) */
     var HAND = [[[4, 12], [22, 32]], [[22, 11], [5, 33]], [[40, 18], [57, 17]], [[40, 26], [58, 25]], [[74, 12], [82, 8], [89, 12], [88, 18], [80, 21], [89, 23], [92, 30], [85, 36], [74, 33]]];
     function coach(key, root, done) {
-      var stage = env.stage(), L = (STEPS[key] || []).slice(), i = -1, raf = 0, over = false, m = document.createElement('div'), t0 = 0, H = null, st = null, top0 = root.scrollTop || 0;
+      var stage = env.stage(), L = (STEPS[key] || []).slice(), i = -1, raf = 0, over = false, m = document.createElement('div'), t0 = 0, H = null, st = null, top0 = root.scrollTop || 0, scs = root.querySelector ? root.querySelector('.scroll') : null, sc0 = scs ? scs.scrollTop : 0;
       m.className = 'modal cch'; m.setAttribute('data-k', key);
       m.innerHTML = '<div class="cch-h"></div><canvas class="cch-c"></canvas><div class="cch-b"><i class="cch-a"></i><p></p><div class="cch-f"><span></span><button class="lnk" data-esc="1">그만 보기</button><button class="btn y cch-go"></button></div></div>';
       var hole = m.querySelector('.cch-h'), cv = m.querySelector('.cch-c'), bub = m.querySelector('.cch-b'), g = cv.getContext('2d');
@@ -172,7 +186,7 @@
         if (st.see) { var e0 = root.querySelector(st.at); if (e0) e0.scrollIntoView({ block: 'center' }); }
         t0 = performance.now(); g.clearRect(0, 0, 9999, 9999); put(); env.sfx(i ? 'tap' : 'hint');
       }
-      function end(quiet) { if (over) return; over = true; cancelAnimationFrame(raf); window.removeEventListener('resize', put); document.removeEventListener('keydown', keyd, true); if (m.parentNode) m.parentNode.removeChild(m); if (root.scrollTop !== top0 && L.some(function (x) { return x.see; })) root.scrollTop = top0; env.hold(false); if (!quiet) env.sfx('tap'); if (done) done(); }
+      function end(quiet) { if (over) return; over = true; cancelAnimationFrame(raf); window.removeEventListener('resize', put); document.removeEventListener('keydown', keyd, true); if (m.parentNode) m.parentNode.removeChild(m); if (L.some(function (x) { return x.see; })) { if (root.scrollTop !== top0) root.scrollTop = top0; if (scs) scs.scrollTop = sc0; } env.hold(false); if (!quiet) env.sfx('tap'); if (done) done(); }
       function keyd(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); step(); } else if (e.key !== 'Tab') e.stopPropagation(); }
       m.addEventListener('click', function (e) { e.stopPropagation(); if (e.target.closest && e.target.closest('[data-esc]')) { end(); return; } step(); });
       env.hold(true); stage.appendChild(m); window.addEventListener('resize', put); document.addEventListener('keydown', keyd, true); step(); if (!over) raf = requestAnimationFrame(frame);
