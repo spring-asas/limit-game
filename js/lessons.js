@@ -236,10 +236,10 @@
   /* 점근선 둘: v 0 가로 · 1 세로 · 2 둘 다(요약) */
   var C1ASY = function (v) {
     var f = function (x) { return Math.abs(x - 1) < .02 ? NaN : 1 / Math.pow(x - 1, 2) + 2; };
-    return G({ x: [-4.2, 6.2], y: [-.7, 6.6], uy: 22, xt: [], yt: [], c: [FN(f)] },
+    return G({ x: [-1.9, 4.1], y: [-.55, 5.3], uy: 42, xt: [], yt: [], c: [FN(f)] },
       function (PX, PY) {
-        return Lb(PX, PY, -4.1, 2, 'y = 2', v === 1 ? GRY : AMB, 's', 0, 16) + Lb(PX, PY, 1, 0, 'x = 1', v === 0 ? GRY : AMB, 'm', 4, 16) + HL(PX, PY, -4.2, 6.2, 2, v === 1 ? GRY : AMB) + VL(PX, PY, 1, 0, 6.6, v === 0 ? GRY : AMB) + Lb(PX, PY, 2.15, 4.9, ['y = ', ['f', '1', '(x − 1)^2'], ' + 2']) +
-          (v !== 1 ? Ago(PX, PY, f, 3.1, 5.7, 0, -10) + Ago(PX, PY, f, -1.1, -3.7, 0, -10) : '') + (v !== 0 ? ar(PX(.36) - 5, PY(4) , PX(.5) - 3, PY(6.3), RED, 2.2) + ar(PX(1.64) + 5, PY(4), PX(1.5) + 3, PY(6.3), RED, 2.2) : '');
+        return Lb(PX, PY, -1.85, 2, 'y = 2', v === 1 ? GRY : AMB, 's', 0, 17) + Lb(PX, PY, 1, 0, 'x = 1', v === 0 ? GRY : AMB, 'm', 4, 16) + HL(PX, PY, -1.9, 4.1, 2, v === 1 ? GRY : AMB) + VL(PX, PY, 1, 0, 5.3, v === 0 ? GRY : AMB) + Lb(PX, PY, 1.95, 4.5, ['y = ', ['f', '1', '(x − 1)^2'], ' + 2']) +
+          (v !== 1 ? Ago(PX, PY, f, 2.4, 3.9, 0, -12) + Ago(PX, PY, f, -.4, -1.75, 0, -12) : '') + (v !== 0 ? ar(PX(.2) - 5, PY(3.4), PX(.42) - 7, PY(5.1), RED, 2.2) + ar(PX(1.8) + 5, PY(3.4), PX(1.58) + 7, PY(5.1), RED, 2.2) : '');
       });
   };
   /* 다항함수의 양 끝 */
