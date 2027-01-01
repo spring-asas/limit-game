@@ -1487,7 +1487,7 @@
         var lead = fwx && round === 0;
         if (lead) {
           var c0 = cl.card, fact = c0.k === 'v' ? '바른 값은 ' + MX.ans(c0.a) + '. ' : c0.k === 'c' ? '바른 기호는 ' + esc(c0.rel) + '. ' : '';
-          $('#mgcd', box).insertAdjacentHTML('afterend', '<div class="mgwhy fwy">' + (c0.why ? MX.html(c0.why) + '<br>' : '') + fact + '그래서 이 말은 <b>' + (cl.ok ? '맞다 → O' : '틀리다 → X') + '</b><br>반짝이는 쪽을 누르면 시간이 가기 시작한다.</div>');
+          $('#mgcd', box).insertAdjacentHTML('afterend', '<div class="mgwhy fwy">' + (c0.why ? MX.html(PW(c0.why)) + '<br>' : '') + fact + '그래서 이 말은 <b>' + (cl.ok ? '맞다 → O' : '틀리다 → X') + '</b><br>반짝이는 쪽을 누르면 시간이 가기 시작한다.</div>');
           $('#mgb .mgo[data-v="' + (cl.ok ? 1 : 0) + '"]', box).classList.add('nx'); MX.fit($('#mgb', box));
         }
         if (DEV) window.__claim = function () { return { ok: cl.ok, gid: cl.card.gid, k: cl.card.k, round: round, got: got }; };
@@ -1504,7 +1504,7 @@
       var fc = l.fl0 || flDraw(l.u), T4 = flSec(l.u, fc), t4 = Date.now(), over4 = false, left4 = 2, F4 = fight(), fw4 = fwNeed('flash'), fk4 = fw4 ? MX.padKeys(fc.a, 'F') : null, fp4 = 0;
       var keys4 = [['7'], ['8'], ['9'], ['⌫'], ['4'], ['5'], ['6'], ['−'], ['1'], ['2'], ['3'], ['F', '분수'], ['0'], ['.']];
       box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + (fw4 ? '처음은 같이 풉니다' : T4 + '초 · 기회 2번') + '</div><div class="timer" style="margin:8px 0' + (fw4 ? ';visibility:hidden' : '') + '"><i id="mgbar" style="width:100%"></i></div><div class="mgcd" id="mgcd">' + F4.cardHtml(fc) + '</div>' +
-        (fw4 ? '<div class="mgwhy fwy" id="mgfw">' + (fc.why ? MX.html(fc.why) + '<br>' : '') + '답은 <b>' + MX.ans(fc.a) + '</b>. 반짝이는 단추를 차례로 누르고 「답하기」.</div>' : '') + '<div class="ansrow" style="margin:8px 0 0"><div class="ans" id="mgans"></div><div class="tries" id="mgtr">기회 2</div></div>' +
+        (fw4 ? '<div class="mgwhy fwy" id="mgfw">' + (fc.why ? MX.html(PW(fc.why)) + '<br>' : '') + '답은 <b>' + MX.ans(fc.a) + '</b>. 반짝이는 단추를 차례로 누르고 「답하기」.</div>' : '') + '<div class="ansrow" style="margin:8px 0 0"><div class="ans" id="mgans"></div><div class="tries" id="mgtr">기회 2</div></div>' +
         '<div class="pad wvpad" id="mgpad" style="padding:8px 0 0">' + keys4.map(function (k) { return '<button data-k="' + k[0] + '"' + (k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK">답하기</button></div></div>';
       F4.fitCard($('#mgcd', box));
       if (fw4) { MX.fit($('#mgfw', box)); $('#mgtr', box).style.visibility = 'hidden'; fwMark($('#mgpad', box), fk4.length ? fk4[0] : 'OK'); }
@@ -1513,7 +1513,7 @@
       var end4 = function (ok) {
         if (over4) return; over4 = true; clearInterval(tk4); document.removeEventListener('keydown', key4);
         if (ok) { SND.sfx('ok'); ans4.style.borderColor = 'var(--good)'; if (fw4) { fwDone('flash'); fwMark($('#mgpad', box), ''); } }
-        else { waveLand(fc); var cdb = $('#mgcd', box); cdb.classList.add('no'); cdb.innerHTML = F4.cardHtml(fc, true) + (fc.why ? '<div class="mgwhy">' + MX.html(fc.why) + '</div>' : ''); F4.fitCard(cdb); }
+        else { waveLand(fc); var cdb = $('#mgcd', box); cdb.classList.add('no'); cdb.innerHTML = F4.cardHtml(fc, true) + (fc.why ? '<div class="mgwhy">' + MX.html(PW(fc.why)) + '</div>' : ''); F4.fitCard(cdb); }
         setTimeout(function () { close(ok, ok ? '정답' : '정답은', fc.a, ok ? '' : missList([fc])); }, ok ? 500 : 1900);
       };
       var press4 = function (k) {
@@ -1543,6 +1543,8 @@
 
   // ════════ 개념 ════════
   var CN = window.CONCEPTS || {}, HELP = false;
+  function PW(s) { return MX.pol ? MX.pol(s, true) : s; }   // 설명 글의 끝말을 존댓말로
+  Object.keys(CN).forEach(function (u) { var c = CN[u]; if (c.key) c.key = c.key.map(PW); Object.keys(c.types || {}).forEach(function (k) { var t = c.types[k]; if (t.how) t.how = t.how.map(PW); if (t.note) t.note = PW(t.note); }); });
   /* 문제 글 + (있으면) 그래프 */
   function QH(q) { var f = q && q.g && MG.fig ? MG.fig(q.g) : ''; return MX.html(q.q) + (f ? '<div class="qfig">' + f + '</div>' : ''); }
   function typeOf(q) { var u = CN[q.u], k = (q.gid || '').split('.')[1]; return u && u.types[k] ? u.types[k] : null; }
@@ -1608,7 +1610,7 @@
     var body = '<div class="lu-hd"><div class="small">' + esc(isX ? '심화 · 실전' : isZ ? '기초 다지기' : un.s) + '</div><h2>' + esc(un.n) + '</h2></div>';
     /* 먼저 알아 둘 것(prereq.js): 이 단원의 카드가 풀이 없이 쓰는 앞 내용. 접혀 있고, 그 과목을 「차근차근」으로 고른 학생에게는 이 단원의 카드를 읽기 시작하기 전까지 펼쳐 둔다(읽기 시작한 뒤에도 펼쳐 있으면 주제 목록이 화면 아래로 밀린다) */
     var pre = (window.PREREQ || {})[uid], pon = lvAt(uid) === 1 && !ts.some(function (T) { return lnBits(uid, T) & 1; });
-    if (pre && pre.length) body += '<div class="ltys lpre"><div class="lty' + (pon ? ' on' : '') + '"><button class="lty-h"><span class="nm">먼저 알아 둘 것<small>앞에서 배운 내용 ' + pre.length + '가지</small></span><span class="ar"></span></button><div class="lty-b"' + (pon ? '' : ' hidden') + '><ul class="cn-key">' + pre.map(function (x) { var z = zLink(uid, x[0]); return '<li><b>' + esc(x[0]) + '</b> ' + MX.html(x[1]) + (z ? '<button class="lnk lty-go lpz" data-zu="' + z.u + '" data-zi="' + z.i + '">기초 다지기 · ' + esc(z.n) + ' ▶</button>' : '') + '</li>'; }).join('') + '</ul></div></div></div>';
+    if (pre && pre.length) body += '<div class="ltys lpre"><div class="lty' + (pon ? ' on' : '') + '"><button class="lty-h"><span class="nm">먼저 알아 둘 것<small>앞에서 배운 내용 ' + pre.length + '가지</small></span><span class="ar"></span></button><div class="lty-b"' + (pon ? '' : ' hidden') + '><ul class="cn-key">' + pre.map(function (x) { var z = zLink(uid, x[0]); return '<li><b>' + esc(x[0]) + '</b> ' + MX.html(PW(x[1])) + (z ? '<button class="lnk lty-go lpz" data-zu="' + z.u + '" data-zi="' + z.i + '">기초 다지기 · ' + esc(z.n) + ' ▶</button>' : '') + '</li>'; }).join('') + '</ul></div></div></div>';
     if (ts.length) body += '<div class="subh">그림으로 배우기 <span class="small">' + lnCount(uid) + '/' + ts.length + '</span></div><div class="lts">' + ts.map(function (T, i) {
       var b = lnBits(uid, T), ok = lnOk(uid, T);
       return '<button class="lt' + (ok ? ' ok' : b & 1 ? ' rd' : '') + (i === nx ? ' nx' : '') + '" data-ti="' + i + '"><i>' + (i + 1) + '</i><span class="nm">' + esc(T.n) + '<small>' + esc(T.s) + '</small></span><span class="st">' + (ok ? '익힘' : b & 1 ? '확인 문제 남음' : '카드 ' + T.cards.length + '장') + '</span></button>'; }).join('') + '</div>';
@@ -2469,7 +2471,7 @@
   function tutKind(scope) { return !(S.wt & 1) ? 'v' : !(S.wt & 16) && hasKind(scope, 'o') ? 'o' : !(S.wt & 2) && hasKind(scope, 'c') ? 'c' : !(S.wt & 4) && hasKind(scope, 's') ? 's' : ''; }
   function tutItem(scope, k) {
     var c = MG.card(scope, { kinds: k, lv: 1 }), tip;
-    var why = c.why ? MX.html(c.why) + '<br>' : '';
+    var why = c.why ? MX.html(PW(c.why)) + '<br>' : '';
     if (k === 'v') tip = '이 식의 값을 자판으로 치고 <b>「치기」</b>.<br>식이 아래 책상에 닿기 전에 받아친다.<span class="wvta">' + why + '이 식의 값은 <b>' + MX.ans(c.a) + '</b>. 반짝이는 단추를 차례로 누른다.</span>';
     else if (k === 'o') tip = '적힌 말이 <b>늘 맞으면 ○</b>, 아니면 <b>✕</b> 를 누른다.<br>한 번 누르면 바로 판정된다.<span class="wvta">' + why + '이 말은 <b>' + (c.ok ? '맞다. ○' : '틀리다. ✕') + '</b> 를 누른다.</span>';
     else if (k === 'c') tip = '두 식을 견주어 빈칸에 들어갈 <b>부등호</b>를 화면에 크게 긋는다.<br>값이 같으면 가로줄을 긋는다.<span class="wvta">' + why + '이 식에서는 아래처럼 긋는다.</span>' + fight().svgPath(c.rel, 110, 50, 'wvd');
@@ -2477,7 +2479,7 @@
     return { card: c, tut: k, tip: tip };
   }
   /* 처음 두 번 만나는 종류는 내려오는 도중에 실마리가 뜬다(실마리를 보고 받아친 것은 '도움 없이'로 세지 않는다) */
-  function itemOf(c) { var seen = (S.cd[c.gid] || [])[4] || 0; return { card: c, ghostAt: seen < 2 ? .5 : 9, hint: seen < 2 && c.k === 'v' ? c.why : '' }; }
+  function itemOf(c) { var seen = (S.cd[c.gid] || [])[4] || 0; return { card: c, ghostAt: seen < 2 ? .5 : 9, hint: seen < 2 && c.k === 'v' ? PW(c.why) : '' }; }
   /* 「기초부터」(S.lv.z, 2026-12-30 민우 "공통수학1,2와 중학수학 기본 개념도 모르는 애들도"): 전투의 물결마다 그 단원에 필요한 중학 수학 · 공통수학 식이 먼저 온다(첫 물결 2개, 마지막 싸움 3개, 그 뒤 물결 1개).
      어느 기초 주제인지는 그 단원의 「먼저 알아 둘 것」이 가리키는 기초 다지기 주제(ZLINK)에서 고른다. 덮어 둔 식으로 남지 않고(S.cd 에 안 적음), 러시 · 복습 · 여느 식의 자리에는 섞이지 않는다. */
   function zTopics(scope) {
@@ -2487,7 +2489,7 @@
   }
   function zBase(scope, n, kinds) {
     var tps = zTopics(scope), out = [], avoid = [], i, c;
-    for (i = 0; i < n; i++) { c = MG.zcard(tps, { kinds: kinds, avoid: avoid }); if (!c) break; avoid.push(c.gid); out.push({ card: c, ghostAt: .5, hint: c.k === 'v' ? c.why : '', zb: 1 }); }
+    for (i = 0; i < n; i++) { c = MG.zcard(tps, { kinds: kinds, avoid: avoid }); if (!c) break; avoid.push(c.gid); out.push({ card: c, ghostAt: .5, hint: c.k === 'v' ? PW(c.why) : '', zb: 1 }); }
     return out;
   }
   function waveItem(scope, kinds, avoid, lv) { return itemOf(MG.card(scope, { kinds: kinds, lv: lv || lvCap, avoid: avoid })); }
@@ -2637,7 +2639,7 @@
     var u = MG.unit(c.u), cn = u && CN[u.id]; if (!u) return; HELP = true; SND.sfx('hint');
     var qh = (c.c ? '<div class="enc">' + MX.html(c.c) + '</div>' : '') + '<div class="enq">' + (c.k === 'c' ? MX.html(c.l) + ' <span class="bx"></span> ' + MX.html(c.r) : MX.html(c.q) + (c.k === 'v' && !c.nq ? ' = ?' : '')) + '</div>';
     modal('<div class="small">' + esc(u.s) + ' · ' + esc(u.n) + '</div><h2 style="margin:2px 0 8px">이 식의 설명</h2><div class="cn-scroll"><div class="exq">' + qh + '</div>' +
-      '<div class="cn-h">실마리</div><p class="exw">' + MX.html(c.why) + '</p>' +
+      '<div class="cn-h">실마리</div><p class="exw">' + MX.html(PW(c.why)) + '</p>' +
       (cn ? keyHtml(keysFor(u.id, 'card', c.gid) || []) : '') +
       '</div><p class="small" style="margin:8px 0">보는 동안 식은 멈춰 있습니다.</p><button class="btn y" id="cnok" data-esc="1" style="width:100%">돌아가기</button>',
       function (m) { m.classList.add('tall'); MX.fit(m); $('#cnok', m).onclick = function () { m.remove(); HELP = false; }; });
@@ -2839,7 +2841,7 @@
   function genHints(q, guided) {
     var t = typeOf(q), a = [];
     if (t && !guided) a.push('어떤 유형인가 · ' + MX.html(t.n));
-    if (q.hint) a.push(MX.html(q.hint));
+    if (q.hint) a.push(MX.html(PW(q.hint)));
     if (Array.isArray(q.sol) && q.sol.length > 1) a.push('풀이의 첫 줄 ' + MX.sol([q.sol[0]]));
     return a;
   }
@@ -4551,9 +4553,9 @@
   function kopt(x, o) {
     if (!x) return o;
     o.tag = x.src + ' · ' + x.p + '점'; o.kq = x.w || 1; o.stage = x.p === 3 ? 4 : 5;
-    if (x.t) o.qhtml = '<div class="kqs kqt" data-kid="' + x.id + '">' + ktext(x.t, x.fg) + '</div><div class="kqn">참고한 기출: ' + esc(x.ref) + ' <span class="nw">· 답은 숫자로 쓴다</span></div>';
-    else o.qhtml = '<div class="kqs"><img data-kid="' + x.id + '" src="' + ksrc(x) + '" alt="' + esc(x.src) + '" width="' + x.w + '" height="' + x.h + '" style="width:min(100%,' + Math.round(x.w * .7) + 'px)"></div><div class="kqn">그림을 누르면 크게 볼 수 있다 · 답은 숫자로 쓴다</div>';
-    o.hints = x.hs.map(function (h) { return MX.tex(h); }); o.solHtml = MX.texs(x.s);
+    if (x.t) o.qhtml = '<div class="kqs kqt" data-kid="' + x.id + '">' + ktext(x.t, x.fg) + '</div><div class="kqn">참고한 기출: ' + esc(x.ref) + ' <span class="nw">· 답은 숫자로 씁니다</span></div>';
+    else o.qhtml = '<div class="kqs"><img data-kid="' + x.id + '" src="' + ksrc(x) + '" alt="' + esc(x.src) + '" width="' + x.w + '" height="' + x.h + '" style="width:min(100%,' + Math.round(x.w * .7) + 'px)"></div><div class="kqn">그림을 누르면 크게 볼 수 있습니다 · 답은 숫자로 씁니다</div>';
+    o.hints = x.hs.map(function (h) { return MX.tex(MX.polx(h)); }); o.solHtml = MX.texs(MX.polx(x.s));
     return o;
   }
   /* 맞힘·틀림 적기. 옷으로 셀 수 있는 맞힘이면 true */

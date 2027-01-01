@@ -137,8 +137,9 @@
   var U = {}, KN = { hook: '상황', see: '그림', word: '말 바꾸기', rule: '정리', walk: '따라 풀기', trap: '자주 틀리는 곳' };
   // 닫는 따옴표·낫표에 바로 붙은 말(“…없다”는, 「제자리」뿐이다)이 줄 첫머리로 떨어지지 않게, 그 사이에 줄을 못 바꾸는 이음표(U+2060)를 넣는다
   // 줄 끝 다듬기: 닫는 따옴표와 뒤 조사, 짧은 따옴표 말, 「쓸 수 있다」, 「안 된다」가 줄 사이에서 갈라지지 않게 한다
-  function HX(s) {
-    s = String(s).replace(/([”’」』])(?=[가-힣])/g, '$1\u2060').replace(/“([^“”<>]{1,12})”/g, '<span class="nbu mxg">“$1”</span>')
+  function HX(s, raw) {
+    s = String(s); if (!raw && window.MX && window.MX.pol) s = window.MX.pol(s, true);
+    s = s.replace(/([”’」』])(?=[가-힣])/g, '$1\u2060').replace(/“([^“”<>]{1,12})”/g, '<span class="nbu mxg">“$1”</span>')
       .replace(/([가-힣]) 수 (?=있|없)/g, function (m, c) { return (c.charCodeAt(0) - 0xAC00) % 28 === 8 ? c + '\u00A0수\u00A0' : m; }).replace(/(^|[ >])(안|못) (?=[가-힣])/g, '$1$2\u00A0');
     return window.MX ? window.MX.html(s) : s;
   }
@@ -149,7 +150,7 @@
   function ctlHtml(c, v) {
     var t = c.ctl; if (!t) return '';
     if (t.k === 'step') return '<div class="lc-ctl"><button class="btn" data-d="-1">' + esc(t.dn || '◀ 앞으로') + '</button><span class="lc-v">' + labOf(c, v) + '</span><button class="btn y" data-d="1">' + esc(t.up || '다음 ▶') + '</button></div>';
-    if (t.k === 'tabs') return '<div class="lc-ctl tabs' + (t.o.length >= 4 ? ' n4' : '') + '">' + t.o.map(function (n, i) { return '<button class="btn' + (i === v ? ' on' : '') + '" data-v="' + i + '">' + HX(n) + '</button>'; }).join('') + '</div>';
+    if (t.k === 'tabs') return '<div class="lc-ctl tabs' + (t.o.length >= 4 ? ' n4' : '') + '">' + t.o.map(function (n, i) { return '<button class="btn' + (i === v ? ' on' : '') + '" data-v="' + i + '">' + HX(n, 1) + '</button>'; }).join('') + '</div>';
     if (t.k === 'slide') return '<div class="lc-ctl slide"><input type="range" min="' + t.min + '" max="' + t.max + '" step="' + (t.step || 1) + '" value="' + v + '" aria-label="' + esc(t.name || '값 바꾸기') + '"><span class="lc-v">' + labOf(c, v) + '</span></div>';
     return '';
   }
@@ -159,7 +160,7 @@
   function card(c, v) {
     if (v === undefined) v = v0(c);
     var h = '<div class="lc lc-' + c.k + '"><span class="lc-k">' + KN[c.k] + '</span><h3 class="lc-h">' + HX(c.h) + '</h3>';
-    if (c.q) h += '<div class="lc-q">' + HX(c.q) + '</div>' + (c.steps ? '<p class="lc-try">먼저 풀어 보고, 아래 단추로 한 줄씩 맞춰 본다.</p>' : '');
+    if (c.q) h += '<div class="lc-q">' + HX(c.q) + '</div>' + (c.steps ? '<p class="lc-try">먼저 풀어 보고, 아래 단추로 한 줄씩 맞춰 보세요.</p>' : '');
     if (c.t0) h += paras(c.t0);
     if (c.f) h += '<div class="lc-fig">' + figOf(c, v) + '</div>';
     h += ctlHtml(c, v);
@@ -167,7 +168,7 @@
     if (c.rows) h += '<div class="lc-rows"><div class="lr-hd"><span>' + (c.rh || ['쉬운 말'])[0] + '</span><span>' + (c.rh || ['', '교과서 말'])[1] + '</span></div>' + c.rows.map(function (r) { return '<div><span>' + HX(r[0]) + '</span><span>' + HX(r[1]) + '</span></div>'; }).join('') + '</div>';
     if (c.box) h += boxHtml(c.box);
     if (c.ex) h += '<div class="lc-ex">' + c.ex.map(function (x, i) { return '<div>' + (i ? '' : '<span class="lx-k">예</span>') + HX(x) + '</div>'; }).join('') + '</div>';
-    if (c.bad) h += '<div class="lc-bad"><span class="lb-k">이렇게 생각하기 쉽다</span><div>' + HX(c.bad) + '</div></div><div class="lc-good"><span class="lb-k">바르게 보면</span><div>' + HX(c.good) + '</div></div>';
+    if (c.bad) h += '<div class="lc-bad"><span class="lb-k">이렇게 생각하기 쉽습니다</span><div>' + HX(c.bad) + '</div></div><div class="lc-good"><span class="lb-k">바르게 보면</span><div>' + HX(c.good) + '</div></div>';
     if (c.t) h += typeof c.t === 'function' ? '<div class="lc-tv" style="display:contents">' + paras(c.t(v)) + '</div>' : paras(c.t);   // 함수이면 조작 값마다 다시 그릴 수 있게 한 겹 싼다(배치는 그대로)
     if (c.steps) h += '<ol class="lc-steps">' + c.steps.map(function (s) { return '<li hidden><div class="ls">' + HX(s[0]) + '</div>' + (s[1] ? '<div class="lw">' + HX(s[1]) + '</div>' : '') + (s[2] ? '<div class="ls-fig">' + figOf({ f: s[2] }, 0) + '</div>' : '') + '</li>'; }).join('') + '</ol>' + (c.a ? '<div class="lc-a" hidden><b>답</b> ' + HX(c.a) + '</div>' : '');
     if (c.ask) h += '<div class="lc-ask"><div class="lq">' + HX(c.ask[0]) + '</div><button class="btn" data-ask="1">답 보기</button><div class="la" hidden>' + HX(c.ask[1]) + '</div></div>';

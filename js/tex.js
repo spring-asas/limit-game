@@ -318,8 +318,9 @@
   }
   function sol(lines) {
     if (!Array.isArray(lines)) lines = String(lines == null ? '' : lines).split(/<br\s*\/?>/);
-    return lines.map(function (l) { return '<div class="sl">' + line(l) + '</div>'; }).join('');
+    return lines.map(function (l) { return '<div class="sl">' + line(POLITE(l)) + '</div>'; }).join('');
   }
+  function POLITE(l) { return pol(l, true); }
   // LaTeX 가 든 글("…$식$…", 기출 풀이·힌트): 달러 사이만 수식으로 그린다. 줄바꿈은 단을 나눈다.
   var HAN0 = /^(?:일\u00A0때[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]*|[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]+)/, HAN1 = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]+$/;
   function tex1(src) {
@@ -458,5 +459,80 @@
   // 답을 자판의 단추로 누르는 차례(따라 하기 안내): 분수는 분자 → 「분수」 → 분모, 근호는 「근호」 → 안. nx 는 칸에서 나올 때 누르는 단추(큰 자판 'N', 작은 자판은 'F')
   function padKeys(a, nx) { var s = keysOf(a).replace(/>+$/, ''), o = [], i, c; for (i = 0; i < s.length; i++) { c = s.charAt(i); o.push(c === '-' ? '−' : c === '/' ? 'F' : c === 'r' ? 'R' : c === '>' ? (nx || 'N') : c); } return o; }
 
-  window.MX = { ok: !!K, html: html, sol: sol, tex: tex1, texs: texs, ans: ans, fit: fit, field: field, keysOf: keysOf, padKeys: padKeys, conv: conv, parse: parse, flat: flat };
+  // ── 설명 글의 끝말을 존댓말로(2027-01-01 "풀이 설명에서 반말하는 거 존댓말로 바꿔"): 해라체(…이다 · 한다) → 합니다체, 해체(…야 · 해 · 봐) → 해요체.
+  //    풀이 · 힌트 · 개념 카드 · 개념 노트에만 쓴다. 이야기 대사와 해설 줄에는 쓰지 않는다.
+  //    바꾸면서 새로 생기는 글자(글꼴 묶음에 들어가도록 여기 적어 둔다): 갭깁꿉뀝냅뉩늡닙돕됩둡뗍뜁랍룹릅맙멉몹밉봅뺍삽섭셉쌉쏩씁옵웁읍잽줍찹춥칩큽킵폅풉핍힙 겁굽눕듭뵙쥡깹댑맵뱁샙앱챕탭팹햅랩켭볍엽협숩뭅붑툽
+  function jong(ch) { var c = ch.charCodeAt(0) - 0xAC00; return c < 0 || c > 11171 ? -1 : c % 28; }
+  function setJong(ch, j) { var c = ch.charCodeAt(0) - 0xAC00; return String.fromCharCode(0xAC00 + c - c % 28 + j); }
+  var NOUN_I = /(넓이|길이|높이|깊이|(^|[^공편교오])차이|사이|종이|놀이|풀이|먹이|^나이)$/;
+  var ADJ0 = /(하|크|아니|다르|빠르|느리|이르|고르|바르|나쁘|아프|기쁘|되|모르|오르|부르|자르|누르|흐르)$/, NOUN_HA = /(이하|지하|천하)$/;
+  // 「…다」로 끝나는 낱말(다 를 뗀 것)을 합니다체로
+  function da(w) {
+    if (!w) return '입니다';
+    var n = w.length, L = w.charAt(n - 1), j = jong(L), P = n > 1 ? w.charAt(n - 2) : '', pj = P ? jong(P) : -1;
+    if (/(입니|습니)$/.test(w) || (L === '니' || L === '시') && pj === 17) return null;             // 이미 존댓말(…니다)
+    if (L === '이') { if (NOUN_I.test(w)) return w + '입니다'; return w.slice(0, -1) + '입니다'; }
+    if (/아니$/.test(w)) return w.slice(0, -1) + '닙니다';
+    if (j === 4) {                                                                         // …ㄴ다
+      if (L === '는' && pj > 0) return w.slice(0, -1) + '습니다';                           // 찾는다 → 찾습니다
+      return w.slice(0, -1) + setJong(L, 17) + '니다';                                     // 한다 → 합니다
+    }
+    if (j === 8) return w.slice(0, -1) + setJong(L, 17) + '니다';                           // 길다 → 깁니다
+    if (j === 0) {
+      if (NOUN_HA.test(w)) return w + '입니다';
+      if (ADJ0.test(w)) return w.slice(0, -1) + setJong(L, 17) + '니다';                    // 크다 → 큽니다
+      return w + '입니다';                                                                  // 짝수다 → 짝수입니다
+    }
+    return w + '습니다';                                                                    // 같다 · 있다 · 없다
+  }
+  var HORT = /(하|보|놓|쓰|빼|두|말)$/;
+  function pone(m, w, p) {
+    var n = w.length, L = n ? w.charAt(n - 1) : '', j = n ? jong(L) : -1, P = n > 1 ? w.charAt(n - 2) : '', pj = P ? jong(P) : -1, st, r;
+    if (!n) return m;
+    if (/(니다|니까|세요|시오|요|죠)$/.test(w)) return m;
+    if (L === '다') {
+      r = da(w.slice(0, -1)); if (r === null) return m;
+      return (p === '?' ? r.replace(/니다$/, '니까') : r) + p;
+    }
+    if (L === '까') return w + '요' + p;                                                    // 될까? → 될까요?
+    if (L === '가' && pj === 4) {                                                           // …는가 · 인가 · 한가
+      if (P === '는') return w.slice(0, -2) + '나요' + p;
+      return w + '요' + p;
+    }
+    if (p === '?') { if (L === '나' && n > 1 && (pj === 20 || pj === 0)) return w + '요' + p; return m; }
+    if (L === '자' && n > 1) {                                                              // 하자 → 합시다
+      st = w.slice(0, -1); if (!HORT.test(st)) return m;
+      if (/말$/.test(st)) return st.slice(0, -1) + '맙시다' + p;
+      return st.slice(0, -1) + setJong(st.charAt(st.length - 1), jong(st.charAt(st.length - 1)) === 0 ? 17 : jong(st.charAt(st.length - 1))) + (jong(st.charAt(st.length - 1)) === 0 ? '' : '읍') + '시다' + p;
+    }
+    if (/하여라$/.test(w)) return w.slice(0, -2) + '세요' + p;
+    if (w === '마') return '마세요' + p;
+    if (L === '야') {                                                                       // …이야 · 야
+      if (/아니야$/.test(w)) return w.slice(0, -1) + '에요' + p;
+      if (P === '이' && NOUN_I.test(w.slice(0, -1))) return w.slice(0, -1) + '예요' + p;
+      if (P === '이' && (n === 2 || jong(w.charAt(n - 3)) > 0)) return w.slice(0, -2) + '이에요' + p;
+      if (n === 1) return '예요' + p;
+      if (pj === 0) return w.slice(0, -1) + '예요' + p;
+      return m;
+    }
+    if (j === 0 && /[아어해봐돼써워져줘려겨쳐혀켜여커춰꿔눠와빼라]$/.test(L)) {
+      if (L === '라' && !/(골라|빨라|달라|따라|몰라|갈라|올라|잘라|눌러)$/.test(w)) return m;
+      if (L === '해' && n === 1) return m;
+      return w + '요' + p;
+    }
+    if (w === '세' || /(쪼개|나타내|끝내|보내|지내)$/.test(w) || w === '내' || w === '커') return w + '요' + p;
+    return m;
+  }
+  var RE = /([가-힣]*)([.!?])(?=$|[\s)”’"'」<⏎\\])/g, REEND = /([가-힣]*다)((?:<\/[a-z]+>)*)$/, RETAG = /([가-힣]+)((?:<\/[a-z]+>)+)([.!?])(?=$|[\s)”’"'」<⏎\\])/g;
+  var NOEND = /(보|마|에|둘 |모두 |바)$/, RECOL = /([가-힣]+다)(?=: |\([^()]{1,24}\)[.])/g;
+  function pol(s, end) {
+    if (typeof s !== 'string' || !/[가-힣]/.test(s)) return s;
+    s = s.replace(/(야|게|히|을|를|도|만|꼭|안|못|리|럼|같이|대로) 해([.!])(?=$|[\s)”’"'」<⏎\\])/g, '$1 해요$2').replace(RE, pone).replace(RETAG, function (m, w, t, p) { var r = pone(w + p, w, p); return r === w + p ? m : r.slice(0, -1) + t + p; });
+    s = s.replace(RECOL, function (m, w) { var st = w.slice(0, -1), r = NOEND.test(st) ? null : da(st); return r === null ? m : r; });
+    if (end) s = s.replace(REEND, function (m, w, t, at) { var st = w.slice(0, -1), pre = s.slice(0, at), r; if (NOEND.test(st) || !st && !/[0-9A-Za-z)°πθ] $/.test(pre) || !st && NOEND.test(pre)) return m; r = da(st); return r === null ? m : r + t; });
+    return s;
+  }
+  // "…$식$…" 꼴(기출 힌트 · 풀이): 달러 밖의 글만 바꾼다
+  function polTex(s) { if (typeof s !== 'string') return s; var a = s.split('$'), i; for (i = 0; i < a.length; i += 2) a[i] = pol(a[i]); return a.join('$'); }
+  window.MX = { ok: !!K, pol: pol, polx: polTex, html: html, sol: sol, tex: tex1, texs: texs, ans: ans, fit: fit, field: field, keysOf: keysOf, padKeys: padKeys, conv: conv, parse: parse, flat: flat };
 })();

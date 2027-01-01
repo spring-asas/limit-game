@@ -608,7 +608,7 @@
         if (!e.rq.why) return;
         if (whyEl) whyEl.remove();
         var sy = $('#wvsay', box); if (sy) sy.classList.remove('on'); sayUntil = 0;      // 같은 띠에 뜨는 말풍선은 까닭 글이 떠 있는 동안 비킨다(그 사이의 말은 까닭 글이 사라진 뒤에 한다)
-        var d = whyEl = document.createElement('div'); d.className = 'wvgt why' + (bad ? ' bad' : ''); d.innerHTML = MX.html(e.rq.why); fld.appendChild(d);
+        var d = whyEl = document.createElement('div'); d.className = 'wvgt why' + (bad ? ' bad' : ''); d.innerHTML = MX.html(MX.pol ? MX.pol(e.rq.why, true) : e.rq.why); fld.appendChild(d);
         if (d.offsetHeight > DESK) d.classList.add('sm');      // 좁은 화면에서 두 줄이 되는 긴 까닭은 글자를 줄여 한 줄로
         d.style.left = W / 2 + 'px'; d.style.top = H - DESK / 2 + 1 + 'px'; fld.classList.add('wy');      // wy: 같은 띠 오른쪽의 콤보 수는 그동안 숨긴다(긴 까닭 글 뒤로 삐져나온다)
         setTimeout(function () {
