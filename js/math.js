@@ -1415,6 +1415,169 @@
       hint: '정적분 ' + I + ' 는 상수야. ' + K + ' 로 놓고 그 식을 다시 0 부터 1 까지 적분해 봐.',
       sol: ['정적분 ' + I + ' 는 상수이므로 ' + K + ' 로 놓으면 ' + F_(X) + ' = ' + base + mk + K, '이 식을 0 부터 1 까지 적분한 값이 ' + K + ' 이다.', K + ' = ' + intg(0, 1, par(poly([0, 2 * b, 3 * a], Tt) + mk + K), 'd' + Tt) + ' = ' + sg(a + b) + mk + K, '따라서 ' + K + ' = ' + sg(k), F_(X) + ' = ' + poly([m * k, 2 * b, 3 * a]) + ' 이므로 ' + F_(1) + ' = ' + sg(val)] };
   });
+  /* ── 교과서 중단원 마무리 · 대단원 평가 유형: 부정적분과 정적분 · 정적분의 활용 (2027-01-01, tools/fit_gens_c56.js) ── */
+  function sc_(n) { return n ? (n < 0 ? ' ' + M + ' ' + (-n) : ' + ' + n) : ''; }                                   // 뒤에 붙는 상수항
+  function sx_(n, x) { return n ? (n < 0 ? ' ' + M + ' ' : ' + ') + (Math.abs(n) === 1 ? '' : Math.abs(n)) + (x || X) : ''; }   // 뒤에 붙는 일차항
+  add('C5', 'antif', 2, function () {
+    var c = [0, ri(-3, 3), nz(-3, 3), ri(1, 2)], k = nz(-2, 2), f = [c[1], 2 * c[2], 3 * c[3]], val = pv(f, k), Cc = v('C'), I = '∫' + F_(X) + ' d' + X;
+    return { q: '다항함수 ' + F_(X) + ' 에 대하여 ' + I + ' = ' + poly(c) + ' + ' + Cc + ' 일 때, ' + F_(sg(k)) + ' 의 값은? (단, ' + Cc + ' 는 적분상수)', a: String(val), p: { c: c, k: k },
+      hint: '부정적분을 미분하면 원래 함수가 나와. 우변을 ' + X + ' 에 대하여 미분해.',
+      sol: [I + ' = ' + poly(c) + ' + ' + Cc + ' 의 양변을 ' + X + ' 에 대하여 미분하면 ' + F_(X) + ' = ' + poly(f), '따라서 ' + F_(sg(k)) + ' = ' + psub(f, k) + ' = ' + sg(val)] };
+  });
+  add('C5', 'dint', 2, function () {
+    var f = [ri(-3, 3), nz(-3, 3), ri(1, 2)], k = pick([1, 2, 3, -1, -2]), fk = pv(f, k), g = v('g'), dd = fr('d', 'd' + X), I = '{∫' + X + F_(X) + ' d' + X + '}';
+    return { q: '함수 ' + F_(X) + ' = ' + poly(f) + ' 에 대하여 ' + g + '(' + X + ') = ' + dd + I + ' 라 할 때, ' + g + '(' + sg(k) + ') 의 값은?', a: String(k * fk), p: { f: f, k: k },
+      hint: '부정적분을 다시 미분하면 적분하기 전의 식으로 돌아와. 적분하던 식이 무엇인지 봐.',
+      sol: ['부정적분을 미분하면 적분하기 전의 함수가 되므로 ' + g + '(' + X + ') = ' + X + F_(X), F_(sg(k)) + ' = ' + psub(f, k) + ' = ' + sg(fk), '따라서 ' + g + '(' + sg(k) + ') = ' + pn(k) + ' × ' + pn(fk) + ' = ' + sg(k * fk)] };
+  });
+  add('C5', 'addint', 2, function () {
+    var a = ri(-1, 0), b = ri(1, 2), p2 = nz(-2, 2), p1 = nz(-3, 3), p0 = ri(-3, 4), q0 = ri(-3, 4), s = ri(0, 1), P = [p0, p1, 3 * p2], Qc = [q0, 2 * s - p1, -3 * p2], S = [p0 + q0, 2 * s];
+    if (!S[0] && !s) { q0 += 1; Qc[0] = q0; S[0] = p0 + q0; }
+    var val = S[0] * (b - a) + s * (b * b - a * a), I1 = intg(sg(a), b, pob(P)), I2 = intg(sg(a), b, pob(Qc)), Ss = s ? poly(S) : String(sg(S[0])), FS = poly([0, S[0], s]);
+    return { q: I1 + ' + ' + I2 + ' 의 값은?', a: String(val), p: { a: a, b: b, S: S },
+      hint: '두 정적분의 적분 구간이 같아. 적분하는 식을 먼저 더한 다음 한 번만 적분해.',
+      sol: ['적분 구간이 같으므로 적분하는 두 식을 더하면 ' + par(poly(P)) + ' + ' + par(poly(Qc)) + ' = ' + Ss, '(주어진 식) = ' + intg(sg(a), b, s ? par(Ss) : Ss) + ' = ' + ev(FS, sg(a), b) + ' = ' + sg(val)] };
+  });
+  add('C5', 'fp2', 3, function () {
+    var a0 = nz(-3, 3), b1 = ri(-2, 3), c0 = ri(-3, 3), A = v('a'), Cc = v('C'), v1 = 1 + a0 + b1 + c0, val = -1 + a0 - b1 + c0, d = '3' + X + sup(2) + ' + 2' + A + X + sc_(b1), Fx = X + sup(3) + ' + ' + A + X + sup(2) + sx_(b1);
+    return { q: '함수 ' + F_(X) + ' 에 대하여 ' + Fd(X) + ' = ' + d + ' 이고 ' + F_(0) + ' = ' + sg(c0) + ', ' + F_(1) + ' = ' + sg(v1) + ' 일 때, ' + F_(sg(-1)) + ' 의 값은? (단, ' + A + ' 는 상수)', a: String(val), p: { b1: b1, c0: c0, v1: v1 },
+      hint: Fd(X) + ' 를 적분해서 ' + F_(X) + ' 를 ' + A + ' 와 적분상수로 써. ' + F_(0) + ' 으로 적분상수를, ' + F_(1) + ' 로 ' + A + ' 를 정해.',
+      sol: [F_(X) + ' = ∫' + par(d) + ' d' + X + ' = ' + Fx + ' + ' + Cc + ' (' + Cc + ' 는 적분상수)', F_(0) + ' = ' + sg(c0) + ' 에서 ' + Cc + ' = ' + sg(c0), F_(1) + ' = 1 + ' + A + sc_(b1) + sc_(c0) + ' = ' + sg(v1) + ' 에서 ' + A + ' = ' + sg(a0), '따라서 ' + F_(X) + ' = ' + poly([c0, b1, a0, 1]) + ' 이고 ' + F_(sg(-1)) + ' = ' + sg(val)] };
+  });
+  add('C5', 'tanint', 3, function () {
+    var s2 = ri(0, 1), s1 = nz(-2, 2), s0 = ri(-3, 3), C0 = ri(-4, 4), p = pick([-1, 1, 2]), k, F0 = [0, s0, s1, s2], Fc = [C0, s0, s1, s2], d = [s0, 2 * s1, 3 * s2], Cc = v('C'), Y = v('y'); do { k = ri(-2, 2); } while (k === p);
+    var q0 = pv(Fc, p), val = pv(Fc, k), base = pv(F0, p);
+    return { q: '곡선 ' + Y + ' = ' + F_(X) + ' 위의 임의의 점 (' + X + ', ' + F_(X) + ') 에서의 접선의 기울기가 ' + poly(d) + ' 이고, 이 곡선이 점 (' + sg(p) + ', ' + sg(q0) + ') 을 지날 때, ' + F_(sg(k)) + ' 의 값은?', a: String(val), p: { Fc: Fc, p: p, k: k },
+      hint: '접선의 기울기가 곧 ' + Fd(X) + ' 야. 적분해서 ' + F_(X) + ' 를 구하고, 지나는 점으로 적분상수를 정해.',
+      sol: ['접선의 기울기는 ' + Fd(X) + ' 이므로 ' + Fd(X) + ' = ' + poly(d), F_(X) + ' = ∫' + pob(d) + ' d' + X + ' = ' + poly(F0) + ' + ' + Cc + ' (' + Cc + ' 는 적분상수)', '곡선이 점 (' + sg(p) + ', ' + sg(q0) + ') 을 지나므로 ' + F_(sg(p)) + ' = ' + (base ? sg(base) + ' + ' : '') + Cc + ' = ' + sg(q0) + ' 에서 ' + Cc + ' = ' + sg(C0), '따라서 ' + F_(X) + ' = ' + poly(Fc) + ' 이고 ' + F_(sg(k)) + ' = ' + sg(val)] };
+  });
+  add('C5', 'extf', 3, function () {
+    var mode = ri(0, 1), p = mode ? pick([1, 2, -1]) : ri(1, 2), Cc = v('C'), lo = mode ? Math.min(0, 2 * p) : -p, hi = mode ? Math.max(0, 2 * p) : p, d = mode ? [0, -6 * p, 3] : [-3 * p * p, 0, 3], F0 = mode ? [0, 0, -3 * p, 1] : [0, -3 * p * p, 0, 1];
+    var gap = pv(F0, lo) - pv(F0, hi), giveMax = ri(0, 1), given = ri(-5, 9), C0 = given - pv(F0, giveMax ? lo : hi), val = giveMax ? given - gap : given + gap;
+    var cst = function (n) { return n ? sg(n) + ' + ' + Cc : Cc; }, gx = giveMax ? lo : hi, ox = giveMax ? hi : lo, gN = giveMax ? '극댓값' : '극솟값', oN = giveMax ? '극솟값' : '극댓값';
+    return { q: '함수 ' + F_(X) + ' 에 대하여 ' + Fd(X) + ' = ' + poly(d) + ' 이고 ' + F_(X) + ' 의 ' + gN + '이 ' + sg(given) + ' 일 때, ' + F_(X) + ' 의 ' + oN + '은?', a: String(val), p: { mode: mode, p: p, giveMax: giveMax, given: given },
+      hint: Fd(X) + ' = 0 인 ' + X + ' 에서 부호가 어떻게 바뀌는지 보고 극대·극소인 자리를 정해. ' + F_(X) + ' 는 ' + Fd(X) + ' 를 적분해서 적분상수와 함께 써.',
+      sol: [Fd(X) + ' = ' + poly(d) + ' = 3' + lf(lo) + lf(hi) + ' 이므로 ' + Fd(X) + ' = 0 에서 ' + X + ' = ' + sg(lo) + ' 또는 ' + X + ' = ' + sg(hi), X + ' = ' + sg(lo) + ' 의 좌우에서 ' + Fd(X) + ' 의 부호가 양에서 음으로, ' + X + ' = ' + sg(hi) + ' 의 좌우에서 음에서 양으로 바뀐다. ' + F_(X) + ' 는 ' + X + ' = ' + sg(lo) + ' 에서 극대, ' + X + ' = ' + sg(hi) + ' 에서 극소이다.',
+        F_(X) + ' = ∫' + pob(d) + ' d' + X + ' = ' + poly(F0) + ' + ' + Cc + ' (' + Cc + ' 는 적분상수)', gN + '은 ' + F_(sg(gx)) + ' = ' + cst(pv(F0, gx)) + ' = ' + sg(given) + ' 에서 ' + Cc + ' = ' + sg(C0), '따라서 ' + oN + '은 ' + F_(sg(ox)) + ' = ' + (pv(F0, ox) ? sg(pv(F0, ox)) + ' + ' + pn(C0) : sg(C0)) + ' = ' + sg(val)] };
+  });
+  add('C5', 'pwint', 3, function () {
+    var c0 = ri(-2, 3), r1 = pick([-4, -2, 2]), a0 = 3 + c0 - r1, A = v('a'), L = '3' + X + sup(2) + sc_(c0), Rr = co(r1) + X + ' + ' + A, I1 = 1 + c0, I2 = 3 * r1 / 2 + a0, val = I1 + I2, R0 = [a0, r1];
+    return { q: '함수 ' + F_(X) + ' = ' + cases([[L, '(' + X + ' ≤ 1)'], [Rr, '(' + X + ' &gt; 1)']]) + ' 가 모든 실수 ' + X + ' 에서 연속일 때, ' + intg(0, 2, F_(X)) + ' 의 값은? (단, ' + A + ' 는 상수)', a: String(val), p: { c0: c0, r1: r1 },
+      hint: '먼저 ' + X + ' = 1 에서 두 식의 값이 같다는 것으로 ' + A + ' 를 구해. 정적분은 ' + X + ' = 1 에서 구간을 나눠서 각각 계산해.',
+      sol: [F_(X) + ' 가 ' + X + ' = 1 에서 연속이므로 ' + sg(3 + c0) + ' = ' + sg(r1) + ' + ' + A + ' 에서 ' + A + ' = ' + sg(a0), intg(0, 2, F_(X)) + ' = ' + intg(0, 1, par(L)) + ' + ' + intg(1, 2, pob(R0)), intg(0, 1, par(L)) + ' = ' + ev(poly([0, c0, 0, 1]), 0, 1) + ' = ' + sg(I1), intg(1, 2, pob(R0)) + ' = ' + ev(poly([0, a0, r1 / 2]), 1, 2) + ' = ' + sg(I2), '따라서 구하는 값은 ' + sg(I1) + ' + ' + pn(I2) + ' = ' + sg(val)] };
+  });
+  add('C5', 'linsq', 3, function () {
+    var b = pick([1, 2, 3, -1, -2, -3]), A = v('a'), a0 = -2 * b, val = Q(b * b, 3), b2 = b * b, f2 = '{' + F_(X) + '}' + sup(2);
+    return { q: '일차함수 ' + F_(X) + ' = ' + A + X + sc_(b) + ' 에 대하여 ' + intg(0, 1, F_(X)) + ' = 0 일 때, ' + intg(0, 1, f2) + ' 의 값은? (단, ' + A + ' 는 상수)', a: qs(val), p: { b: b },
+      hint: '첫 조건을 계산해서 ' + A + ' 부터 구해. 그다음 ' + f2 + ' 을 전개해서 적분해.',
+      sol: [intg(0, 1, par(A + X + sc_(b))) + ' = ' + ev(fr(A, 2) + X + sup(2) + sx_(b), 0, 1) + ' = ' + fr(A, 2) + sc_(b) + ' = 0 에서 ' + A + ' = ' + sg(a0), f2 + ' = ' + par(poly([b, a0])) + sup(2) + ' = ' + poly([b2, 2 * a0 * b, 4 * b2]), intg(0, 1, par(poly([b2, 2 * a0 * b, 4 * b2]))) + ' = ' + ev(fq(Q(4 * b2, 3)) + X + sup(3) + ' ' + M + ' ' + 2 * b2 + X + sup(2) + ' + ' + co(b2) + X, 0, 1) + ' = ' + fq(Q(4 * b2, 3)) + ' ' + M + ' ' + 2 * b2 + ' + ' + b2 + ' = ' + fq(val)] };
+  });
+  add('C5', 'uplim', 3, function () {
+    var p = ri(0, 2), q = p + ri(1, 2), r = p - ri(1, 3), A = v('a'), s = p + q + r, t = p * q + q * r + r * p, f = [t, -2 * s, 3], F0 = [0, t, -s, 1], Fp = pv(F0, p);
+    return { q: intg(p, A, pob(f)) + ' = 0 일 때, 상수 ' + A + ' 의 값은? (단, ' + A + ' &gt; ' + p + ')', a: String(q), p: { p: p, q: q, r: r },
+      hint: '정적분을 계산하면 ' + A + ' 에 대한 삼차방정식이 돼. ' + A + ' = ' + p + ' 일 때 정적분이 0 이니까 ' + lf(p, A) + ' 가 인수야.',
+      sol: [intg(p, A, pob(f)) + ' = ' + ev(poly(F0), p, A) + ' = ' + poly(F0, A) + sc_(-Fp), '이 값이 0 이므로 ' + poly([-Fp, t, -s, 1], A) + ' = 0', A + ' = ' + p + ' 이면 위끝과 아래끝이 같아 정적분이 0 이므로 좌변은 ' + lf(p, A) + ' 를 인수로 가진다. 인수분해하면 ' + lf(p, A) + lf(q, A) + lf(r, A) + ' = 0', A + ' &gt; ' + p + ' 이므로 ' + A + ' = ' + q] };
+  });
+  add('C5', 'xtf', 3, function () {
+    var p = pick([2, -2]), k = ri(1, 3), a0 = -3 * p / 2, b0 = p * p * p / 2, A = v('a'), B = v('b'), val = b0 + 6 * k + 2 * a0, If = intg(sg(p), X, F_(Tt), 'd' + Tt), R1 = '3' + X + sup(2) + ' + 2' + A + X, rhs = X + sup(3) + ' + ' + A + X + sup(2) + ' + ' + B;
+    return { q: '다항함수 ' + F_(X) + ' 가 모든 실수 ' + X + ' 에 대하여 ' + intg(sg(p), X, '(' + X + ' ' + M + ' ' + Tt + ')' + F_(Tt), 'd' + Tt) + ' = ' + rhs + ' 를 만족시킬 때, ' + B + ' + ' + F_(k) + ' 의 값은? (단, ' + A + ', ' + B + ' 는 상수)', a: String(val), p: { p: p, k: k },
+      hint: '좌변을 ' + X + If + ' ' + M + ' ' + intg(sg(p), X, Tt + F_(Tt), 'd' + Tt) + ' 로 나눠 쓰고 양변을 ' + X + ' 에 대하여 미분해. 그리고 ' + X + ' = ' + sg(p) + ' 를 넣으면 정적분이 0 이 돼.',
+      sol: ['주어진 식에 ' + X + ' = ' + sg(p) + ' 를 넣으면 좌변이 0 이므로 ' + sg(p * p * p) + ' + ' + co(p * p) + A + ' + ' + B + ' = 0 ……①', '좌변은 ' + X + If + ' ' + M + ' ' + intg(sg(p), X, Tt + F_(Tt), 'd' + Tt) + ' 이므로 양변을 ' + X + ' 에 대하여 미분하면 ' + If + ' + ' + X + F_(X) + ' ' + M + ' ' + X + F_(X) + ' = ' + R1 + ', 곧 ' + If + ' = ' + R1 + ' ……②',
+        '②에 ' + X + ' = ' + sg(p) + ' 를 넣으면 0 = ' + 3 * p * p + ' + ' + co(2 * p) + A + ' 에서 ' + A + ' = ' + sg(a0) + ' 이고, ①에서 ' + B + ' = ' + sg(b0), '②의 양변을 다시 ' + X + ' 에 대하여 미분하면 ' + F_(X) + ' = 6' + X + ' + 2' + A + ' = ' + poly([2 * a0, 6]), '따라서 ' + B + ' + ' + F_(k) + ' = ' + sg(b0) + ' + ' + pn(6 * k + 2 * a0) + ' = ' + sg(val)] };
+  });
+  add('C5', 'linxf', 3, function () {
+    var a0 = pick([6, -6, 12]), b0 = 2 * ri(-2, 2), pq = a0 / 2 + b0, qq = a0 / 3 + b0 / 2, A = v('a'), B = v('b');
+    return { q: '일차함수 ' + F_(X) + ' 가 ' + intg(0, 1, F_(X)) + ' = ' + sg(pq) + ', ' + intg(0, 1, X + F_(X)) + ' = ' + sg(qq) + ' 를 만족시킬 때, ' + F_(1) + ' 의 값은?', a: String(a0 + b0), p: { pq: pq, qq: qq },
+      hint: F_(X) + ' = ' + A + X + ' + ' + B + ' 로 놓고 두 정적분을 ' + A + ', ' + B + ' 로 계산해. 식이 2개 나오니까 연립해서 풀어.',
+      sol: [F_(X) + ' = ' + A + X + ' + ' + B + ' (' + A + ' ≠ 0) 라 하면 ' + intg(0, 1, '(' + A + X + ' + ' + B + ')') + ' = ' + fr(A, 2) + ' + ' + B + ' = ' + sg(pq) + ' ……①', intg(0, 1, '(' + A + X + sup(2) + ' + ' + B + X + ')') + ' = ' + fr(A, 3) + ' + ' + fr(B, 2) + ' = ' + sg(qq) + ' ……②', '①, ②를 연립하여 풀면 ' + A + ' = ' + sg(a0) + ', ' + B + ' = ' + sg(b0), '따라서 ' + F_(X) + ' = ' + poly([b0, a0]) + ' 이고 ' + F_(1) + ' = ' + sg(a0 + b0)] };
+  });
+  add('C5', 'fplim', 3, function () {
+    var a0 = nz(-3, 4), r = pick([1, 2, 3, -1]), m = 2 * r - 2 * a0, C0 = a0 * r - r * r, k = pick([0, r + 1]), val = k * k - a0 * k + C0, A = v('a'), Cc = v('C'), lm = function (s) { return lim(X + '→' + sg(r), s); }, d = poly([-r, 1]), rhs = A + sc_(m);
+    return { q: '다항함수 ' + F_(X) + ' 에 대하여 ' + Fd(X) + ' = 2' + X + ' ' + M + ' ' + A + ', ' + lm(fr(F_(X), d)) + ' = ' + rhs + ' 일 때, ' + F_(k) + ' 의 값은? (단, ' + A + ' 는 상수)', a: String(val), p: { a0: a0, r: r, k: k },
+      hint: '(분모) → 0 이고 극한값이 있으니까 ' + F_(sg(r)) + ' = 0 이야. 그러면 주어진 극한은 ' + Fd(sg(r)) + ' 와 같아.',
+      sol: [X + ' → ' + sg(r) + ' 일 때 (분모) → 0 이고 극한값이 있으므로 (분자) → 0, 곧 ' + F_(sg(r)) + ' = 0', lm(fr(F_(X), d)) + ' = ' + lm(fr(F_(X) + ' ' + M + ' ' + F_(sg(r)), d)) + ' = ' + Fd(sg(r)) + ' 이므로 ' + sg(2 * r) + ' ' + M + ' ' + A + ' = ' + rhs + ' 에서 ' + A + ' = ' + sg(a0), F_(X) + ' = ∫' + pob([-a0, 2]) + ' d' + X + ' = ' + poly([0, -a0, 1]) + ' + ' + Cc + ' 이고 ' + F_(sg(r)) + ' = 0 에서 ' + Cc + ' = ' + sg(C0), '따라서 ' + F_(X) + ' = ' + poly([C0, -a0, 1]) + ' 이고 ' + F_(k) + ' = ' + sg(val)] };
+  });
+  add('C5', 'join3', 3, function () {
+    var iv = pick([[-2, 0, 3, 4], [-1, 1, 2, 5], [0, 1, 3, 4], [-3, -1, 0, 2]]), a = iv[0], b = iv[1], c = iv[2], d = iv[3], P = nz(-5, 6), Qv = nz(-5, 6), Rv = nz(-5, 6), I = function (x, y) { return intg(sg(x), sg(y), F_(X)); }, val = P - Qv - Rv;
+    return { q: '연속함수 ' + F_(X) + ' 에 대하여 ' + I(a, c) + ' = ' + sg(P) + ', ' + I(b, c) + ' = ' + sg(Qv) + ', ' + I(d, b) + ' = ' + sg(Rv) + ' 일 때, ' + I(a, d) + ' 의 값은?', a: String(val), p: { P: P, Q: Qv, R: Rv },
+      hint: sg(a) + ' 부터 ' + d + ' 까지를 ' + sg(b) + ' 에서 끊어. 위끝과 아래끝을 바꾸면 부호가 바뀌는 것도 써.',
+      sol: [I(a, b) + ' = ' + I(a, c) + ' ' + M + ' ' + I(b, c) + ' = ' + sg(P) + ' ' + M + ' ' + pn(Qv) + ' = ' + sg(P - Qv), I(b, d) + ' = ' + M + I(d, b) + ' = ' + sg(-Rv), '따라서 ' + I(a, d) + ' = ' + I(a, b) + ' + ' + I(b, d) + ' = ' + sg(P - Qv) + ' + ' + pn(-Rv) + ' = ' + sg(val)] };
+  });
+  add('C5', 'intdlim', 3, function () {
+    var g = [ri(-3, 3), nz(-3, 3), ri(1, 2)], r = pick([1, 2, 3, -1]), h = v('h'), gr = pv(g, r), lm = function (s) { return lim(h + '→0', s); }, fa = F_(sg(r) + ' + ' + h), fb = F_(sg(r) + ' ' + M + ' ' + h), fr0 = F_(sg(r));
+    return { q: '함수 ' + F_(X) + ' = ∫' + pob(g) + ' d' + X + ' 에 대하여 ' + lm(fr(fa + ' ' + M + ' ' + fb, h)) + ' 의 값은?', a: String(2 * gr), p: { g: g, r: r },
+      hint: F_(X) + ' 는 부정적분이니까 미분하면 ' + Fd(X) + ' = ' + poly(g) + ' 야. 분자에 ' + fr0 + ' 를 빼고 더해서 미분계수의 정의 모양 2개로 나눠.',
+      sol: [F_(X) + ' 는 ' + poly(g) + ' 의 부정적분이므로 ' + Fd(X) + ' = ' + poly(g), fr(fa + ' ' + M + ' ' + fb, h) + ' = ' + fr(fa + ' ' + M + ' ' + fr0, h) + ' + ' + fr(fb + ' ' + M + ' ' + fr0, M + h), h + ' → 0 일 때 두 식은 모두 ' + Fd(sg(r)) + ' 에 한없이 가까워지므로 구하는 값은 2' + Fd(sg(r)), Fd(sg(r)) + ' = ' + psub(g, r) + ' = ' + sg(gr) + ' 이므로 구하는 값은 2 × ' + pn(gr) + ' = ' + sg(2 * gr)] };
+  });
+  add('C6', 'invint', 3, function () {
+    var c = ri(1, 3), a = ri(1, 3), top = a * a + c, g = v('g') + '(' + X + ')', Y = v('y'), I1 = intg(0, a, F_(X)), I2 = intg(c, top, g);
+    return { q: '함수 ' + F_(X) + ' = ' + X + sup(2) + ' + ' + c + ' (' + X + ' ≥ 0) 의 역함수를 ' + g + ' 라 할 때, ' + I1 + ' + ' + I2 + ' 의 값은?', a: String(a * top), p: { c: c, a: a },
+      hint: '역함수를 직접 적분하지 마. ' + Y + ' = ' + g + ' 의 그래프는 ' + Y + ' = ' + F_(X) + ' 의 그래프를 직선 ' + Y + ' = ' + X + ' 에 대하여 대칭이동한 거야. 두 정적분을 넓이로 보고 한 그림에 모아.',
+      sol: [F_(0) + ' = ' + c + ', ' + F_(a) + ' = ' + top + ' 이고 ' + F_(X) + ' 는 ' + X + ' ≥ 0 에서 증가한다.', Y + ' = ' + g + ' 의 그래프는 ' + Y + ' = ' + F_(X) + ' 의 그래프와 직선 ' + Y + ' = ' + X + ' 에 대하여 대칭이다. 그러므로 ' + I2 + ' 는 곡선 ' + Y + ' = ' + F_(X) + ' 와 ' + Y + '축 및 두 직선 ' + Y + ' = ' + c + ', ' + Y + ' = ' + top + ' 으로 둘러싸인 부분의 넓이와 같다.',
+        I1 + ' 는 곡선 ' + Y + ' = ' + F_(X) + ' 와 ' + X + '축 및 두 직선 ' + X + ' = 0, ' + X + ' = ' + a + ' 로 둘러싸인 부분의 넓이이다. 두 부분을 합치면 가로의 길이가 ' + a + ', 세로의 길이가 ' + top + ' 인 직사각형이 된다.', '따라서 구하는 값은 ' + a + ' × ' + top + ' = ' + a * top] };
+  });
+  add('C6', 'areak', 3, function () {
+    var p = ri(1, 2), a = ri(1, 3), S = p * p * p * p + a * a * a * a, A = v('a'), Y = v('y'), f = '4' + X + sup(3);
+    return { q: '곡선 ' + Y + ' = ' + f + ' 과 ' + X + '축 및 두 직선 ' + X + ' = ' + M + p + ', ' + X + ' = ' + A + ' 로 둘러싸인 부분의 넓이가 ' + S + ' 일 때, 양수 ' + A + ' 의 값은?', a: String(a), p: { p: p, S: S },
+      hint: X + ' &lt; 0 에서는 곡선이 ' + X + '축의 아래쪽에 있어. ' + X + ' = 0 에서 구간을 나눠서 넓이를 따로 구해.',
+      sol: [M + p + ' ≤ ' + X + ' ≤ 0 에서 ' + f + ' ≤ 0, 0 ≤ ' + X + ' ≤ ' + A + ' 에서 ' + f + ' ≥ 0 이므로 넓이는 ' + intg(M + p, 0, '(' + M + f + ')') + ' + ' + intg(0, A, f), intg(M + p, 0, '(' + M + f + ')') + ' = ' + ev(M + X + sup(4), M + p, 0) + ' = ' + p * p * p * p + ', ' + intg(0, A, f) + ' = ' + ev(X + sup(4), 0, A) + ' = ' + A + sup(4), p * p * p * p + ' + ' + A + sup(4) + ' = ' + S + ' 에서 ' + A + sup(4) + ' = ' + a * a * a * a, A + ' &gt; 0 이므로 ' + A + ' = ' + a] };
+  });
+  add('C6', 'tanarea', 3, function () {
+    var t = pick([1, 2, -1, -2]), c = ri(0, 4), y0 = 3 * t * t + c, Y = v('y'), cur = '3' + X + sup(2) + sc_(c), tan = poly([c - 3 * t * t, 6 * t]), lo = Math.min(0, t), hi = Math.max(0, t), val = Math.abs(t * t * t), dif = poly([3 * t * t, -6 * t, 3]);
+    return { q: '곡선 ' + Y + ' = ' + cur + ' 위의 점 (' + sg(t) + ', ' + y0 + ') 에서의 접선과 이 곡선 및 ' + Y + '축으로 둘러싸인 부분의 넓이는?', a: String(val), p: { t: t, c: c },
+      hint: '접선의 방정식을 구한 다음 (곡선의 식) ' + M + ' (접선의 식) 을 ' + Y + '축에서 접점까지 적분해. 빼고 나면 완전제곱식이 돼.',
+      sol: [Y + '′ = 6' + X + ' 이므로 접선의 기울기는 ' + sg(6 * t) + ' 이고 접선의 방정식은 ' + Y + ' = ' + tan, '(곡선의 식) ' + M + ' (접선의 식) = ' + dif + ' = 3' + lf(t) + sup(2) + ' ≥ 0 이므로 곡선은 접선의 위쪽에 있고 접점에서만 만난다.', '구하는 넓이는 ' + intg(sg(lo), sg(hi), par(dif)) + ' = ' + ev(poly([0, 3 * t * t, -3 * t, 1]), sg(lo), sg(hi)) + ' = ' + val] };
+  });
+  add('C6', 'twoa', 3, function () {
+    var a = ri(1, 4), S = Q(a * a * a, 3), A = v('a'), Y = v('y'), c1 = X + sup(2) + ' ' + M + ' ' + A + X, c2 = A + X + ' ' + M + ' ' + X + sup(2), dif = '2' + A + X + ' ' + M + ' 2' + X + sup(2);
+    return { q: '두 곡선 ' + Y + ' = ' + c1 + ', ' + Y + ' = ' + c2 + ' 로 둘러싸인 부분의 넓이가 ' + fq(S) + ' 일 때, 양수 ' + A + ' 의 값은?', a: String(a), p: { a: a },
+      hint: '두 곡선이 만나는 점의 ' + X + '좌표부터 구해. 그 사이에서 위쪽 식에서 아래쪽 식을 빼서 적분하면 넓이가 ' + A + ' 로 나와.',
+      sol: [c1 + ' = ' + c2 + ' 에서 2' + X + '(' + X + ' ' + M + ' ' + A + ') = 0 이므로 두 곡선은 ' + X + ' = 0, ' + X + ' = ' + A + ' 에서 만난다.', '0 ≤ ' + X + ' ≤ ' + A + ' 에서 ' + c2 + ' ≥ ' + c1 + ' 이므로 넓이는 ' + intg(0, A, '(' + dif + ')') + ' = ' + ev(A + X + sup(2) + ' ' + M + ' ' + fr(2, 3) + X + sup(3), 0, A) + ' = ' + A + sup(3) + ' ' + M + ' ' + fr(2, 3) + A + sup(3) + ' = ' + fr(1, 3) + A + sup(3), fr(1, 3) + A + sup(3) + ' = ' + fq(S) + ' 에서 ' + A + sup(3) + ' = ' + a * a * a + ' 이므로 ' + A + ' = ' + a] };
+  });
+  add('C6', 'invarea', 3, function () {
+    var pq = pick([[1, 3], [1, 5], [2, 4], [0, 4], [2, 6], [1, 6], [0, 3]]), p = pq[0], q = pq[1], tri = Q(q * q - p * p, 2), gap = ri(1, 6), I = Q(tri.n * (2 / tri.d) + 2 * gap, 2), g = v('g') + '(' + X + ')', Y = v('y'), If = intg(p, q, F_(X)), Ix = intg(p, q, X);
+    return { q: X + ' ≥ 0 에서 증가하는 연속함수 ' + F_(X) + ' 의 역함수를 ' + g + ' 라 하자. 두 곡선 ' + Y + ' = ' + F_(X) + ', ' + Y + ' = ' + g + ' 가 두 점 (' + p + ', ' + p + '), (' + q + ', ' + q + ') 에서만 만나고 ' + If + ' = ' + fq(I) + ' 일 때, 두 곡선으로 둘러싸인 부분의 넓이는? (단, ' + p + ' ≤ ' + X + ' ≤ ' + q + ' 에서 ' + F_(X) + ' ≥ ' + X + ')', a: String(2 * gap), p: { p: p, q: q, gap: gap },
+      hint: '두 곡선은 직선 ' + Y + ' = ' + X + ' 에 대하여 대칭이야. 곡선 ' + Y + ' = ' + F_(X) + ' 와 직선 ' + Y + ' = ' + X + ' 사이의 넓이를 구해서 2배 하면 돼.',
+      sol: ['두 곡선 ' + Y + ' = ' + F_(X) + ', ' + Y + ' = ' + g + ' 는 직선 ' + Y + ' = ' + X + ' 에 대하여 대칭이므로 구하는 넓이는 곡선 ' + Y + ' = ' + F_(X) + ' 와 직선 ' + Y + ' = ' + X + ' 로 둘러싸인 부분의 넓이의 2배이다.', Ix + ' = ' + ev(fr(1, 2) + X + sup(2), p, q) + ' = ' + fq(tri), '곡선 ' + Y + ' = ' + F_(X) + ' 와 직선 ' + Y + ' = ' + X + ' 로 둘러싸인 부분의 넓이는 ' + intg(p, q, '{' + F_(X) + ' ' + M + ' ' + X + '}') + ' = ' + fq(I) + ' ' + M + ' ' + fq(tri) + ' = ' + gap, '따라서 구하는 넓이는 2 × ' + gap + ' = ' + 2 * gap] };
+  });
+  add('C6', 'linex', 3, function () {
+    var k = ri(1, 2), b = nz(-2, 3), c = ri(-2, 3), side = pick([1, -1]), e = k + 1, Y = v('y'), cur = poly([c + 3 * k * k, b, -3]), line = poly([c, b]), A1 = e * e * e - k * k * k - 3 * k * k, A2 = 4 * k * k * k, dif = poly([3 * k * k, 0, -3]), neg = poly([-3 * k * k, 0, 3]);
+    var lo1 = side > 0 ? k : -e, hi1 = side > 0 ? e : -k;
+    return { q: '곡선 ' + Y + ' = ' + cur + ' 및 두 직선 ' + Y + ' = ' + line + ', ' + X + ' = ' + sg(side * e) + ' 로 둘러싸인 부분의 넓이는?', a: String(A1 + A2), p: { k: k, side: side },
+      hint: '곡선과 직선 ' + Y + ' = ' + line + ' 가 만나는 점부터 구해. 그 점을 지나면 위아래가 바뀌니까 구간을 나눠서 적분해.',
+      sol: [cur + ' = ' + line + ' 에서 ' + dif + ' = 0 이므로 곡선과 직선은 ' + X + ' = ' + M + k + ', ' + X + ' = ' + k + ' 에서 만난다.', M + k + ' ≤ ' + X + ' ≤ ' + k + ' 에서는 곡선이 위쪽에 있고 그 넓이는 ' + intg(M + k, k, par(dif)) + ' = ' + ev(poly([0, 3 * k * k, 0, -1]), M + k, k) + ' = ' + A2, sg(lo1) + ' ≤ ' + X + ' ≤ ' + sg(hi1) + ' 에서는 직선이 위쪽에 있고 그 넓이는 ' + intg(sg(lo1), sg(hi1), par(neg)) + ' = ' + ev(poly([0, -3 * k * k, 0, 1]), sg(lo1), sg(hi1)) + ' = ' + A1, '따라서 구하는 넓이는 ' + A2 + ' + ' + A1 + ' = ' + (A1 + A2)] };
+  });
+  add('C6', 'eqcub', 3, function () {
+    var c = pick([2, 4]), A = v('a'), Y = v('y'), cur = X + sup(3) + ' ' + M + ' (' + A + ' + ' + c + ')' + X + sup(2) + ' + ' + c + A + X, c3 = c * c * c, c4 = c3 * c;
+    return { q: '곡선 ' + Y + ' = ' + cur + ' 와 ' + X + '축으로 둘러싸인 두 부분의 넓이가 서로 같을 때, 상수 ' + A + ' 의 값은? (단, 0 &lt; ' + A + ' &lt; ' + c + ')', a: String(c / 2), p: { c: c },
+      hint: X + '축 위쪽의 넓이와 아래쪽의 넓이가 같으면 처음부터 끝까지 한 번에 적분한 값이 0 이야.',
+      sol: [cur + ' = ' + X + '(' + X + ' ' + M + ' ' + A + ')' + lf(c) + ' 이므로 곡선은 ' + X + '축과 ' + X + ' = 0, ' + X + ' = ' + A + ', ' + X + ' = ' + c + ' 에서 만난다.', '0 ≤ ' + X + ' ≤ ' + A + ' 에서는 곡선이 ' + X + '축의 위쪽에, ' + A + ' ≤ ' + X + ' ≤ ' + c + ' 에서는 아래쪽에 있다. 두 넓이가 같으므로 ' + intg(0, c, '{' + cur + '}') + ' = 0',
+        ev(fr(1, 4) + X + sup(4) + ' ' + M + ' ' + fr(A + ' + ' + c, 3) + X + sup(3) + ' + ' + fq(Q(c, 2)) + A + X + sup(2), 0, c) + ' = ' + c4 / 4 + ' ' + M + ' ' + fr(c3 + '(' + A + ' + ' + c + ')', 3) + ' + ' + c3 / 2 + A + ' = 0', '양변에 3 을 곱해 정리하면 ' + c3 / 2 + A + ' = ' + c4 / 4 + ' 이므로 ' + A + ' = ' + c / 2] };
+  });
+  add('C6', 'rettime', 2, function () {
+    var c = ri(2, 6), sgn = pick([1, -1]), t = Tt, vs = sgn > 0 ? '3' + t + sup(2) + ' ' + M + ' ' + 2 * c + t : M + '3' + t + sup(2) + ' + ' + 2 * c + t, xs = sgn > 0 ? t + sup(3) + ' ' + M + ' ' + c + t + sup(2) : M + t + sup(3) + ' + ' + c + t + sup(2);
+    return { q: '원점을 출발하여 수직선 위를 움직이는 점 P 의 시각 ' + t + ' (' + t + ' ≥ 0) 에서의 속도가 ' + v('v') + '(' + t + ') = ' + vs + ' 일 때, 점 P 가 출발한 뒤 다시 원점으로 돌아오는 시각은?', a: String(c), p: { c: c, sgn: sgn },
+      hint: '속도를 0 부터 ' + t + ' 까지 적분하면 시각 ' + t + ' 에서의 위치야. 위치가 다시 0 이 되는 시각을 찾아.',
+      sol: ['원점을 출발했으므로 시각 ' + t + ' 에서의 위치는 ' + intg(0, t, par(sgn > 0 ? '3' + v('s') + sup(2) + ' ' + M + ' ' + 2 * c + v('s') : M + '3' + v('s') + sup(2) + ' + ' + 2 * c + v('s')), 'd' + v('s')) + ' = ' + xs, xs + ' = 0 에서 ' + (sgn > 0 ? '' : M) + t + sup(2) + '(' + t + ' ' + M + ' ' + c + ') = 0', t + ' &gt; 0 이므로 ' + t + ' = ' + c] };
+  });
+  add('C6', 'meet', 3, function () {
+    var p = ri(1, 3), q = ri(1, 3), t = Tt, vP = '3' + t + sup(2) + ' ' + M + ' ' + 2 * p + t, vQ = 2 * q + t, xP = t + sup(3) + ' ' + M + ' ' + co(p) + t + sup(2), xQ = co(q) + t + sup(2), T = p + q, vp = v('v') + '<sub>P</sub>(' + t + ')', vq = v('v') + '<sub>Q</sub>(' + t + ')';
+    return { q: '원점을 동시에 출발하여 수직선 위를 움직이는 두 점 P, Q 의 시각 ' + t + ' (' + t + ' ≥ 0) 에서의 속도가 각각 ' + vp + ' = ' + vP + ', ' + vq + ' = ' + vQ + ' 일 때, 두 점 P, Q 가 출발한 뒤 다시 만나는 시각은?', a: String(T), p: { p: p, q: q },
+      hint: '속도를 적분해서 두 점의 위치를 각각 구해. 다시 만난다는 건 두 위치가 같다는 거야.',
+      sol: ['두 점 모두 원점을 출발했으므로 시각 ' + t + ' 에서의 위치는 점 P 가 ' + xP + ', 점 Q 가 ' + xQ, '두 위치가 같을 때 만나므로 ' + xP + ' = ' + xQ + ' 에서 ' + t + sup(3) + ' ' + M + ' ' + T + t + sup(2) + ' = 0, ' + t + sup(2) + '(' + t + ' ' + M + ' ' + T + ') = 0', t + ' &gt; 0 이므로 ' + t + ' = ' + T] };
+  });
+  add('C6', 'cubic3', 3, function () {
+    var k = pick([1, 4]), p = ri(1, 2), Y = v('y'), f = [0, -k * p * p, 0, k], cur = poly(f), half = Q(k * p * p * p * p, 4), val = Q(k * p * p * p * p, 2), F0 = (k === 1 ? fr(1, 4) : '') + X + sup(4) + ' ' + M + ' ' + fq(Q(k * p * p, 2)) + X + sup(2);
+    return { q: '곡선 ' + Y + ' = ' + cur + ' 와 ' + X + '축으로 둘러싸인 부분의 넓이는?', a: qs(val), p: { k: k, p: p },
+      hint: '인수분해해서 ' + X + '축과 만나는 점 3개를 구해. 가운데 점을 지나면 곡선이 ' + X + '축의 위아래로 바뀌니까 구간을 나눠.',
+      sol: [cur + ' = ' + co(k) + X + lf(-p) + lf(p) + ' 이므로 곡선은 ' + X + '축과 ' + X + ' = ' + M + p + ', 0, ' + p + ' 에서 만난다.', M + p + ' ≤ ' + X + ' ≤ 0 에서 ' + Y + ' ≥ 0, 0 ≤ ' + X + ' ≤ ' + p + ' 에서 ' + Y + ' ≤ 0 이다.', intg(M + p, 0, par(cur)) + ' = ' + ev(F0, M + p, 0) + ' = ' + fq(half), '곡선이 원점에 대하여 대칭이므로 ' + X + '축 아래쪽 부분의 넓이도 ' + fq(half) + ' 이다. 따라서 구하는 넓이는 2 × ' + fq(half) + ' = ' + fq(val)] };
+  });
+  add('C6', 'upthrow', 3, function () {
+    var a = pick([20, 30, 40]), t0 = a / 10, T = t0 + ri(1, 2), up = a * a / 20, dn = 5 * (T - t0) * (T - t0), t = Tt, m = '<span class="up">m</span>', vs = a + ' ' + M + ' 10' + t;
+    return { q: '지면에서 똑바로 위로 쏘아 올린 물체의 ' + t + '초 후의 속도를 초속 ' + v('v') + '(' + t + ') ' + m + ' 라 하면 ' + v('v') + '(' + t + ') = ' + vs + ' 이다. 쏘아 올린 뒤 ' + T + '초 동안 이 물체가 움직인 거리는 몇 ' + m + ' 인가?', a: String(up + dn), p: { a: a, T: T },
+      hint: '속도가 0 이 되는 시각에 물체가 가장 높은 곳에 있어. 그 앞은 올라간 거리, 그 뒤는 내려온 거리니까 따로 구해서 더해.',
+      sol: [v('v') + '(' + t + ') = 0 에서 ' + t + ' = ' + t0 + ' 이다. 0 ≤ ' + t + ' ≤ ' + t0 + ' 에서 ' + v('v') + '(' + t + ') ≥ 0, ' + t0 + ' ≤ ' + t + ' ≤ ' + T + ' 에서 ' + v('v') + '(' + t + ') ≤ 0', '올라간 거리는 ' + intg(0, t0, par(vs), 'd' + t) + ' = ' + ev(a + t + ' ' + M + ' 5' + t + sup(2), 0, t0) + ' = ' + up, '내려온 거리는 ' + intg(t0, T, '(10' + t + ' ' + M + ' ' + a + ')', 'd' + t) + ' = ' + ev('5' + t + sup(2) + ' ' + M + ' ' + a + t, t0, T) + ' = ' + dn, '따라서 움직인 거리는 ' + up + ' + ' + dn + ' = ' + (up + dn) + ' (' + m + ')'] };
+  });
   // C6
   add('C6', 'disp', 1, function () {
     var a = pick([1, 1, 2, -1]), b = ri(-3, 4), T = ri(1, 3), c = [b, 2 * a], val = a * T * T + b * T, vt = v('v') + '(' + Tt + ')';
