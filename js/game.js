@@ -1916,7 +1916,7 @@
     return cm.intro.concat(k >= 0 ? c.intro.slice(k) : []);
   }
   function nodeList() { if (S.ch <= 14) return NODE_KINDS; if (S.ch === 15) return RIVAL_KINDS; return FINAL_KINDS; }
-  function chip() { return S.ch <= 14 ? '챕터 ' + S.ch + ' · ' + chapterChar(S.ch).title : S.ch === 15 ? '마지막 챕터 · 제자리 러닝머신' : '최종장 · 백지'; }
+  function chip() { return S.ch <= 14 ? '챕터 ' + S.ch + ' · ' + chapterChar(S.ch).title : S.ch === 15 ? (S.node > 2 ? '마지막 챕터 · 제자리 러닝머신' : '마지막 챕터') : '최종장 · 백지'; }
   function advance() { S.node++; var L = nodeList(), end = S.node >= L.length; if (end) { S.node = 0; S.ch++; } save(); if (end) cloudLater(true); }
   function runNode() {
     SND.unlock();
@@ -2107,9 +2107,9 @@
     var jobs = [], me = { walk: 'krwnb', come: 'h', last: 'hn' }[k], rv = { walk: 'hnk' }[k], ex = {};
     if (me) jobs.push(TWK.sprite('me', stand(S.av, 0), me, '#ffffff')); if (k === 'walk') jobs.push(TWK.sprite('sit', sitPic(S.av), 'kr', '#ffffff')); if (rv) jobs.push(TWK.sprite('rv', stand(rival(), 0), rv, colorOf(rival())));
     if (k === 'walk') { ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id, 0), 'kn', colorOf(id))); }); jobs.push(TWK.sprite('bk', backPic(S.av), 'nb', '#ffffff')); }   // bk: 걷는 뒷모습. 제 색은 지금의 나, 푸른빛은 처음의 나
-    if (k === 'roof') EX.truth.seats.forEach(function (q) { var id = whoId(q[0]); jobs.push(TWK.sprite(q[0], stand(id), 's', q[0] === 'me' ? '#ffffff' : colorOf(id))); });   // 의자에 앉은 뒷모습(윤곽의 윗몸). 지금 입고 있는 옷으로
-    if (k === 'end') {   // 여는 영상을 되비추는 끝: 지금 입고 있는 옷, 얼굴이 보이는 쪽
-      jobs.push(TWK.sprite('me', stand(S.av), 'rkn', '#ffffff'), TWK.sprite('sit', sitPic(S.av), 'kr', '#ffffff'), TWK.sprite('rv', stand(rival()), 'kn', colorOf(rival())), TWK.sprite('bk', backPic(S.av), 'n', '#ffffff'), TWK.sprite('bkr', backPic(rival()), 'n', colorOf(rival()))); ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id), 'kn', colorOf(id))); });
+    if (k === 'roof') EX.truth.seats.forEach(function (q) { var id = whoId(q[0]), cl = q[0] === 'me' ? '#ffffff' : colorOf(id); jobs.push(TWK.sprite(q[0], stand(id), 's', cl), TWK.sprite(q[0] + '_', sitPic(/^c(08|12|02|04|16)$/.test(id) ? 'c16' : 'c01'), 's', cl)); });   // 의자에 앉은 뒷모습: 윗몸은 지금 입고 있는 옷의 윤곽, 무릎 아래는 앉은 윤곽(치마·바지 두 가지)에서
+    if (k === 'end') {   // 여는 영상을 되비추는 끝: 얼굴이 보이는 쪽. 나와 라이벌은 뒷모습 그림(bk·bkr)이 교복뿐이라 앞모습도 교복으로 맞춘다(2027-01-02 민우 "옷차림이 뒤돌았을 때 달라져"). 친구들은 지금 입고 있는 옷
+      jobs.push(TWK.sprite('me', stand(S.av, 0), 'rkn', '#ffffff'), TWK.sprite('sit', sitPic(S.av), 'kr', '#ffffff'), TWK.sprite('rv', stand(rival(), 0), 'kn', colorOf(rival())), TWK.sprite('bk', backPic(S.av), 'n', '#ffffff'), TWK.sprite('bkr', backPic(rival()), 'n', colorOf(rival()))); ids.forEach(function (id) { jobs.push(TWK.sprite(id, stand(id), 'kn', colorOf(id))); });
     }
     if (k === 'roof' || k === 'end') jobs.push(TWK.load(truthPic()).then(function (m) { ex.pic = m; }));
     if (k === 'walk') { ex.mon = {}; ids.forEach(function (id) { jobs.push(TWK.load(monSrc(id)).then(function (m) { ex.mon[id] = m; })); }); jobs.push(TWK.load(BGs.draw('class')).then(function (m) { ex.cls = m; })); }
@@ -2185,7 +2185,7 @@
     show('hub'); tune('hub'); daily(); bondFlush();
     var L = nodeList(), c, bg, img, title, theme, pred = '', no;
     if (S.ch <= 14) { c = chapterChar(S.ch); bg = LOC[c.id]; img = stand(c.id); title = c.title; theme = c.theme; no = '챕터 ' + S.ch + ' / 15 · ' + c.name; pred = EX.notes[c.id] ? EX.notes[c.id].date + '. ' + EX.notes[c.id].before : ''; }
-    else if (S.ch === 15) { c = rivalDef(); bg = 'class'; img = stand(c.id); title = c.title; theme = c.theme; no = '마지막 챕터 · ' + c.name; pred = '2027년 11월 17일. (이 장은 찢겨 나가고 없다.)'; }
+    else if (S.ch === 15) { c = rivalDef(); bg = 'class'; img = stand(c.id); title = S.node > 2 ? c.title : '이름 없는 문제'; theme = S.node > 2 ? c.theme : '노트에 이름이 없는 문제는 어떻게 보일까'; no = '마지막 챕터 · ' + c.name; pred = '2027년 11월 17일. (이 장은 찢겨 나가고 없다.)'; }
     else if (S.ch === 16) { bg = 'night'; img = stand(S.av); title = '백지'; theme = '나의 덮어 둔 문제'; no = '최종장'; pred = 'D-400'; }
     else if (truthOpen() && !S.tr) { bg = 'night'; img = stand(S.av); title = '찢겨 나간 한 장'; theme = '2027년 11월 17일, 수능 전날 밤'; no = '아직 펴지 않은 장'; pred = '누가 방문을 두드린다.'; }
     else { bg = 'gate'; img = stand(S.av); title = '끝까지 풀었다'; theme = '이야기를 모두 마쳤습니다. 탑과 오답노트로 실력을 다듬어요.'; no = '엔딩'; pred = '2027년 11월 17일. 이번에는, 끝까지 풀었다.'; }
