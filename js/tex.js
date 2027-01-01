@@ -36,7 +36,7 @@
   // 분자·분모는 빗금에 붙어 있는 한 덩어리(수, 문자, 괄호 묶음, 근호, 지수)까지. 통째로 괄호 하나면 괄호를 벗긴다.
   var FRN = { i: 1, sup: 1, sub: 1 }, FRC = { fr: 1, rt: 1, up: 1 };
   function facNode(x) { return FRN[x.tag] === 1 || (x.tag === 'span' && FRC[cls(x)] === 1); }
-  function facCh(c) { return /[0-9A-Za-z∞πθαβσΔ°′'!]/.test(c); }
+  function facCh(c) { return /[0-9A-Za-z∞πθαβγσΔ°′'!]/.test(c); }
   function isSp(x) { return typeof x === 'string' && /\s/.test(x); }
   function isDig(x) { return typeof x === 'string' && /[0-9]/.test(x); }
   function fnAt(items, k) { var w = ''; for (var j = k; j < k + 3 && j < items.length; j++) w += typeof items[j] === 'string' ? items[j] : '#'; return /^(sin|cos|tan|log)$/.test(w) && !(typeof items[k + 3] === 'string' && /[A-Za-z]/.test(items[k + 3])) && !(k > 0 && typeof items[k - 1] === 'string' && /[A-Za-z]/.test(items[k - 1])); }
@@ -94,7 +94,7 @@
   var OPEN = { '(': ')', '[': ']', '{': '}' }, CLOSE = { ')': '(', ']': '[', '}': '{' };
   var FN = ['sin', 'cos', 'tan', 'log', 'lim', 'max', 'min'];
   var OPS = { '−': '-', '-': '-', '+': '+', '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', '≤': '\\le ', '≥': '\\ge ', '≠': '\\ne ', '<': '<', '>': '>', '→': '\\to ', '⇔': '\\Leftrightarrow ', '⇒': '\\Rightarrow ', '∪': '\\cup ', '∩': '\\cap ', '\u2208': '\\in ', '\u2209': '\\notin ', '\u2282': '\\subset ', '\u2261': '\\equiv ', '\u223D': '\\backsim ', '\u22A5': '\\perp ', '\u2225': '\\parallel ', '…': '\\cdots ', '±': '\\pm ', '∓': '\\mp ', '≈': '\\approx ', ',': ',', '/': '/', ':': ':', ';': ';' };
-  var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'σ': '\\sigma ', 'Π': '\\Pi ', 'Δ': '\\Delta ', '∅': '\\varnothing ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '{?}', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
+  var ATOM = { '∞': '\\infty ', 'π': '\\pi ', 'θ': '\\theta ', 'α': '\\alpha ', 'β': '\\beta ', 'γ': '\\gamma ', 'σ': '\\sigma ', 'Π': '\\Pi ', 'Δ': '\\Delta ', '∅': '\\varnothing ', '°': '^{\\circ}', '%': '\\%', '′': "'", "'": "'", '!': '!', '.': '.', '½': '\\frac{1}{2}', '∠': '\\angle ', '△': '\\triangle ', '?': '{?}', '&': '\\&', '#': '\\#', '$': '\\$', '_': '\\_', '"': "''", '*': '*', '~': '\\sim ', '∴': '\\therefore ' };
   function conv(items, o) {
     o = o || {}; items = slash(items);
     var out = [], st = [], eqs = [], i = 0, n = items.length, base = false, gap = true, ls = '', pre = false, ints = 0, trig = false, ridx = null, big = false, fnb = false, tb = -1, lb = false, nb = 0, bo = -1, bars = [];
@@ -219,7 +219,7 @@
     if (!trust) { if (cacheN++ > 600) { cache = {}; cacheN = 0; } cache[key] = h; }
     return h;
   }
-  var MATHY = /[A-Za-z0-9∞π√θαβσ∫ΣΠΔ∅]/;
+  var MATHY = /[A-Za-z0-9∞π√θαβγσ∫ΣΠΔ∅]/;
   function mathy(items) { return items.some(function (x) { return typeof x !== 'string' || MATHY.test(x); }); }
   function raw(items) { return items.map(function (x) { return typeof x === 'string' ? esc(x) : ser([x]); }).join(''); }
   // 짧은 수식과 거기에 바로 붙은 한글(3번, 2가지, 제3항)은 줄 끝에서 갈라지지 않게 한 묶음(.nbu.mxg)으로 싼다.

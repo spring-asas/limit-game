@@ -185,7 +185,7 @@
   function card(c, v) {
     if (v === undefined) v = v0(c);
     var h = '<div class="lc lc-' + c.k + '"><span class="lc-k">' + KN[c.k] + '</span><h3 class="lc-h">' + HX(c.h) + '</h3>';
-    if (c.q) h += '<div class="lc-q">' + HX(c.q) + '</div>' + (c.steps ? '<p class="lc-try">먼저 풀어 보고, 아래 단추로 한 줄씩 맞춰 보세요.</p>' : '');
+    if (c.q) h += '<div class="lc-q">' + HX(c.q, true) + '</div>' + (c.steps ? '<p class="lc-try">먼저 풀어 보고, 아래 단추로 한 줄씩 맞춰 보세요.</p>' : '');
     if (c.t0) h += paras(c.t0);
     if (c.f) h += '<div class="lc-fig">' + figOf(c, v) + '</div>';
     h += ctlHtml(c, v);

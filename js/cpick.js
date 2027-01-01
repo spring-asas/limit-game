@@ -26,8 +26,8 @@
     P6: 'em:1 ex:1 var:1 n:1 len:5 phat:- ci:- pe:6 csd:1 clen:5 ox1:1 ox2:4 ox3:-'
   };
   var TYPE = {
-    A1: 'pow:2 logsum:4 recip:- chg:5 rpow:2 exp:0 logdef:3 chain:5 comm:3 digits:- sym2:-',
-    A2: 'gexp:0 gloga:1 gexpq:0,2 glog:1,2 eq:3 max:0 ineq:4 logcnt:4,5 logeq:5 asym:2 logmax:1 subst:3 quadineq:4',
+    A1: 'pow:2 logsum:4 recip:- chg:5 rpow:2 exp:0 logdef:3 chain:5 comm:3 digits:- sym2:- recip3:0 logdom:3 ab2:4 frac2a:0 abk:2 logab:5 quadlog:5 apow:3,5 ex45:2 n64:1,2',
+    A2: 'gexp:0 gloga:1 gexpq:0,2 glog:1,2 eq:3 max:0 ineq:4 logcnt:4,5 logeq:5 asym:2 logmax:1 subst:3 quadineq:4 shiftm:2 quad1:0,2 invmeet:1 fire:1 mprod:0 allx:3 flog3:1 grow:4 invsym:1,2 sys2:4,5 maxa:0 fa:0',
     A3: 'gamp:4 gsin:4 gsum:- val:1 mm:4 sc:3 eqsum:- spv:1,2 sector:- quad:2 per:4 tanfr:3 sq:3 cnt:-',
     A4: 'sinr:1 R:0 cos:2 cosA:3 area:4 sinS:4 sinb:0 cosr:2 aR:1 ratio:1,3 sinsum:1 para:5 tri3:3,4 Sa:4',
     A5: 'ar1:1 dfind:1 ar2:1 sys:1 when:1 mid:2 sum:3 Smax:3 Sn2an:4 ge1:5 ge2:5 gmid:6 gesum:7 gsum:7',
