@@ -2850,7 +2850,7 @@
     if (Array.isArray(q.sol) && q.sol.length > 1) a.push('풀이의 첫 줄 ' + MX.sol([q.sol[0]]));
     return a;
   }
-  var MEMO_PG = [];   // 필기장의 장들(이번에 게임을 켠 동안 남는다. 앞 문제에서 쓴 장도 넘겨 볼 수 있다)
+  var MEMO_PG = [], MEMO_Q = null;   // 필기장의 장들(한 문제를 푸는 동안만 남는다. 문제가 바뀌면 빈 종이 한 장으로 돌아간다) · 지금 장들을 쓴 문제
   var MEMO_H = 0, MEMO_Z = 0;   // 필기장: 손으로 고른 종이 높이(0 = 알아서), 문제 줄여 보기 단계(0 · 1 · 2)
   function sheet(box, q, o) {
     var tag = o.tag || (TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n), wrongs = 0, done = false, won = false, hi = 0;
@@ -2939,8 +2939,9 @@
     /* 필기장: 문제지 아래쪽에 붙어 있는 종이. 손가락·펜·마우스로 쓴다. 종이는 제자리에 있고, 문제는 그 위에서 따로 밀어 볼 수 있다.
        종이 윗변의 손잡이를 끌면 높이가 바뀌고, 「문제 작게」로 문제를 줄여 볼 수 있다. 같은 문제 동안은 닫았다 열어도 쓴 것이 남는다. */
     var memo = null, mcv, mctx, mbg, strokes = [], mcur = null, mmode = 'pen', msc = null, pages = MEMO_PG, pi = 0;
-    /* 문제마다 새 장에서 시작한다. 앞에 쓴 장은 12장까지 남고 ◀ ▶ 로 넘겨 본다. */
-    if (!pages.length || pages[pages.length - 1].length) pages.push([]); while (pages.length > 12) pages.shift(); pi = pages.length - 1; strokes = pages[pi];
+    /* 문제가 바뀌면 필기장은 빈 종이 한 장으로 돌아간다(앞 문제에서 쓴 것은 남기지 않는다). 한 문제 안에서는 「+장」으로 12장까지 늘리고 ◀ ▶ 로 넘겨 본다.
+       같은 문제의 문제지를 다시 그릴 때에는 쓴 장이 그대로 남는다. */
+    var mq = String(o.qhtml || q.q || '') + '|' + q.a; if (MEMO_Q !== mq) { MEMO_Q = mq; pages.length = 0; } if (!pages.length) pages.push([]); pi = pages.length - 1; strokes = pages[pi];
     function mpg() { var g = memo && memo.querySelector('.mpg'); if (!g) return; g.querySelector('b').textContent = (pi + 1) + '/' + pages.length; g.querySelector('[data-m="pv"]').disabled = pi <= 0; var nx = g.querySelector('[data-m="nx"]'), last = pi >= pages.length - 1; nx.textContent = last ? '+장' : '▶'; nx.disabled = last && (!strokes.length || pages.length >= 12); }
     function mgo(k) {
       if (k < 0 || k > pages.length || k === pi) return; var h = memo.offsetHeight; strokes.h = h; if (k === pages.length) { if (!strokes.length || pages.length >= 12) return; pages.push([]); }

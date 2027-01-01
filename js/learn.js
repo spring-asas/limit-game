@@ -184,7 +184,9 @@
   function paras(a) { var h = '', open = false; a.forEach(function (p) { if (Array.isArray(p)) { if (open) { h += '</div>'; open = false; } h += boxHtml(p); } else { if (!open) { h += '<div class="lc-t">'; open = true; } h += '<p>' + HX(p) + '</p>'; } }); return h + (open ? '</div>' : ''); }
   function card(c, v) {
     if (v === undefined) v = v0(c);
-    var h = '<div class="lc lc-' + c.k + '"><span class="lc-k">' + KN[c.k] + '</span><h3 class="lc-h">' + HX(c.h) + '</h3>';
+    /* 제목이 「기본 · …」「고난도 · …」로 시작하면 수준은 제목에서 떼어 카드 종류 옆의 딱지로 보인다(제목과 한 줄로 읽히지 않게). */
+    var lv = /^(기본|고난도) · /.exec(c.h || ''), ch = lv ? c.h.slice(lv[0].length) : c.h;
+    var h = '<div class="lc lc-' + c.k + '"><span class="lc-k">' + KN[c.k] + '</span>' + (lv ? '<span class="lc-lv' + (lv[1] === '고난도' ? ' lc-lv2' : '') + '">' + lv[1] + '</span>' : '') + '<h3 class="lc-h">' + HX(ch) + '</h3>';
     if (c.q) h += '<div class="lc-q">' + HX(c.q, true) + '</div>' + (c.steps ? '<p class="lc-try">먼저 풀어 보고, 아래 단추로 한 줄씩 맞춰 보세요.</p>' : '');
     if (c.t0) h += paras(c.t0);
     if (c.f) h += '<div class="lc-fig">' + figOf(c, v) + '</div>';
