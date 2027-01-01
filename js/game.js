@@ -562,7 +562,7 @@
   var PNEED = 15;   // 주인공 옷 한 벌에 드는 점수(예전 10)
   function playerPoints() { return S.tf + 3 * S.duel.W; }
   /* 수능 기출로 여는 옷: 그 사람과 함께 3점 KNEED[0]문제를 맞히면 다섯째 옷, 4점 KNEED[1]문제를 맞히면 여섯째 옷. 나는 '혼자 풀기'로 센다. */
-  var KNEED = [5, 4], KBOND = [3, 7], KBHINT = [1, 2];   // 함께 맞혔을 때의 인연 [3점, 4점] · 힌트를 보고 맞혔을 때
+  var KNEED = [5, 4], KBOND = [3, 7], KBHINT = [1, 2], K2BOND = 1;   // 함께 맞혔을 때의 인연 [3점, 4점] · 힌트를 보고 맞혔을 때
   function kcount(id) { return S.kp[id] || [0, 0]; }
   function grantKiceOutfits(quiet) {
     var n = 0; Object.keys(S.kp).forEach(function (id) { if (id === rival()) return; var a = S.kp[id]; if (a[0] >= KNEED[0] && giveOutfit(id, 5, quiet)) n++; if (a[1] >= KNEED[1] && giveOutfit(id, 6, quiet)) n++; });
@@ -4528,7 +4528,7 @@
   /* 수능·평가원 모의평가·교육청 학력평가 문항을 그림 그대로 싣는다. 출처 갈래 x.g: s 수능 · m 평가원 모의평가 · e 교육청 학력평가 · v 기출 변형(글로 조판). (객관식은 선택지 줄을 잘라 내고 답을 숫자로 쓴다). 문항마다 힌트 셋과 풀이가 있다.
      기록 S.kc[id] = { s: 0 풀이를 봄 · 1 힌트 없이 맞힘 · 2 혼자 한 번에 맞힘 · 3 힌트를 보고 맞힘(개수·옷에 넣지 않고 따로 모아, 다음 날부터 다시 풀게 한다), d: 날짜 }.
      옷으로 세는 문항: 처음 맞힌 것, 또는 맞힌 지 7일이 지나 다시 맞힌 것. 풀이를 본 문항은 그날에는 다시 나오지 않는다. */
-  var KI = window.KICE || [], KBY = {}, KUN = {}; KI.forEach(function (x) { KBY[x.id] = x; KUN[x.u] = (KUN[x.u] || 0) | (x.p === 4 ? 2 : 1); });
+  var KI = window.KICE || [], KBY = {}, KUN = {}; KI.forEach(function (x) { KBY[x.id] = x; KUN[x.u] = (KUN[x.u] || 0) | (x.p === 4 ? 2 : x.p === 3 ? 1 : 4); });   /* 2점(비트 4)은 옷 개수·단계에 넣지 않는다: 분필 4, 경험치 20, 함께 맞히면 인연 K2BOND, 단계 기록은 2단계로(내가 정함) */
   function kgot(x) { var r = S.kc[x.id]; return !!r && (r.s === 1 || r.s === 2); }
   function khint(x) { var r = S.kc[x.id]; return !!r && r.s === 3; }
   function ksolved() { var n = 0; KI.forEach(function (x) { if (kgot(x)) n++; }); return n; }
@@ -4557,7 +4557,7 @@
   function kwarm() { var seen = {}; KI.forEach(function (x) { if (x.c && !seen[x.c]) { seen[x.c] = 1; kchunk(x.c); } }); }
   function kopt(x, o) {
     if (!x) return o;
-    o.tag = x.src + ' · ' + x.p + '점'; o.kq = x.w || 1; o.stage = x.p === 3 ? 4 : 5;
+    o.tag = x.src + ' · ' + x.p + '점'; o.kq = x.w || 1; o.stage = x.p === 2 ? 2 : x.p === 3 ? 4 : 5;
     if (x.t) o.qhtml = '<div class="kqs kqt" data-kid="' + x.id + '">' + ktext(x.t, x.fg) + '</div><div class="kqn">참고한 기출: ' + esc(x.ref) + ' <span class="nw">· 답은 숫자로 씁니다</span></div>';
     else o.qhtml = '<div class="kqs"><img data-kid="' + x.id + '" src="' + ksrc(x) + '" alt="' + esc(x.src) + '" width="' + x.w + '" height="' + x.h + '" style="width:min(100%,' + Math.round(x.w * .7) + 'px)"></div><div class="kqn">그림을 누르면 크게 볼 수 있습니다 · 답은 숫자로 씁니다</div>';
     o.hints = x.hs.map(function (h) { return MX.tex(MX.polx(h)); }); o.solHtml = MX.texs(MX.polx(x.s));
@@ -4582,21 +4582,21 @@
     if (KSEL.g && !KI.some(function (x) { return x.p === KSEL.p && khard(x) && x.g === KSEL.g; })) KSEL.g = '';
     var inSel = function (x) { return x.p === KSEL.p && khard(x) && (!KSEL.g || x.g === KSEL.g); };
     if (KSEL.unit && !KI.some(function (x) { return inSel(x) && x.u === KSEL.unit; })) KSEL.unit = '';
-    var n3 = 0, n4 = 0, t3 = 0, t4 = 0; KI.forEach(function (x) { var ok = kgot(x); if (x.p === 3) { t3++; if (ok) n3++; } else { t4++; if (ok) n4++; } });
+    var n2 = 0, t2 = 0, n3 = 0, n4 = 0, t3 = 0, t4 = 0; KI.forEach(function (x) { var ok = kgot(x); if (x.p === 2) { t2++; if (ok) n2++; } else if (x.p === 3) { t3++; if (ok) n3++; } else { t4++; if (ok) n4++; } });
     KSEL.pile = false; var pile = KI.filter(khint), pready = pile.filter(function (x) { return kstate(x) !== 'wait'; }).length;
     var units = MG.UNITS.filter(function (u) { return KI.some(function (x) { return inSel(x) && x.u === u.id; }); }), who = KSEL.who, me = who === S.av, kc = kcount(who), i5 = KSEL.p === 3 ? 0 : 1;
     var left = KI.filter(function (x) { return inSel(x) && (!KSEL.unit || x.u === KSEL.unit) && kstate(x) !== 'done' && kstate(x) !== 'wait'; }).length;
     var gcnt = function (g) { return KI.filter(function (x) { return x.p === KSEL.p && khard(x) && (!g || x.g === g); }).length; }, nhard = KI.filter(function (x) { return x.p === 4 && x.d === 3; }).length;
     var body = '<p class="small" style="padding:10px 16px 4px;line-height:1.6">수능, 평가원 모의평가, 교육청 학력평가 문항을 그대로 실었다. 「기출 변형」은 기출을 참고해 새로 만든 문항이고, 참고한 기출을 문제 아래에 적었다. 객관식이었던 문항도 선택지 없이 답을 숫자로 쓴다. 기회는 3번, 힌트는 3단계, 시간제한은 없다. 힌트를 보고 맞힌 문항은 맞힌 개수와 옷에 넣지 않고 따로 모아 두며, 다음 날부터 다시 풀 수 있다.</p>' +
-      '<div class="kv" style="margin:0 16px"><span>맞힌 문항</span><b>3점 ' + n3 + '/' + t3 + ' · 4점 ' + n4 + '/' + t4 + '</b></div>' +
+      '<div class="kv" style="margin:0 16px"><span>맞힌 문항</span><b>' + (t2 ? '2점 ' + n2 + '/' + t2 + ' · ' : '') + '3점 ' + n3 + '/' + t3 + ' · 4점 ' + n4 + '/' + t4 + '</b></div>' +
       (pile.length ? '<div class="kv" style="margin:6px 16px 0"><span>힌트를 보고 푼 문항</span><b>' + pile.length + '문항</b></div><div style="padding:8px 16px 0"><button class="btn" id="kpile" style="width:100%"' + (pready ? '' : ' disabled') + '>' + (pready ? '힌트 없이 다시 풀기 · ' + pready + '문항' : '오늘 힌트를 본 문항은 내일부터 다시 풀 수 있다') + '</button></div>' : '') +
       '<div class="subh">함께 풀 사람</div><div class="kwho">' + ids.map(function (id) { var a = kcount(id); return '<button data-w="' + id + '" class="' + (id === who ? 'on' : '') + '">' + face(id, 'n') + '<b>' + esc(id === S.av ? '혼자 풀기' : given(id)) + '</b><span>3점 ' + Math.min(a[0], KNEED[0]) + '/' + KNEED[0] + '<br>4점 ' + Math.min(a[1], KNEED[1]) + '/' + KNEED[1] + '</span></button>'; }).join('') + '</div>' +
       '<p class="small" style="padding:6px 16px 0;line-height:1.6">' + (me ? '혼자' : esc(gwa(given(who))) + ' 함께') + ' 3점 ' + KNEED[0] + '문제를 맞히면 옷 「' + esc((OUT[who] || {})[5] || '') + '」, 4점 ' + KNEED[1] + '문제를 맞히면 옷 「' + esc((OUT[who] || {})[6] || '') + '」을 받는다.</p>' +
-      '<div class="subh">배점</div><div class="scope"><button data-p="3" class="' + (KSEL.p === 3 ? 'on' : '') + '">3점</button><button data-p="4" class="' + (KSEL.p === 4 ? 'on' : '') + '">4점</button></div>' +
+      '<div class="subh">배점</div><div class="scope">' + (t2 ? '<button data-p="2" class="' + (KSEL.p === 2 ? 'on' : '') + '">2점</button>' : '') + '<button data-p="3" class="' + (KSEL.p === 3 ? 'on' : '') + '">3점</button><button data-p="4" class="' + (KSEL.p === 4 ? 'on' : '') + '">4점</button></div>' +
       (KSEL.p === 4 ? '<div class="subh">난이도</div><div class="scope"><button data-kh="0" class="' + (hardOn ? '' : 'on') + '">쉬운 문항부터</button><button data-kh="1" class="' + (hardOn ? 'on' : '') + '">최고난도만 ' + nhard + '</button></div>' : '') +
       '<div class="subh">출처</div><div class="scope units">' + gs.filter(function (g) { return !g[0] || gcnt(g[0]); }).map(function (g) { return '<button data-kg="' + g[0] + '" class="' + (KSEL.g === g[0] ? 'on' : '') + '">' + g[1] + ' ' + gcnt(g[0]) + '</button>'; }).join('') + '</div>' +
       '<div class="subh">단원</div><div class="scope units"><button data-ku="" class="' + (!KSEL.unit ? 'on' : '') + '">모든 단원</button>' + units.map(function (u) { return '<button data-ku="' + u.id + '" class="' + (KSEL.unit === u.id ? 'on' : '') + '">' + esc(u.n) + '</button>'; }).join('') + '</div>' +
-      '<p class="small" style="padding:8px 16px 0;line-height:1.6">' + (hardOn ? '최고난도는 수능과 모의평가에서 끝 번호로 나오던 문항이다. 힌트 3단계를 차례로 열어 가며 풀어도 된다. ' : KSEL.p === 4 ? '4점은 쉬운 문항부터 나온다. ' : '') + '풀이를 본 문항은 내일부터 다시 나오고, 맞힌 문항은 7일 뒤에 다시 풀면 또 인정된다.</p>' +
+      '<p class="small" style="padding:8px 16px 0;line-height:1.6">' + (hardOn ? '최고난도는 수능과 모의평가에서 끝 번호로 나오던 문항이다. 힌트 3단계를 차례로 열어 가며 풀어도 된다. ' : KSEL.p === 4 ? '4점은 쉬운 문항부터 나온다. ' : KSEL.p === 2 ? '2점은 시험지 맨 앞에 나오는 기본 문항이다. 옷 개수에는 넣지 않는다. ' : '') + '풀이를 본 문항은 내일부터 다시 나오고, 맞힌 문항은 7일 뒤에 다시 풀면 또 인정된다.</p>' +
       '<div style="padding:14px 16px 22px"><button class="btn y" id="kgo" style="width:100%">' + (left ? (hardOn ? '최고난도 문항 풀기' : KSEL.p + '점 문항 풀기') + ' · 남은 ' + left + '문항' : '오늘 풀 수 있는 새 문항이 없다 · 맞힌 문항으로 연습') + '</button></div>';
     var el = page('수능 기출', body); setTimeout(kwarm, 600);
     el.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); KSEL.who = b.dataset.w; kicePage(); }; });
@@ -4618,12 +4618,12 @@
     var q = kq(x);
     sheet($('#kbody'), q, kopt(x, { tries: 3, hint: true, onSubmit: function (ok, sh, more) {
       if (more) return;
-      var st0 = kstate(x), counts = kmark(x, ok, sh.clean, sh.hinted), i5 = x.p === 3 ? 0 : 1, msg;
+      var st0 = kstate(x), counts = kmark(x, ok, sh.clean, sh.hinted), i5 = x.p === 3 ? 0 : 1, p2 = x.p === 2, msg;
       if (ok) {
-        S.stat.solved++; master(x.u, sh.clean); mission('solve', 1); mission('c', 1); S.xp += x.p === 3 ? 30 : 50;
-        var ch = (x.p === 3 ? 6 : 10) + (sh.clean ? 2 : 0); addChalk(ch); if (!me) addBond(who, counts ? KBOND[i5] : sh.hinted && (st0 === 'new' || st0 === 'again') ? KBHINT[i5] : 0);
-        if (counts) { var a = S.kp[who] || (S.kp[who] = [0, 0]); a[i5]++; grantKiceOutfits(); }
-        var kc = kcount(who); msg = (sh.clean ? '혼자 힘으로 한 번에 맞혔다. ' : '맞혔다. ') + '분필 +' + ch + (counts ? ' · ' + (me ? '혼자 푼 ' : esc(gwa(given(who))) + ' 푼 ') + x.p + '점 ' + Math.min(kc[i5], KNEED[i5]) + '/' + KNEED[i5] : (st0 === 'wait' ? ' · 오늘 풀이나 힌트를 본 문항이라 연습으로만 센다' : sh.hinted ? ' · 힌트를 본 문항이라 개수에는 넣지 않는다. 내일부터 힌트 없이 다시 풀 수 있다' : ' · 이미 맞힌 문항이라 옷으로는 세지 않는다'));
+        S.stat.solved++; master(x.u, sh.clean); mission('solve', 1); mission('c', 1); S.xp += p2 ? 20 : x.p === 3 ? 30 : 50;
+        var ch = (p2 ? 4 : x.p === 3 ? 6 : 10) + (sh.clean ? 2 : 0); addChalk(ch); if (!me) addBond(who, p2 ? (counts ? K2BOND : 0) : counts ? KBOND[i5] : sh.hinted && (st0 === 'new' || st0 === 'again') ? KBHINT[i5] : 0);
+        if (counts && !p2) { var a = S.kp[who] || (S.kp[who] = [0, 0]); a[i5]++; grantKiceOutfits(); }
+        var kc = kcount(who); msg = (sh.clean ? '혼자 힘으로 한 번에 맞혔다. ' : '맞혔다. ') + '분필 +' + ch + (p2 ? '' : counts ? ' · ' + (me ? '혼자 푼 ' : esc(gwa(given(who))) + ' 푼 ') + x.p + '점 ' + Math.min(kc[i5], KNEED[i5]) + '/' + KNEED[i5] : (st0 === 'wait' ? ' · 오늘 풀이나 힌트를 본 문항이라 연습으로만 센다' : sh.hinted ? ' · 힌트를 본 문항이라 개수에는 넣지 않는다. 내일부터 힌트 없이 다시 풀 수 있다' : ' · 이미 맞힌 문항이라 옷으로는 세지 않는다'));
       } else { master(x.u, false); msg = '풀이를 읽어 두자. 이 문항은 내일부터 다시 나온다.'; }
       save(); var f = $('#kface i'); if (f) f.style.cssText = fcss(who, ok ? 's' : 'n');
       var bm = $('#bmsg'); if (bm) bm.innerHTML = '<b>' + msg + '</b>';
@@ -4676,7 +4676,8 @@
       /* 두 단원을 번갈아 낸다. 단계는 문제마다 다시 본다(방금 넘어갔으면 위 단계, 거듭 막혔으면 아래 단계). */
       var u = us[(n - 1) % us.length], st = zstart(u), x = null, q = null, ws, cp;
       /* 꽤 잘하면 기출: 이번 판에서 힌트 없이 한 번에 세 번을 내리 맞히면, 아직 연습 단계여도 그 단원의 기출을 낸다(2027-01-01 민우 "꽤 잘하면 기출 문제도 나오게 해."). 기출을 두 번 내리 깨끗이 맞히면 그 단계에 도달한 것으로 적힌다. */
-      if (st <= 3 && streak >= 3) { cp = zhas(u, 4) ? 3 : zhas(u, 5) ? 4 : 0; x = cp ? kpick(cp, u, used, 0) : null; if (x && kstate(x) === 'wait') x = null; if (x) { st = cp === 3 ? 4 : 5; used[x.id] = 1; } }
+      if (st <= 2 && streak === 3 && ((KUN[u] || 0) & 4)) { x = kpick(2, u, used, 0); if (x && kstate(x) === 'wait') x = null; if (x) { st = 2; used[x.id] = 1; } }   /* 낮은 단계에서는 2점 기출이 먼저, 그것도 깨끗이 맞히면 다음에 3점 */
+      if (!x && st <= 3 && streak >= 3) { cp = zhas(u, 4) ? 3 : zhas(u, 5) ? 4 : 0; x = cp ? kpick(cp, u, used, 0) : null; if (x && kstate(x) === 'wait') x = null; if (x) { st = cp === 3 ? 4 : 5; used[x.id] = 1; } }
       if (!x && st >= 4) { x = kpick(st === 4 ? 3 : 4, u, used, 0); if (x && (kstate(x) === 'wait')) x = null; if (!x) st = 3; else used[x.id] = 1; }
       if (!x && n > us.length && n <= 2 * us.length) {   // 그 단원의 둘째 문제: 이 단계에서 틀렸던 유형이 오답노트에 남아 있으면 그 유형을 새 수로 다시 낸다
         ws = S.wrong.filter(function (w) { return !w.fixed && w.u === u && w.t === st && w.gid && !usedG[w.gid]; }); if (ws.length) q = MG.byId(ws[0].gid);
@@ -4687,8 +4688,8 @@
         if (more) return;
         streak = ok && sh.clean ? streak + 1 : 0;
         if (ok) {
-          got++; S.stat.solved++; master(u, sh.clean); mission('solve', 1); var sj = MG.unit(u).s; mission(sj === '대수' ? 'a' : sj === '미적분Ⅰ' ? 'c' : 'p', 1); addChalk(x ? (x.p === 3 ? 6 : 10) : CHALK[st]); S.xp += st * 10;
-          if (x && kmark(x, true, sh.clean, sh.hinted)) { var a = S.kp[S.av] || (S.kp[S.av] = [0, 0]); a[x.p === 3 ? 0 : 1]++; grantKiceOutfits(); }
+          got++; S.stat.solved++; master(u, sh.clean); mission('solve', 1); var sj = MG.unit(u).s; mission(sj === '대수' ? 'a' : sj === '미적분Ⅰ' ? 'c' : 'p', 1); addChalk(x ? (x.p === 2 ? 4 : x.p === 3 ? 6 : 10) : CHALK[st]); S.xp += st * 10;
+          if (x && kmark(x, true, sh.clean, sh.hinted) && x.p !== 2) { var a = S.kp[S.av] || (S.kp[S.av] = [0, 0]); a[x.p === 3 ? 0 : 1]++; grantKiceOutfits(); }
         } else { master(u, false); if (x) kmark(x, false); else addWrong(q); }
         save(); sh.after(next); var c = $('#cont'); if (c) c.textContent = n >= N ? '결과 보기 ▶' : '다음 문제 ▶';
       } }));
