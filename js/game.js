@@ -788,9 +788,10 @@
   function zunits(scope) { return MG.UNITS.filter(function (u) { return scope === '전체' || u.s === scope || u.id === scope; }); }
   function zfit(scope) { var us = zunits(scope).filter(function (u) { return S.zp[u.id]; }), m = 9; if (!us.length) return 1; us.forEach(function (u) { m = Math.min(m, znext(u.id)); }); return m; }
   function master(u, ok) { var m = S.mastery[u] || (S.mastery[u] = { ok: 0, tot: 0 }); m.tot++; if (ok) m.ok++; }
-  function addWrong(q) {
-    if (S.wrong.some(function (w) { return w.q === q.q && JSON.stringify(w.g || 0) === JSON.stringify(q.g || 0); })) return;      // 물음이 같아도 표·그래프가 다르면 다른 문제다
-    S.wrong.unshift({ q: q.q, a: q.a, sol: q.sol, hint: q.hint, u: q.u, t: q.t, gid: q.gid, g: q.g, when: today(), fixed: false });
+  function addWrong(q, src) {      // src 'b' = 전투에서 틀린 문제(오답노트에서 따로 본다)
+    var had = S.wrong.filter(function (w) { return w.q === q.q && JSON.stringify(w.g || 0) === JSON.stringify(q.g || 0); })[0];      // 물음이 같아도 표·그래프가 다르면 다른 문제다
+    if (had) { if (src) { had.src = src; had.fixed = false; } return; }
+    S.wrong.unshift({ q: q.q, a: q.a, sol: q.sol, hint: q.hint, u: q.u, t: q.t, gid: q.gid, g: q.g, when: today(), fixed: false, src: src || '' });
     if (S.wrong.length > 80) S.wrong.pop();
   }
 
@@ -2087,7 +2088,7 @@
           base: { av: S.av, rv: rv, mon: ex.mon, cls: ex.cls, ppl: order.map(function (id, i) { return { id: id, n: X.days[id] + 1, side: i % 2 ? 1 : -1 }; }), calls: X.calls.map(function (c) { return c[0] + 1; }), seats: X.seats.map(function (q, i) { return { key: q[0], x: q[1], y: q[2], h: q[3], tl: q[4] || 0, p: i * 1.7 }; }) } };
         if (op || k === 'end') { DD.base = { av: S.av, rv: rv, ids: ids, lost: { rv: X.lost }, cols: { rv: colorOf(rv) } }; ids.forEach(function (id) { DD.base.cols[id] = colorOf(id); DD.base.lost[id] = EX.start.lost[id]; }); }
         if (op) DD.chat = deep(EX.start.chat); if (k === 'end') { DD.base.talk = deep(X.talk).map(function (q) { var id = whoId(q[0]); return [q[0], q[1], [given(id), colorOf(id)]]; }); DD.base.mt = S.tl || ''; } DD.base.pic = ex.pic;
-        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op, next: !op, calm: !op, lock: op && !SV.replay, pace: op ? 1.3 : 1, slow: slowRead(), save: function (v) { S.tl = v; save(); }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; if (k === 'end') box.classList.add('bye'); else box.remove(); done([]); });      // 맨 끝의 제목 화면은 마지막 창 뒤에 그대로 남는다(truthEnd 가 거둔다)
+        var P = TWK.play({ box: box, T: T, D: DD, rep: rep, from: from, auto: op, next: !op, calm: !op, lock: op && !SV.replay, pace: 1, slow: slowRead(), save: function (v) { S.tl = v; save(); }, cp: function (i) { if (rep || !S) return; S.tw = k + '|' + i; save(); } }, function () { if (ep !== EP) return; if (!rep) S.tw = ''; if (k === 'end') box.classList.add('bye'); else box.remove(); done([]); });      // 맨 끝의 제목 화면은 마지막 창 뒤에 그대로 남는다(truthEnd 가 거둔다)
         if (DEV) window.__wk = P;
       });
     },
@@ -2241,7 +2242,24 @@
     if (BT.co) BT.co.slice(0, 7).forEach(preChar);
     show('battle'); tune(o.boss || o.owner === rival() ? 'boss' : o.strong ? 'urgent' : 'battle', o.boss ? 'me' : o.owner); SND.sfx('start'); setBackdrop(mi.bg);
     battleFrame();
-    if (noWave()) chooseAct(fill(o.intro || '')); else preWave(fill(o.intro || ''));
+    var first = function () { if (noWave()) chooseAct(fill(o.intro || '')); else preWave(fill(o.intro || '')); };
+    first();
+    if (!o.boss && !(o.story && fwNeed('sheet')) && !(DEV && window.__nopick)) scopeFirst(first);
+  }
+  /* 전투를 시작하기 전에 큰 화면으로 문제 범위를 고른다(2027-01-01 학생들: 아래의 작은 줄로는 고르기 어렵다). 전투 중에는 예전처럼 작은 줄로 바꾼다. */
+  function scopeFirst(redo) {
+    var cur = BT.scope, rec = BT.rec && BT.rec !== '전체' && MG.unit(BT.rec) ? BT.rec : null, heart = !BT.o.story && !BT.o.boss && BT.rec === BT.home && met(BT.o.owner);
+    modal('<div class="bpick"><h2>어느 단원으로 싸울까요?</h2><p class="small">고른 단원에서 식과 문제가 나옵니다. 전투 중에도 바꿀 수 있습니다.</p><div class="bpk"></div></div><button class="btn y" id="bpgo" data-esc="1" style="width:100%;margin-top:12px">이 범위로 시작</button>', function (m) {
+      function draw() {
+        var u = MG.unit(cur), subj = u ? u.s : cur, via = !!(rec && cur === rec);
+        $('.bpk', m).innerHTML = (rec ? '<button class="bpr' + (via ? ' on' : '') + '" data-s="' + esc(rec) + '"><em>' + (heart ? '♥' : '추천') + '</em><b>' + esc(MG.unit(rec).n) + '</b><span>' + esc(MG.unit(rec).s) + '</span></button>' : '') +
+          '<div class="bps">' + ['대수', '미적분Ⅰ', '확률과 통계', '전체'].map(function (x) { return '<button data-s="' + x + '" class="' + (!via && x === subj ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div>' +
+          (subj !== '전체' && !via ? '<div class="bpu"><button data-s="' + esc(subj) + '" class="' + (cur === subj ? 'on' : '') + '">모든 단원</button>' + MG.UNITS.filter(function (x) { return x.s === subj; }).map(function (x) { return '<button data-s="' + x.id + '" class="' + (cur === x.id ? 'on' : '') + '">' + esc(x.n) + '</button>'; }).join('') + '</div>' : '<p class="bpn">' + (via ? '다른 단원으로 하려면 위에서 과목을 고릅니다.' : '세 과목의 모든 단원에서 나옵니다.') + '</p>');
+        m.querySelectorAll('.bpk [data-s]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); cur = b.dataset.s; draw(); }; });
+      }
+      draw();
+      $('#bpgo', m).onclick = function () { SND.sfx('tap'); if (m.parentNode) m.parentNode.removeChild(m); if (BT && cur !== BT.scope) { BT.scope = cur; redo(); } };
+    });
   }
   /* 문제를 푸는 차례의 화면 틀. 받아치기가 끝날 때마다 다시 그린다. */
   function battleFrame() {
@@ -2324,6 +2342,7 @@
   }
   function grade(ok, sh) {
     var q = BT.q, t = q.t, el = (Date.now() - BT.t0) / 1000;
+    if (!ok && BT.wrongs === 1 && !BT.o.mine && S.wrong.indexOf(q) < 0) { addWrong(q, 'b'); save(); }      // 전투에서는 한 번만 틀려도 오답노트의 「전투」 칸에 남는다
     if (ok) {
       if (sh && sh.follow) fwDone('sheet');
       stopTimer(); BT.combo++; BT.best = Math.max(BT.best, BT.combo); BT.solved++; if (q.u === BT.home) BT.own++; if (BT.o.mine && S.wrong.indexOf(q) >= 0 && !q.fixed) { q.fixed = true; BT.fx++; addChalk(8); mission('fix', 1); } S.stat.solved++; S.stat.maxCombo = Math.max(S.stat.maxCombo, BT.combo);
@@ -2340,7 +2359,7 @@
       sh.after(function () { BT.lock = Date.now() + 400; if (noWave()) chooseAct('정답! ' + (crit ? '빠른 풀이로 크리티컬. ' : '') + dmg + ' 피해.'); else nextTurn(); });
     } else if (BT.wrongs >= 3) {
       BT.fl = Math.min(0, BT.fl || 0) - 1;
-      stopTimer(); master(q.u, false); addWrong(q); hurt('3번 틀렸다. 풀이를 보고 다음에 다시.'); save();
+      stopTimer(); master(q.u, false); if (S.wrong.indexOf(q) < 0) addWrong(q, 'b'); hurt('3번 틀렸다. 풀이를 보고 다음에 다시.'); save();
       if (BT.hearts > 0) sh.after(function () { BT.lock = Date.now() + 400; if (noWave()) chooseAct(''); else nextTurn(); });
     }
   }
@@ -2793,6 +2812,7 @@
     if (Array.isArray(q.sol) && q.sol.length > 1) a.push('풀이의 첫 줄 ' + MX.sol([q.sol[0]]));
     return a;
   }
+  var MEMO_PG = [];   // 필기장의 장들(이번에 게임을 켠 동안 남는다. 앞 문제에서 쓴 장도 넘겨 볼 수 있다)
   var MEMO_H = 0, MEMO_Z = 0;   // 필기장: 손으로 고른 종이 높이(0 = 알아서), 문제 줄여 보기 단계(0 · 1 · 2)
   function sheet(box, q, o) {
     var tag = o.tag || (TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n), wrongs = 0, done = false, won = false, hi = 0;
@@ -2880,7 +2900,15 @@
     var cb = $('#cbtn', box); if (cb) { if (CN[q.u]) cb.onclick = function () { conceptModal(q); }; else cb.remove(); }
     /* 필기장: 문제지 아래쪽에 붙어 있는 종이. 손가락·펜·마우스로 쓴다. 종이는 제자리에 있고, 문제는 그 위에서 따로 밀어 볼 수 있다.
        종이 윗변의 손잡이를 끌면 높이가 바뀌고, 「문제 작게」로 문제를 줄여 볼 수 있다. 같은 문제 동안은 닫았다 열어도 쓴 것이 남는다. */
-    var memo = null, mcv, mctx, mbg, strokes = [], mcur = null, mmode = 'pen', msc = null;
+    var memo = null, mcv, mctx, mbg, strokes = [], mcur = null, mmode = 'pen', msc = null, pages = MEMO_PG, pi = 0;
+    /* 문제마다 새 장에서 시작한다. 앞에 쓴 장은 12장까지 남고 ◀ ▶ 로 넘겨 본다. */
+    if (!pages.length || pages[pages.length - 1].length) pages.push([]); while (pages.length > 12) pages.shift(); pi = pages.length - 1; strokes = pages[pi];
+    function mpg() { var g = memo && memo.querySelector('.mpg'); if (!g) return; g.querySelector('b').textContent = (pi + 1) + '/' + pages.length; g.querySelector('[data-m="pv"]').disabled = pi <= 0; var nx = g.querySelector('[data-m="nx"]'), last = pi >= pages.length - 1; nx.textContent = last ? '+장' : '▶'; nx.disabled = last && (!strokes.length || pages.length >= 12); }
+    function mgo(k) {
+      if (k < 0 || k > pages.length || k === pi) return; var h = memo.offsetHeight; strokes.h = h; if (k === pages.length) { if (!strokes.length || pages.length >= 12) return; pages.push([]); }
+      pi = k; strokes = pages[pi]; mcur = null; var d = strokes.h ? h - strokes.h : 0; if (d) strokes.forEach(function (st) { st.p.forEach(function (q) { q[1] += d; }); }); strokes.h = h;
+      mpaper(); mredraw(); mpg();
+    }
     /* 펜은 검은 펜과 흰 펜. 검은 펜이면 밝은 종이, 흰 펜이면 칠판이 되고, 이미 쓴 글씨도 함께 바뀐다(어느 쪽에서도 글씨가 안 보이는 일이 없게).
        바탕도 글씨처럼 그림(캔버스)으로 그린다: 어두운 테마를 억지로 씌우는 휴대폰은 화면의 밝은 바탕만 어둡게 바꾸고 캔버스에 쓴 글씨는 그대로 둬서, 검은 글씨가 안 보였다. */
     function mpen() { var k = S && S.opt.pen; return k === 'w' || k === 'b' ? k : window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'w' : 'b'; }
@@ -2902,12 +2930,12 @@
     function memoOn() { return !!(memo && !memo.hidden); }
     /* 문제지 칸(밀리는 칸) 안에서, 종이를 뺀 내용이 어디까지 내려오는가 */
     function memoEnd() { var top = msc.getBoundingClientRect().top - msc.scrollTop, m = 0; Array.prototype.forEach.call(box.children, function (c) { if (c === memo || !c.offsetHeight) return; m = Math.max(m, c.getBoundingClientRect().bottom - top); }); return m; }
-    function memoTip() { var g = memo.querySelector('.memotip'); if (g) g.textContent = msc.scrollHeight - msc.clientHeight > 4 ? '▲ 문제는 위에서 밀어 봅니다' : ''; }
+    function memoTip() { var g = memo.querySelector('.memotip'); if (g) g.textContent = msc.scrollHeight - msc.clientHeight > 4 ? '▲ 문제 밀어 보기' : ''; }
     /* 종이 높이. 문제 쪽에 적어도 96px 은 남긴다. 종이는 아래쪽이 제자리이므로, 높이가 바뀌어도 쓴 것은 화면의 제자리에 둔다. */
     function memoFit(h) {
       var old = memo.style.height ? memo.offsetHeight : 0, max = Math.max(150, msc.clientHeight - 96), nh = Math.max(150, Math.min(max, Math.round(h)));
       memo.style.height = nh + 'px'; var d = old ? memo.offsetHeight - old : 0;
-      if (d) strokes.forEach(function (st) { st.p.forEach(function (q) { q[1] += d; }); });
+      if (d) strokes.forEach(function (st) { st.p.forEach(function (q) { q[1] += d; }); }); strokes.h = memo.offsetHeight;
       msize(); memoTip();
     }
     function memoZoom(k) {
@@ -2920,10 +2948,11 @@
       if (!memo) {
         msc = box; while (msc && msc !== document.body && !/(auto|scroll)/.test(getComputedStyle(msc).overflowY)) msc = msc.parentNode; if (!msc || msc === document.body) msc = box;
         memo = document.createElement('div'); memo.className = 'memo'; memo.id = 'memo';
-        memo.innerHTML = '<div class="memogrip"><button data-m="zm">문제 작게</button><i></i><span class="memotip"></span></div><div class="mcw"><canvas></canvas><canvas class="mbg"></canvas></div><div class="memobar"><button data-m="b" class="mpn" aria-label="검은 펜"><i></i>검정</button><button data-m="w" class="mpn mpw" aria-label="흰 펜"><i></i>흰색</button><button data-m="era">지우개</button><button data-m="undo">되돌리기</button><button data-m="clr">모두 지움</button><button data-m="x" class="x">닫기</button></div>';
-        box.appendChild(memo); mcv = memo.querySelector('canvas'); mbg = memo.querySelector('.mbg'); mctx = mcv.getContext('2d'); mbtn();
+        memo.innerHTML = '<div class="memogrip"><button data-m="zm">문제 작게</button><span class="memotip"></span><i></i><span class="mpg"><button data-m="pv" aria-label="앞 장">◀</button><b>1/1</b><button data-m="nx" aria-label="다음 장">+장</button></span></div><div class="mcw"><canvas></canvas><canvas class="mbg"></canvas></div><div class="memobar"><button data-m="b" class="mpn" aria-label="검은 펜"><i></i>검정</button><button data-m="w" class="mpn mpw" aria-label="흰 펜"><i></i>흰색</button><button data-m="era">지우개</button><button data-m="undo">되돌리기</button><button data-m="clr">모두 지움</button><button data-m="x" class="x">닫기</button></div>';
+        box.appendChild(memo); mcv = memo.querySelector('canvas'); mbg = memo.querySelector('.mbg'); mctx = mcv.getContext('2d'); mbtn(); mpg();
         var pt = function (e) { var r = mcv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; };
-        mcv.addEventListener('pointerdown', function (e) { e.preventDefault(); try { mcv.setPointerCapture(e.pointerId); } catch (x) {} mcur = { e: mmode === 'era', p: [pt(e)], id: e.pointerId }; strokes.push(mcur); if (strokes.length === 1) mpaper(); mdraw(mcur); });
+        mcv.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });   // 오래 누르면 글이 잡히는 것을 막는다
+        mcv.addEventListener('pointerdown', function (e) { e.preventDefault(); try { var gs = window.getSelection && window.getSelection(); if (gs && gs.rangeCount) gs.removeAllRanges(); } catch (x) {} try { mcv.setPointerCapture(e.pointerId); } catch (x) {} mcur = { e: mmode === 'era', p: [pt(e)], id: e.pointerId }; strokes.push(mcur); if (strokes.length === 1) { mpaper(); mpg(); } mdraw(mcur); });
         mcv.addEventListener('pointermove', function (e) { if (!mcur || e.pointerId !== mcur.id) return; e.preventDefault(); var q2 = pt(e), l = mcur.p[mcur.p.length - 1]; if (Math.abs(q2[0] - l[0]) + Math.abs(q2[1] - l[1]) < 1) return; mcur.p.push(q2); mdraw(mcur, mcur.p.length - 1); });
         var up = function (e) { if (mcur && e.pointerId === mcur.id) mcur = null; };
         mcv.addEventListener('pointerup', up); mcv.addEventListener('pointercancel', up);
@@ -2937,9 +2966,11 @@
             var m = b.dataset.m; SND.sfx('tap');
             if (m === 'x') { memoClose(); return; }
             if (m === 'zm') { memoZoom((MEMO_Z + 1) % 3); return; }
-            if (m === 'undo') { strokes.pop(); if (!strokes.length) mpaper(); mredraw(); return; }
+            if (m === 'pv') { mgo(pi - 1); return; }
+            if (m === 'nx') { mgo(pi + 1); return; }
+            if (m === 'undo') { strokes.pop(); if (!strokes.length) mpaper(); mredraw(); mpg(); return; }
             if (m === 'b' || m === 'w') { mpick(m); return; }
-            if (m === 'clr') { strokes = []; mpaper(); mredraw(); return; }
+            if (m === 'clr') { strokes.length = 0; mpaper(); mredraw(); mpg(); return; }
             mmode = m; mbtn();
           };
         });
@@ -2950,7 +2981,7 @@
       memoFit(MEMO_H || Math.max(msc.clientHeight - memoEnd() - 4, 230, Math.round(msc.clientHeight * .45)));
     }
     var mb = $('#memob', box); if (mb) { mb.onclick = function () { SND.sfx('tap'); if (memoOn()) memoClose(); else { memoOpen(); tellSoon('memo', memo, 200); } }; if (!fw) tellSoon('sheet', box, 350); }
-    if (DEV) window.__memo = function () { return { open: memoOn(), h: memo ? memo.offsetHeight : 0, z: MEMO_Z, strokes: strokes.length, ink: mcv ? (function () { var d = mctx.getImageData(0, 0, mcv.width, mcv.height).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; })() : 0 }; };
+    if (DEV) window.__memo = function () { return { open: memoOn(), h: memo ? memo.offsetHeight : 0, z: MEMO_Z, strokes: strokes.length, page: pi + 1, pages: pages.length, ink: mcv ? (function () { var d = mctx.getImageData(0, 0, mcv.width, mcv.height).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; })() : 0 }; };
     function key(e) {
       if (!box.isConnected || !box.offsetParent) { document.removeEventListener('keydown', key); return; }
       if (handle.gone || HELP) return;
@@ -4619,11 +4650,17 @@
     if (keep) { $('#pg').scrollTop = keep; var pg = $('#pg'); requestAnimationFrame(function () { if (pg.isConnected && pg.scrollTop !== keep) pg.scrollTop = keep; }); }
     $('#pb').onclick = back || hub; return el;
   }
-  function wrongPage() {
-    var list = S.wrong.filter(function (w) { return !w.fixed; }), fixedN = S.wrong.length - list.length;
-    var el = page('오답노트', '<p class="small" style="padding:10px 14px 0">3번 틀린 문제가 모입니다. 다시 맞히면 ‘극복’. 극복 ' + fixedN + '개.</p><div class="list">' + (list.length ? list.map(function (w, i) { return '<div class="wr"><div class="small">' + esc(MG.unit(w.u).n) + ' · ' + w.when + '</div><div class="q">' + QH(w) + '</div><button class="btn" data-i="' + S.wrong.indexOf(w) + '" style="margin-top:8px;width:100%">다시 풀기</button></div>'; }).join('') : '<p style="padding:20px;text-align:center" class="small">비어 있다. 아직 덮어 둔 문제가 없다는 뜻.</p>') + '</div>');
-    MX.fit(el);
+  var WTAB = 0;
+  function wrongPage(tab) {
+    if (tab === 0 || tab === 1) WTAB = tab;
+    var all = S.wrong.filter(function (w) { return !w.fixed; }), bl = all.filter(function (w) { return w.src === 'b'; }), list = WTAB ? bl : all, fixedN = S.wrong.length - all.length;
+    var miss = WTAB ? Object.keys(S.cd).filter(function (g) { return CMAP[g] && S.cd[g][2] > 0; }).slice(0, 20).map(function (g) { return MG.cardById(g); }).filter(Boolean) : [];
+    var el = page('오답노트', '<div class="scope wtab"><button data-w="0" class="' + (WTAB ? '' : 'on') + '">전체 ' + all.length + '</button><button data-w="1" class="' + (WTAB ? 'on' : '') + '">전투에서 틀린 문제 ' + bl.length + '</button></div>' +
+      '<p class="small" style="padding:10px 14px 0">' + (WTAB ? '전투에서 한 번이라도 틀린 문제가 모입니다.' : '3번 틀린 문제와 전투에서 틀린 문제가 모입니다.') + ' 다시 맞히면 ‘극복’. 극복 ' + fixedN + '개.</p><div class="list">' + (list.length ? list.map(function (w, i) { return '<div class="wr"><div class="small">' + esc(MG.unit(w.u).n) + ' · ' + w.when + (w.src === 'b' ? ' · 전투' : '') + '</div><div class="q">' + QH(w) + '</div><button class="btn" data-i="' + S.wrong.indexOf(w) + '" style="margin-top:8px;width:100%">다시 풀기</button></div>'; }).join('') : '<p style="padding:20px;text-align:center" class="small">' + (WTAB ? '전투에서 틀린 문제가 아직 없다.' : '비어 있다. 아직 덮어 둔 문제가 없다는 뜻.') + '</p>') + '</div>' +
+      (miss.length ? '<div class="wmiss">' + missList(miss, '받아치기에서 놓친 것과 같은 종류의 식 ' + miss.length + '개') + '</div>' : ''));
+    MX.fit(el); if (miss.length) fight().fit(el);
     el.querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () { retry(S.wrong[+b.dataset.i]); }; });
+    el.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); wrongPage(+b.dataset.w); }; });
   }
   function retry(w) {
     show('play');
@@ -5080,6 +5117,10 @@
   window.addEventListener('pagehide', function () { if (S) { save(); cloudPush(true); } });
   document.addEventListener('click', hfill, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { goBack(); return; } hfill(); }, true);
+  /* 글이나 그림을 오래 눌러도 잡히거나 끌리지 않게 한다(글 쓰는 칸은 그대로) */
+  document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  document.addEventListener('selectstart', function (e) { var t = e.target && e.target.nodeType === 3 ? e.target.parentNode : e.target; if (t && t.closest && !t.closest('input,textarea,.taddr')) e.preventDefault(); });
+  document.addEventListener('contextmenu', function (e) { var t = e.target; if (!DEV && t && t.closest && !t.closest('input,textarea,.taddr')) e.preventDefault(); });
   window.addEventListener('popstate', function (e) {
     if (HASH) return; /* 주소 방식일 때는 hashchange가 맡는다 */
     var st = e.state, n = st && st.sid === SID ? st.i : 0;
