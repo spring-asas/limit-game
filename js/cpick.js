@@ -39,12 +39,12 @@
     C4: 'crit:5 incr:3 gder:5 groot:7 tan:0 ext:5 roots:7 vel:9 vt:9 tanm:0 tanout:0 inc:3 clmax:6 mvt:2 extab:4 ineq:8 turn:10 rev:10 acc0:9 perp:0 tanmin:0 mvtprod:2 rolle:1 extk:5 ineq4:8 maxminab:6 twopts:7 tanmeet:0 noslope:0 brake:9 pq:9 cone:6 dirk:10',
     C5: 'gint:3 def:6 cubic:6 sym:8 Fdef:5 fromd:0,1 Fp:5 absint:7 join:7 intlim:5 fconst:- antif:0 dint:0 addint:6 fp2:0,1 tanint:0 extf:0 pwint:7 linsq:6 uplim:6 xtf:5 linxf:6 fplim:0 join3:4,7 intdlim:0',
     C6: 'tdir:- dist1:5 signed:0 stop:5 gvel:3,5 garea:0 area1:0 between:1 dist:5 disp:3 parab:2 cubic:0 two:1 posat:4 ret:3,5 eqarea:0 invint:- areak:0 tanarea:1 twoa:1 invarea:1 linex:1 eqcub:0 rettime:4 meet:4 cubic3:0 upthrow:5',
-    P1: 'rev:0,1 mail:2 basic:2,4 word:3 rep:2 eqn:5 path:3 zero:2 fruit:4 order:3 mono:4 adj:3',
-    P2: 'csum:3 pas:2 coef:1 const:1 sum:4 xy:1 ax:1 nfind:1 sum1:3 prod:1 hockey:5',
-    P3: 'card:0 dice:6 draw:0 stat:1 comp:4 union:3 mutex:3 mult:3 nbr:0 diff:6 least:4 demorgan:5',
-    P4: 'indp:4 cond:0 indep:4 bayes:3 mult1:2 tbl:1 seq:2 dice:1 indep2:5 trial:6',
-    P5: 'sumone:0 gpdf:5 gnorm:6 binom:4 lin:3 table:0,1 ex2:2 ex:1 var:2 bnp:4 bpk:4 binlin:3,4 norm:6 binnorm:7',
-    P6: 'xbar:0 phat1:- mean:1 sym:2 z:2 ci:5 phat:6 pci:7 pb:7 nfind:1 xbarp:3 cib:4 nsize:5'
+    P1: 'rev:0,1 mail:2 basic:2,4 word:3 rep:2 eqn:5 path:3 zero:2 fruit:4 order:3 mono:4 adj:3 incl:2 two:4 oddeq:5 signal:2',
+    P2: 'csum:3 pas:2 coef:1 const:1 sum:4 xy:1 ax:1 nfind:1 sum1:3 prod:1 hockey:5 afind:1 rem:0 atl:3',
+    P3: 'card:0 dice:6 draw:0 stat:1 comp:4 union:3 mutex:3 mult:3 nbr:0 diff:6 least:4 demorgan:5 digit:0 prod:0 colors:4',
+    P4: 'indp:4 cond:0 indep:4 bayes:3 mult1:2 tbl:1 seq:2 dice:1 indep2:5 trial:6 compl:0 move:6 relay:3',
+    P5: 'sumone:0 gpdf:5 gnorm:6 binom:4 lin:3 table:0,1 ex2:2 ex:1 var:2 bnp:4 bpk:4 binlin:3,4 norm:6 binnorm:7 pmfk:0 cut:6 pdfk:5',
+    P6: 'xbar:0 phat1:- mean:1 sym:2 z:2 ci:5 phat:6 pci:7 pb:7 nfind:1 xbarp:3 cib:4 nsize:5 urn:1 diffn:3 cicount:4'
   };
   function open(T, sep) {
     var o = {};

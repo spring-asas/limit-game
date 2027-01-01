@@ -507,7 +507,11 @@ window.CONCEPTS = {
       fruit: { n: '중복조합으로 고르기·나누어 주기', how: ['같은 종류의 물건을 나누어 주거나, 순서를 생각하지 않고 같은 것을 다시 골라도 되면 중복조합이다.', '서로 다른 것(과일의 종류, 받는 학생)의 수가 n, 고르는 개수<span class="nbu">(나누어 줄 물건의 수)가</span> r 이다. <span class="nbu"><sub>n</sub>H<sub>r</sub> = <sub>n+r−1</sub>C<sub>r</sub></span>', '모두 적어도 하나씩 받아야 하면 먼저 하나씩 나누어 주고, 남은 것으로 센다.'] },
       order: { n: '순서가 정해진 나열', how: ['순서가 정해진 것들을 모두 같은 문자 <span class="up">X</span> 로 바꾼다.', '같은 것이 있는 순열의 수를 구한다.', '<span class="up">X</span> 의 자리에 앞에서부터 정해진 순서대로 넣는 방법은 1가지뿐이므로, 구한 수가 그대로 답이다.'] },
       mono: { n: '크기 조건이 있는 함수의 개수', how: ['공역에서 함숫값으로 쓸 수를 고른다. 고른 수를 크기 순서대로 놓는 방법은 1가지뿐이다.', '<span class="nbu">f(1) &lt; f(2) &lt; f(3)</span> 처럼 등호가 없으면 서로 다른 수를 골라야 하므로 조합이다.', '<span class="nbu">f(1) ≤ f(2) ≤ f(3)</span> 처럼 등호가 있으면 같은 수를 다시 골라도 되므로 중복조합이다.'] },
-      adj: { n: '같은 것이 있는 순열에서 이웃하기', how: ['이웃해야 하는 문자들을 묶어 한 문자로 본다.', '묶음을 한 문자로 센 전체 개수로 같은 것이 있는 순열의 수를 구한다.', '묶음 안의 문자가 서로 같으면 자리를 바꾸어도 같은 나열이므로 더 곱하지 않는다.'], note: '묶음 안의 문자가 서로 다르면 묶음 안에서 자리를 바꾸는 경우의 수를 곱한다.' }
+      adj: { n: '같은 것이 있는 순열에서 이웃하기', how: ['이웃해야 하는 문자들을 묶어 한 문자로 본다.', '묶음을 한 문자로 센 전체 개수로 같은 것이 있는 순열의 수를 구한다.', '묶음 안의 문자가 서로 같으면 자리를 바꾸어도 같은 나열이므로 더 곱하지 않는다.'], note: '묶음 안의 문자가 서로 다르면 묶음 안에서 자리를 바꾸는 경우의 수를 곱한다.' },
+      incl: { n: '특정한 숫자가 모두 들어 있는 자연수의 개수', how: ['중복순열로 전체 개수를 구한다.', '한 숫자 없이 만든 수의 개수를 각각 구한다.', '전체에서 빼고, 둘 다 없이 만든 수의 개수를 한 번 더한다.'] },
+      two: { n: '두 종류의 물건을 나누어 주기', how: ['종류별로 따로 나누어 준다고 생각한다.', '종류마다 중복조합의 수를 구한다.', '두 수를 곱한다.'] },
+      oddeq: { n: '해가 홀수 또는 짝수인 방정식', how: ['홀수이면 x = 2a + 1, 짝수이면 x = 2a + 2 로 놓는다.', 'a, b, c 에 대한 방정식으로 고친다.', '음이 아닌 정수인 해의 개수를 중복조합으로 센다.'] },
+      signal: { n: '횟수가 정해지지 않은 신호의 개수', how: ['횟수가 1번일 때, 2번일 때로 차례로 나눈다.', '횟수마다 중복순열의 수를 구한다.', '모두 더한다.'] }
     }
   },
   P2: {
@@ -530,7 +534,10 @@ window.CONCEPTS = {
       nfind: { n: '계수 조건으로 n 구하기', how: ['구하는 항의 계수를 n 의 식으로 쓴다. <span class="nbu">(1 + x)<sup>n</sup> 에서</span> x<sup>r</sup> 의 계수는 <span class="nbu"><sub>n</sub>C<sub>r</sub> 이다.</span>', '<span class="nbu"><sub>n</sub>C<sub>2</sub> = <span class="fr"><span>n(n − 1)</span><span>2</span></span></span> 로 바꾼다. <span class="nbu">(단, n ≥ 2)</span>', 'n(n − 1) 의 값을 이웃한 두 자연수의 곱으로 나타낸다. 큰 쪽이 n 이다.'], note: 'x 앞에 수가 있으면 그 수의 거듭제곱도 곱한다.' },
       sum1: { n: '이항계수의 합 (일부 항 제외)', how: ['빠진 항이 없다면 합은 2<sup>n</sup> 이다.', '첨자가 0 부터 시작하는지, n 까지 있는지 보고 빠진 항을 찾는다. <span class="nbu"><sub>n</sub>C<sub>0</sub> = <sub>n</sub>C<sub>n</sub> = 1</span> 이다.', '2<sup>n</sup> 에서 빠진 항을 뺀다.'] },
       prod: { n: '두 식의 곱의 전개식에서 계수', how: ['앞의 식의 항마다, 곱해서 구하는 차수가 되는 뒤의 식의 항을 찾는다.', '거듭제곱 꼴인 식에서 필요한 항의 계수만 일반항으로 구한다.', '짝마다 계수를 곱해서 모두 더한다.'] },
-      hockey: { n: '파스칼의 삼각형으로 합 구하기', how: ['뒤의 첨자가 모두 같고 <span class="nbu"><sub>r</sub>C<sub>r</sub> = 1 부터</span> 이어진 합인지 확인한다.', '첫 항 <span class="nbu"><sub>r</sub>C<sub>r</sub> 을</span> 값이 같은 <span class="nbu"><sub>r+1</sub>C<sub>r+1</sub> 로</span> 바꾸고, 이웃하는 두 수의 합은 그 두 수의 아래쪽 중앙에 있는 수와 같다는 것을 써서 앞에서부터 차례로 더한다.', '끝까지 더하면 <span class="nbu"><sub>n+1</sub>C<sub>r+1</sub> 이</span> 남는다.'], note: '중간부터 시작하면 앞에서 빠진 항을 빼 준다.' }
+      hockey: { n: '파스칼의 삼각형으로 합 구하기', how: ['뒤의 첨자가 모두 같고 <span class="nbu"><sub>r</sub>C<sub>r</sub> = 1 부터</span> 이어진 합인지 확인한다.', '첫 항 <span class="nbu"><sub>r</sub>C<sub>r</sub> 을</span> 값이 같은 <span class="nbu"><sub>r+1</sub>C<sub>r+1</sub> 로</span> 바꾸고, 이웃하는 두 수의 합은 그 두 수의 아래쪽 중앙에 있는 수와 같다는 것을 써서 앞에서부터 차례로 더한다.', '끝까지 더하면 <span class="nbu"><sub>n+1</sub>C<sub>r+1</sub> 이</span> 남는다.'], note: '중간부터 시작하면 앞에서 빠진 항을 빼 준다.' },
+      afind: { n: '계수 조건으로 상수 구하기', how: ['일반항을 쓴다.', 'x 의 지수를 맞추어 r 의 값을 정한다.', '계수의 식을 주어진 값과 같다고 놓고 푼다.'] },
+      rem: { n: '거듭제곱을 나눈 나머지', how: ['밑을 1 + b 꼴로 고쳐 이항정리로 전개한다.', '나누는 수가 곱해진 항은 버린다.', '남은 항의 합을 구한다.'] },
+      atl: { n: '절반보다 많이 뽑는 경우의 수', how: ['구하는 합을 S 로 놓는다.', '대칭인 이항계수끼리 값이 같으므로 나머지 절반의 합도 S 이다.', '이항계수를 모두 더한 값에서 S 를 구한다.'] }
     }
   },
   P3: {
@@ -555,7 +562,10 @@ window.CONCEPTS = {
       nbr: { n: '일렬로 설 때 이웃하거나 양 끝에 설 확률', how: ['n명이 일렬로 서는 전체 경우의 수는 n! 이다.', '두 사람이 이웃하는 경우는 둘을 한 묶음으로 보아 (n − 1)! 가지로 세우고, 묶음 안에서 자리를 바꾸는 2가지를 곱한다.', '두 사람이 양 끝에 서는 경우는 양 끝에 서는 2가지에 나머지를 세우는 <span class="nbu">(n − 2)! 을</span> 곱한다.', '이웃하지 않을 확률은 1 에서 이웃할 확률을 뺀다.'] },
       diff: { n: '주사위 두 개와 수학적 확률', how: ['전체 경우의 수는 <span class="nbu">6 × 6 = 36</span> 이다.', '조건에 맞는 순서쌍을 빠짐없이 센다. a 와 b 가 다르면 <span class="nbu">(a, b) 와</span> <span class="nbu">(b, a) 는</span> 다른 경우이다.', '여사건이 세기 쉬우면 그쪽을 세어 36 에서 뺀다. 곱이 짝수인 경우는, 곱이 홀수인 <span class="nbu">3 × 3 = 9가지를</span> 뺀 27가지이다.'] },
       least: { n: '공 꺼내기와 ‘적어도’ (여사건)', how: ['빨간 공과 흰 공만 들어 있을 때, ‘흰 공이 적어도 한 개’의 여사건은 ‘모두 빨간 공’이다.', '여사건의 확률을 조합의 수로 구한다.', '1 에서 여사건의 확률을 뺀다.'] },
-      demorgan: { n: '여사건끼리의 교집합', how: ['<span class="nbu">A<sup>C</sup> ∩ B<sup>C</sup> 는</span> A ∪ B 의 여사건이므로 <span class="nbu">P(A ∪ B) = 1 − P(A<sup>C</sup> ∩ B<sup>C</sup>)</span> 이다.', '확률의 덧셈정리 <span class="nbu">P(A ∪ B) =</span> <span class="nbu">P(A) + P(B) − P(A ∩ B) 에</span> 아는 값을 넣는다.', '구하는 확률만 좌변에 남기고 통분해서 계산한다.'] }
+      demorgan: { n: '여사건끼리의 교집합', how: ['<span class="nbu">A<sup>C</sup> ∩ B<sup>C</sup> 는</span> A ∪ B 의 여사건이므로 <span class="nbu">P(A ∪ B) = 1 − P(A<sup>C</sup> ∩ B<sup>C</sup>)</span> 이다.', '확률의 덧셈정리 <span class="nbu">P(A ∪ B) =</span> <span class="nbu">P(A) + P(B) − P(A ∩ B) 에</span> 아는 값을 넣는다.', '구하는 확률만 좌변에 남기고 통분해서 계산한다.'] },
+      digit: { n: '중복을 허용하여 만든 자연수와 확률', how: ['중복순열로 전체 개수를 구한다.', '높은 자리부터 기준이 되는 수와 견주어 경우를 나눈다.', '경우의 수를 더해 전체 개수로 나눈다.'] },
+      prod: { n: '주사위 눈의 곱과 확률', how: ['곱이 되는 세 눈을 크기 순서로 찾는다.', '세 수를 나열하는 경우의 수를 센다.', '전체 216가지로 나눈다.'] },
+      colors: { n: '두 가지 색 이상이 나올 확률', how: ['여사건을 ‘모두 같은 색’으로 잡는다.', '색마다 조합의 수를 구해 더한다.', '1 에서 여사건의 확률을 뺀다.'] }
     }
   },
   P4: {
@@ -578,7 +588,10 @@ window.CONCEPTS = {
       seq: { n: '다시 넣지 않고 차례로 꺼내기', how: ['첫 번째 확률을 구한다. 원하는 색의 공의 수를 전체 공의 수로 나눈다.', '첫 번째 공이 빠진 뒤의 주머니에서 남은 공을 다시 세어 두 번째 확률을 구한다. 전체 공의 수도 1 줄어든다.', '확률의 곱셈정리에 따라 두 확률을 곱한다.'] },
       dice: { n: '주사위와 조건부확률', how: ['조건으로 주어진 사건에 드는 눈을 모두 적는다. 그 개수가 분모이다.', '그 가운데 구하는 사건에도 드는 눈을 센다. 그 개수가 분자이다.', '분수를 약분한다. 전체 6가지로 나누지 않는다.'] },
       indep2: { n: '독립인 사건과 여사건', how: ['두 사건 A, B 가 서로 독립이면 한쪽이나 양쪽을 여사건으로 바꾸어도 서로 독립이다.', '여사건의 확률은 1 에서 빼서 구한다.', '두 확률을 곱하고 약분한다.'] },
-      trial: { n: '독립시행의 확률', how: ['한 번의 시행에서 사건이 일어날 확률 p 와 일어나지 않을 확률 1 − p 를 구한다.', 'n번 가운데 사건이 일어나는 r번의 자리를 고르는 경우의 수는 <span class="nbu"><sub>n</sub>C<sub>r</sub></span> 이다.', '<span class="nbu"><sub>n</sub>C<sub>r</sub> p<sup>r</sup> (1 − p)<sup>n−r</sup> 을</span> 계산한다. 두 지수의 합은 언제나 n 이다.'], note: '적어도 1번 일어날 확률은 1 에서 1번도 일어나지 않을 확률 <span class="nbu">(1 − p)<sup>n</sup> 을</span> 뺀다.' }
+      trial: { n: '독립시행의 확률', how: ['한 번의 시행에서 사건이 일어날 확률 p 와 일어나지 않을 확률 1 − p 를 구한다.', 'n번 가운데 사건이 일어나는 r번의 자리를 고르는 경우의 수는 <span class="nbu"><sub>n</sub>C<sub>r</sub></span> 이다.', '<span class="nbu"><sub>n</sub>C<sub>r</sub> p<sup>r</sup> (1 − p)<sup>n−r</sup> 을</span> 계산한다. 두 지수의 합은 언제나 n 이다.'], note: '적어도 1번 일어날 확률은 1 에서 1번도 일어나지 않을 확률 <span class="nbu">(1 − p)<sup>n</sup> 을</span> 뺀다.' },
+      compl: { n: '여사건끼리의 조건부확률', how: ['조건부확률의 뜻대로 분수로 쓴다.', '두 여사건의 교집합은 합사건의 여사건이다.', '분자와 분모를 각각 1 에서 빼어 구한다.'] },
+      move: { n: '동전을 던져 옮기는 점의 위치', how: ['앞면이 나온 횟수를 x 로 놓는다.', '점의 좌표를 x 의 식으로 쓰고 x 를 구한다.', '독립시행의 확률을 구한다.'] },
+      relay: { n: '공을 옮긴 뒤 꺼낼 때의 확률', how: ['옮긴 공의 색으로 경우를 나눈다.', '경우마다 확률의 곱셈정리로 확률을 구한다.', '두 확률을 더한다.'] }
     }
   },
   P5: {
@@ -606,7 +619,10 @@ window.CONCEPTS = {
       bpk: { n: '이항분포에서 확률 구하기', how: ['이항분포 B(n, p) 에서 <span class="nbu">P(X = x) = <sub>n</sub>C<sub>x</sub> p<sup>x</sup> q<sup>n−x</sup></span> 이다. <span class="nbu">(단, q = 1 − p)</span>', 'n, p, x 에 값을 넣는다. 두 지수 x 와 n − x 의 합은 언제나 n 이다.', '조합의 수와 거듭제곱을 계산해서 약분한다.'], note: '‘1번 이상’의 확률은 1 에서 <span class="nbu">P(X = 0) 을</span> 빼는 것이 편하다.' },
       binlin: { n: '이항분포와 aX + b', how: ['X 의 평균과 분산을 먼저 구한다. <span class="nbu">E(X) = np,</span> <span class="nbu">V(X) = npq</span> <span class="nbu">(단, q = 1 − p)</span>', '평균은 <span class="nbu">E(aX + b) = aE(X) + b,</span> 분산은 <span class="nbu">V(aX + b) = a<sup>2</sup>V(X) 에</span> 넣는다.', '표준편차는 <span class="nbu">σ(aX + b) = |a|σ(X) 에</span> 넣는다. 더한 b 는 분산과 표준편차를 바꾸지 않는다.'] },
       norm: { n: '정규분포에서 확률 구하기', how: ['확률변수 X 가 정규분포 <span class="nbu">N(m, σ<sup>2</sup>) 을</span> 따를 때 <span class="nbu">Z = <span class="fr"><span>X − m</span><span>σ</span></span> 으로</span> 표준화한다.', '구간의 양 끝을 모두 같은 식으로 바꾼다.', '표준정규분포곡선은 <span class="nbu">직선 z = 0 에</span> 대하여 대칭이고 한쪽의 넓이는 0.5 이다. 구하는 구간을 0 부터 시작하는 구간으로 나누어 더하거나 뺀다.'], note: '기호 <span class="nbu">N(m, σ<sup>2</sup>) 의</span> 둘째 자리는 분산이다. 표준화할 때는 표준편차 σ 로 나눈다.' },
-      binnorm: { n: '이항분포를 정규분포로 바꾸어 구하기', how: ['이항분포 B(n, p) 에서 평균 np 와 분산 npq 를 구한다. <span class="nbu">(단, q = 1 − p)</span>', 'n 이 충분히 크면 X 는 근사적으로 정규분포 <span class="nbu">N(np, npq) 를</span> 따른다. 일반적으로 <span class="nbu">np ≥ 5</span> 이고 <span class="nbu">nq ≥ 5</span> 이면 충분히 크다고 본다.', '표준편차 <span class="nbu">√<span class="rt">npq</span> 로</span> 나누어 표준화하고 확률을 구한다.'] }
+      binnorm: { n: '이항분포를 정규분포로 바꾸어 구하기', how: ['이항분포 B(n, p) 에서 평균 np 와 분산 npq 를 구한다. <span class="nbu">(단, q = 1 − p)</span>', 'n 이 충분히 크면 X 는 근사적으로 정규분포 <span class="nbu">N(np, npq) 를</span> 따른다. 일반적으로 <span class="nbu">np ≥ 5</span> 이고 <span class="nbu">nq ≥ 5</span> 이면 충분히 크다고 본다.', '표준편차 <span class="nbu">√<span class="rt">npq</span> 로</span> 나누어 표준화하고 확률을 구한다.'] },
+      pmfk: { n: '식으로 주어진 확률질량함수', how: ['값마다 확률을 상수로 나타낸다.', '확률의 합이 1 임을 써서 상수를 구한다.', '구하는 범위의 확률을 더한다.'] },
+      cut: { n: '정규분포에서 기준이 되는 값 구하기', how: ['기준이 되는 값을 k 로 놓고 확률을 식으로 쓴다.', '그 확률에 맞는 z 의 값을 찾는다.', '표준화한 식에서 k 를 구한다.'] },
+      pdfk: { n: '식으로 주어진 확률밀도함수', how: ['그래프와 x축 사이의 넓이가 1 임을 쓴다.', '삼각형이나 사다리꼴의 넓이로 상수를 구한다.', '구하는 범위의 넓이를 구한다.'] }
     }
   },
   P6: {
@@ -633,7 +649,10 @@ window.CONCEPTS = {
       nfind: { n: '표본평균의 표준편차로 표본의 크기 구하기', how: ['<span class="nbu">σ(X̄) = <span class="fr"><span>σ</span><span>√<span class="rt">n</span></span></span> 에</span> 주어진 두 값을 넣는다.', '<span class="nbu">√<span class="rt">n</span> 의</span> 값을 구한다.', '양변을 제곱하여 n 의 값을 구한다.'] },
       xbarp: { n: '표본평균의 확률 구하기', how: ['모집단이 정규분포 <span class="nbu">N(m, σ<sup>2</sup>) 을</span> 따르면 표본평균 X̄ 는 정규분포 <span class="nbu">N(m, <span class="fr"><span>σ<sup>2</sup></span><span>n</span></span>) 을</span> 따른다.', '표본평균의 표준편차 <span class="nbu"><span class="fr"><span>σ</span><span>√<span class="rt">n</span></span></span> 를</span> 구하고, 평균 m 을 빼고 이 값으로 나누어 표준화한다.', '표준정규분포곡선이 <span class="nbu">직선 z = 0 에</span> 대하여 대칭임을 이용하여 확률을 구한다.'], note: '모표준편차 σ 로 나누지 않는다. σ 는 대상 하나의 확률을 구할 때 쓴다.' },
       cib: { n: '모평균의 신뢰구간의 끝값', how: ['모표준편차를 <span class="nbu">√<span class="rt">n</span> 으로</span> 나누어 <span class="nbu"><span class="fr"><span>σ</span><span>√<span class="rt">n</span></span></span> 를</span> 구한다.', '신뢰도 95 % 이면 1.96, 99 % 이면 2.58 을 곱한다.', '표본평균에서 그 값을 빼면 아래 끝, 더하면 위 끝이다.'] },
-      nsize: { n: '신뢰구간의 길이로 표본의 크기 구하기', how: ['신뢰도 95 % 의 신뢰구간의 길이는 <span class="nbu">2 × 1.96<span class="fr"><span>σ</span><span>√<span class="rt">n</span></span></span> 이다.</span>', '길이가 주어진 값 이하라는 부등식을 세우고 <span class="nbu">√<span class="rt">n</span> 에</span> 대하여 푼다.', '양변이 모두 양수이므로 제곱하여 n 의 값의 범위를 구한다.'], note: '표본의 크기가 커질수록 신뢰구간의 길이는 짧아진다.' }
+      nsize: { n: '신뢰구간의 길이로 표본의 크기 구하기', how: ['신뢰도 95 % 의 신뢰구간의 길이는 <span class="nbu">2 × 1.96<span class="fr"><span>σ</span><span>√<span class="rt">n</span></span></span> 이다.</span>', '길이가 주어진 값 이하라는 부등식을 세우고 <span class="nbu">√<span class="rt">n</span> 에</span> 대하여 푼다.', '양변이 모두 양수이므로 제곱하여 n 의 값의 범위를 구한다.'], note: '표본의 크기가 커질수록 신뢰구간의 길이는 짧아진다.' },
+      urn: { n: '모집단이 주어졌을 때 표본평균의 분산', how: ['모평균을 구한다.', '모분산을 구한다.', '모분산을 표본의 크기로 나눈다.'] },
+      diffn: { n: '표본평균과 모평균의 차로 표본의 크기 구하기', how: ['표본평균을 표준화한다.', '확률 조건을 Z 의 범위로 바꾼다.', '부등식을 풀어 가장 작은 자연수를 구한다.'] },
+      cicount: { n: '신뢰구간에 속하는 자연수의 개수', how: ['신뢰구간의 양 끝을 구한다.', '구간에 속하는 가장 작은 자연수와 가장 큰 자연수를 찾는다.', '개수를 센다.'] }
     }
   }
 };
