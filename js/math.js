@@ -762,6 +762,151 @@
       a: String(r + s), p: { r: r, s: s }, hint: X + ' = ' + sg(r) + ' 일 때 좌변이 0 이야. 그걸로 ' + v('a') + ' 부터 구해.',
       sol: [X + ' = ' + sg(r) + ' 일 때 좌변이 0 이므로 ' + r * r + ' + ' + co(r) + v('a') + ' + ' + sg(c) + ' = 0, ' + v('a') + ' = ' + sg(a), poly([c, a, 1]) + ' = (' + poly([-r, 1]) + ')' + (s ? '(' + poly([s, 1]) + ')' : X) + ' 이므로 ' + v('f') + '(' + X + ') = ' + poly([s, 1]), '따라서 ' + v('f') + '(' + sg(r) + ') = ' + (r + s)] };
   });
+  /* ── 교과서 중단원 마무리 · 대단원 평가 유형: 미분계수와 도함수 · 도함수의 활용 (2027-01-01, tools/fit_gens_c34.js) ── */
+  add('C3', 'hlimk', 2, function () {
+    var a = nz(-2, 3), m = nz(-4, 5), k = pick([2, 3, 4, 5, -2, -3]), h = v('h'), ak = Math.abs(k), arg = sg(a) + (k > 0 ? ' + ' : ' ' + M + ' ') + ak + h, lm = function (s) { return lim(h + '→0', s); }, top = F_(arg) + ' ' + M + ' ' + F_(sg(a)), kh = (k > 0 ? '' : M) + ak + h;
+    return { q: '미분가능한 함수 ' + F_(X) + ' 에 대하여 ' + Fd(sg(a)) + ' = ' + sg(m) + ' 일 때, ' + lm(fr(top, h)) + ' 의 값은?', a: String(k * m), p: { m: m, k: k },
+      hint: '분모를 분자의 괄호 안에서 더해진 양 ' + kh + ' 와 같게 맞춰. 그러면 미분계수의 정의 모양이 돼.',
+      sol: ['분모를 ' + kh + ' 로 맞추면 ' + fr(top, h) + ' = ' + fr(top, kh) + ' × ' + pn(k), h + ' → 0 이면 ' + kh + ' → 0 이므로 ' + lm(fr(top, kh)) + ' = ' + Fd(sg(a)), '따라서 구하는 값은 ' + Fd(sg(a)) + ' × ' + pn(k) + ' = ' + pn(m) + ' × ' + pn(k) + ' = ' + sg(k * m)] };
+  });
+  add('C3', 'x2lim', 3, function () {
+    var a = pick([1, 2, 3, -1, -2]), m = nz(-4, 5), a2 = a * a, lm = function (s) { return lim(X + '→' + sg(a), s); }, fx2 = F_(X + sup(2)), top = fx2 + ' ' + M + ' ' + F_(a2);
+    return { q: '미분가능한 함수 ' + F_(X) + ' 에 대하여 ' + Fd(a2) + ' = ' + sg(m) + ' 일 때, ' + lm(fr(top, poly([-a, 1]))) + ' 의 값은?', a: String(2 * a * m), p: { a: a, m: m },
+      hint: '분자의 괄호 안이 ' + X + sup(2) + ' 이니까 분모도 ' + poly([-a2, 0, 1]) + ' 로 맞춰. 모자라는 ' + poly([a, 1]) + ' 는 따로 곱해.',
+      sol: [fr(top, poly([-a, 1])) + ' = ' + fr(top, poly([-a2, 0, 1])) + ' × ' + par(poly([a, 1])), X + ' → ' + sg(a) + ' 이면 ' + X + sup(2) + ' → ' + a2 + ' 이므로 ' + lm(fr(top, poly([-a2, 0, 1]))) + ' = ' + Fd(a2) + ' = ' + sg(m), lm(par(poly([a, 1]))) + ' = ' + sg(2 * a) + ' 이므로 구하는 값은 ' + pn(m) + ' × ' + pn(2 * a) + ' = ' + sg(2 * a * m)] };
+  });
+  add('C3', 'sqlim', 3, function () {
+    var a = ri(-2, 4), p = nz(-4, 5), q = nz(-3, 4), lm = function (s) { return lim(X + '→' + sg(a), s); }, f2 = '{' + F_(X) + '}' + sup(2), top = f2 + ' ' + M + ' ' + p * p, d = poly([-a, 1]), sp = p < 0 ? ' ' + M + ' ' + (-p) : ' + ' + p, sm = p < 0 ? ' + ' + (-p) : ' ' + M + ' ' + p;
+    return { q: '미분가능한 함수 ' + F_(X) + ' 에 대하여 ' + F_(sg(a)) + ' = ' + sg(p) + ', ' + Fd(sg(a)) + ' = ' + sg(q) + ' 일 때, ' + lm(fr(top, d)) + ' 의 값은?', a: String(2 * p * q), p: { p: p, q: q },
+      hint: '분자를 합과 차의 곱으로 인수분해해. ' + p * p + ' 는 {' + F_(sg(a)) + '}' + sup(2) + ' 이야.',
+      sol: [top + ' = {' + F_(X) + sm + '}{' + F_(X) + sp + '} 이고 ' + sg(p) + ' = ' + F_(sg(a)) + ' 이다.', lm(fr(F_(X) + sm, d)) + ' = ' + lm(fr(F_(X) + ' ' + M + ' ' + F_(sg(a)), d)) + ' = ' + Fd(sg(a)) + ' = ' + sg(q), F_(X) + ' 는 미분가능하므로 연속이고 ' + lm('{' + F_(X) + sp + '}') + ' = ' + sg(p) + sp + ' = ' + sg(2 * p), '따라서 구하는 값은 ' + pn(q) + ' × ' + pn(2 * p) + ' = ' + sg(2 * p * q)] };
+  });
+  add('C3', 'sum10', 3, function () {
+    var n = pick([4, 6, 8, 10]), fx = '1 + ' + X + ' + ' + X + sup(2) + ' + … + ' + X + sup(n), val = n + 1 - n / 2;
+    return { q: '함수 ' + F_(X) + ' = ' + fx + ' 에 대하여 ' + F_(1) + ' + ' + Fd(sg(-1)) + ' 의 값은?', a: String(val), p: { n: n },
+      hint: F_(1) + ' 은 1 을 몇 번 더한 값인지 세. ' + Fd(sg(-1)) + ' 은 항을 2개씩 묶어.',
+      sol: [F_(1) + ' 은 1 을 ' + (n + 1) + '번 더한 값이므로 ' + F_(1) + ' = ' + (n + 1), Fd(X) + ' = 1 + 2' + X + ' + 3' + X + sup(2) + ' + … + ' + n + X + sup(n - 1), Fd(sg(-1)) + ' = 1 ' + M + ' 2 + 3 ' + M + ' 4 + … + ' + (n - 1) + ' ' + M + ' ' + n + ' 이다. 앞에서부터 2개씩 묶으면 ' + M + '1 이 ' + n / 2 + '개이므로 ' + Fd(sg(-1)) + ' = ' + sg(-n / 2), '따라서 구하는 값은 ' + (n + 1) + ' + ' + pn(-n / 2) + ' = ' + val] };
+  });
+  add('C3', 'prod3', 3, function () {
+    var p = ri(1, 2), q = p + ri(1, 2), A0 = ri(1, 5), m = (q - p) * (q + A0), A = v('a'), f1 = lf(p), f2 = lf(q), f3 = par(X + ' + ' + A), val = p * q * A0;
+    return { q: '함수 ' + F_(X) + ' = ' + f1 + f2 + f3 + ' 에 대하여 ' + Fd(q) + ' = ' + m + ' 일 때, ' + F_(0) + ' 의 값은? (단, ' + A + ' 는 상수)', a: String(val), p: { p: p, q: q, m: m },
+      hint: '세 함수의 곱은 하나씩 번갈아 미분해서 더해. ' + X + ' = ' + q + ' 를 넣으면 ' + f2 + ' 가 남아 있는 항은 0 이 돼.',
+      sol: [Fd(X) + ' = ' + f2 + f3 + ' + ' + f1 + f3 + ' + ' + f1 + f2, X + ' = ' + q + ' 를 넣으면 ' + f2 + ' 가 있는 항은 0 이므로 ' + Fd(q) + ' = ' + par(q + ' ' + M + ' ' + p) + par(q + ' + ' + A) + ' = ' + co(q - p) + (q - p === 1 ? q + ' + ' + A : par(q + ' + ' + A)), co(q - p) + (q - p === 1 ? q + ' + ' + A : par(q + ' + ' + A)) + ' = ' + m + ' 에서 ' + A + ' = ' + A0, '따라서 ' + F_(0) + ' = ' + par(sg(-p)) + ' × ' + par(sg(-q)) + ' × ' + A0 + ' = ' + val] };
+  });
+  add('C3', 'fxy', 3, function () {
+    var c = pick([2, 4, 6, -2, -4]), m = nz(-3, 9), k = ri(2, 4), Y = v('y'), h = v('h'), ac = Math.abs(c), sc = (c > 0 ? ' + ' : ' ' + M + ' ') + ac, f0 = m - c, val = c * k + f0, lm = function (s) { return lim(h + '→0', s); };
+    return { q: '미분가능한 함수 ' + F_(X) + ' 가 모든 실수 ' + X + ', ' + Y + ' 에 대하여 ' + F_(X + ' + ' + Y) + ' = ' + F_(X) + ' + ' + F_(Y) + sc + X + Y + ' 를 만족시키고 ' + Fd(1) + ' = ' + sg(m) + ' 일 때, ' + Fd(k) + ' 의 값은?', a: String(val), p: { c: c, m: m, k: k },
+      hint: '먼저 ' + X + ' = 0, ' + Y + ' = 0 을 넣어 ' + F_(0) + ' 을 구해. 그다음 도함수의 정의에 ' + F_(X + ' + ' + h) + ' 를 주어진 식으로 풀어 넣어.',
+      sol: [X + ' = 0, ' + Y + ' = 0 을 넣으면 ' + F_(0) + ' = ' + F_(0) + ' + ' + F_(0) + ' 이므로 ' + F_(0) + ' = 0', F_(X + ' + ' + h) + ' = ' + F_(X) + ' + ' + F_(h) + sc + X + h + ' 이므로 ' + Fd(X) + ' = ' + lm(fr(F_(X + ' + ' + h) + ' ' + M + ' ' + F_(X), h)) + ' = ' + lm(fr(F_(h) + sc + X + h, h)) + ' = ' + lm(fr(F_(h), h)) + sc + X,
+        F_(0) + ' = 0 이므로 ' + lm(fr(F_(h), h)) + ' = ' + lm(fr(F_(h) + ' ' + M + ' ' + F_(0), h)) + ' = ' + Fd(0) + ' 이다. 따라서 ' + Fd(X) + ' = ' + co(c) + X + ' + ' + Fd(0), Fd(1) + ' = ' + sg(c) + ' + ' + Fd(0) + ' = ' + sg(m) + ' 에서 ' + Fd(0) + ' = ' + sg(f0), '따라서 ' + Fd(X) + ' = ' + poly([f0, c]) + ' 이고 ' + Fd(k) + ' = ' + sg(val)] };
+  });
+  add('C3', 'lim26', 3, function () {
+    var n = pick([10, 20, 30, 50, 100]), fx = X + sup(n) + ' + ' + X + sup(n - 1), lm = function (s) { return lim(X + '→1', s); };
+    return { q: lm(fr(fx + ' ' + M + ' 2', poly([-1, 1]))) + ' 의 값은?', a: String(2 * n - 1), p: { n: n },
+      hint: F_(X) + ' = ' + fx + ' 로 놓으면 2 는 ' + F_(1) + ' 이야. 미분계수의 정의 모양이 보여.',
+      sol: [F_(X) + ' = ' + fx + ' 라 하면 ' + F_(1) + ' = 2 이므로 주어진 식은 ' + lm(fr(F_(X) + ' ' + M + ' ' + F_(1), poly([-1, 1]))) + ' = ' + Fd(1), Fd(X) + ' = ' + n + X + sup(n - 1) + ' + ' + (n - 1) + X + sup(n - 2), '따라서 ' + Fd(1) + ' = ' + n + ' + ' + (n - 1) + ' = ' + (2 * n - 1)] };
+  });
+  add('C3', 'f1f1', 3, function () {
+    var d = ri(2, 3), p = nz(-3, 5), q = nz(-3, 4), den = X + sup(d) + ' ' + M + ' 1', rest = d === 2 ? poly([1, 1]) : poly([1, 1, 1]), lm = function (s) { return lim(X + '→1', s); }, top = F_(X) + (p < 0 ? ' + ' + (-p) : ' ' + M + ' ' + p), val = p * d * q;
+    return { q: '미분가능한 함수 ' + F_(X) + ' 에 대하여 ' + lm(fr(top, den)) + ' = ' + sg(q) + ' 일 때, ' + F_(1) + Fd(1) + ' 의 값은?', a: String(val), p: { d: d, p: p, q: q },
+      hint: '(분모) → 0 이고 극한값이 있으니까 (분자) → 0 이야. 그걸로 ' + F_(1) + ' 을 구하고, 분모를 인수분해해서 미분계수의 정의 모양을 만들어.',
+      sol: [X + ' → 1 일 때 (분모) → 0 이고 극한값이 있으므로 (분자) → 0 이다. ' + F_(X) + ' 는 연속이므로 ' + F_(1) + ' = ' + sg(p), den + ' = ' + lf(1) + par(rest) + ' 이므로 ' + fr(top, den) + ' = ' + fr(F_(X) + ' ' + M + ' ' + F_(1), poly([-1, 1])) + ' × ' + fr(1, rest), lm(fr(1, rest)) + ' = ' + fr(1, d) + ' 이므로 ' + Fd(1) + ' × ' + fr(1, d) + ' = ' + sg(q) + ' 에서 ' + Fd(1) + ' = ' + sg(d * q), '따라서 ' + F_(1) + Fd(1) + ' = ' + pn(p) + ' × ' + pn(d * q) + ' = ' + sg(val)] };
+  });
+  add('C3', 'par2', 3, function () {
+    var t = pick([1, 2, 3, -1, -2]), c = ri(1, 2), A = v('a'), fx = (c === 1 ? '' : c) + X + sup(3) + ' ' + M + ' 3' + A + X, dfx = 3 * c + X + sup(2) + ' ' + M + ' 3' + A;
+    return { q: '함수 ' + F_(X) + ' = ' + fx + ' 에 대하여 곡선 ' + v('y') + ' = ' + F_(X) + ' 위의 서로 다른 두 점 (' + A + ', ' + F_(A) + '), (' + sg(t) + ', ' + F_(sg(t)) + ') 에서의 접선이 서로 평행할 때, 상수 ' + A + ' 의 값은?', a: String(-t), p: { t: t },
+      hint: '평행한 두 직선은 기울기가 같아. 접선의 기울기는 미분계수니까 ' + Fd(A) + ' = ' + Fd(sg(t)) + ' 로 놓아.',
+      sol: [Fd(X) + ' = ' + dfx, '두 접선이 평행하면 기울기가 같으므로 ' + Fd(A) + ' = ' + Fd(sg(t)) + ' 이다. ' + 3 * c + A + sup(2) + ' ' + M + ' 3' + A + ' = ' + 3 * c * t * t + ' ' + M + ' 3' + A, A + sup(2) + ' = ' + t * t + ' 에서 ' + A + ' = ' + sg(t) + ' 또는 ' + A + ' = ' + sg(-t), '두 점이 서로 다르므로 ' + A + ' ≠ ' + sg(t) + ' 이다. 따라서 ' + A + ' = ' + sg(-t)] };
+  });
+  add('C4', 'perp', 3, function () {
+    var m = pick([1, -1, 2, -2]), t = Math.abs(m) === 2 ? pick([-2, 2, 4]) : nz(-2, 3), b = m - 2 * t, c = ri(-3, 4), y0 = t * t + b * t + c, val = Q(y0 * m + t, m), sl = Q(-1, m), Y = v('y'), cur = poly([c, b, 1]);
+    var slS = sl.d === 1 ? co(sl.n) : fq(sl), lhs = Y + (y0 ? (y0 < 0 ? ' + ' + (-y0) : ' ' + M + ' ' + y0) : '');
+    return { q: '곡선 ' + Y + ' = ' + cur + ' 위의 점 (' + sg(t) + ', ' + sg(y0) + ') 을 지나고 이 점에서의 접선에 수직인 직선의 ' + Y + '절편은?', a: qs(val), p: { t: t, b: b, c: c },
+      hint: '먼저 그 점에서의 접선의 기울기를 구해. 수직인 두 직선은 기울기의 곱이 ' + M + '1 이야.',
+      sol: [F_(X) + ' = ' + cur + ' 라 하면 ' + Fd(X) + ' = ' + poly([b, 2]) + ' 이므로 접선의 기울기는 ' + Fd(sg(t)) + ' = ' + sg(m), '수직인 두 직선의 기울기의 곱은 ' + M + '1 이므로 구하는 직선의 기울기는 ' + fq(sl), '직선의 방정식은 ' + lhs + ' = ' + (sl.d === 1 && sl.n === 1 ? poly([-t, 1]) : slS + lf(t)), X + ' = 0 을 넣으면 ' + Y + ' = ' + fq(val) + ' 이므로 ' + Y + '절편은 ' + fq(val)] };
+  });
+  add('C4', 'tanmin', 3, function () {
+    var p = pick([1, 2, -1]), s = nz(-3, 3), q = s + 3 * p * p, d = ri(-3, 4), fp = -2 * p * p * p + q * p + d, val = fp - s * p, Y = v('y'), cur = poly([d, q, -3 * p, 1]);
+    return { q: '곡선 ' + Y + ' = ' + cur + ' 의 접선 중에서 기울기가 최소인 접선의 ' + Y + '절편은?', a: String(val), p: { p: p, q: q, d: d },
+      hint: '접선의 기울기는 ' + Y + '′ 이야. 이차식 ' + Y + '′ 을 완전제곱식으로 고쳐서 최소가 되는 ' + X + ' 를 찾아.',
+      sol: [Y + '′ = ' + poly([q, -6 * p, 3]) + ' = 3' + lf(p) + sup(2) + (s < 0 ? ' ' + M + ' ' + (-s) : ' + ' + s), X + ' = ' + sg(p) + ' 일 때 기울기가 최소이고 그 값은 ' + sg(s) + ' 이다.', X + ' = ' + sg(p) + ' 일 때 ' + Y + ' = ' + psub([d, q, -3 * p, 1], p) + ' = ' + sg(fp) + ' 이므로 접점은 (' + sg(p) + ', ' + sg(fp) + ')', '접선의 방정식은 ' + Y + ' = ' + co(s) + lf(p) + (fp ? (fp < 0 ? ' ' + M + ' ' + (-fp) : ' + ' + fp) : '') + ' 이고 ' + X + ' = 0 을 넣으면 ' + Y + '절편은 ' + sg(val)] };
+  });
+  add('C4', 'mvtprod', 3, function () {
+    var a = pick([3, 6]), k = a === 3 ? ri(2, 12) : 36 - ri(1, 5), sgn = pick([1, -1]), C = v('c'), cur = poly([0, -sgn * k, 0, sgn]), fa = sgn * (a * a * a - k * a), avg = sgn * (a * a - k), rtS = a === 3 ? rt(3) : '2' + rt(3), val = -a * a / 3;
+    return { q: '함수 ' + F_(X) + ' = ' + cur + ' 에 대하여 닫힌구간 ' + ivl(-a, a) + ' 에서 평균값 정리를 만족시키는 모든 실수 ' + C + ' 의 값의 곱은?', a: String(val), p: { a: a, k: k, sgn: sgn },
+      hint: '구간의 양 끝을 이은 직선의 기울기를 구하고, ' + Fd(C) + ' 가 그 값과 같다고 놓아.',
+      sol: [F_(a) + ' = ' + sg(fa) + ', ' + F_(sg(-a)) + ' = ' + sg(-fa) + ' 이므로 ' + fr(F_(a) + ' ' + M + ' ' + F_(sg(-a)), a + ' ' + M + ' ' + pn(-a)) + ' = ' + fr(sg(2 * fa), 2 * a) + ' = ' + sg(avg), Fd(X) + ' = ' + poly([-sgn * k, 0, 3 * sgn]) + ' 이므로 ' + poly([-sgn * k, 0, 3 * sgn], C) + ' = ' + sg(avg) + ' 에서 ' + C + sup(2) + ' = ' + a * a / 3, C + ' = ' + M + rtS + ' 또는 ' + C + ' = ' + rtS + ' 이고 둘 다 열린구간 (' + M + a + ', ' + a + ') 에 속한다.', '따라서 구하는 곱은 ' + sg(val)] };
+  });
+  add('C4', 'rolle', 3, function () {
+    var p = pick([3, 6]), c = ri(-5, 6), A = v('a'), B = v('b'), cur = poly([c, p * p, -2 * p, 1]), val = p + p / 3;
+    return { q: '함수 ' + F_(X) + ' = ' + cur + ' 에 대하여 닫힌구간 [0, ' + A + '] 에서 롤의 정리를 만족시키는 실수의 값이 ' + B + ' 일 때, ' + A + ' + ' + B + ' 의 값은? (단, ' + A + ' &gt; 0)', a: String(val), p: { p: p, c: c },
+      hint: '롤의 정리를 쓰려면 양 끝의 함숫값이 같아야 해. ' + F_(0) + ' = ' + F_(A) + ' 에서 ' + A + ' 부터 구해.',
+      sol: ['롤의 정리를 쓰려면 ' + F_(0) + ' = ' + F_(A) + ' 이어야 한다. ' + poly([0, p * p, -2 * p, 1], A) + ' = 0 에서 ' + A + lf(p, A) + sup(2) + ' = 0 이고 ' + A + ' &gt; 0 이므로 ' + A + ' = ' + p, Fd(X) + ' = ' + poly([p * p, -4 * p, 3]) + ' = 3' + lf(p / 3) + lf(p), Fd(B) + ' = 0 이고 0 &lt; ' + B + ' &lt; ' + p + ' 이므로 ' + B + ' = ' + p / 3, '따라서 ' + A + ' + ' + B + ' = ' + p + ' + ' + p / 3 + ' = ' + val] };
+  });
+  add('C4', 'extk', 3, function () {
+    var a = ri(1, 3), mode = ri(0, 1), A = v('a'), Mx = (mode ? 2 : 4) * a * a * a, a3 = A + sup(3);
+    return { q: '함수 ' + F_(X) + ' = ' + (mode ? X + sup(3) + ' ' + M + ' 3' + A + sup(2) + X : X + sup(3) + ' + 3' + A + X + sup(2)) + ' 의 극댓값이 ' + Mx + ' 일 때, 양수 ' + A + ' 의 값은?', a: String(a), p: { mode: mode, Mx: Mx },
+      hint: Fd(X) + ' = 0 인 ' + X + ' 를 ' + A + ' 로 나타내고, 극대가 되는 쪽의 함숫값을 ' + A + ' 로 써.',
+      sol: mode ? [Fd(X) + ' = 3' + X + sup(2) + ' ' + M + ' 3' + A + sup(2) + ' = 3(' + X + ' + ' + A + ')(' + X + ' ' + M + ' ' + A + ')', A + ' &gt; 0 이므로 ' + X + ' = ' + M + A + ' 의 좌우에서 ' + Fd(X) + ' 의 부호가 양에서 음으로 바뀐다. ' + X + ' = ' + M + A + ' 에서 극대이다.', '극댓값은 ' + F_(M + A) + ' = ' + M + a3 + ' + 3' + a3 + ' = 2' + a3, '2' + a3 + ' = ' + Mx + ' 에서 ' + a3 + ' = ' + Mx / 2 + ' 이므로 ' + A + ' = ' + a]
+        : [Fd(X) + ' = 3' + X + sup(2) + ' + 6' + A + X + ' = 3' + X + '(' + X + ' + 2' + A + ')', A + ' &gt; 0 이므로 ' + X + ' = ' + M + '2' + A + ' 의 좌우에서 ' + Fd(X) + ' 의 부호가 양에서 음으로 바뀐다. ' + X + ' = ' + M + '2' + A + ' 에서 극대이다.', '극댓값은 ' + F_(M + '2' + A) + ' = ' + M + '8' + a3 + ' + 12' + a3 + ' = 4' + a3, '4' + a3 + ' = ' + Mx + ' 에서 ' + a3 + ' = ' + Mx / 4 + ' 이므로 ' + A + ' = ' + a] };
+  });
+  add('C4', 'ineq4', 3, function () {
+    var p = pick([1, -1, 2, -2]), K = v('k'), p3 = p * p * p, p4 = p3 * p, lhs = poly([0, -4 * p3, 0, 0, 1]) + ' + ' + K;
+    return { q: '모든 실수 ' + X + ' 에 대하여 부등식 ' + lhs + ' ≥ 0 이 성립하도록 하는 실수 ' + K + ' 의 최솟값은?', a: String(3 * p4), p: { p: p },
+      hint: '좌변을 ' + F_(X) + ' 로 놓고 최솟값을 구해. 최솟값이 0 이상이면 모든 실수에서 성립해.',
+      sol: [F_(X) + ' = ' + lhs + ' 라 하면 ' + Fd(X) + ' = ' + poly([-4 * p3, 0, 0, 4]) + ' = 4' + lf(p) + par(poly([p * p, p, 1])), poly([p * p, p, 1]) + ' &gt; 0 이므로 ' + Fd(X) + ' = 0 인 ' + X + ' 는 ' + sg(p) + ' 뿐이고, 그 좌우에서 ' + Fd(X) + ' 의 부호가 음에서 양으로 바뀐다. ' + F_(X) + ' 는 ' + X + ' = ' + sg(p) + ' 에서 최소이다.', '최솟값은 ' + F_(sg(p)) + ' = ' + p4 + ' ' + M + ' ' + 4 * p4 + ' + ' + K + ' = ' + K + ' ' + M + ' ' + 3 * p4, K + ' ' + M + ' ' + 3 * p4 + ' ≥ 0 에서 ' + K + ' ≥ ' + 3 * p4 + ' 이므로 최솟값은 ' + 3 * p4] };
+  });
+  add('C4', 'maxminab', 3, function () {
+    var a = ri(1, 4), b = ri(-6, 5), A = v('a'), B = v('b'), Mx = 4 * a + b, mn = b, cur = A + X + sup(3) + ' + 3' + A + X + sup(2) + ' + ' + B;
+    return { q: '닫힌구간 [' + M + '1, 1] 에서 함수 ' + F_(X) + ' = ' + cur + ' (' + A + ' &gt; 0) 가 최댓값 ' + sg(Mx) + ', 최솟값 ' + sg(mn) + ' 을 가질 때, ' + A + ' + ' + B + ' 의 값은? (단, ' + A + ', ' + B + ' 는 상수)', a: String(a + b), p: { Mx: Mx, mn: mn },
+      hint: Fd(X) + ' = 0 인 ' + X + ' 가운데 구간 안에 있는 것을 찾고, 그 자리와 양 끝의 함숫값을 ' + A + ', ' + B + ' 로 써서 견줘.',
+      sol: [Fd(X) + ' = 3' + A + X + sup(2) + ' + 6' + A + X + ' = 3' + A + X + '(' + X + ' + 2)', '닫힌구간 [' + M + '1, 1] 에서 ' + Fd(X) + ' = 0 인 ' + X + ' 는 0 이다. ' + A + ' &gt; 0 이므로 ' + X + ' = 0 의 좌우에서 ' + Fd(X) + ' 의 부호가 음에서 양으로 바뀐다.', F_(sg(-1)) + ' = 2' + A + ' + ' + B + ', ' + F_(0) + ' = ' + B + ', ' + F_(1) + ' = 4' + A + ' + ' + B + ' 이고 ' + A + ' &gt; 0 이므로 최댓값은 4' + A + ' + ' + B + ', 최솟값은 ' + B, B + ' = ' + sg(mn) + ', 4' + A + ' + ' + B + ' = ' + sg(Mx) + ' 에서 ' + A + ' = ' + a, '따라서 ' + A + ' + ' + B + ' = ' + a + ' + ' + pn(b) + ' = ' + sg(a + b)] };
+  });
+  add('C4', 'twopts', 3, function () {
+    var p, q, m = pick([1, -1, 2]), gp, gq; do { p = ri(-2, 1); q = p + ri(1, 3); gp = -p * p * p + 3 * p * p * q; gq = -q * q * q + 3 * p * q * q; } while (Math.abs(gp) > 60 || Math.abs(gq) > 60);
+    var K = v('k'), Y = v('y'), g = v('g') + '(' + X + ')', gc = [0, 6 * p * q, -3 * (p + q), 2], cur = poly([0, 6 * p * q + m, -3 * (p + q), 2]);
+    return { q: '곡선 ' + Y + ' = ' + cur + ' 와 직선 ' + Y + ' = ' + co(m) + X + ' + ' + K + ' 가 서로 다른 두 점에서 만나도록 하는 모든 실수 ' + K + ' 의 값의 합은?', a: String(gp + gq), p: { p: p, q: q },
+      hint: '두 식을 같다고 놓고 ' + K + ' 만 우변에 남겨. 좌변의 그래프와 직선 ' + Y + ' = ' + K + ' 가 두 점에서 만나는 높이를 찾아.',
+      sol: [cur + ' = ' + co(m) + X + ' + ' + K + ' 에서 ' + poly(gc) + ' = ' + K, g + ' = ' + poly(gc) + ' 라 하면 ' + v('g') + '′(' + X + ') = ' + poly([6 * p * q, -6 * (p + q), 6]) + ' = 6' + lf(p) + lf(q), g + ' 는 ' + X + ' = ' + sg(p) + ' 에서 극댓값 ' + sg(gp) + ', ' + X + ' = ' + sg(q) + ' 에서 극솟값 ' + sg(gq) + ' 를 가진다.', '곡선 ' + Y + ' = ' + g + ' 와 직선 ' + Y + ' = ' + K + ' 가 서로 다른 두 점에서 만나는 것은 ' + K + ' 가 극댓값이나 극솟값과 같을 때이다.', '따라서 ' + K + ' = ' + sg(gp) + ' 또는 ' + K + ' = ' + sg(gq) + ' 이고 그 합은 ' + sg(gp + gq)] };
+  });
+  add('C4', 'tanmeet', 3, function () {
+    var P, t, c, a, y0, b, m; do { P = nz(-3, 4); t = nz(-3, 2); c = ri(-4, 4); a = -P - 2 * t; y0 = t * t * t + P * t * t + c; b = a * a * a + P * a * a + c; m = 3 * t * t + 2 * P * t; } while (a === t || Math.abs(a) > 4 || Math.abs(b - a) > 60 || Math.abs(y0) > 30);
+    var A = v('a'), B = v('b'), Y = v('y'), cur = poly([c, 0, P, 1]), d0 = c - (y0 - m * t);
+    return { q: '곡선 ' + Y + ' = ' + cur + ' 위의 점 (' + sg(t) + ', ' + sg(y0) + ') 에서의 접선이 이 곡선과 점 (' + A + ', ' + B + ') 에서 다시 만날 때, ' + B + ' ' + M + ' ' + A + ' 의 값은? (단, ' + A + ' ≠ ' + sg(t) + ')', a: String(b - a), p: { P: P, t: t, c: c },
+      hint: '접선의 식을 구해서 곡선의 식과 같다고 놓아. 접점의 ' + X + '좌표 ' + sg(t) + ' 는 그 방정식의 중근이야.',
+      sol: [F_(X) + ' = ' + cur + ' 라 하면 ' + Fd(X) + ' = ' + poly([0, 2 * P, 3]) + ', ' + Fd(sg(t)) + ' = ' + sg(m) + ' 이므로 접선의 방정식은 ' + Y + ' = ' + (m ? poly([y0 - m * t, m]) : sg(y0)), '곡선과 접선의 식을 같다고 놓고 정리하면 ' + poly([d0, -m, P, 1]) + ' = 0', '접점에서 만나므로 좌변은 ' + lf(t) + sup(2) + ' 을 인수로 가진다. ' + lf(t) + sup(2) + '(' + X + ' ' + M + ' ' + A + ') 로 놓고 ' + X + sup(2) + ' 의 계수를 견주면 ' + M + '(' + sg(2 * t) + ' + ' + A + ') = ' + sg(P) + ' 에서 ' + A + ' = ' + sg(a), B + ' = ' + F_(sg(a)) + ' = ' + sg(b) + ' 이므로 ' + B + ' ' + M + ' ' + A + ' = ' + sg(b) + ' ' + M + ' ' + pn(a) + ' = ' + sg(b - a)] };
+  });
+  add('C4', 'noslope', 3, function () {
+    var n = ri(1, 6), m = ri(1, 3), c = n + m, d = ri(-3, 4), k = 0, A = v('a'), Y = v('y'); while ((k + 1) * (k + 1) < 3 * n) k++;
+    var cur = X + sup(3) + ' ' + M + ' ' + A + X + sup(2) + ' + ' + co(c) + X + (d ? (d < 0 ? ' ' + M + ' ' + (-d) : ' + ' + d) : ''), dq = '3' + X + sup(2) + ' ' + M + ' 2' + A + X + ' + ';
+    return { q: '곡선 ' + Y + ' = ' + cur + ' 에 접하는 직선 중에서 기울기가 ' + m + ' 인 것이 존재하지 않도록 하는 정수 ' + A + ' 의 개수는?', a: String(2 * k + 1), p: { n: n },
+      hint: '접선의 기울기는 ' + Y + '′ 이야. ' + Y + '′ = ' + m + ' 인 ' + X + ' 가 없으면 돼. 이차방정식의 판별식을 봐.',
+      sol: [Y + '′ = ' + dq + c, '기울기가 ' + m + ' 인 접선이 없으려면 방정식 ' + dq + c + ' = ' + m + ', 곧 ' + dq + n + ' = 0 이 실근을 갖지 않아야 한다.', '판별식을 ' + v('D') + ' 라 하면 ' + fr(v('D'), 4) + ' = ' + A + sup(2) + ' ' + M + ' ' + 3 * n + ' &lt; 0 에서 ' + A + sup(2) + ' &lt; ' + 3 * n, '이것을 만족시키는 정수 ' + A + ' 는 ' + (k ? M + k + ' 부터 ' + k + ' 까지 ' : '0 의 ') + (2 * k + 1) + '개'] };
+  });
+  add('C4', 'brake', 2, function () {
+    var b = ri(1, 3), T = ri(3, 8), a = 2 * b * T, t = v('t'), up = '<span class="up">m</span>', xs = a + t + ' ' + M + ' ' + (b === 1 ? '' : b) + t + sup(2);
+    return { q: '직선 철로 위를 달리는 기차가 제동을 건 뒤 ' + t + '초 동안 움직인 거리를 ' + X + ' ' + up + ' 라 하면 ' + X + ' = ' + xs + ' 이다. 이 기차가 제동을 건 뒤 정지할 때까지 움직인 거리는 몇 ' + up + ' 인가?', a: String(b * T * T), p: { a: a, b: b },
+      hint: '정지하는 순간에는 속도가 0 이야. 거리를 시각으로 미분해서 속도를 구해.',
+      sol: ['제동을 건 뒤 ' + t + '초 후의 속도를 ' + v('v') + ' 라 하면 ' + v('v') + ' = ' + a + ' ' + M + ' ' + 2 * b + t, '정지할 때 ' + v('v') + ' = 0 이므로 ' + t + ' = ' + T, '따라서 정지할 때까지 움직인 거리는 ' + a + ' × ' + T + ' ' + M + ' ' + (b === 1 ? '' : b + ' × ') + T + sup(2) + ' = ' + b * T * T + ' (' + up + ')'] };
+  });
+  add('C4', 'pq', 3, function () {
+    var T = ri(2, 5), a = ri(1, Math.min(4, 2 * T - 1)), b = 2 * T - a, t = v('t'), xP = X + '<sub>P</sub>', xQ = X + '<sub>Q</sub>', sP = t + sup(2) + ' + ' + co(a) + t, sQ = '2' + t + sup(2) + ' ' + M + ' ' + co(b) + t;
+    return { q: '수직선 위를 움직이는 두 점 P, Q 의 시각 ' + t + ' (' + t + ' ≥ 0) 에서의 위치가 각각 ' + xP + ' = ' + sP + ', ' + xQ + ' = ' + sQ + ' 일 때, 두 점 P, Q 의 속도가 같아지는 순간 두 점 사이의 거리는?', a: String(T * T), p: { a: a, b: b },
+      hint: '위치를 미분하면 속도야. 두 속도가 같아지는 시각을 구해서 두 위치에 넣어.',
+      sol: ['두 점 P, Q 의 속도는 각각 2' + t + ' + ' + a + ', 4' + t + ' ' + M + ' ' + b, '2' + t + ' + ' + a + ' = 4' + t + ' ' + M + ' ' + b + ' 에서 ' + t + ' = ' + T, t + ' = ' + T + ' 일 때 ' + xP + ' = ' + (T * T + a * T) + ', ' + xQ + ' = ' + (2 * T * T - b * T), '따라서 두 점 사이의 거리는 |' + (T * T + a * T) + ' ' + M + ' ' + pn(2 * T * T - b * T) + '| = ' + T * T] };
+  });
+  add('C4', 'cone', 3, function () {
+    var Rr = pick([3, 6, 9, 12]), h = v('h'), r = v('r'), V = v('V'), val = 4 * Rr / 3;
+    return { q: '반지름의 길이가 ' + Rr + ' 인 구에 내접하는 원뿔의 부피가 최대일 때, 이 원뿔의 높이는?', a: String(val), p: { R: Rr },
+      hint: '원뿔의 높이를 ' + h + ' 로 놓고 밑면의 반지름의 길이를 ' + h + ' 로 나타내. 구의 중심, 밑면의 중심, 밑면의 둘레 위의 한 점이 직각삼각형을 만들어.',
+      sol: ['원뿔의 높이를 ' + h + ', 밑면의 반지름의 길이를 ' + r + ' 라 하면 구의 중심에서 밑면까지의 거리는 |' + h + ' ' + M + ' ' + Rr + '| 이므로 ' + r + sup(2) + ' = ' + Rr * Rr + ' ' + M + ' (' + h + ' ' + M + ' ' + Rr + ')' + sup(2) + ' = ' + 2 * Rr + h + ' ' + M + ' ' + h + sup(2) + '  (0 &lt; ' + h + ' &lt; ' + 2 * Rr + ')', '부피는 ' + V + ' = ' + fr(1, 3) + 'π' + r + sup(2) + h + ' = ' + fr('π', 3) + '(' + 2 * Rr + h + sup(2) + ' ' + M + ' ' + h + sup(3) + ')', V + '′ = ' + fr('π', 3) + '(' + 4 * Rr + h + ' ' + M + ' 3' + h + sup(2) + ') = ' + fr('π', 3) + h + '(' + 4 * Rr + ' ' + M + ' 3' + h + ')', h + ' = ' + val + ' 의 좌우에서 ' + V + '′ 의 부호가 양에서 음으로 바뀌므로 이때 부피가 최대이다. 구하는 높이는 ' + val] };
+  });
+  add('C4', 'dirk', 3, function () {
+    var p = ri(1, 3), K = v('k'), t = v('t'), n = 3 * p * p - 1, xs = t + sup(3) + ' ' + M + ' ' + 3 * p + t + sup(2) + ' + ' + K + t, vs = '3' + t + sup(2) + ' ' + M + ' ' + 6 * p + t + ' + ' + K;
+    return { q: '수직선 위를 움직이는 점 P 의 시각 ' + t + ' (' + t + ' ≥ 0) 에서의 위치가 ' + X + ' = ' + xs + ' 일 때, 점 P 가 움직이는 방향이 두 번 바뀌도록 하는 정수 ' + K + ' 의 개수는?', a: String(n), p: { p: p },
+      hint: '방향이 바뀌는 때는 속도의 부호가 바뀌는 때야. 속도 = 0 인 이차방정식이 서로 다른 두 양의 실근을 가져야 해.',
+      sol: ['점 P 의 속도는 ' + v('v') + ' = ' + vs, '방향이 두 번 바뀌려면 ' + t + ' &gt; 0 에서 ' + v('v') + ' 의 부호가 두 번 바뀌어야 하므로 이차방정식 ' + vs + ' = 0 이 서로 다른 두 양의 실근을 가져야 한다.', '판별식을 ' + v('D') + ' 라 하면 ' + fr(v('D'), 4) + ' = ' + 9 * p * p + ' ' + M + ' 3' + K + ' &gt; 0 에서 ' + K + ' &lt; ' + 3 * p * p, '두 근의 합 ' + 2 * p + ' 는 양수이고, 두 근의 곱 ' + fr(K, 3) + ' 도 양수여야 하므로 ' + K + ' &gt; 0', '0 &lt; ' + K + ' &lt; ' + 3 * p * p + ' 인 정수 ' + K + ' 는 ' + n + '개'] };
+  });
   add('C3', 'dv', 1, function () {
     var k = pick([-1, 1, 1, 2]), c = [ri(-5, 5), ri(-4, 4), ri(-2, 2), pick([1, 1, -1])], d; if (k === 2) c[ri(1, 2)] = 0; d = pd(c);      // x = 2 를 넣을 때는 항이 둘까지
     return { q: '함수 ' + v('f') + '(' + X + ') = ' + poly(c) + ' 에 대하여 ' + v('f') + "′(" + sg(k) + ') 의 값은?', a: String(pv(d, k)), p: { c: c, k: k },
@@ -887,6 +1032,159 @@
   function lf(r, x) { x = x || X; return r ? par(poly([-r, 1], x)) : x; }                 // (x − r)
   function ev(body, a, b) { return '[' + body + ']<sub>' + a + '</sub><sup>' + b + '</sup>'; }
   function ivl(a, b) { return '[' + sg(a) + ', ' + sg(b) + ']'; }
+  /* ── 교과서 중단원 마무리 · 대단원 평가 유형: 함수의 극한 · 함수의 연속 (2027-01-01, tools/fit_gens_c12.js) ── */
+  add('C1', 'pmul', 2, function () {
+    var r = nz(-3, 3), s, L = nz(-4, 5); do { s = ri(-4, 4); } while (s === r);
+    var lm = function (b) { return lim(X + '→' + sg(r), b); }, qd = poly([r * s, -(r + s), 1]);
+    return { q: '함수 ' + F_(X) + ' 에 대하여 ' + lm(lf(r) + F_(X)) + ' = ' + sg(L) + ' 일 때, ' + lm(par(qd) + F_(X)) + ' 의 값은?', a: String((r - s) * L), p: { r: r, s: s, L: L },
+      hint: qd + ' 를 인수분해하면 ' + lf(r) + ' 가 나와. 극한값을 아는 식 ' + lf(r) + F_(X) + ' 가 보이게 묶어.',
+      sol: [qd + ' = ' + (s ? lf(r) + lf(s) : X + lf(r)) + ' 이므로 ' + par(qd) + F_(X) + ' = ' + lf(s) + ' × ' + lf(r) + F_(X), lm(lf(s)) + ' = ' + sg(r - s) + ', ' + lm(lf(r) + F_(X)) + ' = ' + sg(L) + ' 로 두 극한값이 각각 있다.', '함수의 극한에 대한 성질에 의하여 구하는 값은 ' + pn(r - s) + ' × ' + pn(L) + ' = ' + sg((r - s) * L)] };
+  });
+  add('C1', 'propk', 3, function () {
+    var al, k, p, V, den, a = ri(-2, 3), g = v('g') + '(' + X + ')', K = v('k');
+    do { al = nz(-4, 5); k = nz(-5, 6); p = ri(2, 3); den = al - k; V = den ? (p * al + k) / den : .5; } while (!den || V !== Math.round(V) || V === -1 || V === 0 || Math.abs(V) > 9);
+    var lm = function (b) { return lim(X + '→' + sg(a), b); };
+    return { q: '두 함수 ' + F_(X) + ', ' + g + ' 에 대하여 ' + lm(F_(X)) + ' = ' + sg(al) + ', ' + lm(g) + ' = ' + K + ' 이고 ' + lm(fr(p + F_(X) + ' + ' + g, F_(X) + ' ' + M + ' ' + g)) + ' = ' + sg(V) + ' 일 때, 상수 ' + K + ' 의 값은?', a: String(k), p: { al: al, p: p, V: V },
+      hint: '분자와 분모의 극한값을 각각 ' + K + ' 로 나타내. 그 비가 ' + sg(V) + ' 야.',
+      sol: ['함수의 극한에 대한 성질에 의하여 분자의 극한값은 ' + p + ' × ' + pn(al) + ' + ' + K + ' = ' + sg(p * al) + ' + ' + K + ', 분모의 극한값은 ' + sg(al) + ' ' + M + ' ' + K + ' 이다.',
+        fr(sg(p * al) + ' + ' + K, sg(al) + ' ' + M + ' ' + K) + ' = ' + sg(V) + ' 에서 ' + sg(p * al) + ' + ' + K + ' = ' + sg(V) + par(sg(al) + ' ' + M + ' ' + K),
+        co(1 + V) + K + ' = ' + sg(V * al - p * al) + ' 이므로 ' + K + ' = ' + sg(k)] };
+  });
+  add('C1', 'pwa', 2, function () {
+    var r = nz(-2, 3), m = pick([-2, -1, 2, 3]), b = ri(-4, 5), a = m * r + b - r * r, A = v('a'), top = X + sup(2) + ' + ' + A;
+    return { q: '함수 ' + F_(X) + ' = ' + cases([[top, '(' + X + ' &lt; ' + sg(r) + ')'], [poly([b, m]), '(' + X + ' ≥ ' + sg(r) + ')']]) + ' 에 대하여 ' + lim(X + '→' + sg(r), F_(X)) + ' 의 값이 존재할 때, 상수 ' + A + ' 의 값은?',
+      a: String(a), p: { r: r, m: m, b: b },
+      hint: '극한값이 존재하려면 좌극한과 우극한이 같아야 해. 각각 그 범위의 식에 ' + X + ' = ' + sg(r) + ' 를 넣어.',
+      sol: ['좌극한은 ' + lim(X + '→' + sg(r) + M, par(top)) + ' = ' + r * r + ' + ' + A, '우극한은 ' + lim(X + '→' + sg(r) + '+', pob([b, m])) + ' = ' + psub([b, m], r) + ' = ' + sg(m * r + b), '극한값이 존재하려면 좌극한과 우극한이 같아야 하므로 ' + r * r + ' + ' + A + ' = ' + sg(m * r + b), '따라서 ' + A + ' = ' + sg(a)] };
+  });
+  add('C1', 'rprod', 3, function () {
+    var c = ri(2, 4), a = nz(-3, 5), b = c * c - a, L = nz(-4, 6), root = rt(poly([b, 1])), lm = function (s) { return lim(X + '→' + sg(a), s); }, val = 2 * c * L, den = root + ' ' + M + ' ' + c;
+    return { q: '함수 ' + F_(X) + ' 에 대하여 ' + lm(F_(X)) + ' = ' + sg(L) + ' 일 때, ' + lm(fr(lf(a) + F_(X), den)) + ' 의 값은?', a: String(val), p: { a: a, b: b, c: c, L: L },
+      hint: F_(X) + ' 를 떼어 놓고 ' + fr(poly([-a, 1]), den) + ' 의 극한값부터 구해. 분모를 유리화하면 돼.',
+      sol: [fr(poly([-a, 1]), den) + ' 의 분모와 분자에 ' + root + ' + ' + c + ' 를 곱하면 분모는 ' + (b ? par(poly([b, 1])) + ' ' + M + ' ' + c * c + ' = ' : '') + poly([-a, 1]) + ' 가 된다.', '약분하면 ' + fr(poly([-a, 1]), den) + ' = ' + root + ' + ' + c + ' 이고 ' + lm(par(root + ' + ' + c)) + ' = ' + c + ' + ' + c + ' = ' + 2 * c, lm(F_(X)) + ' = ' + sg(L) + ' 이므로 구하는 값은 ' + 2 * c + ' × ' + pn(L) + ' = ' + sg(val)] };
+  });
+  add('C1', 'infx', 3, function () {
+    var m, p, q, r, num, den, V; do { m = nz(-4, 6); p = nz(-4, 5); q = ri(2, 5); r = nz(-5, 5); num = p + q * m; den = r + m; V = den ? num / den : .5; } while (!den || V !== Math.round(V) || !V || Math.abs(V) > 30);
+    var lm = function (s) { return lim(X + '→0', s); }, fx = fr(F_(X), X);
+    return { q: '함수 ' + F_(X) + ' 가 ' + lm(fx) + ' = ' + sg(m) + ' 을 만족시킬 때, ' + lm(fr(co(p) + X + ' + ' + q + F_(X), poly([0, r, 1]) + ' + ' + F_(X))) + ' 의 값은?', a: String(V), p: { m: m, p: p, q: q, r: r },
+      hint: '분모와 분자를 ' + X + ' 로 나눠. 그러면 극한값을 아는 식 ' + fx + ' 가 보여.',
+      sol: ['분모와 분자를 ' + X + ' 로 나누면 ' + fr(sg(p) + ' + ' + q + ' × ' + fx, poly([r, 1]) + ' + ' + fx), X + ' → 0 일 때 ' + fx + ' → ' + sg(m) + ' 이므로 구하는 값은 ' + fr(sg(p) + ' + ' + q + ' × ' + pn(m), sg(r) + ' + ' + pn(m)) + ' = ' + (den === 1 ? sg(num) : fr(sg(num), sg(den)) + ' = ' + sg(V))] };
+  });
+  add('C1', 'fg', 3, function () {
+    var p, a, b, c = nz(-4, 6), A, V; do { p = ri(2, 3); a = nz(-4, 5); b = nz(-3, 3); A = a + b * p; V = A / (1 + p); } while (V !== Math.round(V) || !V || a === b);
+    var g = v('g') + '(' + X + ')', h = v('h') + '(' + X + ')', lm = function (s) { return lim(X + '→∞', s); }, sgn = function (n) { return n < 0 ? ' ' + M + ' ' : ' + '; }, ab = Math.abs(b);
+    return { q: '두 함수 ' + F_(X) + ', ' + g + ' 가 ' + lm(F_(X)) + ' = ∞, ' + lm('{' + p + F_(X) + ' ' + M + ' ' + g + '}') + ' = ' + sg(c) + ' 를 만족시킬 때, ' + lm(fr(co(a) + F_(X) + sgn(b) + co(ab) + g, F_(X) + ' + ' + g)) + ' 의 값은?', a: String(V), p: { p: p, a: a, b: b, c: c },
+      hint: p + F_(X) + ' ' + M + ' ' + g + ' 를 ' + h + ' 로 놓고 ' + g + ' 를 지워. 그다음 분모와 분자를 ' + F_(X) + ' 로 나눠.',
+      sol: [h + ' = ' + p + F_(X) + ' ' + M + ' ' + g + ' 라 하면 ' + g + ' = ' + p + F_(X) + ' ' + M + ' ' + h + ' 이고 ' + lm(h) + ' = ' + sg(c), '이것을 넣으면 ' + fr(co(a) + F_(X) + sgn(b) + co(ab) + g, F_(X) + ' + ' + g) + ' = ' + fr(co(A) + F_(X) + sgn(-b) + co(ab) + h, (1 + p) + F_(X) + ' ' + M + ' ' + h), '분모와 분자를 ' + F_(X) + ' 로 나눈다. ' + X + ' → ∞ 일 때 ' + F_(X) + ' → ∞ 이고 ' + h + ' → ' + sg(c) + ' 이므로 ' + fr(h, F_(X)) + ' → 0 이다.', '따라서 구하는 값은 ' + fr(sg(A), 1 + p) + ' = ' + sg(V)] };
+  });
+  add('C1', 'sumprod', 3, function () {
+    var al, be, p, q, r, V, a = ri(-1, 3); do { al = ri(-2, 6); be = ri(-6, 3); p = ri(2, 3); q = nz(-4, 4); r = nz(-3, 6); V = be + r ? (p * al + q) / (be + r) : .5; } while (al <= be || !al || !be || V !== Math.round(V) || !V);
+    var g = v('g') + '(' + X + ')', lm = function (s) { return lim(X + '→' + sg(a), s); }, S = al + be, P = al * be, t = v('t'), sgn = function (n) { return n < 0 ? ' ' + M + ' ' + (-n) : ' + ' + n; };
+    return { q: X + ' = ' + sg(a) + ' 에서의 극한값이 존재하는 두 함수 ' + F_(X) + ', ' + g + ' 에 대하여 ' + lm('{' + F_(X) + ' + ' + g + '}') + ' = ' + sg(S) + ', ' + lm(F_(X) + g) + ' = ' + sg(P) + ' 일 때, ' + lm(fr(p + F_(X) + sgn(q), g + sgn(r))) + ' 의 값은? (단, ' + lm(F_(X)) + ' &gt; ' + lm(g) + ')', a: String(V), p: { S: S, P: P, p: p, q: q, r: r },
+      hint: '두 극한값을 α, β 로 놓으면 합과 곱을 아는 두 수야. 이차방정식의 두 근으로 구해.',
+      sol: [lm(F_(X)) + ' = α, ' + lm(g) + ' = β 라 하면 함수의 극한에 대한 성질에 의하여 α + β = ' + sg(S) + ', αβ = ' + sg(P), 'α, β 는 이차방정식 ' + poly([P, -S, 1], t) + ' = 0 의 두 근이다. ' + lf(al, t) + lf(be, t) + ' = 0 이고 α &gt; β 이므로 α = ' + sg(al) + ', β = ' + sg(be), '따라서 구하는 값은 ' + fr(p + ' × ' + pn(al) + sgn(q), sg(be) + sgn(r)) + ' = ' + (be + r === 1 ? sg(p * al + q) : fr(sg(p * al + q), sg(be + r)) + ' = ' + sg(V))] };
+  });
+  add('C1', 'absjump', 2, function () {
+    var r = nz(-3, 4), s; do { s = ri(-5, 5); } while (s === r);
+    var num = poly([r * s, -(r + s), 1]), ab = '|' + poly([-r, 1]) + '|', d = r - s, lmR = lim(X + '→' + sg(r) + '+', F_(X)), lmL = lim(X + '→' + sg(r) + M, F_(X));
+    return { q: '함수 ' + F_(X) + ' = ' + fr(num, ab) + ' 에 대하여 ' + lmR + ' ' + M + ' ' + lmL + ' 의 값은?', a: String(2 * d), p: { r: r, s: s },
+      hint: '분자를 인수분해해. ' + X + ' 가 ' + sg(r) + ' 보다 클 때와 작을 때 절댓값 기호가 다르게 풀려.',
+      sol: ['분자를 인수분해하면 ' + num + ' = ' + lf(r) + lf(s), X + ' &gt; ' + sg(r) + ' 일 때 ' + ab + ' = ' + poly([-r, 1]) + ' 이므로 ' + F_(X) + ' = ' + poly([-s, 1]) + ', ' + lmR + ' = ' + sg(d), X + ' &lt; ' + sg(r) + ' 일 때 ' + ab + ' = ' + M + lf(r) + ' 이므로 ' + F_(X) + ' = ' + M + lf(s) + ', ' + lmL + ' = ' + sg(-d), '따라서 구하는 값은 ' + sg(d) + ' ' + M + ' ' + pn(-d) + ' = ' + sg(2 * d)] };
+  });
+  add('C1', 'rtab', 3, function () {
+    var k = ri(1, 3), L = nz(-4, 4), a = 2 * k * L, A = v('a'), kk = (k === 1 ? '' : k * k) + X + sup(2), kx = (k === 1 ? '' : k) + X, root = rt(kk + ' + ' + A + X);
+    return { q: lim(X + '→∞', par(root + ' ' + M + ' ' + kx)) + ' = ' + sg(L) + ' 일 때, 상수 ' + A + ' 의 값은?', a: String(a), p: { k: k, L: L },
+      hint: '∞ ' + M + ' ∞ 꼴이야. 분모를 1 로 보고 분자를 유리화하면 극한값을 ' + A + ' 로 쓸 수 있어.',
+      sol: ['분자를 유리화하면 ' + root + ' ' + M + ' ' + kx + ' = ' + fr(A + X, root + ' + ' + kx) + ' = ' + fr(A, rt(k * k + ' + ' + fr(A, X)) + ' + ' + k), X + ' → ∞ 일 때 ' + fr(A, X) + ' → 0 이므로 극한값은 ' + fr(A, k + ' + ' + k) + ' = ' + fr(A, 2 * k), fr(A, 2 * k) + ' = ' + sg(L) + ' 에서 ' + A + ' = ' + sg(a)] };
+  });
+  add('C1', 'squeeze2', 3, function () {
+    var r = ri(1, 3), p = ri(1, 5), b = ri(0, 3), c = r + p - r * r - b * r, lo = poly([-p * r, p - r, 1]), hi = poly([-c * r, c - b * r, b - r, 1]), mid = lf(r) + F_(X), lm = function (s) { return lim(X + '→' + r + '+', s); }, q2 = poly([c, b, 1]);
+    return { q: X + ' &gt; ' + r + ' 인 모든 실수 ' + X + ' 에 대하여 함수 ' + F_(X) + ' 가 ' + lo + ' &lt; ' + mid + ' &lt; ' + hi + ' 를 만족시킬 때, ' + lm(F_(X)) + ' 의 값은?', a: String(r + p), p: { r: r, p: p, b: b },
+      hint: '양쪽 끝 식은 ' + X + ' = ' + r + ' 을 넣으면 0 이 돼. ' + lf(r) + ' 로 인수분해한 다음 각 변을 ' + poly([-r, 1]) + ' 로 나눠.',
+      sol: [lo + ' = ' + lf(r) + par(poly([p, 1])) + ', ' + hi + ' = ' + lf(r) + par(q2), X + ' &gt; ' + r + ' 이면 ' + poly([-r, 1]) + ' &gt; 0 이므로 각 변을 ' + poly([-r, 1]) + ' 로 나누면 ' + poly([p, 1]) + ' &lt; ' + F_(X) + ' &lt; ' + q2, lm(par(poly([p, 1]))) + ' = ' + (r + p) + ', ' + lm(par(q2)) + ' = ' + (r + p), '양쪽 끝의 극한값이 같으므로 함수의 극한의 대소 관계에 의하여 구하는 값은 ' + (r + p)] };
+  });
+  add('C1', 'cubic0', 3, function () {
+    var r, b, c, N; do { r = nz(-3, 3); b = ri(-3, 4); c = ri(-4, 5); N = r * r + b * r + c; } while (!N);
+    var num = poly([-c * r, c - b * r, b - r, 1]), den = poly([-r * r, 0, 1]), q2 = poly([c, b, 1]), val = Q(N, 2 * r), lm = function (s) { return lim(X + '→' + sg(r), s); };
+    return { q: lm(fr(num, den)) + ' 의 값은?', a: qs(val), p: { r: r, b: b, c: c },
+      hint: '대입하면 ' + fr(0, 0) + ' 꼴이야. 분자도 ' + lf(r) + ' 를 인수로 가져. 분자를 ' + poly([-r, 1]) + ' 로 나눠 봐.',
+      sol: [X + ' = ' + sg(r) + ' 을 넣으면 분자도 분모도 0 이다. 그러므로 분자와 분모는 모두 ' + poly([-r, 1]) + ' 를 인수로 가진다.', '분자는 ' + num + ' = ' + lf(r) + par(q2) + ', 분모는 ' + den + ' = ' + lf(r) + lf(-r), '약분하면 ' + lm(fr(q2, poly([r, 1]))) + ' = ' + fr(psub([c, b, 1], r), sg(r) + ' + ' + pn(r)) + ' = ' + fr(sg(N), sg(2 * r)) + (r > 0 && val.d === 2 * r ? '' : ' = ' + fq(val))] };
+  });
+  add('C1', 'rtb', 3, function () {
+    var c = ri(2, 4), r = nz(-2, 4), a = c * c - r, b = 2 * c, A = v('a'), B = v('b'), root = rt(X + ' + ' + A), lm = function (s) { return lim(X + '→' + sg(r), s); };
+    return { q: '두 상수 ' + A + ', ' + B + ' 에 대하여 ' + lm(fr(poly([-r, 1]), root + ' ' + M + ' ' + c)) + ' = ' + B + ' 일 때, ' + A + ' + ' + B + ' 의 값은? (단, ' + B + ' ≠ 0)', a: String(a + b), p: { r: r, c: c },
+      hint: '(분자) → 0 인데 0 이 아닌 극한값이 있으면 (분모) → 0 이어야 해. 그걸로 ' + A + ' 부터 구해.',
+      sol: [X + ' → ' + sg(r) + ' 일 때 (분자) → 0 이고 0 이 아닌 극한값이 있으므로 (분모) → 0 이어야 한다. ' + rt(sg(r) + ' + ' + A) + ' ' + M + ' ' + c + ' = 0 에서 ' + A + ' = ' + sg(a), '분모와 분자에 ' + rt(poly([a, 1])) + ' + ' + c + ' 를 곱하면 분모는 ' + par(poly([a, 1])) + ' ' + M + ' ' + c * c + ' = ' + poly([-r, 1]) + ' 이므로 약분하면 ' + rt(poly([a, 1])) + ' + ' + c, '극한값은 ' + c + ' + ' + c + ' = ' + b + ' 이므로 ' + B + ' = ' + b, '따라서 ' + A + ' + ' + B + ' = ' + sg(a) + ' + ' + b + ' = ' + sg(a + b)] };
+  });
+  add('C2', 'lim3', 2, function () {
+    var r = nz(-3, 4), s, Fv = nz(-4, 5); do { s = ri(-4, 5); } while (s === r);
+    var qd = poly([r * s, -(r + s), 1]), L = (r - s) * Fv, lm = function (b) { return lim(X + '→' + sg(r), b); };
+    return { q: '모든 실수 ' + X + ' 에서 연속인 함수 ' + F_(X) + ' 가 ' + lm(fr(par(qd) + F_(X), poly([-r, 1]))) + ' = ' + sg(L) + ' 을 만족시킬 때, ' + F_(sg(r)) + ' 의 값은?', a: String(Fv), p: { r: r, s: s, L: L },
+      hint: qd + ' 를 인수분해해서 약분해. ' + F_(X) + ' 가 연속이니까 ' + lm(F_(X)) + ' = ' + F_(sg(r)) + ' 야.',
+      sol: [qd + ' = ' + lf(r) + lf(s) + ' 이므로 약분하면 ' + lm(lf(s) + F_(X)) + ' = ' + sg(L), F_(X) + ' 가 ' + X + ' = ' + sg(r) + ' 에서 연속이므로 ' + lm(F_(X)) + ' = ' + F_(sg(r)), r - s === 1 ? '따라서 ' + F_(sg(r)) + ' = ' + sg(Fv) : '따라서 ' + co(r - s) + F_(sg(r)) + ' = ' + sg(L) + ' 에서 ' + F_(sg(r)) + ' = ' + sg(Fv)] };
+  });
+  add('C2', 'denall', 3, function () {
+    var c = ri(1, 9), mode = ri(0, 1), m = 0, A = v('a'), g = v('g') + '(' + X + ')'; while ((m + 1) * (m + 1) < 4 * c) m++;
+    var den = X + sup(2) + (mode ? ' ' + M + ' ' : ' + ') + A + X + ' + ' + c, q0 = mode
+      ? '두 함수 ' + F_(X) + ' = ' + poly([ri(1, 5), 0, -ri(1, 3), 1]) + ', ' + g + ' = ' + den + ' 에 대하여 함수 ' + fr(F_(X), g) + ' 가 모든 실수 ' + X + ' 에서 연속이 되도록 하는 자연수 ' + A + ' 의 최댓값은?'
+      : '함수 ' + F_(X) + ' = ' + fr(poly([nz(-3, 4), 1]), den) + ' 가 모든 실수 ' + X + ' 에서 연속이 되도록 하는 정수 ' + A + ' 의 개수는?';
+    return { q: q0, a: String(mode ? m : 2 * m + 1), p: { c: c, mode: mode },
+      hint: '분모가 0 이 되는 ' + X + ' 가 하나도 없어야 해. 분모 = 0 인 이차방정식의 판별식을 봐.',
+      sol: ['분자와 분모가 다항식이므로 이 함수는 분모가 0 이 되는 곳에서만 불연속이다. 모든 실수에서 연속이려면 이차방정식 ' + den + ' = 0 이 실근을 갖지 않아야 한다.', '판별식 ' + v('D') + ' = ' + A + sup(2) + ' ' + M + ' ' + 4 * c + ' &lt; 0 에서 ' + A + sup(2) + ' &lt; ' + 4 * c, mode ? '이것을 만족시키는 자연수 ' + A + ' 는 1 부터 ' + m + ' 까지이므로 최댓값은 ' + m : '이것을 만족시키는 정수 ' + A + ' 는 ' + M + m + ' 부터 ' + m + ' 까지 ' + (2 * m + 1) + '개'] };
+  });
+  add('C2', 'fgk', 3, function () {
+    var r, m, a, b, L, Rr; do { r = nz(-2, 2); m = pick([-1, 1, 2, 3]); a = ri(-3, 4); b = ri(-3, 4); L = m * r + a; Rr = r * r + b; } while (L === Rr || !L || !Rr);
+    var bb; do { bb = nz(-3, 4); } while (r * r + bb * r === 0); var k = -r * r - bb * r, g = v('g') + '(' + X + ')', K = v('k'), gr = v('g') + '(' + sg(r) + ')';
+    return { q: '두 함수 ' + F_(X) + ' = ' + cases([[poly([a, m]), '(' + X + ' &lt; ' + sg(r) + ')'], [poly([b, 0, 1]), '(' + X + ' ≥ ' + sg(r) + ')']]) + ', ' + g + ' = ' + poly([0, bb, 1]) + ' + ' + K + ' 에 대하여 함수 ' + F_(X) + g + ' 가 모든 실수 ' + X + ' 에서 연속일 때, 상수 ' + K + ' 의 값은?', a: String(k), p: { r: r, bb: bb, L: L, Rr: Rr },
+      hint: F_(X) + ' 가 끊기는 자리는 ' + X + ' = ' + sg(r) + ' 하나야. 거기에서 ' + F_(X) + g + ' 의 좌극한과 우극한을 같게 놓아.',
+      sol: [F_(X) + ' 는 ' + X + ' = ' + sg(r) + ' 에서만 불연속이고 ' + g + ' 는 모든 실수에서 연속이다. 그러므로 ' + F_(X) + g + ' 가 ' + X + ' = ' + sg(r) + ' 에서 연속이면 된다.', X + ' = ' + sg(r) + ' 에서 ' + F_(X) + g + ' 의 좌극한은 ' + co(L) + gr + ', 우극한과 함숫값은 ' + co(Rr) + gr, co(L) + gr + ' = ' + co(Rr) + gr + ' 에서 ' + gr + ' = 0', gr + ' = ' + psub([0, bb, 1], r) + ' + ' + K + ' = ' + sg(r * r + bb * r) + ' + ' + K + ' = 0 이므로 ' + K + ' = ' + sg(k)] };
+  });
+  add('C2', 'ivtk', 3, function () {
+    var a = ri(-1, 2), b = a + ri(1, 3), p = ri(2, 6), q = ri(2, 6), K = v('k'), s = v('s'), t = v('t'), n = p + q - 1;
+    return { q: sg(a) + ' ≤ ' + s + ' &lt; ' + t + ' ≤ ' + b + ' 인 모든 실수 ' + s + ', ' + t + ' 에 대하여 ' + F_(s) + ' ≠ ' + F_(t) + ' 인 다항함수 ' + F_(X) + ' 가 ' + F_(sg(a)) + ' = ' + K + ' + ' + p + ', ' + F_(b) + ' = ' + K + ' ' + M + ' ' + q + ' 를 만족시킬 때, 방정식 ' + F_(X) + ' = 0 이 열린구간 (' + sg(a) + ', ' + b + ') 에서 적어도 하나의 실근을 갖도록 하는 정수 ' + K + ' 의 개수는?', a: String(n), p: { p: p, q: q },
+      hint: '같은 값을 두 번 갖지 않는 연속함수야. 양 끝의 함숫값의 부호가 다를 때에만 그 사이에 실근이 있어.',
+      sol: [F_(X) + ' 는 닫힌구간 [' + sg(a) + ', ' + b + '] 에서 연속이고 이 구간에서 같은 값을 두 번 갖지 않는다. 그러므로 ' + F_(sg(a)) + F_(b) + ' &lt; 0 일 때에만 열린구간 (' + sg(a) + ', ' + b + ') 에서 실근을 갖는다.', par(K + ' + ' + p) + par(K + ' ' + M + ' ' + q) + ' &lt; 0 에서 ' + M + p + ' &lt; ' + K + ' &lt; ' + q, '정수 ' + K + ' 는 ' + sg(-p + 1) + ' 부터 ' + (q - 1) + ' 까지 ' + n + '개'] };
+  });
+  add('C2', 'ivcount', 3, function () {
+    var f, g, n, i, ok; do { f = [nz(-4, 4), nz(-4, 4), nz(-4, 5), nz(-4, 6)]; g = f.map(function (y, x) { return x * x - 2 * y; }); ok = g.every(function (y) { return y !== 0; }); n = 0; for (i = 0; i < 3; i++) if (g[i] * g[i + 1] < 0) n++; } while (!ok || n < 1);
+    var G = v('g'), gx = G + '(' + X + ')', eq = X + sup(2) + ' ' + M + ' 2' + F_(X), iv = []; for (i = 0; i < 3; i++) if (g[i] * g[i + 1] < 0) iv.push('(' + i + ', ' + (i + 1) + ')');
+    return { q: '모든 실수 ' + X + ' 에서 연속인 함수 ' + F_(X) + ' 에 대하여 ' + f.map(function (y, x) { return F_(x) + ' = ' + sg(y); }).join(', ') + ' 일 때, 방정식 ' + eq + ' = 0 은 열린구간 (0, 3) 에서 적어도 몇 개의 실근을 갖는가?', a: String(n), p: { f: f },
+      hint: '좌변을 ' + gx + ' 로 놓고 ' + G + '(0), ' + G + '(1), ' + G + '(2), ' + G + '(3) 의 부호를 차례로 써 봐. 부호가 바뀌는 구간마다 실근이 있어.',
+      sol: [gx + ' = ' + eq + ' 라 하면 ' + gx + ' 는 모든 실수 ' + X + ' 에서 연속이다.', g.map(function (y, x) { return G + '(' + x + ') = ' + sg(y); }).join(', '), '함숫값의 부호가 바뀌는 구간은 ' + iv.join(', ') + ' 의 ' + n + '개이다. 사잇값의 정리에 의하여 이 구간마다 적어도 하나의 실근을 갖는다.', '따라서 적어도 ' + n + '개의 실근을 갖는다.'] };
+  });
+  add('C2', 'gprod', 3, function () {
+    var c = ri(2, 7), m = ri(1, 4), A = v('a'), g = v('g') + '(' + X + ')', sq = function (s) { return s + sup(2); };
+    return { q: '함수 ' + F_(X) + ' = ' + cases([[X + ' + ' + A, '(' + X + ' &lt; 0)'], [String(c), '(' + X + ' = 0)'], [X + ' ' + M + ' ' + A, '(' + X + ' &gt; 0)']]) + ' 에 대하여 함수 ' + g + ' = {' + F_(X) + ' + ' + m + '}{' + F_(X) + ' ' + M + ' ' + m + '} 이 모든 실수 ' + X + ' 에서 연속이 되도록 하는 양수 ' + A + ' 의 값은?', a: String(c), p: { c: c, m: m },
+      hint: g + ' 가 끊길 수 있는 자리는 ' + X + ' = 0 뿐이야. 거기에서 좌극한, 우극한, 함숫값 ' + v('g') + '(0) 을 각각 구해서 같게 놓아.',
+      sol: [X + ' ≠ 0 에서 ' + F_(X) + ' 가 연속이므로 ' + g + ' 도 연속이다. ' + X + ' = 0 에서만 연속이면 된다.', '좌극한은 ' + par(A + ' + ' + m) + par(A + ' ' + M + ' ' + m) + ' = ' + sq(A) + ' ' + M + ' ' + m * m, '우극한은 ' + par(M + A + ' + ' + m) + par(M + A + ' ' + M + ' ' + m) + ' = ' + sq(A) + ' ' + M + ' ' + m * m, '함숫값은 ' + v('g') + '(0) = ' + par(c + ' + ' + m) + par(c + ' ' + M + ' ' + m) + ' = ' + (c * c - m * m), sq(A) + ' ' + M + ' ' + m * m + ' = ' + (c * c - m * m) + ' 에서 ' + sq(A) + ' = ' + c * c + ' 이고 ' + A + ' &gt; 0 이므로 ' + A + ' = ' + c] };
+  });
+  add('C2', 'xf', 3, function () {
+    var r = nz(-2, 2), c = ri(-3, 4), m = 2 * r * r + c, k; do { k = ri(-2, 3); } while (k === r);
+    var A = v('a'), B = v('b'), a = c - r * r, ar = Math.abs(r), sgr = r > 0 ? ' + ' : ' ' + M + ' ', rhs = X + sup(3) + ' + ' + A + X + ' + ' + B, val = k * k + r * k + c, fx = poly([c, r, 1]);
+    return { q: '모든 실수 ' + X + ' 에서 연속인 함수 ' + F_(X) + ' 가 ' + lf(r) + F_(X) + ' = ' + rhs + ', ' + F_(sg(r)) + ' = ' + sg(m) + ' 을 만족시킬 때, ' + F_(sg(k)) + ' 의 값은? (단, ' + A + ', ' + B + ' 는 상수)', a: String(val), p: { r: r, m: m, k: k },
+      hint: X + ' = ' + sg(r) + ' 을 넣으면 좌변이 0 이야. 그리고 연속이니까 ' + F_(sg(r)) + ' 는 ' + X + ' → ' + sg(r) + ' 일 때의 극한값이야.',
+      sol: [X + ' = ' + sg(r) + ' 을 넣으면 좌변이 0 이므로 ' + sg(r * r * r) + sgr + co(ar) + A + ' + ' + B + ' = 0  …… ①', '①에서 우변은 ' + poly([-r, 1]) + ' 를 인수로 가지고 ' + rhs + ' = ' + lf(r) + par(X + sup(2) + sgr + co(ar) + X + ' + ' + r * r + ' + ' + A),
+        X + ' ≠ ' + sg(r) + ' 일 때 ' + F_(X) + ' = ' + X + sup(2) + sgr + co(ar) + X + ' + ' + r * r + ' + ' + A + ' 이고, ' + F_(X) + ' 가 ' + X + ' = ' + sg(r) + ' 에서 연속이므로 ' + F_(sg(r)) + ' = ' + lim(X + '→' + sg(r), F_(X)) + ' = ' + 3 * r * r + ' + ' + A, 3 * r * r + ' + ' + A + ' = ' + sg(m) + ' 에서 ' + A + ' = ' + sg(a) + ' 이므로 ' + F_(X) + ' = ' + fx, '따라서 ' + F_(sg(k)) + ' = ' + psub([c, r, 1], k) + ' = ' + sg(val)] };
+  });
+  add('C2', 'sq1', 3, function () {
+    var r = pick([-2, -1, 1, 2]), p = pick([2, 4]), c = p * r / 2, val = p * r + c, A = v('a'), B = v('b'), C = v('c'), ar = Math.abs(r), sq = par(poly([-r, 1])) + sup(2), rhs = p + X + sup(3) + ' + ' + A + X + sup(2) + ' + ' + B;
+    return { q: '모든 실수 ' + X + ' 에서 연속인 함수 ' + F_(X) + ' 가 ' + sq + F_(X) + ' = ' + rhs + ' 를 만족시킬 때, ' + F_(sg(r)) + ' 의 값은? (단, ' + A + ', ' + B + ' 는 상수)', a: String(val), p: { r: r, p: p },
+      hint: X + ' ≠ ' + sg(r) + ' 일 때 ' + F_(X) + ' 는 우변을 ' + sq + ' 으로 나눈 식이야. 극한값이 있으려면 우변이 ' + sq + ' 을 인수로 가져야 해.',
+      sol: [X + ' ≠ ' + sg(r) + ' 일 때 ' + F_(X) + ' = ' + fr(rhs, sq) + ' 이고 ' + X + ' → ' + sg(r) + ' 일 때 극한값 ' + F_(sg(r)) + ' 가 있어야 하므로 분자는 ' + sq + ' 을 인수로 가진다.', '최고차항을 견주어 ' + rhs + ' = ' + sq + par(p + X + ' + ' + C) + ' 로 놓는다. (' + C + ' 는 상수)',
+        '우변을 전개했을 때 ' + X + ' 의 계수는 ' + p * r * r + (r > 0 ? ' ' + M + ' ' : ' + ') + co(2 * ar) + C + ' 이고 좌변에는 ' + X + ' 의 항이 없으므로 ' + p * r * r + (r > 0 ? ' ' + M + ' ' : ' + ') + co(2 * ar) + C + ' = 0, ' + C + ' = ' + sg(c), X + ' ≠ ' + sg(r) + ' 일 때 ' + F_(X) + ' = ' + poly([c, p]) + ' 이고 ' + F_(X) + ' 가 연속이므로 ' + F_(sg(r)) + ' = ' + psub([c, p], r) + ' = ' + sg(val)] };
+  });
+  add('C2', 'kpos', 3, function () {
+    var k1 = ri(2, 6), n = ri(1, 4), b = 2 + n - k1, c = -k1 * n, K = v('k');
+    return { q: '함수 ' + F_(X) + ' = ' + cases([[poly([c, b, 1]), '(' + X + ' ≤ ' + K + ')'], [X + ' + ' + K, '(' + X + ' &gt; ' + K + ')']]) + ' 가 모든 실수 ' + X + ' 에서 연속이 되도록 하는 양수 ' + K + ' 의 값은?', a: String(k1), p: { b: b, c: c },
+      hint: '식이 바뀌는 자리 ' + X + ' = ' + K + ' 에서 두 식의 값이 같아야 해. 두 식에 ' + X + ' = ' + K + ' 를 넣어.',
+      sol: ['두 식이 모두 다항식이므로 ' + X + ' = ' + K + ' 에서 연속이면 된다.', X + ' = ' + K + ' 에서 함숫값과 좌극한은 ' + poly([c, b, 1], K) + ', 우극한은 ' + K + ' + ' + K + ' = 2' + K, poly([c, b, 1], K) + ' = 2' + K + ' 에서 ' + poly([c, b - 2, 1], K) + ' = 0, ' + lf(k1, K) + lf(-n, K) + ' = 0', K + ' &gt; 0 이므로 ' + K + ' = ' + k1] };
+  });
+  add('C2', 'mm2', 3, function () {
+    var a0 = ri(-1, 1), b0 = a0 + ri(3, 4), t = ri(0, 2), q = 1 - a0 + t, w = ri(2, 5), p = (1 + t) * w, s = ri(2, 3), c = s * s - b0, d = ri(1, 6), g = v('g') + '(' + X + ')', A = v('a'), B = v('b'), iv = ivl(a0, b0), fx = fr(p, poly([q, 1])), gx = M + rt(poly([c, 1])) + ' + ' + d;
+    return { q: '닫힌구간 ' + iv + ' 에서 함수 ' + F_(X) + ' = ' + fx + ' 의 최댓값을 ' + A + ', 함수 ' + g + ' = ' + gx + ' 의 최솟값을 ' + B + ' 라 할 때, ' + A + ' + ' + B + ' 의 값은?', a: String(w + d - s), p: { a0: a0, b0: b0, p: p, q: q, c: c, d: d },
+      hint: '두 함수 모두 이 구간에서 ' + X + ' 의 값이 커지면 함숫값이 작아져. 최댓값은 왼쪽 끝에서, 최솟값은 오른쪽 끝에서 나와.',
+      sol: [F_(X) + ' 는 닫힌구간 ' + iv + ' 에서 연속이고, 이 구간에서 ' + X + ' 의 값이 커지면 ' + F_(X) + ' 의 값은 작아진다. 최댓값은 ' + F_(sg(a0)) + ' = ' + (q ? fr(p, sg(a0) + ' + ' + q) + ' = ' : '') + w, g + ' 도 이 구간에서 연속이고, ' + X + ' 의 값이 커지면 ' + g + ' 의 값은 작아진다. 최솟값은 ' + v('g') + '(' + b0 + ') = ' + M + rt(b0 + (c < 0 ? ' ' + M + ' ' + (-c) : c ? ' + ' + c : '')) + ' + ' + d + ' = ' + M + s + ' + ' + d + ' = ' + sg(d - s), '따라서 ' + A + ' + ' + B + ' = ' + w + ' + ' + pn(d - s) + ' = ' + sg(w + d - s)] };
+  });
   // C1
   add('C1', 'lr', 1, function () {
     var r, m, a, b, L, Rr; do { r = ri(0, 2); m = pick([-1, 1, 1, 2]); a = ri(-3, 4); b = ri(-3, 4); L = m * r + a; Rr = r * r + b; } while (L === Rr);      // 좌극한과 우극한이 서로 다른 것만
