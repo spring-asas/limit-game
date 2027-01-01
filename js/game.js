@@ -1636,7 +1636,20 @@
     if ($('#cnb')) $('#cnb').onclick = function () { freeGo('', uid, '단원 연습: ' + un.n); };
   }
   /* 한 주제를 카드 한 장씩 넘겨 본다. ci 가 카드 수와 같으면 마무리 장 */
-  function learnTopic(uid, ti, ci) {
+  /* 따라 풀기 카드 아래와 마무리에서 바로 쓰는 예제·쉬운 문제 (2027-01-01 학생들: "예시도 1개 밖에 없음. 적용해서 풀 수 있는 쉬운 문제 있었으면").
+     그 주제에 이어 둔 유형(ty·chk) 가운데 카드의 물음과 낱말이 가장 닮은 것을 고르고, 닮은 것이 없으면 가장 쉬운 유형을 쓴다. */
+  function lnTypes(uid, T) { var gs = (MG.G[uid] || []).map(function (g) { return g.id.split('.')[1]; }), out = []; (T.ty || []).concat((T.chk || []).map(function (x) { return String(x).split('.')[1]; })).forEach(function (k) { if (gs.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); }); return out; }
+  function lnBag(t) { var o = {}; (String(t || '').replace(/<[^>]+>/g, ' ').match(/[가-힣]{2,}|log|sin|cos|tan|lim|∫|Σ|√/g) || []).forEach(function (w) { o[w] = (o[w] || 0) + 1; }); return o; }
+  function lnSim(a, b) { var d = 0, na = 0, nb = 0, k; for (k in a) { na += a[k] * a[k]; if (b[k]) d += a[k] * b[k]; } for (k in b) nb += b[k] * b[k]; return na && nb ? d / Math.sqrt(na * nb) : 0; }
+  function lnTryType(uid, T, c) {
+    if (c._try !== undefined) return c._try;
+    var ks = lnTypes(uid, T), tr = {}, qb = lnBag(c.q), best = '', bs = 0, low = '', lt = 9;
+    (MG.G[uid] || []).forEach(function (g) { tr[g.id.split('.')[1]] = g.t; });
+    ks.forEach(function (k) { var o = {}, i, b, w, v; for (i = 0; i < 4; i++) { b = lnBag(MG.byId(uid + '.' + k).q); for (w in b) o[w] = (o[w] || 0) + b[w]; } v = lnSim(qb, o); if (v > bs) { bs = v; best = k; } if ((tr[k] || 5) < lt) { lt = tr[k] || 5; low = k; } });
+    return (c._try = bs >= 0.45 ? best : low);
+  }
+  function lnExHtml(gid) { var q = MG.byId(gid); return '<div class="qcard" style="margin:10px 0 0">' + QH(q) + '</div><div class="sol" style="margin:8px 0 0"><h4>풀이 · 정답 ' + MX.ans(q.a) + '</h4>' + MX.sol(q.sol) + '</div>'; }
+  function learnTopic(uid, ti, ci, opened) {
     var ts = lnTopics(uid), T = ts[ti]; if (!T) return conceptUnit(uid);
     var n = T.cards.length, at = Math.max(0, Math.min(n, Math.floor(ci) || 0)), W = null;
     var el = page(T.n, '', function () { if (!zBack(uid)) conceptUnit(uid); }), pg = $('#pg'), bar = document.createElement('div'), nav = document.createElement('div');
@@ -1644,19 +1657,37 @@
     bar.className = 'lrn-bar'; nav.className = 'lrn-nav'; el.insertBefore(bar, pg); el.appendChild(nav);
     function finHtml() {
       var b = lnBits(uid, T), g = LN.gist(uid, ti), nt = ts[ti + 1];
-      return '<div class="lc lc-fin"><span class="lc-k">마무리</span><h3 class="lc-h">' + esc(T.n) + ' · 한 장 요약</h3></div>' + g +
+      var ks = lnTypes(uid, T), cu = CN[uid] || { types: {} };
+      var more = ks.length ? '<div class="lc lc-more"><span class="lc-k">예제와 문제</span>' + ks.map(function (k) { var t = cu.types[k] || { n: '이 유형' }; return '<div class="lm"><div class="nm">' + MX.html(t.n) + '</div><div class="row"><button class="btn" data-mx="' + k + '">예제 보기</button><button class="btn y" data-mt="' + k + '">풀어 보기</button></div><div class="cn-ex"></div></div>'; }).join('') + '</div>' : '';
+      return '<div class="lc lc-fin"><span class="lc-k">마무리</span><h3 class="lc-h">' + esc(T.n) + ' · 한 장 요약</h3></div>' + g + more +
         '<div class="lc lc-fin2">' + (lnHasChk(T) ? (b & 2 ? '<p class="lfin ok">확인 문제를 통과한 주제다.</p>' : '<p class="lfin">확인 문제 ' + T.chk.length + '개를 맞히면 이 주제를 익힌 것으로 적힌다.</p>') : '') + (nt ? '<p class="lfin dim">다음 주제 · ' + esc(nt.n) + '</p>' : '') + '</div>';
     }
     function draw() {
       var fin = at >= n, c = T.cards[at];
       bar.innerHTML = T.cards.map(function (x, i) { return '<i class="' + (i < at ? 'd' : i === at ? 'c' : '') + '"></i>'; }).join('');
       W = null;
-      if (fin) pg.innerHTML = finHtml();
-      else { pg.innerHTML = LN.card(c); W = LN.wire(pg, c, { tap: function () { SND.sfx('tap'); }, fit: function (e) { MX.fit(e); } }); }
+      if (fin) { pg.innerHTML = finHtml(); finBind(); }
+      else { pg.innerHTML = LN.card(c); W = LN.wire(pg, c, { tap: function () { SND.sfx('tap'); }, fit: function (e) { MX.fit(e); } }); tryBox(c); if (opened) while (W.left()) W.step(); }
+      opened = 0;
       MX.fit(pg); pg.scrollTop = 0; navDraw();
+    }
+    function exInto(box, gid, b) { SND.sfx('tap'); box.innerHTML = lnExHtml(gid); MX.fit(box); b.textContent = '다른 예제 보기'; }
+    function finBind() {
+      pg.querySelectorAll('[data-mx]').forEach(function (b) { b.onclick = function () { exInto($('.cn-ex', b.parentNode.parentNode), uid + '.' + b.dataset.mx, b); }; });
+      pg.querySelectorAll('[data-mt]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); practice(uid + '.' + b.dataset.mt, uid, function () { learnTopic(uid, ti, n); }); }; });
+    }
+    function tryBox(c) {   // 따라 풀기의 풀이를 끝까지 본 뒤에 나타난다
+      var k = c.k === 'walk' && c.q ? lnTryType(uid, T, c) : '', d, gid, here = at;
+      if (!k) return;
+      gid = uid + '.' + k; d = document.createElement('div'); d.className = 'lc-own'; d.hidden = true;
+      d.innerHTML = '<p>같은 주제의 문제로 바로 확인한다.</p><div class="row"><button class="btn" id="ltx">예제 하나 더</button><button class="btn y" id="ltt">바로 풀어 보기</button></div><div class="cn-ex"></div>';
+      pg.appendChild(d);
+      $('#ltx', d).onclick = function () { exInto($('.cn-ex', d), gid, this); };
+      $('#ltt', d).onclick = function () { SND.sfx('tap'); practice(gid, uid, function () { learnTopic(uid, ti, here, 1); }); };
     }
     function navDraw() {
       var fin = at >= n, c = T.cards[at], left = W ? W.left() : 0, b = lnBits(uid, T), lab;
+      var tb = $('.lc-own', pg); if (tb) tb.hidden = !!left;
       if (fin) lab = lnHasChk(T) && !(b & 2) ? '확인 문제 풀기 ▶' : ts[ti + 1] ? '다음 주제 ▶' : '단원으로 ▶';
       else lab = left ? '풀이 한 줄 보기 · ' + (c.steps.length - left + 1) + '/' + c.steps.length : at === n - 1 ? '마무리 ▶' : '다음 ▶';
       nav.innerHTML = '<button class="btn" id="lnp"' + (at === 0 ? ' disabled' : '') + '>◀ 이전</button><button class="btn y" id="lnn">' + lab + '</button>';
@@ -1701,10 +1732,10 @@
     }
     ask();
   }
-  function practice(gid, uid) {
+  function practice(gid, uid, back) {
     show('play'); var q = MG.byId(gid), n = 0;
     $('#play').innerHTML = '<div class="top"><button class="back" id="prb">◀ 개념</button><span>직접 풀기 · 시간제한 없음</span></div><div id="prbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
-    $('#prb').onclick = function () { conceptUnit(uid, gid.split('.')[1]); };
+    $('#prb').onclick = back || function () { conceptUnit(uid, gid.split('.')[1]); };
     var ask = function () {
       q = MG.byId(gid);
       sheet($('#prbody'), q, { tries: 3, hint: true, onSubmit: function (ok, sh, more) {
