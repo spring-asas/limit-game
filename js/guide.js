@@ -133,6 +133,17 @@
         { at: '.tile[data-t="closet"]', t: '「옷장」에서는 모은 옷을 골라 입혀 봅니다.', see: true },
         { at: '.tile[data-t="save"]', t: '「저장 · 불러오기」에서는 지금까지 한 것을 칸에 남겨 두고, 나중에 그때로 돌아갑니다.', see: true },
         { at: '#hopt', t: '이 안내는 「설정」의 「게임 설명」에서 다시 볼 수 있습니다.' }
+      ],
+      learn: [
+        { at: '.subh[data-g="z"], .lus[data-g="z"]', t: '앞에서 배운 내용이 가물가물하면 「기초 다지기」부터 봅니다. 중학 수학, 공통수학1, 공통수학2가 들어 있습니다.', see: true },
+        { at: '.lus[data-g="s0"] .lu:nth-child(-n+3)', t: '과목마다 단원이 있습니다. 단원을 누르면 개념을 그림 카드로 한 장씩 배우고, 유형별 풀이와 핵심 공식을 봅니다.', see: true, demo: 'tap' },
+        { at: '.lus[data-g="s0"] .lu:first-child .small', t: '오른쪽 숫자는 그 단원의 주제 가운데 몇 개를 익혔는지입니다. 주제 끝의 확인 문제를 맞히면 하나씩 찹니다.', pad: 6 },
+        { at: '.subh[data-g="x"], .lus[data-g="x"]', t: '「심화 · 실전」에는 모의고사와 수능의 어려운 문제에서 쓰는 생각의 순서와 풀이 기술이 모여 있습니다.', see: true }
+      ],
+      unit: [
+        { at: '.lts .lt:nth-child(-n+3)', t: '주제를 누르면 그림 카드가 열립니다. 위에서부터 차례로 보고, 끝에 나오는 확인 문제를 풉니다.', see: true, demo: 'tap' },
+        { at: '.ltys:not(.lpre) .lty:nth-child(-n+2)', t: '유형을 누르면 푸는 순서가 펼쳐집니다. 「예제 따라 풀기」로 풀이를 보고, 「직접 풀기」로 풀어 봅니다.', see: true },
+        { at: '.subh[data-g="k"], .subh[data-g="k"] + .cn-card li:nth-child(-n+2)', t: '꼭 외울 것은 맨 아래에 한데 모아 두었습니다. 문제를 풀다가 막히면 여기로 돌아옵니다.', see: true }
       ]
     };
     /* 손가락이 써 보이는 식 x = 3 (가로 100, 세로 40 안) */

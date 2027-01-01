@@ -489,7 +489,7 @@
   function pone(m, w, p) {
     var n = w.length, L = n ? w.charAt(n - 1) : '', j = n ? jong(L) : -1, P = n > 1 ? w.charAt(n - 2) : '', pj = P ? jong(P) : -1, st, r;
     if (!n) return m;
-    if (/(니다|니까|세요|시오|요|죠)$/.test(w)) return m;
+    if (/(니다|니까|세요|시오|요|죠)$/.test(w) && !/아니다$/.test(w)) return m;   // 아니다 는 「…니다」로 끝나도 존댓말이 아니다
     if (L === '다') {
       r = da(w.slice(0, -1)); if (r === null) return m;
       return (p === '?' ? r.replace(/니다$/, '니까') : r) + p;

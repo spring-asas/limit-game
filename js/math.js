@@ -2123,16 +2123,17 @@
       g: { x: [Math.min(x0, -1), Math.max(x1, 1)], y: [-2, 4], c: [{ k: 'seg', p: [x0, L0, a, L1] }, { k: 'seg', p: [a, M0, b, M1] }, { k: 'seg', p: [b, R0, x1, R1] }],
         p: [[x0, L0, 1], [x1, R1, 1], [a, L1, fa === L1 ? 1 : 0], [a, M0, fa === M0 ? 1 : 0], [b, M1, fb === M1 ? 1 : 0], [b, R0, fb === R0 ? 1 : 0]], t: [[x1 - .2, Math.max(R1, R0) + .8, 'y=f(x)', 'e']] } };
   }
-  function dom(G2) { return '닫힌구간 [' + sg(G2.x0) + ', ' + G2.x1 + '] 에서 정의된 함수 ' + v('y') + ' = ' + v('f') + '(' + X + ') 의 그래프가 그림과 같다. '; }
+  /* ineq: 함수의 극한 단원은 구간을 배우기 전이라 부등식으로 쓴다(2027-01-01 민우) */
+  function dom(G2, ineq) { return (ineq ? sg(G2.x0) + ' ≤ ' + X + ' ≤ ' + G2.x1 : '닫힌구간 [' + sg(G2.x0) + ', ' + G2.x1 + ']') + ' 에서 정의된 함수 ' + v('y') + ' = ' + v('f') + '(' + X + ') 의 그래프가 그림과 같다. '; }
   add('C1', 'glim', 1, function () {
     var a = pick([-1, -2]), b = pick([1, 2]), G2 = brokenGraph(a, b), f = v('f') + '(' + X + ')';
-    return { q: dom(G2) + lim(X + '→' + sg(a) + '+', f) + ' + ' + lim(X + '→' + b + M, f) + ' 의 값은?', a: String(G2.M0 + G2.M1), p: { a: a, b: b }, g: G2.g,
+    return { q: dom(G2, 1) + lim(X + '→' + sg(a) + '+', f) + ' + ' + lim(X + '→' + b + M, f) + ' 의 값은?', a: String(G2.M0 + G2.M1), p: { a: a, b: b }, g: G2.g,
       hint: X + ' → ' + sg(a) + '+ 는 ' + X + ' = ' + sg(a) + ' 의 오른쪽에서, ' + X + ' → ' + b + M + ' 는 ' + X + ' = ' + b + ' 의 왼쪽에서 다가가는 거야. 점이 채워졌는지는 극한과 상관없어.',
       sol: [X + ' = ' + sg(a) + ' 의 오른쪽에서 그래프를 따라가면 ' + lim(X + '→' + sg(a) + '+', f) + ' = ' + sg(G2.M0), X + ' = ' + b + ' 의 왼쪽에서 그래프를 따라가면 ' + lim(X + '→' + b + M, f) + ' = ' + sg(G2.M1), '따라서 구하는 값은 ' + sg(G2.M0) + ' + ' + pn(G2.M1) + ' = ' + sg(G2.M0 + G2.M1)] };
   });
   add('C1', 'glim2', 2, function () {
     var a = pick([-1, -2]), b = pick([1, 2]), G2 = brokenGraph(a, b), f = v('f') + '(' + X + ')', ans = G2.L1 + G2.fb + G2.R0;
-    return { q: dom(G2) + lim(X + '→' + sg(a) + M, f) + ' + ' + v('f') + '(' + b + ') + ' + lim(X + '→' + b + '+', f) + ' 의 값은?', a: String(ans), p: { a: a, b: b }, g: G2.g,
+    return { q: dom(G2, 1) + lim(X + '→' + sg(a) + M, f) + ' + ' + v('f') + '(' + b + ') + ' + lim(X + '→' + b + '+', f) + ' 의 값은?', a: String(ans), p: { a: a, b: b }, g: G2.g,
       hint: '극한은 다가가는 쪽의 선을 따라가서 읽고, 함숫값 ' + v('f') + '(' + b + ') ' + jo(b, '은', '는') + ' 채워진 점의 높이로 읽어.',
       sol: [X + ' = ' + sg(a) + ' 의 왼쪽에서 그래프를 따라가면 ' + lim(X + '→' + sg(a) + M, f) + ' = ' + sg(G2.L1), X + ' = ' + b + ' 에서 채워진 점의 높이가 ' + sg(G2.fb) + ' 이므로 ' + v('f') + '(' + b + ') = ' + sg(G2.fb) + ', 오른쪽에서 따라가면 ' + lim(X + '→' + b + '+', f) + ' = ' + sg(G2.R0),
         '따라서 구하는 값은 ' + sg(G2.L1) + ' + ' + pn(G2.fb) + ' + ' + pn(G2.R0) + ' = ' + sg(ans)] };

@@ -143,6 +143,31 @@
       .replace(/([가-힣]) 수 (?=있|없)/g, function (m, c) { return (c.charCodeAt(0) - 0xAC00) % 28 === 8 ? c + '\u00A0수\u00A0' : m; }).replace(/(^|[ >])(안|못) (?=[가-힣])/g, '$1$2\u00A0');
     return window.MX ? window.MX.html(s) : s;
   }
+  /* 표의 칸은 풀이말을 떼고 짧게 쓴다(2027-01-01 민우 "표에서 연속입니다, 미분가능합니다 이런거는 가독성있게 그냥 간단하게 연속, 미분가능 이런식으로 써.").
+     한 문장짜리 칸만 바꾼다: 연속이다 → 연속 · 미분가능하다 → 미분가능 · 만난다 → 만남 · 없다 → 없음. 문장이 둘 이상인 칸은 설명이므로 존댓말로 둔다.
+     새로 생기는 글자: 함 됨 짐 남 꿈 봄 씀 뀜 림 옴 감 줌 킴 힘 임 님 름 큼 뺌 냄 렴 김 핌 움 춤 눔 둠 뜸 맘 섬 엄 점 참 탐 팸 험 흠 */
+  var TXD = [['갖는다', '가짐'], ['긋는다', '그음'], ['주어졌다', '주어짐'], ['같다', '같음'], ['없다', '없음'], ['있다', '있음'], ['않다', '않음'], ['많다', '많음'], ['다르다', '다름'], ['아니다', '아님'], ['크다', '큼'], ['작다', '작음']], TXNO = /^(푼다|만든다|든다|안다|논다|운다|그렇다|이렇다|저렇다)$/;
+  function tx1(s) {   // 한 문장. 못 바꾸면 null
+    var m = s.match(/^([\s\S]*?)([가-힣]*)다((?:[)”]|<\/[a-z]+>)*)\s*$/), w, st, i, c, out = null;
+    if (!m) return s;
+    w = m[2] + '다'; if (TXNO.test(w)) return null;
+    if (w === '이다') return s; if (w === '다') return m[1].replace(/\s+$/, '') + m[3];   // 「모든 x 에 대하여 p 이다」처럼 식 뒤에 붙은 것은 쓴 그대로 둔다
+    for (i = 0; i < TXD.length; i++) if (w.slice(-TXD[i][0].length) === TXD[i][0]) { out = w.slice(0, -TXD[i][0].length) + TXD[i][1]; break; }
+    if (out === null && /(한다|하다)$/.test(w)) { st = w.slice(0, -2); out = st.length >= 2 || !st && /[가-힣]{2}(<\/[a-z]+>)+$/.test(m[1]) ? st : st + '함'; }   // <b>미분가능</b>하다 → 미분가능
+    if (out === null && /이다$/.test(w)) out = w.slice(0, -2);
+    if (out === null && /는다$/.test(w) && w.length > 2 && (w.charCodeAt(w.length - 3) - 0xAC00) % 28) out = w.slice(0, -2) + '음';
+    if (out === null && w.length > 1) { c = w.charCodeAt(w.length - 2) - 0xAC00; if (c % 28 === 4) out = w.slice(0, -2) + String.fromCharCode(0xAC00 + c - 4 + 16); else if (c % 28 === 0) out = w.slice(0, -1); }
+    return out === null ? null : (m[1] + out).replace(/\s+$/, '') + m[3];
+  }
+  function TX(s) {   // 칸 하나. 문장마다 바꾸고, 하나라도 못 바꾸면 null
+    var a = String(s).split(/(\.(?:\s+|\s*<br>\s*|$)|<br>)/), i, r, out = '';
+    for (i = 0; i < a.length; i += 2) { r = tx1(a[i]); if (r === null) return null; out += r + (a[i + 1] || ''); }
+    return out.replace(/\.\s*$/, '');
+  }
+  function rowsHtml(rows) {   // 표 하나는 한 말투로: 어느 칸이든 짧게 못 바꾸면 표 전체를 존댓말로 둔다
+    var t = rows.map(function (r) { return [TX(r[0]), TX(r[1])]; }), ok = t.every(function (r) { return r[0] !== null && r[1] !== null; });
+    return rows.map(function (r, i) { return '<div><span>' + (ok ? HX(t[i][0], true) : HX(r[0])) + '</span><span>' + (ok ? HX(t[i][1], true) : HX(r[1])) + '</span></div>'; }).join('');
+  }
   function v0(c) { var t = c.ctl; return !t ? 0 : t.v !== undefined ? t.v : t.min || 0; }
   function figOf(c, v) { var f = typeof c.f === 'function' ? c.f(v) : c.f; if (!f) return ''; try { return F[f[0]] ? F[f[0]](f[1] || {}, v) : ''; } catch (e) { return ''; } }
   function capOf(c, v) { var s = typeof c.cap === 'function' ? c.cap(v) : c.cap; return s ? HX(s) : ''; }
@@ -165,7 +190,7 @@
     if (c.f) h += '<div class="lc-fig">' + figOf(c, v) + '</div>';
     h += ctlHtml(c, v);
     if (c.cap) h += '<div class="lc-cap">' + capOf(c, v) + '</div>';
-    if (c.rows) h += '<div class="lc-rows"><div class="lr-hd"><span>' + (c.rh || ['쉬운 말'])[0] + '</span><span>' + (c.rh || ['', '교과서 말'])[1] + '</span></div>' + c.rows.map(function (r) { return '<div><span>' + HX(r[0]) + '</span><span>' + HX(r[1]) + '</span></div>'; }).join('') + '</div>';
+    if (c.rows) h += '<div class="lc-rows"><div class="lr-hd"><span>' + (c.rh || ['쉬운 말'])[0] + '</span><span>' + (c.rh || ['', '교과서 말'])[1] + '</span></div>' + rowsHtml(c.rows) + '</div>';
     if (c.box) h += boxHtml(c.box);
     if (c.ex) h += '<div class="lc-ex">' + c.ex.map(function (x, i) { return '<div>' + (i ? '' : '<span class="lx-k">예</span>') + HX(x) + '</div>'; }).join('') + '</div>';
     if (c.bad) h += '<div class="lc-bad"><span class="lb-k">이렇게 생각하기 쉽습니다</span><div>' + HX(c.bad) + '</div></div><div class="lc-good"><span class="lb-k">바르게 보면</span><div>' + HX(c.good) + '</div></div>';
@@ -227,6 +252,6 @@
     cn: function (n, r, ch) { return '<sub>' + n + '</sub>' + (ch || 'C') + '<sub>' + r + '</sub>'; },
     up: function (s) { return String(s).replace(/[A-Z]+/g, function (m) { return '<span class="up">' + m + '</span>'; }); }
   };
-  window.LEARN = { U: U, F: F, M: M, add: add, talk: talk, card: card, wire: wire, topicOf: topicOf, gist: gist, kinds: KN,
+  window.LEARN = { U: U, F: F, M: M, add: add, talk: talk, card: card, tx: TX, wire: wire, topicOf: topicOf, gist: gist, kinds: KN,
     K: { ln: ln, rc: rc, ci: ci, pa: pa, tx: tx, mt: mt, fr: fr, ef: ef, val: val, rad: rad, radw: radw, ar: ar, cv: cv, head: head, svg: svg, man: man, tw: tw, lbw: lbw, r1: r1, hx: HX, INK: INK, BLU: BLU, RED: RED, GRN: GRN, AMB: AMB, GRY: GRY, fBLU: fBLU, fRED: fRED, fGRN: fGRN, fAMB: fAMB, fGRY: fGRY } };
 })();

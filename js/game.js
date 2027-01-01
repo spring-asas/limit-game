@@ -44,7 +44,7 @@
   function lvAt(scope) { var u = MG.unit(scope), v = lvSub(u ? u.s : scope); return v || Math.min(lvSub('대수'), lvSub('미적분Ⅰ'), lvSub('확률과 통계')); }
   function ease(scope, k) { return lvAt(scope) === 1 ? k : 1; }
   /* 처음 만난 자리에서 한 번만 보여 주는 쓰는 법(js/guide.js 의 STEPS): 대화창 · 문제지 · 필기장 · 받아치기(싸우는 차례 그림) · 학교 화면 · 범위 고르기 · 짧은 숫자판 */
-  var GDB = { talk: 1, sheet: 2, memo: 4, wave: 8, hub: 16, pick: 32, pad: 64 }, GDALL = 127;
+  var GDB = { talk: 1, sheet: 2, memo: 4, wave: 8, hub: 16, pick: 32, pad: 64, learn: 128, unit: 256 }, GDALL = 511;   // learn · unit: 개념 공부 탭과 단원 화면의 첫 안내(2027-01-01)
   /* 따라 하기(2026-12-30 "맨처음에 차서윤 문제 풀 때는 튜토리얼 느낌으로 풀이방법과 답을 다 알려주고 그대로 따라서 터치해서 입력하도록 … 처음부터 문제에 막히지 않게"):
      1장에서 처음 만나는 문제 꼴은 풀이와 답을 먼저 보여 주고, 자판에서 누를 단추를 차례로 짚어 준다. 시간제한이 없고, 다른 단추는 눌리지 않는다. 한 번 해 본 꼴은 S.fw 의 비트로 남긴다.
      sheet 전투의 첫 공격(문제지) · flash 첫 한 문제 승부 · ox 첫 속공의 첫 문제. 프롤로그의 첫 문제(l.fw)는 언제나 따라 하기다. 처음 만나는 손동작의 식은 받아치기 쪽(tutItem)에서 답까지 알려 준다. */
@@ -149,7 +149,7 @@
     r.rvl = Math.max(0, Math.min(6, Math.floor(r.rvl) || 0));
     r.tr = r.tr ? 1 : 0; if (!/^(walk|come|last|roof)\|\d{1,3}$/.test(r.tw)) r.tw = ''; r.tl = r.tl.replace(/\s+/g, ' ').trim().slice(0, 40);   // 진엔딩을 봤는가 · 걷다 만 자리 · 그날의 나에게 적은 한 줄
     /* 이미 본 쓰는 법 안내(비트, GDB). 이 값이 생기기 전부터 하던 저장이면 필기장 것만 빼고 다 본 것으로 친다. */
-    r.gd = typeof o.gd === 'number' ? Math.max(0, Math.min(GDALL, Math.floor(r.gd) || 0)) : r.ch > 1 || r.node > 0 || r.cleared ? GDALL - GDB.memo : 0;
+    r.gd = typeof o.gd === 'number' ? Math.max(0, Math.min(GDALL, Math.floor(r.gd) || 0)) : r.ch > 1 || r.node > 0 || r.cleared ? 127 - GDB.memo : 0;
     /* 따라 하기로 한 번 해 본 것(비트, FWB). 이 값이 생기기 전부터 하던 저장은 첫 전투를 지났으면 다 해 본 것으로 친다. */
     r.fw = typeof o.fw === 'number' ? Math.max(0, Math.min(7, Math.floor(r.fw) || 0)) : r.ch > 1 || r.node > 2 || r.cleared ? 7 : 0;
     r.lk = Math.max(0, Math.min(65535, Math.floor(r.lk) || 0));   // 본 '이어지는 이야기'(비트)
@@ -775,8 +775,12 @@
   /* 단원별 단계(1 암산 · 2 개념 · 3 계산 · 4 수능 3점 · 5 수능 4점). 힌트 없이 한 번에 맞힌 비율을 최근 것에 무게를 두어 적는다.
      세 번 넘게 풀었고 그 비율이 0.7 이상이면 그 단계에 '도달'. 도달한 단계 바로 위가 지금 딱 맞는 단계다. */
   var ZN = ['암산', '개념', '계산', '수능 3점', '수능 4점'];
-  function zrec(u, st, clean) { if (!MG.unit(u) || !(st >= 1 && st <= 5)) return; var a = S.zp[u] || (S.zp[u] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), i = (st - 1) * 2, v = clean ? 1 : 0; a[i] = Math.round((a[i + 1] ? a[i] + .35 * (v - a[i]) : v) * 1000) / 1000; a[i + 1]++; }
-  function zdone(u, st) { var a = S.zp[u]; return !!a && a[(st - 1) * 2 + 1] >= 3 && a[(st - 1) * 2] >= .7; }
+  function zrec(u, st, clean) { if (!MG.unit(u) || !(st >= 1 && st <= 5)) return; var a = S.zp[u] || (S.zp[u] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), i = (st - 1) * 2, v = clean === true ? 1 : +clean || 0, k, j; a[i] = Math.round((a[i + 1] ? a[i] + .35 * (v - a[i]) : v) * 1000) / 1000; a[i + 1]++;
+    if (v === 1) for (k = st + 1; k <= 5; k++) if (zhas(u, k)) { j = (k - 1) * 2; if (zstuck(a, k)) { a[j] = 0; a[j + 1] = 0; } break; }   // 아래 단계에서 다지다가 깨끗이 맞히면 막혔던 윗단계를 새로 잰다
+  }
+  /* 막힌 단계: 두 번 넘게 풀었는데 힌트 없이 한 번에 맞힌 비율이 0.3 에 못 미친다. 맞춤 연습은 이때 한 단계 아래를 낸다. */
+  function zstuck(a, st) { return !!a && a[(st - 1) * 2 + 1] >= 2 && a[(st - 1) * 2] < .3; }
+  function zdone(u, st) { var a = S.zp[u], n = a ? a[(st - 1) * 2 + 1] : 0, r = a ? a[(st - 1) * 2] : 0; return n >= 3 && r >= .7 || n === 2 && r >= .999; }   // 처음 두 번을 내리 깨끗이 맞히면 바로 넘어간다
   /* 기출이 실린 단계만 있다고 본다(3점이 없는 단원, 4점이 없는 단원이 있다). */
   function zhas(u, st) { return st <= 3 || !!((KUN[u] || 0) & (st === 4 ? 1 : 2)); }
   function ztop(u) { return zhas(u, 5) ? 5 : zhas(u, 4) ? 4 : 3; }
@@ -784,7 +788,7 @@
   /* 도달한 가장 높은 단계. 위 단계에 도달했으면 아래 단계는 된 것으로 본다(잘하는 학생이 쉬운 단계를 다시 채울 필요가 없다). */
   function zlevel(u) { for (var k = ztop(u); k >= 1; k--) if (zdone(u, k)) return k; return 0; }
   /* 맞춤 연습이 권하는 단계. 「혼자서」를 고른 과목은 암산 단계를 건너뛰고 개념 단계부터 낸다(개념 단계에서 거듭 막히면 암산부터). */
-  function zstart(u) { var st = znext(u), a = S.zp[u]; if (st === 1 && lvAt(u) === 3 && !(a && a[3] >= 3 && a[2] < .4)) st = 2; return st; }
+  function zstart(u) { var st = znext(u), a = S.zp[u]; if (st === 1 && lvAt(u) === 3 && !(a && a[3] >= 3 && a[2] < .4)) st = 2; while (st > 1 && zstuck(a, st)) { st--; while (st > 1 && !zhas(u, st)) st--; } return st; }
   function zunits(scope) { return MG.UNITS.filter(function (u) { return scope === '전체' || u.s === scope || u.id === scope; }); }
   function zfit(scope) { var us = zunits(scope).filter(function (u) { return S.zp[u.id]; }), m = 9; if (!us.length) return 1; us.forEach(function (u) { m = Math.min(m, znext(u.id)); }); return m; }
   function master(u, ok) { var m = S.mastery[u] || (S.mastery[u] = { ok: 0, tot: 0 }); m.tot++; if (ok) m.ok++; }
@@ -1595,13 +1599,14 @@
     var zall = (MG.ZUNITS || []).filter(function (u) { return CN[u.id] && lnTopics(u.id).length; }), zs = zall.filter(function (u) { return u.s === '기초'; }), xs = zall.filter(function (u) { return u.s === '심화'; });
     var zrow = function (u) { return '<button class="btn lu" data-u="' + u.id + '"><span class="nm">' + esc(u.n) + lnDots(u.id) + '</span><span class="small">그림 ' + lnCount(u.id) + '/' + lnTopics(u.id).length + ' ▶</span></button>'; };
     /* 심화 · 실전(2026-12-30 민우 "심화 공부를 하고 싶은 애들한테는 … 실제 모의고사나 수능현장 등에서 유용하게 … 사고의 흐름을 알 수 있도록"): 카드는 lessons_z.js 의 X 단원. 전투에는 나오지 않는다 */
-    var xb = xs.length ? '<div class="subh">심화 · 실전 <span class="small">모의고사와 수능에서 쓰는 생각</span></div><div class="lus">' + xs.map(zrow).join('') + '</div>' : '';
-    var zb = zs.length ? '<div class="subh">기초 다지기 <span class="small">처음부터 다시 보고 싶을 때</span></div><div class="lus">' + zs.map(zrow).join('') + '</div>' : '';
-    var body = zb + subs.map(function (s) { return '<div class="subh">' + s + '</div><div class="lus">' + MG.UNITS.filter(function (u) { return u.s === s; }).map(function (u) {
+    var xb = xs.length ? '<div class="subh" data-g="x">심화 · 실전 <span class="small">모의고사와 수능에서 쓰는 생각</span></div><div class="lus" data-g="x">' + xs.map(zrow).join('') + '</div>' : '';
+    var zb = zs.length ? '<div class="subh" data-g="z">기초 다지기 <span class="small">처음부터 다시 보고 싶을 때</span></div><div class="lus" data-g="z">' + zs.map(zrow).join('') + '</div>' : '';
+    var body = zb + subs.map(function (s, si) { return '<div class="subh">' + s + '</div><div class="lus" data-g="s' + si + '">' + MG.UNITS.filter(function (u) { return u.s === s; }).map(function (u) {
         var n = lnTopics(u.id).length, m = S.mastery[u.id];
         return '<button class="btn lu" data-u="' + u.id + '"><span class="nm">' + esc(u.n) + (n ? lnDots(u.id) : '') + '</span><span class="small">' + (n ? '그림 ' + lnCount(u.id) + '/' + n : m && m.tot ? '정답률 ' + Math.round(m.ok / m.tot * 100) + '%' : '유형 ' + MG.G[u.id].length + '개') + ' ▶</span></button>'; }).join('') + '</div>'; }).join('') + xb + '<div style="height:18px"></div>';
     var el = page('개념 공부', body);
     el.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); conceptUnit(b.dataset.u); }; });
+    tellSoon('learn', el, 400);   // 처음 연 개념 공부 탭에서 한 번(2027-01-01 민우 "개념 공부 탭 클릭하면 처음 시작할 때 설명해주는 것 처럼 설명박스로")
   }
   /* 단원 화면: 그림으로 배우기(주제 목록) · 유형별 문제 풀이 · 핵심 공식. open 은 펼쳐 둘 유형 */
   function conceptUnit(uid, open) {
@@ -1619,9 +1624,9 @@
       return '<div class="lty' + (open === k ? ' on' : '') + '" data-k="' + k + '"><button class="lty-h"><span class="lvl t' + g.t + '">' + TNAME[g.t] + '</span><span class="nm">' + MX.html(t.n) + '</span><span class="ar"></span></button><div class="lty-b"' + (open === k ? '' : ' hidden') + '><ol class="cn-how">' + t.how.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ol>' + noteHtml(t) +
         (ti >= 0 ? '<button class="lnk lty-go" data-go="' + ti + '">바탕 개념 · ' + esc(ts[ti].n) + ' ▶</button>' : '') +
         '<div class="row"><button class="btn" data-ex="' + g.id + '">예제 따라 풀기</button><button class="btn y" data-try="' + g.id + '">직접 풀기</button></div><div class="cn-ex" id="ex-' + k + '"></div></div></div>'; }).join('') + '</div>' +
-      '<div class="subh">' + (isX ? '한눈에 보기' : '핵심 공식') + '</div><div class="cn-card' + (isZ ? ' zk' : '') + '"><ul class="cn-key" style="margin-top:10px">' + u.key.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="subh" data-g="k">' + (isX ? '한눈에 보기' : '핵심 공식') + '</div><div class="cn-card' + (isZ ? ' zk' : '') + '"><ul class="cn-key" style="margin-top:10px">' + u.key.map(function (s) { return '<li>' + MX.html(s) + '</li>'; }).join('') + '</ul></div>' +
       (isZ ? '<div style="height:20px"></div>' : '<div style="padding:6px 14px 20px"><button class="btn" id="cnb" style="width:100%">이 단원으로 전투 연습</button></div>');
-    var el = page(un.n, body, function () { if (!zBack(uid)) conceptPage(); }); MX.fit(el);
+    var el = page(un.n, body, function () { if (!zBack(uid)) conceptPage(); }); MX.fit(el); tellSoon('unit', el, 400);
     el.querySelectorAll('.lpz').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); zFrom = uid; learnTopic(b.dataset.zu, +b.dataset.zi, 0); }; });
     el.querySelectorAll('[data-ti]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); learnTopic(uid, +b.dataset.ti, 0); }; });
     el.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); learnTopic(uid, +b.dataset.go, 0); }; });
@@ -2909,7 +2914,7 @@
     function submit() {
       if (fw && !MG.same(fld.tree(), q.a)) { fld.clear(); fw.p = 0; fwMark($('#pad', box), fwKey()); return; }      // 따라 하기에서는 틀릴 수 없지만, 혹시 어긋나면 처음부터 다시 짚어 준다
       if (!MG.val(fld.tree())) { ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300); return; }
-      if (MG.same(fld.tree(), q.a)) { done = true; won = true; handle.clean = !fw && wrongs === 0 && hi === 0; handle.hinted = !!fw || hi > 0; if (fw) fwMark($('#pad', box), ''); else zrec(q.u, o.stage || q.t, handle.clean); SND.sfx(o.yes || 'ok'); ans.style.borderColor = 'var(--good)'; o.onSubmit(true, handle); }
+      if (MG.same(fld.tree(), q.a)) { done = true; won = true; handle.clean = !fw && wrongs === 0 && hi === 0; handle.hinted = !!fw || hi > 0; if (fw) fwMark($('#pad', box), ''); else zrec(q.u, o.stage || q.t, handle.clean ? 1 : .5); SND.sfx(o.yes || 'ok'); ans.style.borderColor = 'var(--good)'; o.onSubmit(true, handle); }
       else {
         wrongs++; if (BT) BT.wrongs = wrongs; SND.sfx('bad'); ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300);
         $('#tries', box).textContent = '기회 ' + Math.max(0, o.tries - wrongs);
@@ -4633,8 +4638,18 @@
     var m = {}; D.chars.forEach(function (c) { if (began(c.id) && REC[c.id]) m[REC[c.id]] = 1; }); Object.keys(S.zp).forEach(function (u) { if (MG.unit(u)) m[u] = 1; });
     var a = Object.keys(m); return a.length ? a : ['C1'];
   }
+  /* 한 번에 두 단원까지: 지금 하는 장의 단원과, 나머지 가운데 단계가 가장 낮은 단원. 단원마다 세 문제를 풀어야 그 자리에서 단계가 오르내린다. */
+  var FITLAST = '';
+  function fitFocus(us) {
+    if (us.length <= 2) return us.slice();
+    var cur = '', low = 9, rest, pool; D.chars.forEach(function (c) { if (c.ch && c.ch <= S.ch && REC[c.id] && us.indexOf(REC[c.id]) >= 0 && (!cur || c.ch >= cur[0])) cur = [c.ch, REC[c.id]]; });
+    cur = cur ? cur[1] : us[Math.floor(Math.random() * us.length)];
+    rest = us.filter(function (u) { return u !== cur; }); rest.forEach(function (u) { low = Math.min(low, zlevel(u)); });
+    pool = rest.filter(function (u) { return zlevel(u) === low; }); if (pool.length > 1) pool = pool.filter(function (u) { return u !== FITLAST; });
+    FITLAST = pool[Math.floor(Math.random() * pool.length)]; return [cur, FITLAST];
+  }
   function fitRun(only) {
-    var N = 6, n = 0, got = 0, last = null, us = fitUnits(only), before = {}, used = {};
+    var N = 6, n = 0, got = 0, us = fitFocus(fitUnits(only)), before = {}, used = {}, usedG = {};
     us.forEach(function (u) { before[u] = zlevel(u); });
     show('play'); tune('hub');
     $('#play').innerHTML = '<div class="top"><button class="back" id="fb">◀ 학교</button><span id="fhd">맞춤 연습</span></div><div id="fbody" style="flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto"></div>';
@@ -4642,11 +4657,13 @@
     function next() {
       if (n >= N) return fin();
       n++;
-      /* 가장 낮은 단계의 단원부터. 같은 단원이 이어지지 않게 섞는다. */
-      var cand = us.filter(function (u) { return us.length === 1 || u !== last; }), low = 9; cand.forEach(function (u) { low = Math.min(low, zlevel(u)); });
-      var pickU = cand.filter(function (u) { return zlevel(u) <= low + 1; }), u = pickU[Math.floor(Math.random() * pickU.length)], st = zstart(u), x = null, q;
+      /* 두 단원을 번갈아 낸다. 단계는 문제마다 다시 본다(방금 넘어갔으면 위 단계, 거듭 막혔으면 아래 단계). */
+      var u = us[(n - 1) % us.length], st = zstart(u), x = null, q = null, ws;
       if (st >= 4) { x = kpick(st === 4 ? 3 : 4, u, used, 0); if (x && (kstate(x) === 'wait')) x = null; if (!x) st = 3; else used[x.id] = 1; }
-      last = u; q = x ? kq(x) : MG.gen(u, st);
+      if (!x && n > us.length && n <= 2 * us.length) {   // 그 단원의 둘째 문제: 이 단계에서 틀렸던 유형이 오답노트에 남아 있으면 그 유형을 새 수로 다시 낸다
+        ws = S.wrong.filter(function (w) { return !w.fixed && w.u === u && w.t === st && w.gid && !usedG[w.gid]; }); if (ws.length) q = MG.byId(ws[0].gid);
+      }
+      if (!x && !q) q = MG.gen(u, st); if (x) q = kq(x); else usedG[q.gid] = 1;
       $('#fhd').textContent = '맞춤 연습 ' + n + '/' + N + ' · ' + MG.unit(u).n + ' · ' + ZN[st - 1] + ' 단계';
       sheet($('#fbody'), q, kopt(x, { tries: 3, hint: true, onSubmit: function (ok, sh, more) {
         if (more) return;
@@ -4658,10 +4675,11 @@
       } }));
     }
     function fin() {
-      var rows = us.map(function (u) { var b = before[u], a = zlevel(u), tried = S.zp[u]; if (!tried) return ''; return '<div class="kv"><span>' + esc(MG.unit(u).n) + '</span><b>' + zdots(u) + (a > b ? ' <span style="color:var(--good)">' + ZN[a - 1] + ' 도달</span>' : '') + '</b></div>'; }).join('');
+      var rows = us.map(function (u) { var b = before[u], a = zlevel(u), tried = S.zp[u]; if (!tried) return ''; var dn = zstart(u) < znext(u); return '<div class="kv"><span>' + esc(MG.unit(u).n) + '</span><b>' + zdots(u) + (a > b ? ' <span style="color:var(--good)">' + ZN[a - 1] + ' 도달</span>' : dn ? ' <span class="small">' + ZN[zstart(u) - 1] + '부터 다시</span>' : '') + '</b></div>'; }).join('');
+      var weak = us.filter(function (u) { return zstuck(S.zp[u], 1) && CN[u] && lnTopics(u).length; })[0];
       addChalk(4); save(); SND.sfx('win');
-      modal('<h2>맞춤 연습 끝</h2><div class="kv"><span>맞힌 문제</span><b>' + got + ' / ' + N + '</b></div>' + rows + '<p class="small" style="margin:8px 0 0;line-height:1.6">힌트 없이 한 번에 맞히는 일이 이어지면 단계가 찬다. 단계가 차면 다음에는 한 단계 위 문제가 나온다.</p><div class="row" style="margin-top:12px"><button class="btn" id="fq">학교로</button><button class="btn y" id="fa">6문제 더</button></div>',
-        function (m) { $('#fq', m).onclick = function () { m.remove(); hub(); }; $('#fa', m).onclick = function () { m.remove(); fitRun(only); }; });
+      modal('<h2>맞춤 연습 끝</h2><div class="kv"><span>맞힌 문제</span><b>' + got + ' / ' + N + '</b></div>' + rows + '<p class="small" style="margin:8px 0 0;line-height:1.6">힌트 없이 한 번에 맞히는 일이 이어지면 한 단계 위 문제가 나옵니다. 거듭 막히면 한 단계 아래에서 다지고 돌아옵니다.</p>' + (weak ? '<p class="small" style="margin:8px 0 0;line-height:1.6">「' + esc(MG.unit(weak).n) + '」' + eun(MG.unit(weak).n) + ' 개념 공부에서 그림 카드를 먼저 보고 오면 쉬워집니다.</p><button class="btn" id="fc" style="width:100%;margin-top:8px">개념 공부로 ▶</button>' : '') + '<div class="row" style="margin-top:12px"><button class="btn" id="fq">학교로</button><button class="btn y" id="fa">6문제 더</button></div>',
+        function (m) { if ($('#fc', m)) $('#fc', m).onclick = function () { m.remove(); conceptUnit(weak); }; $('#fq', m).onclick = function () { m.remove(); hub(); }; $('#fa', m).onclick = function () { m.remove(); fitRun(only); }; });
     }
     next();
   }
