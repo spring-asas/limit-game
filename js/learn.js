@@ -134,7 +134,7 @@
   F.stack = function (o, v) { return o.map(function (f) { return F[f[0]] ? F[f[0]](f[1] || {}, v) : ''; }).join(''); };
 
   // ── 카드 ──
-  var U = {}, KN = { hook: '상황', see: '그림', word: '말 바꾸기', rule: '정리', walk: '따라 풀기', trap: '자주 틀리는 곳' };
+  var U = {}, KN = { hook: '상황', see: '그림', word: '말 바꾸기', rule: '정리', walk: '따라 풀기', trap: '자주 틀리는 곳', talk: '선생님 설명' };
   // 닫는 따옴표·낫표에 바로 붙은 말(“…없다”는, 「제자리」뿐이다)이 줄 첫머리로 떨어지지 않게, 그 사이에 줄을 못 바꾸는 이음표(U+2060)를 넣는다
   // 줄 끝 다듬기: 닫는 따옴표와 뒤 조사, 짧은 따옴표 말, 「쓸 수 있다」, 「안 된다」가 줄 사이에서 갈라지지 않게 한다
   function HX(s, raw) {
@@ -171,6 +171,10 @@
     if (c.bad) h += '<div class="lc-bad"><span class="lb-k">이렇게 생각하기 쉽습니다</span><div>' + HX(c.bad) + '</div></div><div class="lc-good"><span class="lb-k">바르게 보면</span><div>' + HX(c.good) + '</div></div>';
     if (c.t) h += typeof c.t === 'function' ? '<div class="lc-tv" style="display:contents">' + paras(c.t(v)) + '</div>' : paras(c.t);   // 함수이면 조작 값마다 다시 그릴 수 있게 한 겹 싼다(배치는 그대로)
     if (c.steps) h += '<ol class="lc-steps">' + c.steps.map(function (s) { return '<li hidden><div class="ls">' + HX(s[0]) + '</div>' + (s[1] ? '<div class="lw">' + HX(s[1]) + '</div>' : '') + (s[2] ? '<div class="ls-fig">' + figOf({ f: s[2] }, 0) + '</div>' : '') + '</li>'; }).join('') + '</ol>' + (c.a ? '<div class="lc-a" hidden><b>답</b> ' + HX(c.a) + '</div>' : '');
+    /* 선생님 설명: 먼저 하는 말(say) → 묻고 답하기(qa: [물음, 답 또는 답 문단들]) → 가져갈 것(sum) */
+    if (c.say) h += '<div class="lc-say">' + paras(c.say) + '</div>';
+    if (c.qa) h += '<div class="lc-qa">' + c.qa.map(function (x) { return '<div class="lq-s"><i>질문</i>' + HX(x[0]) + '</div><div class="lq-t"><i>선생님</i>' + (Array.isArray(x[1]) ? x[1].map(function (y) { return '<p>' + HX(y) + '</p>'; }).join('') : HX(x[1])) + '</div>'; }).join('') + '</div>';
+    if (c.sum) h += '<div class="lc-sum"><span class="lb-k">이것만은 가져가세요</span><ol>' + c.sum.map(function (x) { return '<li>' + HX(x) + '</li>'; }).join('') + '</ol></div>';
     if (c.ask) h += '<div class="lc-ask"><div class="lq">' + HX(c.ask[0]) + '</div><button class="btn" data-ask="1">답 보기</button><div class="la" hidden>' + HX(c.ask[1]) + '</div></div>';
     return h + '</div>';
   }
@@ -198,6 +202,8 @@
       val: function () { return v; }, set: function (x) { v = x; redraw(); }
     };
   }
+  /* 선생님 설명 카드를 주제의 끝에 붙인다: talk('C1', { 주제 id: { h, say, qa, sum } }) */
+  function talk(uid, o) { (U[uid] || []).forEach(function (T) { var c = o[T.id]; if (c && !T.cards.some(function (x) { return x.k === 'talk'; })) { c.k = 'talk'; T.cards.push(c); } }); }
   function add(uid, topics) { topics.forEach(function (T, i) { if (!T.id) T.id = 't' + i; }); U[uid] = topics; }
   /* 문제 유형(생성기 id 의 뒷부분) → 그 유형의 바탕이 되는 주제 번호(없으면 −1) */
   function topicOf(uid, key) { var ts = U[uid] || [], i; for (i = 0; i < ts.length; i++) if ((ts[i].ty || []).indexOf(key) >= 0) return i; return -1; }
@@ -221,6 +227,6 @@
     cn: function (n, r, ch) { return '<sub>' + n + '</sub>' + (ch || 'C') + '<sub>' + r + '</sub>'; },
     up: function (s) { return String(s).replace(/[A-Z]+/g, function (m) { return '<span class="up">' + m + '</span>'; }); }
   };
-  window.LEARN = { U: U, F: F, M: M, add: add, card: card, wire: wire, topicOf: topicOf, gist: gist, kinds: KN,
+  window.LEARN = { U: U, F: F, M: M, add: add, talk: talk, card: card, wire: wire, topicOf: topicOf, gist: gist, kinds: KN,
     K: { ln: ln, rc: rc, ci: ci, pa: pa, tx: tx, mt: mt, fr: fr, ef: ef, val: val, rad: rad, radw: radw, ar: ar, cv: cv, head: head, svg: svg, man: man, tw: tw, lbw: lbw, r1: r1, hx: HX, INK: INK, BLU: BLU, RED: RED, GRN: GRN, AMB: AMB, GRY: GRY, fBLU: fBLU, fRED: fRED, fGRN: fGRN, fAMB: fAMB, fGRY: fGRY } };
 })();

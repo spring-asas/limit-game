@@ -772,7 +772,21 @@ button.gatec{cursor:pointer;margin-bottom:10px}
 .lrn-bar{display:flex;gap:3px;padding:10px 14px 0}.lrn-bar i{flex:1;height:5px;border-radius:3px;background:var(--line)}.lrn-bar i.d{background:var(--chalk)}.lrn-bar i.c{background:var(--sky)}
 .lc{padding:12px 14px 18px}
 .lc-k{display:inline-block;font-size:12px;line-height:1;padding:4px 9px;border-radius:3px;background:#2f2a66;color:#fff}
-.lc-hook .lc-k{background:#1b5f86}.lc-see .lc-k{background:#3b3fa8}.lc-word .lc-k{background:#6a3f9a}.lc-rule .lc-k{background:#8a6a00}.lc-walk .lc-k{background:#2f6f5e}.lc-trap .lc-k{background:#9a3348}
+.lc-hook .lc-k{background:#1b5f86}.lc-see .lc-k{background:#3b3fa8}.lc-word .lc-k{background:#6a3f9a}.lc-rule .lc-k{background:#8a6a00}.lc-walk .lc-k{background:#2f6f5e}
+.lc-talk .lc-k{background:#a8502f}
+.lc-say p{font:500 16px/1.8 LimitSerif,serif;color:var(--ink);margin:12px 0 0;word-break:keep-all}
+.lc-qa{margin-top:16px;display:flex;flex-direction:column;gap:9px}
+.lq-s,.lq-t{padding:9px 12px;word-break:keep-all}
+.lq-s{align-self:flex-end;max-width:90%;background:#2b3470;border-radius:14px 14px 4px 14px;font:500 15px/1.7 LimitSerif,serif;color:#e9e4ff}
+.lq-t{align-self:flex-start;max-width:96%;background:#14262a;border:1px solid #2f6f5e;border-radius:14px 14px 14px 4px;font:500 16px/1.8 LimitSerif,serif;color:var(--ink)}
+.lq-s i,.lq-t i{display:block;font:11px Galmuri11;font-style:normal;margin-bottom:3px;color:var(--sky)}
+.lq-t i{color:var(--good)}
+.lq-t p{margin:8px 0 0}.lq-t p:first-of-type{margin-top:0}
+.lc-sum{margin-top:16px;padding:10px 12px;border-radius:8px;background:var(--panel2);border:2px solid var(--chalk)}
+.lc-sum .lb-k{color:var(--chalk)}
+.lc-sum ol{margin:2px 0 0;padding-left:22px;font:500 16px/1.8 LimitSerif,serif;color:var(--ink);word-break:keep-all}
+.lc-sum li{margin-top:4px}
+.lc-say em,.lq-t em,.lq-s em,.lc-sum em{color:var(--sky);font-style:normal}.lc-trap .lc-k{background:#9a3348}
 .lc-h{font:700 20px/1.45 LimitSerif,serif;color:var(--ink);margin:10px 0 12px;word-break:keep-all}
 .lc-fig{background:var(--paper);border-radius:8px;padding:10px 6px 8px;text-align:center;line-height:0;box-shadow:0 4px 0 #0008;margin:12px 0 4px}
 .lc-h+.lc-fig,.lc-q+.lc-fig{margin-top:0}
@@ -1053,17 +1067,18 @@ html,body{touch-action:manipulation}#stage{-webkit-user-select:none;user-select:
 <script src="js/math.js?v=22b2c53393"></script>
 <script src="js/tex.js?v=28178beb64"></script>
 <script src="js/bg.js?v=c5fb423896"></script>
-<script src="js/story_extra.js?v=cc8ecf5326"></script>
+<script src="js/story_extra.js?v=3669a2802c"></script>
 <script src="js/truth.js?v=b1c03a07ac"></script>
 <script src="js/concepts.js?v=3f2abc7ae7"></script>
 <script src="js/cpick.js?v=3daa88f465"></script>
 <script src="js/concepts_z.js?v=abc2b592a4"></script>
-<script src="js/learn.js?v=197cbcf666"></script>
+<script src="js/learn.js?v=554c0f9ee7"></script>
 <script src="js/prereq.js?v=60e04cf1a8"></script>
 <script src="js/lessons.js?v=1959a1a9cd"></script>
 <script src="js/lessons_a.js?v=271aeee65c"></script>
 <script src="js/lessons_p.js?v=e2d7f0bde9"></script>
 <script src="js/lessons_z.js?v=41031d3555"></script>
+<script src="js/lessons_talk.js?v=210c12fabd"></script>
 <script src="js/charm.js?v=994c66b94c"></script>
 <script src="js/outfits.js?v=049e7a0416"></script>
 <script src="js/sheets.js?v=3fd605eae6"></script>
@@ -1080,6 +1095,6 @@ html,body{touch-action:manipulation}#stage{-webkit-user-select:none;user-select:
 <script src="js/pets.js?v=2ed6b31f6b"></script>
 <script src="js/guide.js?v=d5e212b514"></script>
 <script src="js/recap.js?v=1879138df9"></script>
-<script src="js/game.js?v=4d2a8a98e8" data-story="3d740ae1fb"></script>
+<script src="js/game.js?v=1f2694500e" data-story="3d740ae1fb"></script>
 </body>
 </html>

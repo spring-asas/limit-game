@@ -1662,7 +1662,7 @@
       var ks = lnTypes(uid, T), cu = CN[uid] || { types: {} };
       var more = ks.length ? '<div class="lc lc-more"><span class="lc-k">예제와 문제</span>' + ks.map(function (k) { var t = cu.types[k] || { n: '이 유형' }; return '<div class="lm"><div class="nm">' + MX.html(t.n) + '</div><div class="row"><button class="btn" data-mx="' + k + '">예제 보기</button><button class="btn y" data-mt="' + k + '">풀어 보기</button></div><div class="cn-ex"></div></div>'; }).join('') + '</div>' : '';
       return '<div class="lc lc-fin"><span class="lc-k">마무리</span><h3 class="lc-h">' + esc(T.n) + ' · 한 장 요약</h3></div>' + g + more +
-        '<div class="lc lc-fin2">' + (lnHasChk(T) ? (b & 2 ? '<p class="lfin ok">확인 문제를 통과한 주제다.</p>' : '<p class="lfin">확인 문제 ' + T.chk.length + '개를 맞히면 이 주제를 익힌 것으로 적힌다.</p>') : '') + (nt ? '<p class="lfin dim">다음 주제 · ' + esc(nt.n) + '</p>' : '') + '</div>';
+        '<div class="lc lc-fin2">' + (lnHasChk(T) ? (b & 2 ? '<p class="lfin ok">확인 문제를 통과한 주제입니다.</p>' : '<p class="lfin">확인 문제 ' + T.chk.length + '개를 맞히면 이 주제를 익힌 것으로 적힙니다.</p>') : '') + (nt ? '<p class="lfin dim">다음 주제 · ' + esc(nt.n) + '</p>' : '') + '</div>';
     }
     function draw() {
       var fin = at >= n, c = T.cards[at];
@@ -1682,7 +1682,7 @@
       var k = c.k === 'walk' && c.q ? lnTryType(uid, T, c) : '', d, gid, here = at;
       if (!k) return;
       gid = uid + '.' + k; d = document.createElement('div'); d.className = 'lc-own'; d.hidden = true;
-      d.innerHTML = '<p>같은 주제의 문제로 바로 확인한다.</p><div class="row"><button class="btn" id="ltx">예제 하나 더</button><button class="btn y" id="ltt">바로 풀어 보기</button></div><div class="cn-ex"></div>';
+      d.innerHTML = '<p>같은 주제의 문제로 바로 확인합니다.</p><div class="row"><button class="btn" id="ltx">예제 하나 더</button><button class="btn y" id="ltt">바로 풀어 보기</button></div><div class="cn-ex"></div>';
       pg.appendChild(d);
       $('#ltx', d).onclick = function () { exInto($('.cn-ex', d), gid, this); };
       $('#ltt', d).onclick = function () { SND.sfx('tap'); practice(gid, uid, function () { learnTopic(uid, ti, here, 1); }); };
