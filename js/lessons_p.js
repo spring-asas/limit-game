@@ -304,7 +304,7 @@
   F.p1func = function (o, v) {
     var s = '', X = o.x, Y = o.y, h = 26, H = Math.max(X.length, Y.length) * h + 16, y0 = 26, yy = function (i, m) { return y0 + H / 2 + (i - (m - 1) / 2) * h; }, m = o.m, i, j;
     if (o.all) { m = []; for (i = 0; i < X.length; i++) m.push(Math.floor((v || 0) / Math.pow(Y.length, X.length - 1 - i)) % Y.length); }
-    s += rc(56, y0, 58, H, fW, INK, 1.4, 28) + rc(186, y0, 58, H, fW, INK, 1.4, 28) + mt(85, 17, 'X', { z: 16, it: 1 }) + mt(215, 17, 'Y', { z: 16, it: 1 });
+    s += rc(56, y0, 58, H, fW, INK, 1.4, 28) + rc(186, y0, 58, H, fW, INK, 1.4, 28) + mt(85, 17, 'X', { z: 16, it: 1 }) + mt(215, 17, o.yn || 'Y', { z: 16, it: 1 });
     for (i = 0; i < X.length; i++) { var a = [].concat(m[i]), hot = o.fix && o.fix.indexOf(i) >= 0; for (j = 0; j < a.length; j++) s += ar(98, yy(i, X.length), 200, yy(a[j], Y.length), hot ? RED : a.length > 1 ? GRY : BLU, hot ? 2 : a.length > 1 ? 1.2 : 1.8); }
     for (i = 0; i < X.length; i++) s += mt(85, yy(i, X.length) + 5, String(X[i]), { z: 15, b: 1 });
     for (i = 0; i < Y.length; i++) s += mt(215, yy(i, Y.length) + 5, String(Y[i]), { z: 15, b: 1, c: o.no && o.no.indexOf(i) >= 0 ? GRY : INK });
