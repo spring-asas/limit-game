@@ -1380,7 +1380,17 @@
       all: [{ n: '값이 1', t: '값이 1 인 것', w: 1, g: [LG(2, 2), 'sin 90°', 'cos 0°', SU(5, 0), CB(4, 4), CB(3, 0), '0!', 'tan 45°', LG(5, 5)], b: [[LG(2, 1), '0'], ['sin 0°', '0'], ['cos 90°', '0'], [CB(4, 1), '4'], ['2!', '2'], ['sin 30°', FR(1, 2)], [LG(3, 9), '2'], [SU(2, 1), '2'], ['cos 180°', '−1'], [SU(0, 2), '0']] }]
     };
   })();
-  function popRule(l) { var a = POPS[l.who] || POPS.all; return a[(l.pi >= 4 ? 1 : 0) % a.length]; }   // 한 장에 두 번 나온다: 앞 장면(0·1)과 뒤 장면(4·6)
+  function popHas(u) { return Object.keys(POPS).some(function (k) { return REC[k] === u; }); }
+  function popRule(l) {   // 한 장에 두 번 나온다: 앞 장면(0·1)과 뒤 장면(4·6)
+    var a = POPS[l.who] || POPS.all, i = l.pi >= 4 ? 1 : 0, u = l.u, pool = [];
+    /* 시작 카드에서 다른 범위를 골랐을 때: 그 단원의 조건 둘, 과목이나 전체를 골랐으면 그 안의 조건이 장마다 돌아가며 나온다 */
+    if (l.u0 && u && u !== l.u0) {
+      Object.keys(POPS).forEach(function (k) { var un = REC[k] && MG.unit(REC[k]); if (un && (u === '전체' || u === un.id || u === un.s)) pool = pool.concat(POPS[k]); });
+      if (u === '전체') pool = pool.concat(POPS.all);
+      if (pool.length) return pool[(((S.ch || 1) - 1) * 2 + i) % pool.length];
+    }
+    return a[i % a.length];
+  }
   function popLab(x) { return typeof x === 'number' ? (x < 0 ? '−' + (-x) : String(x)) : MX.html(x); }
   function popWhy(rule, wr, ok) {   /* 잘못 누른 것(값과 함께)과 한 줄 까닭. 하나도 잘못 누르지 않고 성공했으면 아무것도 붙이지 않는다 */
     var seen = [], h = '';
@@ -1432,14 +1442,15 @@
     box.addEventListener('click', function (e) { e.stopPropagation(); });
     /* 속공과 한 문제 승부는 시작하기 전에 범위를 고른다. 처음에는 그 장면 사람의 단원(추천)이고, 다른 범위를 고르면 다음 놀이도 그 범위에서 시작한다(S.mgs).
        어느 범위로 하든 이야기는 똑같이 이어진다. 시계는 「시작」을 누른 뒤부터 간다. */
-    if (l.game !== 'pop' && !l.go && !l.fw) {
-      var rec0 = l.u0 || l.u, sv0 = S.mgs, cur0 = sv0 && (sv0 === '전체' || MG.unit(sv0) || ['대수', '미적분Ⅰ', '확률과 통계'].indexOf(sv0) >= 0) ? sv0 : l.u;
+    if (!l.go && !l.fw) {
+      var isPop = l.game === 'pop', rec0 = l.u0 || l.u, sv0 = S.mgs, cur0 = sv0 && (sv0 === '전체' || MG.unit(sv0) || ['대수', '미적분Ⅰ', '확률과 통계'].indexOf(sv0) >= 0) ? sv0 : l.u;
+      if (isPop && cur0 !== rec0 && MG.unit(cur0) && !popHas(cur0)) cur0 = MG.unit(cur0).s;   // 순간 포착의 조건이 아직 없는 단원은 그 과목으로
       var drawPick = function () {
-        var ox0 = l.game === 'ox' ? oxDraw(cur0) : null, fl0 = !ox0 && !l.sec && !noWave() ? flDraw(cur0) : null;      // 범위를 바꾸면 다시 뽑는다
-        var sec = ox0 ? '4문제 ' + oxSec(cur0, ox0) + '초' : (fl0 ? flSec(cur0, fl0) : Math.round((l.sec || 25) * ease(cur0, 1.5))) + '초 · 기회 2번';
+        var ox0 = l.game === 'ox' ? oxDraw(cur0) : null, fl0 = !isPop && !ox0 && !l.sec && !noWave() ? flDraw(cur0) : null;      // 범위를 바꾸면 다시 뽑는다
+        var sec = isPop ? Math.round((popRule({ who: l.who, pi: l.pi, u: cur0, u0: rec0 }).w ? 20 : 18) * ease(cur0, 1.4)) + '초' : ox0 ? '4문제 ' + oxSec(cur0, ox0) + '초' : (fl0 ? flSec(cur0, fl0) : Math.round((l.sec || 25) * ease(cur0, 1.5))) + '초 · 기회 2번';
         if (ox0 && fwNeed('ox')) sec += ' · 첫 문제는 같이'; else if (fl0 && fwNeed('flash')) sec = '처음은 같이 풉니다 · 시간제한 없음';
-        box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + sec + '</div><div class="mgsc">' + scopeHtml(cur0, MG.unit(rec0) ? rec0 : null) + '</div><button class="btn y" id="mggo" style="width:100%;margin-top:12px">시작</button></div>';
-        scopeBind(box, function (v) { cur0 = v; drawPick(); });
+        box.innerHTML = '<div class="mgc"><div class="mgt">' + tag + ' · ' + sec + '</div><div class="mgpk">어느 단원으로 할까요?</div><div class="mgsc">' + pickHtml(cur0, MG.unit(rec0) ? rec0 : null, isPop ? popHas : null) + '</div><button class="btn y" id="mggo" style="width:100%;margin-top:12px">' + (isPop ? '이 단원으로' : '시작') + '</button></div>';
+        pickBind(box, function (v) { cur0 = v; drawPick(); });
         $('#mggo', box).onclick = function (e) { e.stopPropagation(); SND.sfx('tap'); S.mgs = cur0 === rec0 ? '' : cur0; save(); var l2 = {}, k2; for (k2 in l) l2[k2] = l[k2]; l2.u0 = rec0; l2.u = cur0; l2.go = 1; l2.ox0 = ox0; l2.fl0 = fl0; box.remove(); mini(l2, done); };
       };
       drawPick(); tellSoon('pick', box, 400); return;
@@ -1746,7 +1757,7 @@
     var ask = function () {
       q = MG.byId(gid);
       sheet($('#prbody'), q, { tries: 3, hint: true, onSubmit: function (ok, sh, more) {
-        if (ok) { n++; S.stat.solved++; master(q.u, true); addChalk(1); mission('solve', 1); save(); sh.after(ask); var c = $('#cont'); if (c) c.textContent = '같은 유형 한 문제 더 ▶'; }
+        if (ok) { n++; S.stat.solved++; master(q.u, true); addChalk(1); mission('solve', 1); if (/^Z/.test(q.u) && S.ch <= 16 && gateLeft() > 0) { S.exg = [S.ch, Math.min(9, gateHave() + 1)]; if (!gateLeft()) toast('이야기를 이을 수 있다 · 학교 화면의 「이어서」'); } save(); sh.after(ask); var c = $('#cont'); if (c) c.textContent = '같은 유형 한 문제 더 ▶'; }
         else if (!more) { master(q.u, false); addWrong(q); save(); sh.after(ask); }
       } });
     };
@@ -1802,19 +1813,20 @@
   }
   /* 장면을 보면 받는 옷(인연 80의 둘째 옷, 160의 넷째 옷): 기준이 바뀌기 전에 그 장면을 이미 본 사람이 옷을 못 받은 채로 남지 않게 한다 */
   function grantSceneOutfits() { var n = 0; BSTEPS.forEach(function (st, i) { if (st.k !== 'scene' || !st.wear) return; D.chars.forEach(function (c) { if (sceneGot(c.id, st.i) && stepWear(c.id, i) >= 0 && giveOutfit(c.id, st.wear, true)) n++; }); }); return n > 0; }
-  function gateUnit() { return S.ch <= 14 ? REC[chapterChar(S.ch).id] : ''; }
+  /* 길목은 어느 단원의 예제로도 넘는다. 그 장의 단원은 추천일 뿐이다(2027-01-02 민우: "어느 단원을 배우고 있든 게임스토리를 진행할 수 있도록 해."). 기초 다지기의 「직접 풀기」도 센다(practice). */
+  function gateRec() { return S.ch <= 14 ? REC[chapterChar(S.ch).id] : ''; }
   function gateNeed() { if (S.cleared || S.ch > 16) return 0; return S.ch <= 14 ? (GATE[S.node] || 0) : S.ch === 15 ? (S.node === 3 ? 1 : 0) : S.node === 1 ? 1 : 0; }
   function gateHave() { return S.exg && S.exg[0] === S.ch ? S.exg[1] : 0; }
   function gateLeft() { return Math.max(0, gateNeed() - gateHave()); }
-  function gateWhat() { var u = gateUnit(); return (u ? '「' + MG.unit(u).n + '」 예제 ' : '어느 단원이든 예제 ') + gateLeft() + '문제'; }
+  function gateWhat() { return '어느 단원이든 예제 ' + gateLeft() + '문제'; }
   function gateAsk() {
-    var u = gateUnit(), left = gateLeft();
+    var u = gateRec(), left = gateLeft();
     SND.sfx('hint');
-    modal('<div class="gatem"><h2>넘기기 전에 한 문제</h2><p style="line-height:1.7;margin:8px 0 4px">이야기 속 문제는 눈으로 풀었다. 이번에는 써서 끝까지 푸는 문제다.</p><p style="line-height:1.7;margin:0">' + esc(u ? '「' + MG.unit(u).n + '」 예제를' : '어느 단원이든 예제를') + ' <b style="color:var(--chalk)">' + left + '문제</b> 맞히면 이야기가 이어진다. 시간제한은 없다.</p></div><div class="row" style="margin-top:14px"><button class="btn" id="gtno" data-esc="1">나중에</button><button class="btn y" id="gtgo">예제 풀러 가기</button></div>',
-      function (m) { $('#gtno', m).onclick = function () { m.remove(); }; $('#gtgo', m).onclick = function () { m.remove(); if (u) exUnit(u); else exPage(); }; });
+    modal('<div class="gatem"><h2>넘기기 전에 한 문제</h2><p style="line-height:1.7;margin:8px 0 4px">이야기 속 문제는 눈으로 풀었다. 이번에는 써서 끝까지 푸는 문제다.</p><p style="line-height:1.7;margin:0">어느 단원이든 예제를 <b style="color:var(--chalk)">' + left + '문제</b> 맞히면 이야기가 이어진다. 시간제한은 없다.' + (u ? ' 이 장의 단원은 「' + esc(MG.unit(u).n) + '」이다.' : '') + '</p><p class="small" style="line-height:1.6;margin:8px 0 0">지금 배우는 단원으로 풀어도 된다. 개념 공부의 기초 다지기에서 「직접 풀기」를 맞혀도 된다.</p></div><div class="row" style="margin-top:14px"><button class="btn" id="gtno" data-esc="1">나중에</button><button class="btn" id="gtot">단원 고르기</button></div><button class="btn y" id="gtgo" style="width:100%;margin-top:8px">' + (u ? '「' + esc(MG.unit(u).n) + '」 예제 풀기' : '예제 풀러 가기') + '</button>',
+      function (m) { $('#gtno', m).onclick = function () { m.remove(); }; $('#gtot', m).onclick = function () { SND.sfx('tap'); m.remove(); exPage(); }; $('#gtgo', m).onclick = function () { m.remove(); if (u) exUnit(u); else exPage(); }; });
   }
   function exPage() {
-    var subs = ['대수', '미적분Ⅰ', '확률과 통계'], gl = gateLeft(), gu = gateUnit(), tot = 0; MG.UNITS.forEach(function (u) { tot += exMax(u.id); });
+    var subs = ['대수', '미적분Ⅰ', '확률과 통계'], gl = gateLeft(), gu = gateRec(), tot = 0; MG.UNITS.forEach(function (u) { tot += exMax(u.id); });
     var body = '<p class="small" style="padding:10px 14px 0;line-height:1.6">써서 푸는 문제를 시간제한 없이 푼다. 필기장을 열어 천천히 풀자. 힌트 없이 맞히면 그 유형에 도장이 찍힌다. 유형마다 ' + EXTOP + '개까지.</p>' +
       '<div class="exsum"><span>모은 도장</span><b>' + exAll() + '<em>/' + tot + '</em></b></div>' +
       (gl ? '<div class="gatec in"><span class="g1">이야기를 이으려면</span><span class="g2">' + esc(gateWhat()) + '</span></div>' : '') +
@@ -1825,7 +1837,7 @@
     el.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); exUnit(b.dataset.u); }; });
   }
   function exUnit(u) {
-    var un = MG.unit(u), ts = exTypes(u), ow = exOwner(u), n = exStamps(u), mx = exMax(u), gl = gateLeft(), gu = gateUnit(), gate = gl && (!gu || gu === u);
+    var un = MG.unit(u), ts = exTypes(u), ow = exOwner(u), n = exStamps(u), mx = exMax(u), gl = gateLeft(), gate = gl;
     var prize = ow && met(ow) && !isPlayer(ow) && OUT[ow] && OUT[ow][3] && !owns(ow, 3) ? (n >= EXOUT ? '1문제 더 맞히면 ' : '도장 ' + EXOUT + '개에 ') + given(ow) + '의 옷 한 벌' : n >= mx ? '이 단원의 도장을 모두 모았다' : '모두 모으면 분필 ' + EXALL + '개';
     var body = '<div class="exsum"><span>도장</span><b>' + n + '<em>/' + mx + '</em></b><i>' + esc(prize) + '</i></div>' + exGiftRow(u) +
       (gate ? '<div class="gatec in"><span class="g1">이야기를 이으려면</span><span class="g2">여기서 예제 ' + gl + '문제</span></div>' : '') +
@@ -1860,10 +1872,10 @@
   }
   /* 맞혔을 때: 분필·도장·길목·인연·옷. 화면 위에 띄울 한 줄을 돌려준다. */
   function exWin(q, sh) {
-    var u = q.u, gid = q.gid, ow = exOwner(u), had = exGot(gid), stamp = !sh.hinted && had < EXTOP, gu = gateUnit(), g0 = gateLeft(), gh0 = gateHave(), ch = 6 + (sh.clean ? 2 : 0), sj = MG.unit(u).s, note;
+    var u = q.u, gid = q.gid, ow = exOwner(u), had = exGot(gid), stamp = !sh.hinted && had < EXTOP, gu = gateRec(), g0 = gateLeft(), gh0 = gateHave(), ch = 6 + (sh.clean ? 2 : 0), sj = MG.unit(u).s, note;
     S.stat.solved++; master(u, sh.clean); mission('solve', 1); mission(sj === '대수' ? 'a' : sj === '미적분Ⅰ' ? 'c' : 'p', 1); addChalk(ch); S.xp += 30;
     if (stamp) { S.ex[gid] = had + 1; SND.sfx('combo'); }
-    if (S.ch <= 16 && (!gu || gu === u)) S.exg = [S.ch, Math.min(9, gateHave() + 1)];
+    if (S.ch <= 16) S.exg = [S.ch, Math.min(9, gateHave() + 1)];
     /* 그 장 단원의 처음 두 문제(길목)는 이야기 몫이다. 그 사람을 만나기 전에 풀었으면 알림 없이 올린다. 그 밖의 예제는 이야기 밖의 몫. */
     if (ow) { if (gu === u && !cleared(ow) && gh0 < GATEN) addBond(ow, sh.hinted ? SB.gateH : SB.gate, !met(ow), true); else addBond(ow, stamp ? 3 : 1); }
     mission('ex', 1); grantExOutfits(); grantExGifts();
@@ -2229,7 +2241,7 @@
     if ($('#htr')) $('#htr').onclick = truthTap;
     if ($('#hrcp')) $('#hrcp').onclick = rcPage;
     tellSoon('hub', el, 500);   // 처음 온 학교 화면에서 한 번. 「처음 안내 다시 켜기」를 누르면 어느 장에서든 다시 나온다
-    if ($('#hgate')) $('#hgate').onclick = function () { SND.sfx('tap'); if (gateUnit()) exUnit(gateUnit()); else exPage(); };
+    if ($('#hgate')) $('#hgate').onclick = function () { SND.sfx('tap'); exPage(); };
     if ($('#hlrn')) $('#hlrn').onclick = function () { SND.sfx('tap'); learnTopic(lsu, lsn, 0); };
     /* 수준을 고르기 전에 만든 저장에는 한 번 묻는다. 다른 창이 떠 있으면 다음에 학교 화면으로 올 때 묻는다. */
     if (!S.lv.q && !S.bmv) setTimeout(function () { if (S.lv.q || !$('#hub').classList.contains('on') || document.querySelector('#stage .modal')) return; levelForm(function (ok) { if (ok) toast('수준을 정했습니다'); }, 'ask'); }, 700);
@@ -2321,6 +2333,15 @@
     if (subj !== '전체' && !viaRec) h += '<div class="scope units"><button data-s="' + esc(subj) + '" class="' + (cur === subj ? 'on' : '') + '">모든 단원</button>' + MG.UNITS.filter(function (x) { return x.s === subj; }).map(function (x) { return '<button data-s="' + x.id + '" class="' + (cur === x.id ? 'on' : '') + '">' + esc(x.n) + '</button>'; }).join('') + '</div>';
     return h;
   }
+  /* 큰 단추로 범위를 고르는 칸. 전투 앞의 창(scopeFirst)과 같은 모양을 이야기 속 놀이의 시작 카드에서도 쓴다
+     (2027-01-02 민우: "게임 스토리에서 속공이나 대사 중 문제풀이 같은 활동에서도 시작 전 단원 선택할 수 있게 해줘."). ok 가 있으면 ok(단원 id) 가 참인 단원만 보인다 */
+  function pickHtml(cur, rec, ok) {
+    var u = MG.unit(cur), subj = u ? u.s : cur, via = !!(rec && cur === rec);
+    return '<div class="bpk">' + (rec ? '<button class="bpr' + (via ? ' on' : '') + '" data-s="' + esc(rec) + '"><em>추천</em><b>' + esc(MG.unit(rec).n) + '</b><span>' + esc(MG.unit(rec).s) + '</span></button>' : '') +
+      '<div class="bps">' + ['대수', '미적분Ⅰ', '확률과 통계', '전체'].map(function (x) { return '<button data-s="' + x + '" class="' + (!via && x === subj ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div>' +
+      (subj !== '전체' && !via ? '<div class="bpu"><button data-s="' + esc(subj) + '" class="' + (cur === subj ? 'on' : '') + '">모든 단원</button>' + MG.UNITS.filter(function (x) { return x.s === subj && (!ok || ok(x.id)); }).map(function (x) { return '<button data-s="' + x.id + '" class="' + (cur === x.id ? 'on' : '') + '">' + esc(x.n) + '</button>'; }).join('') + '</div>' : '<p class="bpn">' + (via ? '다른 단원으로 하려면 위에서 과목을 고릅니다.' : '세 과목의 모든 단원에서 나옵니다.') + '</p>') + '</div>';
+  }
+  function pickBind(root, onPick) { root.querySelectorAll('.bpk [data-s]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); SND.sfx('tap'); onPick(b.dataset.s); }; }); }
   function scopeBind(root, onPick) {
     root.querySelectorAll('.scope button').forEach(function (b) { b.onclick = function () { SND.sfx('tap'); onPick(b.dataset.s); }; });
     /* 고른 범위가 옆으로 밀려 안 보이는 일이 없게, 그 단추가 보이는 데까지 줄을 민다 */
@@ -3088,9 +3109,36 @@
   }
 
   // ════════ 활동 ════════
+  /* 인물의 활동은 그 사람 단원의 내용으로 한다. 시작하기 전에 그 단원을 배웠는지 묻고, 아직이면 활동에 쓰이는 개념을 보여 준 뒤 개념 공부의 그 단원으로 보낸다.
+     익히고 돌아와 학교 화면의 「이어서」를 누르면 다시 이 물음부터다.
+     (2027-01-02 민우: "캐릭터별 특색활동도 해당 단원을 배웠는지 먼저 확인시키고 안배웠으면 그에 맞는 단원 개념이 무언잇지 확인시키고 해당 개념 공부 탭으로 이동시키게 해서 학습하도록 한 뒤 하도록 해.")
+     ACTNEED: 활동의 판에서 실제로 묻는 것에 맞춘 개념 공부 주제(그 단원의 주제 id). 없는 id 는 건너뛰고, 하나도 안 맞으면 그 단원의 앞 주제 셋을 보인다. */
+  var ACTNEED = { c08: ['mean', 'side', 'inf', 'piece'], c05: ['ext', 'law', 'log', 'prop'], c07: ['mean', 'piece', 'hole'], c12: ['rep', 'same', 'hcomb', 'eqn'], c13: ['angle', 'radian', 'def'], c03: ['avg', 'dc', 'tan', 'cont'], c06: ['math', 'stat', 'comp', 'least'],
+    c09: ['inc', 'ext', 'graph', 'roots', 'vel'], c14: ['ar', 'mid', 'ge', 'gmid'], c02: ['cond', 'dice', 'tbl'], c10: ['anti', 'xn', 'calc'], c15: ['sig', 'prop', 'from'], c04: ['area', 'cut', 'two', 'many'], c11: ['dist', 'mean', 'bmean'] };
+  function actAsk(c, go) {
+    var u = REC[c.id], un = u && MG.unit(u); if (!un) return go();
+    var all = lnTopics(u), need = all.filter(function (t) { return (ACTNEED[c.id] || []).indexOf(t.id) >= 0; }); if (!need.length) need = all.slice(0, 3);
+    var done = need.length && need.every(function (t) { return lnOk(u, t); });
+    modal('', function (m) {
+      var card = $('.card', m); m.classList.add('akm');
+      var q1 = function () {
+        card.innerHTML = '<div class="actk"><div class="mgt">활동 · ' + esc(c.act.title) + '</div><h2>이 단원을 배웠나요?</h2><div class="actu"><b>' + esc(un.n) + '</b><span>' + esc(un.s) + '</span></div><p class="small">이번 활동은 이 단원의 내용으로 합니다.' + (done ? ' 개념 공부에서 쓰이는 개념을 모두 익혔습니다.' : '') + '</p></div><div class="row" style="margin-top:14px"><button class="btn" id="akno">아직 안 배웠어요</button><button class="btn y" id="akgo">배웠어요</button></div><button class="aklt" id="aklt" data-esc="1">나중에 하기</button>';
+        $('#akgo', m).onclick = function () { SND.sfx('tap'); m.remove(); go(); };
+        $('#akno', m).onclick = function () { SND.sfx('tap'); q2(); };
+        $('#aklt', m).onclick = function () { SND.sfx('tap'); m.remove(); };
+      };
+      var q2 = function () {
+        card.innerHTML = '<div class="actk"><div class="mgt">' + esc(un.s + ' · ' + un.n) + '</div><h2>먼저 익힐 개념</h2><p class="small">이 활동에 쓰이는 개념입니다. 개념 공부에서 익힌 뒤 학교 화면의 「이어서」를 누르면 활동이 시작됩니다.</p><ol class="aknl">' + need.map(function (t) { return '<li><span>' + esc(t.n) + '</span>' + (lnOk(u, t) ? '<i>익힘</i>' : '') + '</li>'; }).join('') + '</ol></div><button class="btn y" id="aklearn" style="width:100%;margin-top:12px">개념 공부하러 가기</button><button class="aklt" id="akback" data-esc="1">뒤로</button>';
+        $('#aklearn', m).onclick = function () { SND.sfx('tap'); m.remove(); conceptUnit(u); };
+        $('#akback', m).onclick = function () { SND.sfx('tap'); q1(); };
+      };
+      q1();
+    });
+  }
   function activity(c, done, re) {   // re: 인연 화면에서 다시 해 보기. 앞뒤 대화 없이 놀이만 하고, 분필 · 인연 · 경험치는 주지 않는다
     var a = c.act, ep = EP;
-    if (re) setTimeout(function () { play(); }, 0); else story(a.intro, function () { play(); }, { chip: chip() + ' · 활동', bg: LOC[c.id], who: c.id });
+    var begin = function () { story(a.intro, function () { play(); }, { chip: chip() + ' · 활동', bg: LOC[c.id], who: c.id }); };
+    if (re) setTimeout(function () { play(); }, 0); else if (DEV && window.__nopick) begin(); else actAsk(c, begin);
     var mistakes = 0, allowed = /^(order|dial|bag|join|court|link|span|paint|beam|slope|route|hunt)$/.test(a.type) ? 3 : 2, ri = 0, puzDone = false;
     var leg = null, fell = false;   // leg: 찾기 활동에서 흔적 하나 뒤에 이어지는 판의 묶음 · fell: 실수가 넘쳐 그 묶음을 다시 한 적이 있다
     if (DEV) window.__act = function () { return { type: a.type, rk: a.rk || a.type, ri: ri, leg: leg ? [leg.from, leg.to] : null, r: a.rounds[ri] || null, pz: !!$('#pz') }; };
@@ -5435,5 +5483,5 @@
     setTimeout(function () { if (fin) return; CS.gen++; S = local; end('서버 응답이 늦어 이 기기의 저장으로 시작합니다'); }, 6000);
   }).catch(function () { $('#tmenu').innerHTML = '<p class="small">자료를 읽지 못했습니다. 새로 고침해 주세요.</p>'; });
   if (!DEV) window.LIMIT = { imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S ? JSON.parse(JSON.stringify(S)) : null; } };
-  else window.LIMIT = { truth: function (k, g, rep) { if (!k) return runTruth(rep); story(Array.isArray(k) ? k : [typeof k === 'object' ? k : { w: '', t: '', game: g || 'play', k: k }], k === 'end' ? truthEnd : hub, { chip: EX.truth.chip, bg: 'night', music: 'sad', who: 'title', kp: true, flow: true, replay: !!rep, pets: truthPets(), keep: false }); }, truthLines: function () { return truthLines().map(function (l) { var o = {}; for (var q in l) o[q] = l[q]; o.t = fill(l.t || ''); return o; }); }, imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function (id, u) { if (id || u) freeGo(id, u); else freePage(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, pms: function () { preMs(); }, fc: function (id, e) { return fcss(id, e); }, sms: function () { startMs(); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, learn: function (u, ti, ci) { if (ti != null) learnTopic(u, ti, ci || 0); else if (u) conceptUnit(u); else conceptPage(); }, learnCheck: function (u, ti) { learnCheck(u, ti); }, gate: function () { return [gateNeed(), gateHave(), gateUnit()]; }, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait, bg: SV.bg || '' } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, slots: { get: function () { return SLOT; }, set: function (a) { SLOT = svSane(a); svStore(); }, save: function (i) { return svSave(i); }, open: function (i) { return svOpen(i); }, zip: zip, unzip: unzip, join: function (d) { return svJoin(d); }, body: function () { return cloudBody(); }, page: function () { savePage(); }, auto: function () { return svAuto(); }, autoHub: function () { svAutoHub(); }, autoState: function (v) { if (v) { if ('p' in v) AUTO.p = v.p; if ('t' in v) AUTO.t = v.t; if ('k' in v) AUTO.k = v.k; if ('gap' in v) AUTO_GAP = v.gap; } return { k: AUTO.k, p: AUTO.p, t: AUTO.t, gap: AUTO_GAP }; } }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
+  else window.LIMIT = { truth: function (k, g, rep) { if (!k) return runTruth(rep); story(Array.isArray(k) ? k : [typeof k === 'object' ? k : { w: '', t: '', game: g || 'play', k: k }], k === 'end' ? truthEnd : hub, { chip: EX.truth.chip, bg: 'night', music: 'sad', who: 'title', kp: true, flow: true, replay: !!rep, pets: truthPets(), keep: false }); }, truthLines: function () { return truthLines().map(function (l) { var o = {}; for (var q in l) o[q] = l[q]; o.t = fill(l.t || ''); return o; }); }, imgReady: function (src) { return !!(IMG[src] && IMG[src].im.complete && IMG[src].im.naturalWidth); }, get S() { return S; }, set S(v) { S = v; }, wake: function () { return WK.state(); }, pack: pack, kice: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kicePage(); }, kiceRun: function (o) { for (var k in (o || {})) KSEL[k] = o[k]; kiceRun(); }, kiceOne: function (id) { KFORCE = id; KSEL.who = S.av; kiceRun(); KFORCE = null; }, fit: function (u) { fitRun(u); }, free: function (id, u) { if (id || u) freeGo(id, u); else freePage(); }, stats: function () { statsPage(); }, zlevel: zlevel, zfit: zfit, KI: KI, hub: function () { hub(); }, runNode: function () { runNode(); }, battle: function (o) { battle(o); }, pms: function () { preMs(); }, fc: function (id, e) { return fcss(id, e); }, sms: function () { startMs(); }, duel: function (k) { duel(rivalDef(), S.ch, hub, k); }, rivalPage: function () { rivalPage(); }, tower: function (s) { tower(s); }, ex: function (u, x) { if (x != null) exRun(u, x); else if (u) exUnit(u); else exPage(); }, learn: function (u, ti, ci) { if (ti != null) learnTopic(u, ti, ci || 0); else if (u) conceptUnit(u); else conceptPage(); }, learnCheck: function (u, ti) { learnCheck(u, ti); }, gate: function () { return [gateNeed(), gateHave(), gateRec()]; }, popRule: popRule, closet: function (id) { closet(id); }, activity: function (id) { activity(charById(id), hub); }, profile: function (id) { profile(id); }, story: function (l, o) { o = o || {}; o.keep = false; story(l, hub, o); }, pet: function () { return { id: PT.id, on: PT.on, solo: PT.solo, lv: PT.lv, side: PT.side, m: PT.m, pl: SV ? SV.pl : null }; }, petBase: petBase, prologue: function () { prologue(); }, ending: function () { replayEnding(); }, talk: function (id) { talk(id); }, bond: { add: function (id, n, q) { return addBond(id, n, q); }, state: function (id, i) { return stepState(id, i); }, tap: function (id, i) { stepTap(id, i); }, wait: function (id) { return stepWait(id); }, next: function (id) { return stepNext(id); }, flush: function () { bondFlush(); }, snack: function (id) { snackMenu(id, id === rival() ? 'rv' : id); }, scene: function (id, k) { var i = -1; BSTEPS.forEach(function (st, j) { if (st.k === 'scene' && st.i === k) i = j; }); scenePlay(id, i, hub); } }, sv: function () { return SV ? { i: SV.i, n: SV.q.length, l: SV.q[SV.i] || null, wait: !!SV.wait, bg: SV.bg || '' } : null; }, title: function () { title(); }, practice: function (gid) { practice(gid, gid.split('.')[0]); }, concept: function (u) { conceptUnit(u); }, wrongs: function () { wrongPage(); }, addWrong: function (q) { addWrong(q); }, rush: function (sc, due) { RUS.pid = RUS.pid || rushMates()[0] || ''; rushRun(sc || '전체', !!due); }, rushPage: function () { rushPage(); }, wave: function () { return WV; }, bt: function () { return BT; }, FD: FD, after: function (res) { endWave(res, partnerOf()); }, rushEnd: function (sc, due, score, res, pid) { if (pid) RUS.pid = pid; rushEnd(sc, !!due, score, res, due ? res.list || [] : null); }, startWave: function () { startWave(); }, bark: function (id, ev) { return barkOf(id, ev); }, slots: { get: function () { return SLOT; }, set: function (a) { SLOT = svSane(a); svStore(); }, save: function (i) { return svSave(i); }, open: function (i) { return svOpen(i); }, zip: zip, unzip: unzip, join: function (d) { return svJoin(d); }, body: function () { return cloudBody(); }, page: function () { savePage(); }, auto: function () { return svAuto(); }, autoHub: function () { svAutoHub(); }, autoState: function (v) { if (v) { if ('p' in v) AUTO.p = v.p; if ('t' in v) AUTO.t = v.t; if ('k' in v) AUTO.k = v.k; if ('gap' in v) AUTO_GAP = v.gap; } return { k: AUTO.k, p: AUTO.p, t: AUTO.t, gap: AUTO_GAP }; } }, cloud: { cl: CL, st: function () { return CS; }, acct: function () { return ACCT; }, push: function (l, f) { return cloudPush(l, f); }, teacher: function () { teacherPage(); } } };
 })();
