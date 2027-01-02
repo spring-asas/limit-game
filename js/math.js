@@ -4030,6 +4030,161 @@
     return { q: '밑넓이가 ' + S + ', 높이가 ' + h + ' 인 사각뿔의 부피는?', a: String(S * h / 3), p: { t: t, S: S, h: h },
       hint: '뿔의 부피는 ' + fr('1', '3') + ' × (밑넓이) × (높이) 야.', sol: ['뿔의 부피는 ' + fr('1', '3') + ' × (밑넓이) × (높이) 이다.', fr('1', '3') + ' × ' + S + ' × ' + h + ' = ' + S * h / 3] };
   });
+  // ════════ Z1 중학 수학 보충: 중학 3년의 빠진 소단원 (2026-12-30 민우 "교과서에 있는 모든 개념과 유형은 다뤄져야해." · "일단 쭉 채워나가") ════════
+  // 수와 식 · 함수. 물음은 교과서 예제의 꼴로 쓴다. 답은 정수나 분수.
+  var ZPR = [2, 3, 5, 7, 11], zqa = v('a'), zqb = v('b'), zqc = v('c'), zqn = v('n'), ZNM = { 3: '삼', 4: '사', 5: '오', 6: '육', 7: '칠', 8: '팔', 9: '구', 10: '십', 11: '십일', 12: '십이' };
+  function zpe(n) { return ZPR.map(function (p) { var k = 0; while (n % p === 0) { n /= p; k++; } return k; }); }      // 소인수의 지수들
+  function zpf(e) { var t = []; e.forEach(function (k, i) { if (k) t.push(ZPR[i] + (k > 1 ? sup(k) : '')); }); return t.join(' × '); }   // 2³ × 3
+  function zpv(e) { var n = 1; e.forEach(function (k, i) { n *= Math.pow(ZPR[i], k); }); return n; }
+  function zfz(n) { return zpf(zpe(n)); }
+  function zlt(strict, up) { return up ? (strict ? ' &gt; ' : ' ≥ ') : (strict ? ' &lt; ' : ' ≤ '); }
+  function zmono(c, m, n) { return sg(c) + X + (m > 1 ? sup(m) : '') + Yz + (n > 1 ? sup(n) : ''); }                // 6x²y
+
+  add('Z1', 'pfac', 1, function () {
+    var e, n, t = ri(0, 1), ps, f = [], rem, ch = [], i, L = [zqa, zqb, zqc], ex, val;
+    do { e = [ri(1, 3), ri(0, 2), ri(0, 1), ri(0, 1), 0]; n = zpv(e); ps = ZPR.filter(function (p, k) { return e[k]; }); } while (n < 12 || n > 360 || ps.length < 2 || ps.length > 3);
+    e.forEach(function (k, j) { for (i = 0; i < k; i++) f.push(ZPR[j]); });
+    rem = n; for (i = 0; i < f.length - 1; i++) { rem /= f[i]; ch.push(f.slice(0, i + 1).join(' × ') + ' × ' + rem); }
+    ex = e.filter(function (k) { return k; }); L = L.slice(0, ps.length);
+    val = t ? ps.reduce(function (s, p) { return s + p; }, 0) : ex.reduce(function (s, k) { return s + k; }, 0);
+    return { q: t ? n + ' 의 모든 소인수의 합은?' : n + ' ' + jo(n, '을', '를') + ' 소인수분해하면 ' + znb(ps.map(function (p, k) { return p + sup(L[k]); }).join(' × ')) + ' 이다. 자연수 ' + L.join(', ') + ' 에 대하여 ' + L.join(' + ') + ' 의 값은?', a: String(val), p: { t: t, n: n },
+      hint: '가장 작은 소수 2 부터, 나누어떨어지는 동안 계속 나눠. 몫이 소수가 되면 끝이야.',
+      sol: [n + ' ' + jo(n, '을', '를') + ' 작은 소수부터 차례로 나눈다.', znb(n + ' = ' + ch[0]) + ch.slice(1).map(function (c) { return ' ' + znb('= ' + c); }).join(''), '같은 소인수끼리 거듭제곱으로 쓰면 ' + znb(n + ' = ' + zpf(e)),
+        t ? '소인수는 ' + ps.join(', ') + ' 이므로 합은 ' + ps.join(' + ') + ' = ' + val : L.map(function (l, k) { return l + ' = ' + ex[k]; }).join(', ') + ' 이므로 ' + L.join(' + ') + ' = ' + val] };
+  });
+  add('Z1', 'divn', 1, function () {
+    var e, n, ps, ex, t = ri(0, 1), val;
+    do { e = [ri(0, 4), ri(0, 3), ri(0, 1), 0, 0]; n = zpv(e); ex = e.filter(function (k) { return k; }); } while (n < 12 || n > 500 || ex.length < 2);
+    ps = ZPR.filter(function (p, k) { return e[k]; }); val = ex.reduce(function (s, k) { return s * (k + 1); }, 1);
+    return { q: (t ? znb(zpf(e)) : String(n)) + ' 의 약수의 개수는?', a: String(val), p: { n: n },
+      hint: (t ? '' : '먼저 소인수분해해. ') + '소인수마다 지수에 1 을 더해서 모두 곱해.',
+      sol: (t ? [] : [n + ' ' + jo(n, '을', '를') + ' 소인수분해하면 ' + znb(n + ' = ' + zpf(e))]).concat([
+        ps.map(function (p, k) { return p + (ex[k] > 1 ? sup(ex[k]) : '') + ' 의 약수는 ' + (ex[k] + 1) + '개'; }).join(', ') + '이다.', '이 약수들을 하나씩 골라 곱한 것이 모두 약수다.',
+        '약수의 개수: ' + znb(ex.map(function (k) { return par(k + ' + 1'); }).join(' × ') + ' = ' + ex.map(function (k) { return k + 1; }).join(' × ') + ' = ' + val)]) };
+  });
+  add('Z1', 'gcdl', 1, function () {
+    var g, m, n, t = ri(0, 3), a, b, l, q, val, last;
+    do { g = pick([2, 3, 4, 5, 6, 8, 9, 10, 12]); m = ri(2, 7); n = ri(2, 7); } while (m >= n || gcd(m, n) !== 1 || g * n > 90);
+    a = g * m; b = g * n; l = g * m * n; val = t === 0 || t === 2 ? g : l;
+    q = t === 0 ? '두 수 ' + a + ', ' + b + ' 의 최대공약수는?' : t === 1 ? '두 수 ' + a + ', ' + b + ' 의 최소공배수는?'
+      : t === 2 ? '가로의 길이가 ' + a + zup('cm') + ', 세로의 길이가 ' + b + zup('cm') + ' 인 직사각형 모양의 종이를 남는 부분 없이 크기가 같은 정사각형 모양으로 자르려고 한다. 가장 큰 정사각형의 한 변의 길이는 몇 ' + zup('cm') + ' 인가?'
+        : '어느 정류장에서 두 버스가 각각 ' + a + '분, ' + b + '분마다 출발한다. 두 버스가 동시에 출발한 뒤, 처음으로 다시 동시에 출발하는 것은 몇 분 후인가?';
+    last = t === 0 || t === 2 ? '최대공약수는 공통인 소인수를 지수가 작은 쪽으로 골라 곱한다. ' + znb((zfz(g) === String(g) ? '' : zfz(g) + ' = ') + g) : '최소공배수는 모든 소인수를 지수가 큰 쪽으로 골라 곱한다. ' + znb(zfz(l) + ' = ' + l);
+    return { q: q, a: String(val), p: { t: t, a: a, b: b },
+      hint: t === 2 ? '정사각형의 한 변의 길이는 가로와 세로를 모두 나누어떨어지게 해야 해. 그런 수 가운데 가장 큰 수를 찾아.' : t === 3 ? '동시에 출발하는 시각은 두 간격의 공배수야. 그 가운데 가장 작은 수를 찾아.' : '두 수를 각각 소인수분해해서 소인수를 견줘 봐.',
+      sol: (t === 2 ? ['정사각형의 한 변의 길이는 ' + a + ' 과 ' + b + ' 의 공약수이다. 가장 큰 것은 최대공약수이다.'] : t === 3 ? ['동시에 출발하는 것은 ' + a + ' 과 ' + b + ' 의 공배수만큼 지난 때이다. 처음은 최소공배수이다.'] : []).concat([
+        znb(a + ' = ' + zfz(a)) + ', ' + znb(b + ' = ' + zfz(b)), last]).concat(t === 2 ? [g + zup('cm')] : t === 3 ? [l + '분 후'] : []) };
+  });
+  add('Z1', 'fin', 1, function () {
+    var o = pick([[12, 3], [24, 3], [30, 3], [60, 3], [15, 3], [14, 7], [28, 7], [35, 7], [70, 7], [18, 9], [36, 9], [45, 9], [90, 9], [22, 11], [44, 11], [55, 11], [42, 21], [84, 21], [66, 33]]), D = o[0], m = o[1];
+    return { q: '분수 ' + fr(X, D) + ' 를 소수로 나타내면 유한소수가 된다. ' + X + ' 의 값이 될 수 있는 가장 작은 자연수는?', a: String(m), p: { D: D },
+      hint: '분모를 소인수분해해 봐. 약분하고 나서 분모에 2 와 5 만 남아야 유한소수가 돼.',
+      sol: ['분모를 소인수분해하면 ' + znb(D + ' = ' + zfz(D)), '기약분수로 고쳤을 때 분모의 소인수가 2 나 5 뿐이어야 유한소수가 된다.', (m === 9 ? '분모의 3' + sup(2) + ' 이 모두 약분되어야 하므로 ' : m === 21 || m === 33 ? '분모의 소인수 3 과 ' + m / 3 + ' ' + jo(m / 3, '이', '가') + ' 모두 약분되어야 하므로 ' : '분모의 소인수 ' + m + ' ' + jo(m, '이', '가') + ' 약분되어야 하므로 ') + X + ' 는 ' + m + ' 의 배수이다.', '가장 작은 자연수는 ' + m] };
+  });
+  add('Z1', 'rec2f', 2, function () {
+    var t = ri(0, 2), a, b, n, x, dec, sol;
+    if (t === 0) { do { n = ri(12, 98); } while (n % 11 === 0 || n % 10 === 0);
+      x = Q(n, 99); dec = '0.' + n + n + '…';
+      sol = [znb(X + ' = ' + dec) + ' 로 놓는다. 순환마디는 ' + n + ' 이다.', '순환마디가 2자리이므로 양변에 100 을 곱한다. ' + znb('100' + X + ' = ' + n + '.' + n + n + '…'), '두 식을 변끼리 빼면 소수점 아래가 없어진다. ' + znb('99' + X + ' = ' + n), znb(X + ' = ' + fr(n, 99) + (x.d !== 99 ? ' = ' + fq(x) : ''))]; }
+    else if (t === 1) { a = pick([1, 2, 4, 5, 7, 8]); x = Q(a, 9); dec = '0.' + a + a + a + '…';
+      sol = [znb(X + ' = ' + dec) + ' 로 놓는다. 순환마디는 ' + a + ' 이다.', '순환마디가 1자리이므로 양변에 10 을 곱한다. ' + znb('10' + X + ' = ' + a + '.' + a + a + a + '…'), '두 식을 변끼리 빼면 ' + znb('9' + X + ' = ' + a), znb(X + ' = ' + fr(a, 9))]; }
+    else { do { b = ri(1, 8); a = ri(1, 8); } while (a === b);
+      n = 10 * b + a - b; x = Q(n, 90); dec = '0.' + b + a + a + a + '…';
+      sol = [znb(X + ' = ' + dec) + ' 로 놓는다. 소수점 아래 둘째 자리부터 ' + a + ' ' + jo(a, '이', '가') + ' 되풀이된다.', znb('10' + X + ' = ' + b + '.' + a + a + a + '…') + ', ' + znb('100' + X + ' = ' + b + a + '.' + a + a + a + '…'), '소수점 아래가 같은 두 식을 변끼리 빼면 ' + znb('90' + X + ' = ' + (10 * b + a) + ' ' + M + ' ' + b + ' = ' + n), znb(X + ' = ' + fr(n, 90) + (x.d !== 90 ? ' = ' + fq(x) : ''))]; }
+    return { q: '순환소수 ' + dec + ' ' + (t === 0 ? jo(n % 10, '을', '를') : jo(a, '을', '를')) + ' 기약분수로 나타내면?', a: qs(x), p: { t: t, n: n, a: a, b: b },
+      hint: '순환소수를 ' + X + ' 로 놓고 10 이나 100 을 곱해서, 소수점 아래가 똑같은 두 식을 만들어 빼.', sol: sol };
+  });
+  add('Z1', 'lfrac', 2, function () {
+    var o, m, n, L, A, B, x0, b, c, lines;
+    do { o = pick([[2, 3], [3, 2], [2, 5], [3, 4], [4, 3], [4, 2], [2, 4], [3, 6], [6, 4]]); m = o[0]; n = o[1]; x0 = m * nz(-3, 4); b = nz(-5, 5); } while ((x0 - b) % n !== 0 || x0 === b);
+    L = m * n / gcd(m, n); A = L / m; B = L / n; c = x0 / m - (x0 - b) / n;
+    lines = ['양변에 분모 ' + m + ', ' + n + ' 의 최소공배수 ' + L + ' ' + jo(L, '을', '를') + ' 곱한다.', znb(zco(A, X) + ' ' + M + ' ' + (B === 1 ? '' : B) + par(poly([-b, 1])) + ' = ' + sg(c * L)), '괄호를 푼다. 괄호 앞이 − 이므로 부호가 바뀐다. ' + znb(zco(A, X) + zpc(-B, X) + zpm(B * b) + ' = ' + sg(c * L))];
+    if (A - B !== 1) lines.push(znb(zco(A - B, X) + ' = ' + sg(c * L - B * b)));
+    lines.push(X + ' = ' + sg(x0));
+    return { q: '일차방정식 ' + znb(fr(X, m) + ' ' + M + ' ' + fr(poly([-b, 1]), n) + ' = ' + sg(c)) + ' 의 해는?', a: String(x0), p: { m: m, n: n, b: b, c: c },
+      hint: '분모의 최소공배수를 양변에 곱해서 분수를 없애. 분자 ' + poly([-b, 1]) + ' 에는 괄호를 쳐 둬.', sol: lines };
+  });
+  add('Z1', 'lword', 2, function () {
+    var t = ri(0, 2), n, S, k, x, s, f, a, r, d;
+    if (t === 0) { n = ri(5, 30); S = 3 * n; k = ri(0, 1);
+      return { q: '연속하는 세 자연수의 합이 ' + S + ' 일 때, 세 수 중 가장 ' + (k ? '큰' : '작은') + ' 수는?', a: String(k ? n + 1 : n - 1), p: { t: t, S: S, k: k },
+        hint: '가운데 수를 ' + X + ' 로 놓으면 세 수는 ' + X + ' − 1, ' + X + ', ' + X + ' + 1 이야.',
+        sol: ['가운데 수를 ' + X + ' 라 하면 세 수는 ' + znb(X + ' ' + M + ' 1') + ', ' + X + ', ' + znb(X + ' + 1') + ' 이다.', znb(par(X + ' ' + M + ' 1') + ' + ' + X + ' + ' + par(X + ' + 1') + ' = ' + S), znb('3' + X + ' = ' + S) + ', ' + znb(X + ' = ' + n), '가장 ' + (k ? '큰' : '작은') + ' 수는 ' + znb(n + (k ? ' + 1 = ' + (n + 1) : ' ' + M + ' 1 = ' + (n - 1)))] }; }
+    if (t === 1) { do { k = ri(2, 3); x = ri(2, 10); s = ri(8, 16); f = k * (s + x) - x; } while (f < 35 || f > 56);
+      return { q: '현재 아버지의 나이는 ' + f + '살, 아들의 나이는 ' + s + '살이다. 아버지의 나이가 아들의 나이의 ' + k + '배가 되는 것은 몇 년 후인가?', a: String(x), p: { t: t, f: f, s: s, k: k },
+        hint: X + '년 후에는 두 사람 모두 ' + X + '살씩 많아져. 그때의 나이로 식을 세워.',
+        sol: [X + '년 후 아버지의 나이는 ' + par(f + ' + ' + X) + '살, 아들의 나이는 ' + par(s + ' + ' + X) + '살이다.', znb(f + ' + ' + X + ' = ' + k + par(s + ' + ' + X)), znb(f + ' + ' + X + ' = ' + k * s + ' + ' + k + X), znb((k - 1 === 1 ? '' : k - 1) + X + ' = ' + f + ' ' + M + ' ' + k * s + ' = ' + (f - k * s)), X + ' = ' + x + ' 이므로 ' + x + '년 후'] }; }
+    n = ri(4, 9); r = ri(1, n - 1); d = n - r; a = ri(2, 5);
+    return { q: '학생들에게 공책을 나누어 주는데, 한 명에게 ' + a + '권씩 주면 ' + r + '권이 남고, ' + (a + 1) + '권씩 주면 ' + d + '권이 모자란다. 학생은 모두 몇 명인가?', a: String(n), p: { t: t, a: a, r: r, d: d },
+      hint: '학생 수를 ' + X + ' 로 놓고 공책의 수를 두 가지로 나타내. 공책의 수는 변하지 않아.',
+      sol: ['학생 수를 ' + X + '명이라 하면 공책의 수는 ' + znb(a + X + ' + ' + r) + ' 이고, 또 ' + znb((a + 1) + X + ' ' + M + ' ' + d) + ' 이다.', znb(a + X + ' + ' + r + ' = ' + (a + 1) + X + ' ' + M + ' ' + d), znb(X + ' = ' + r + ' + ' + d + ' = ' + n), '학생은 ' + n + '명'] };
+  });
+  add('Z1', 'ldist', 2, function () {
+    var a, b, d, T, L;
+    do { a = ri(2, 5); b = ri(3, 6); d = ri(2, 15); T = d / a + d / b; } while (a >= b || T !== Math.round(T) || T > 6);
+    L = a * b / gcd(a, b);
+    return { q: '두 지점 ' + zup('A') + ', ' + zup('B') + ' 사이를 왕복하는데, 갈 때는 시속 ' + a + zup('km') + ', 올 때는 같은 길을 시속 ' + b + zup('km') + ' 의 속력으로 걸어서 모두 ' + T + '시간이 걸렸다. 두 지점 ' + zup('A') + ', ' + zup('B') + ' 사이의 거리는 몇 ' + zup('km') + ' 인가?', a: String(d), p: { a: a, b: b, T: T },
+      hint: '(시간) = ' + fr('거리', '속력') + ' 이야. 갈 때 걸린 시간과 올 때 걸린 시간을 더하면 ' + T + '시간이야.',
+      sol: ['구하는 거리를 ' + X + ' 로 놓는다. 거리가 ' + X + zup('km') + ' 이면 갈 때 걸린 시간은 ' + fr(X, a) + '시간, 올 때 걸린 시간은 ' + fr(X, b) + '시간이다.', znb(fr(X, a) + ' + ' + fr(X, b) + ' = ' + T), '양변에 ' + L + ' ' + jo(L, '을', '를') + ' 곱하면 ' + znb(zco(L / a, X) + zpc(L / b, X) + ' = ' + T * L), znb((L / a + L / b) + X + ' = ' + T * L) + ', ' + znb(X + ' = ' + d), d + zup('km')] };
+  });
+  add('Z1', 'ineq1', 1, function () {
+    var k, m, x0, strict = ri(0, 1), up = ri(0, 1), n, sup2, val, big;
+    do { k = nz(-5, 5); m = nz(-8, 8); x0 = ri(-5, 6); } while (Math.abs(k) === 1);
+    n = k * x0 + m; sup2 = k > 0 ? up : 1 - up;                                   // 푼 뒤의 방향: 1 이면 x 가 x0 보다 크다
+    big = !sup2; val = sup2 ? (strict ? x0 + 1 : x0) : (strict ? x0 - 1 : x0);
+    return { q: '일차부등식 ' + znb(zco(k, X) + zpm(m) + zlt(strict, up) + sg(n)) + ' ' + jo(n, '을', '를') + ' 만족시키는 가장 ' + (big ? '큰' : '작은') + ' 정수 ' + X + ' 의 값은?', a: String(val), p: { k: k, m: m, n: n, strict: strict, up: up },
+      hint: '방정식처럼 이항해서 풀어. ' + (k < 0 ? '음수로 나눌 때는 부등호의 방향이 바뀌어.' : '양수로 나눌 때는 부등호의 방향이 그대로야.'),
+      sol: [sg(m) + ' ' + jo(m, '을', '를') + ' 이항하면 ' + znb(zco(k, X) + zlt(strict, up) + sg(n - m)), '양변을 ' + sg(k) + ' ' + ro(k) + ' 나눈다. ' + (k < 0 ? '음수로 나누므로 부등호의 방향이 바뀐다.' : '양수로 나누므로 부등호의 방향은 그대로다.'), znb(X + zlt(strict, sup2) + sg(x0)),
+        '이 범위에서 가장 ' + (big ? '큰' : '작은') + ' 정수는 ' + sg(val)] };
+  });
+  add('Z1', 'ineqn', 1, function () {
+    var k, m, x0, strict = ri(0, 1), n, val;
+    do { k = nz(-4, 4); m = nz(-9, 9); x0 = ri(3, 8); } while (Math.abs(k) === 1);
+    n = k * x0 + m; val = strict ? x0 - 1 : x0;                                  // 푼 결과가 x < x0 또는 x ≤ x0 이 되게
+    return { q: '일차부등식 ' + znb(zco(k, X) + zpm(m) + zlt(strict, k < 0) + sg(n)) + ' ' + jo(n, '을', '를') + ' 만족시키는 자연수 ' + X + ' 의 개수는?', a: String(val), p: { k: k, m: m, n: n, strict: strict },
+      hint: '먼저 부등식을 풀어. ' + (k < 0 ? '음수로 나눌 때는 부등호의 방향이 바뀌어. ' : '') + '그 범위에 드는 자연수를 1 부터 세.',
+      sol: [sg(m) + ' ' + jo(m, '을', '를') + ' 이항하면 ' + znb(zco(k, X) + zlt(strict, k < 0) + sg(n - m)), '양변을 ' + sg(k) + ' ' + ro(k) + ' 나눈다. ' + (k < 0 ? '음수로 나누므로 부등호의 방향이 바뀐다.' : '양수로 나누므로 부등호의 방향은 그대로다.'), znb(X + zlt(strict, 0) + x0), '자연수 ' + X + ' 는 ' + dotted(upto(1, val), ', ', 2) + ' 의 ' + val + '개'] };
+  });
+  add('Z1', 'ineqw', 2, function () {
+    var p = pick([500, 700, 800, 900, 1200]), n = ri(3, 9), q = pick([1000, 1500, 2000]), ex = pick([0, 100, 200, 300, 400]), B = p * n + q + ex;
+    return { q: '한 개에 ' + p + '원인 빵 여러 개와 ' + q + '원짜리 우유 1개를 사려고 한다. 전체 금액이 ' + B + '원 이하가 되게 하려면 빵은 최대 몇 개까지 살 수 있는가?', a: String(n), p: { p: p, q: q, B: B },
+      hint: '빵을 ' + X + '개 산다고 하고 전체 금액을 식으로 써. "이하"는 ≤ 야.',
+      sol: ['빵을 ' + X + '개 산다고 하면 ' + znb(p + X + ' + ' + q + ' ≤ ' + B), znb(p + X + ' ≤ ' + (B - q)), ex ? znb(p + ' × ' + n + ' = ' + p * n) + ', ' + znb(p + ' × ' + (n + 1) + ' = ' + p * (n + 1)) + ' 이므로 ' + X + ' 는 ' + n + ' 이하이다.' : znb(X + ' ≤ ' + n), '빵은 최대 ' + n + '개'] };
+  });
+  add('Z1', 'sys1', 2, function () {
+    var x0, y0, a, b, d, e, c, f, L, m1, m2, same, kx, rhs, lines, E1, E2;
+    do { x0 = nz(-4, 5); y0 = nz(-4, 5); a = ri(1, 4); b = nz(-3, 3); d = ri(1, 4); e = nz(-3, 3); L = Math.abs(b * e) / gcd(b, e); m1 = L / Math.abs(b); m2 = L / Math.abs(e); same = b * e > 0; kx = same ? m1 * a - m2 * d : m1 * a + m2 * d; } while (kx === 0 || L > 6 || a * e === b * d);
+    c = a * x0 + b * y0; f = d * x0 + e * y0; rhs = same ? m1 * c - m2 * f : m1 * c + m2 * f;
+    E1 = zco(a, X) + zpc(b, Yz) + ' = ' + sg(c); E2 = zco(d, X) + zpc(e, Yz) + ' = ' + sg(f);
+    lines = [m1 === 1 && m2 === 1 ? '두 식에서 ' + Yz + ' 의 계수의 절댓값이 같다.' : (m1 === 1 ? '' : '첫째 식에 ' + m1 + ' ' + jo(m1, '을', '를')) + (m1 !== 1 && m2 !== 1 ? ', ' : '') + (m2 === 1 ? '' : '둘째 식에 ' + m2 + ' ' + jo(m2, '을', '를')) + ' 곱해서 ' + Yz + ' 의 계수의 절댓값을 ' + L + ' ' + ro(L) + ' 맞춘다.'];
+    if (m1 !== 1 || m2 !== 1) lines.push(znb(zco(m1 * a, X) + zpc(m1 * b, Yz) + ' = ' + sg(m1 * c)) + ', ' + znb(zco(m2 * d, X) + zpc(m2 * e, Yz) + ' = ' + sg(m2 * f)));
+    lines.push('두 식을 변끼리 ' + (same ? '빼면' : '더하면') + ' ' + Yz + ' 가 없어진다. ' + znb(zco(kx, X) + ' = ' + sg(rhs)) + (Math.abs(kx) === 1 && kx === 1 ? '' : ', ' + znb(X + ' = ' + sg(x0))));
+    lines.push(znb(X + ' = ' + sg(x0)) + ' ' + jo(x0, '을', '를') + ' 첫째 식에 넣으면 ' + znb(sg(a * x0) + zpc(b, Yz) + ' = ' + sg(c)) + ', ' + znb(Yz + ' = ' + sg(y0)));
+    lines.push(znb(X + ' + ' + Yz + ' = ' + sg(x0) + ' + ' + pn(y0) + ' = ' + sg(x0 + y0)));
+    return { q: '연립방정식 ' + zsys(E1, E2) + ' 의 해가 ' + znb(X + ' = ' + zqa) + ', ' + znb(Yz + ' = ' + zqb) + ' 일 때, ' + zqa + ' + ' + zqb + ' 의 값은?', a: String(x0 + y0), p: { a: a, b: b, c: c, d: d, e: e, f: f },
+      hint: '한 문자의 계수의 절댓값을 같게 만든 다음, 두 식을 더하거나 빼서 그 문자를 없애.', sol: lines };
+  });
+  add('Z1', 'sys2', 2, function () {
+    var x0, a, b, y0, c, d, e;
+    do { x0 = nz(-3, 4); a = nz(-3, 3); b = ri(-5, 5); c = ri(1, 4); d = nz(-3, 3); } while (c + d * a === 0 || b === 0);
+    y0 = a * x0 + b; e = c * x0 + d * y0;
+    var lines = ['첫째 식을 둘째 식의 ' + Yz + ' 자리에 넣는다.', znb(zco(c, X) + (d < 0 ? ' ' + M + ' ' : ' + ') + (Math.abs(d) === 1 ? '' : Math.abs(d)) + par(zco(a, X) + zpm(b)) + ' = ' + sg(e)), znb(zco(c, X) + zpc(d * a, X) + zpm(d * b) + ' = ' + sg(e))];
+    if (c + d * a !== 1) lines.push(znb(zco(c + d * a, X) + ' = ' + sg(e - d * b)));
+    lines.push(znb(X + ' = ' + sg(x0)), '첫째 식에 넣으면 ' + znb(Yz + ' = ' + (Math.abs(a) === 1 ? (a < 0 ? M : '') + pn(x0) : sg(a) + ' × ' + pn(x0)) + zpm(b) + ' = ' + sg(y0)), znb(X + ' + ' + Yz + ' = ' + sg(x0 + y0)));
+    return { q: '연립방정식 ' + zsys(Yz + ' = ' + zco(a, X) + zpm(b), zco(c, X) + zpc(d, Yz) + ' = ' + sg(e)) + ' 의 해가 ' + znb(X + ' = ' + zqa) + ', ' + znb(Yz + ' = ' + zqb) + ' 일 때, ' + zqa + ' + ' + zqb + ' 의 값은?', a: String(x0 + y0), p: { a: a, b: b, c: c, d: d, e: e },
+      hint: '첫째 식이 ' + Yz + ' = (' + X + ' 의 식) 꼴이야. 이것을 둘째 식의 ' + Yz + ' 자리에 통째로 넣어.', sol: lines };
+  });
+  add('Z1', 'sysw', 2, function () {
+    var t = ri(0, 1), n = ri(6, 15), y = ri(2, n - 2), Mn, Lg;
+    if (t === 0) { Mn = 100 * (n - y) + 500 * y;
+      return { q: '100원짜리 동전과 500원짜리 동전이 모두 ' + n + '개 있고, 금액의 합은 ' + Mn + '원이다. 500원짜리 동전은 몇 개인가?', a: String(y), p: { t: t, n: n, M: Mn },
+        hint: '100원짜리를 ' + X + '개, 500원짜리를 ' + Yz + '개로 놓고 개수의 식과 금액의 식을 하나씩 세워.',
+        sol: ['100원짜리 동전을 ' + X + '개, 500원짜리 동전을 ' + Yz + '개라 하면 ' + znb(X + ' + ' + Yz + ' = ' + n) + ', ' + znb('100' + X + ' + 500' + Yz + ' = ' + Mn), '둘째 식의 양변을 100 으로 나누면 ' + znb(X + ' + 5' + Yz + ' = ' + Mn / 100), '이 식에서 첫째 식을 빼면 ' + znb('4' + Yz + ' = ' + (Mn / 100 - n)), znb(Yz + ' = ' + y), '500원짜리 동전은 ' + y + '개'] }; }
+    Lg = 2 * (n - y) + 4 * y;
+    return { q: '닭과 토끼가 모두 ' + n + '마리 있고, 다리의 수의 합은 ' + Lg + '개이다. 토끼는 몇 마리인가?', a: String(y), p: { t: t, n: n, M: Lg },
+      hint: '닭을 ' + X + '마리, 토끼를 ' + Yz + '마리로 놓아. 닭의 다리는 2개, 토끼의 다리는 4개야.',
+      sol: ['닭을 ' + X + '마리, 토끼를 ' + Yz + '마리라 하면 ' + znb(X + ' + ' + Yz + ' = ' + n) + ', ' + znb('2' + X + ' + 4' + Yz + ' = ' + Lg), '둘째 식의 양변을 2 로 나누면 ' + znb(X + ' + 2' + Yz + ' = ' + Lg / 2), '이 식에서 첫째 식을 빼면 ' + znb(Yz + ' = ' + Lg / 2 + ' ' + M + ' ' + n + ' = ' + y), '토끼는 ' + y + '마리'] };
+  });
   // ── Z2 공통수학1: 교과 내용 전부(2026-12-30 민우 "공통수학1, 2는 모든 교과 내용이 들어가 있어야해.") ──
   var zI = v('i');
   function zcx(a, b) { if (!b) return sg(a); var im = (Math.abs(b) === 1 ? '' : Math.abs(b)) + zI; return a ? sg(a) + (b < 0 ? ' ' + M + ' ' : ' + ') + im : (b < 0 ? M : '') + im; }   // 복소수 a + bi
