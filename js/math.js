@@ -45,7 +45,7 @@
       if (typeof it === 'string') { if (/^[0-9.]$/.test(it)) { num += it; continue; } return null; }
       if (num) { if (!push(vnum(num))) return null; num = ''; }
       if (it.t === 'f') { var a = tval(it.n), b = tval(it.d); if (!a || !b || !push(vdiv(a, b))) return null; }
-      else if (it.t === 'r') { var r = tval(it.r); if (!r || !push(vsqrt(r))) return null; }
+      else if (it.t === 'r' && !it.k) { var r = tval(it.r); if (!r || !push(vsqrt(r))) return null; }
       else return null;
     }
     if (num && !push(vnum(num))) return null;
@@ -53,34 +53,82 @@
     return neg ? V(-acc.s, acc.n, acc.d) : acc;
   }
   // 답 문자열("3/4", "-2", "0.5", "2√3", "√3/2", "√(1/2)") → 나무
+  // 식으로 쓰는 답: 거듭제곱 P(밑,지수) · 로그 L(밑,진수)(밑을 비우면 상용로그) · 거듭제곱근 R(근지수,안) · π · 덧셈과 뺄셈 · {7/2}L(2,3) 처럼 분수를 묶어 곱하기
   function tree(str) {
     var s = String(str).replace(/\s+/g, '').replace(/-/g, '−'), p = 0;
+    function args() { var x = expr(); if (s.charAt(p) !== ',') throw 0; p++; var y = expr(); if (s.charAt(p) !== ')') throw 0; p++; return [x, y]; }
     function prod() {
-      var o = [];
+      var o = [], g;
       while (p < s.length) {
         var c = s.charAt(p);
-        if (/[0-9.]/.test(c)) { o.push(c); p++; }
+        if (/[0-9.π]/.test(c)) { o.push(c); p++; }
         else if (c === '√') {
           p++; var r = [];
           if (s.charAt(p) === '(') { p++; r = expr(); if (s.charAt(p) !== ')') throw 0; p++; }
           else while (p < s.length && /[0-9.]/.test(s.charAt(p))) r.push(s.charAt(p++));
           o.push({ t: 'r', r: r });
-        } else break;
+        }
+        else if (/[PLR]/.test(c) && s.charAt(p + 1) === '(') { p += 2; g = args(); o.push(c === 'P' ? { t: 'p', b: g[0], e: g[1] } : c === 'L' ? { t: 'l', b: g[0], a: g[1] } : { t: 'r', k: g[0], r: g[1] }); }
+        else if (c === '{') { p++; g = expr(); if (s.charAt(p) !== '}') throw 0; p++; o = o.concat(g); }
+        else break;
       }
       return o;
     }
+    function term() { var x = prod(); if (s.charAt(p) === '/') { p++; return [{ t: 'f', n: x, d: prod() }]; } return x; }
     function expr() {
       var o = []; if (s.charAt(p) === '−') { o.push('−'); p++; }
-      var a = prod(); if (s.charAt(p) === '/') { p++; o.push({ t: 'f', n: a, d: prod() }); } else o = o.concat(a);
+      o = o.concat(term());
+      while (s.charAt(p) === '+' || s.charAt(p) === '−') { o.push(s.charAt(p)); p++; var t = term(); if (!t.length) throw 0; o = o.concat(t); }
       return o;
     }
     try { var t = expr(); return p === s.length && t.length ? t : null; } catch (e) { return null; }
   }
   function val(x) { return tval(typeof x === 'string' ? tree(x) : x); }
-  function same(a, b) { var x = val(a), y = val(b); return !!(x && y && x.s === y.s && x.n === y.n && x.d === y.d); }
-  function num(x) { var q = val(x); return q ? q.s * Math.sqrt(Number(q.n) / Number(q.d)) : NaN; }
+  // 식으로 쓴 답(지수 · 로그 · 거듭제곱근 · π · 합)은 값을 수로 구해 견준다. 2^(5/2) 과 4√2 처럼 꼴이 달라도 값이 같으면 같은 답이다.
+  function nval(seq) {
+    if (!seq || !seq.length) return NaN;
+    var tot = 0, sgn = 1, term = null, num = '', i, it, x;
+    function mul(v) { term = term === null ? v : term * v; }
+    function flush() { if (num) { mul(/^(\d+\.?\d*|\.\d+)$/.test(num) ? parseFloat(num) : NaN); num = ''; } }
+    function close() { flush(); if (term === null) return false; tot += sgn * term; term = null; return true; }
+    for (i = 0; i < seq.length; i++) {
+      it = seq[i];
+      if (typeof it === 'string') {
+        if (/^[0-9.]$/.test(it)) num += it;
+        else if (it === 'π') { flush(); mul(Math.PI); }
+        else if (it === '+' || it === '−' || it === '-') {
+          if (i === 0) { if (it === '+') return NaN; sgn = -1; }
+          else { if (!close()) return NaN; sgn = it === '+' ? 1 : -1; }
+        } else return NaN;
+      } else {
+        flush();
+        if (it.t === 'f') x = nval(it.n) / nval(it.d);
+        else if (it.t === 'r') { var r = nval(it.r), k = it.k ? nval(it.k) : 2; x = !(k >= 2 && k === Math.floor(k)) ? NaN : r >= 0 ? Math.pow(r, 1 / k) : k % 2 === 1 ? -Math.pow(-r, 1 / k) : NaN; }
+        else if (it.t === 'p') { var pb = nval(it.b), pe = nval(it.e); x = pb > 0 || (pb < 0 && pe === Math.floor(pe)) ? Math.pow(pb, pe) : pb === 0 && pe > 0 ? 0 : NaN; }
+        else if (it.t === 'l') { var lb = it.b.length ? nval(it.b) : 10, la = nval(it.a); x = lb > 0 && lb !== 1 && la > 0 ? Math.log(la) / Math.log(lb) : NaN; }
+        else return NaN;
+        mul(x);
+      }
+    }
+    if (!close()) return NaN;
+    return isFinite(tot) ? tot : NaN;
+  }
+  function ext(x) {
+    var t = typeof x === 'string' ? tree(x) : x, f = false;
+    (function go(q) { (q || []).forEach(function (it, i) { if (typeof it === 'string') { if (it === '+' || it === 'π' || (i > 0 && (it === '−' || it === '-'))) f = true; } else { if (it.t === 'p' || it.t === 'l' || it.k) f = true; ['n', 'd', 'r', 'k', 'b', 'e', 'a'].forEach(function (k) { if (it[k]) go(it[k]); }); } }); })(t);
+    return f;
+  }
+  function okv(x) { var t = typeof x === 'string' ? tree(x) : x; return !!tval(t) || (ext(t) && isFinite(nval(t))); }
+  function same(a, b) {
+    var ta = typeof a === 'string' ? tree(a) : a, tb = typeof b === 'string' ? tree(b) : b, x = tval(ta), y = tval(tb);
+    if (x && y) return x.s === y.s && x.n === y.n && x.d === y.d;
+    if (!ext(ta) && !ext(tb)) return false;
+    var p = nval(ta), q = nval(tb);
+    return isFinite(p) && isFinite(q) && Math.abs(p - q) <= 1e-9 * Math.max(1, Math.abs(p), Math.abs(q));
+  }
+  function num(x) { var q = val(x); return q ? q.s * Math.sqrt(Number(q.n) / Number(q.d)) : nval(typeof x === 'string' ? tree(x) : x); }
   // 답 나무 → 표기(HTML)
-  function tmk(t) { return t.map(function (it) { return typeof it === 'string' ? it : it.t === 'f' ? fr(tmk(it.n), tmk(it.d)) : rt(tmk(it.r)); }).join(''); }
+  function tmk(t) { return t.map(function (it) { return typeof it === 'string' ? it : it.t === 'f' ? fr(tmk(it.n), tmk(it.d)) : it.t === 'p' ? tmk(it.b) + '<sup>' + tmk(it.e) + '</sup>' : it.t === 'l' ? 'log' + (it.b.length ? '<sub>' + tmk(it.b) + '</sub>' : '') + ' ' + tmk(it.a) + ' ' : (it.k ? '<sup>' + tmk(it.k) + '</sup>' : '') + rt(tmk(it.r)); }).join(''); }
   function amk(a) { var t = tree(a); return t ? tmk(t) : String(a); }
 
   // ── 표기 ──
@@ -7429,5 +7477,5 @@
   function shufc(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
   // ══════════ 받아치기 카드 끝 ══════════
 
-  window.MathGen = { textLen: textLen, cardLen: cardLen, fig: fig, UNITS: UNITS, ZUNITS: ZUNITS, G: G, gen: gen, byId: byId, unit: unit, same: same, parse: parse, val: val, tree: tree, num: num, amk: amk, Q: Q, qs: qs, C: C, P: P, fact: fact, pv: pv, pd: pd, cards: KC, cardList: KCL, card: card, zcards: ZKL, zcard: zcard, zcardById: zcardById, cardById: cardById, cardOf: cardOf, cardNums: cardNums };
+  window.MathGen = { textLen: textLen, cardLen: cardLen, fig: fig, UNITS: UNITS, ZUNITS: ZUNITS, G: G, gen: gen, byId: byId, unit: unit, same: same, parse: parse, val: val, okv: okv, ext: ext, tree: tree, num: num, amk: amk, Q: Q, qs: qs, C: C, P: P, fact: fact, pv: pv, pd: pd, cards: KC, cardList: KCL, card: card, zcards: ZKL, zcard: zcard, zcardById: zcardById, cardById: cardById, cardOf: cardOf, cardNums: cardNums };
 })();

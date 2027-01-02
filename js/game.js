@@ -2876,6 +2876,7 @@
   function sheet(box, q, o) {
     var tag = o.tag || (TNAME[q.t] + ' · ' + MG.unit(q.u).s + ' · ' + MG.unit(q.u).n), wrongs = 0, done = false, won = false, hi = 0;
     var gnd = typeof q.a === 'string' && /^[ㄱㄴㄷㄹ]+$/.test(q.a) ? (/ㄹ/.test(q.a) || o.gn === 4 ? 'ㄱㄴㄷㄹ' : 'ㄱㄴㄷ') : '', sel = '';
+    var xq = !gnd && MG.ext(q.a);   // 답이 지수 · 로그 · 거듭제곱근 · π · 합의 꼴인 문제: 자판에 윗줄이 하나 더 생긴다
     /* 수준에 따른 도움(힌트를 주는 문제지에서만): 「차근차근」은 유형 이름과 첫 단계를 길잡이로 처음부터 보여 주고, 한 번 틀리면 다음 힌트가 열리고, 힌트를 눌러도 깎이지 않는다.
        「혼자서」는 힌트가 저절로 열리지 않는다. 기출처럼 힌트를 따로 받은 문제지(o.hints)에는 길잡이가 없고, 힌트도 보통처럼 두 번 틀려야 열린다
        (힌트를 보고 푼 기출은 개수에 세지 않으므로, 일찍 열어 주면 오히려 불리해진다). */
@@ -2886,8 +2887,8 @@
     /* 필기장 · 개념 단추는 답 칸과 함께 아래에 붙여 둔다. 문제 아래에 두면 그래프가 있는 긴 문제에서 자판 뒤로 가려져 있는 줄도 몰랐다. */
     box.innerHTML = '<div class="line" id="bmsg"></div><div class="qcard' + (o.kq ? ' kq' : '') + '"><span class="tag t' + (o.kq ? 3 : q.t) + '">' + esc(tag) + '</span>' + (o.qhtml || QH(q)) + '</div><div id="hint">' + guide + '</div><div id="sol"></div><div class="shb"><div class="helpbar"><button id="memob">✎ 필기장</button><button id="cbtn"' + (lvq === 1 ? ' class="ezb"' : '') + '>개념 · 푸는 방법 보기</button></div><div class="ansrow"><div class="ans" id="ans"></div><div class="tries" id="tries">기회 ' + o.tries + '</div></div>' +
       /* 자판: 분수(F)·근호(R)는 칸을 만들고, 다음 칸(N)은 분자 → 분모 → 밖으로 옮긴다. 칸을 눌러도 그 칸으로 간다. */
-      '<div class="pad' + (gnd ? ' gpad' : '') + '" id="pad">' + (gnd ? gnd.split('').map(function (c) { return [c, '', 1]; }).concat([['C', '지움']]) : [['7'], ['8'], ['9'], ['F', '분수'], ['⌫'], ['4'], ['5'], ['6'], ['R', '근호'], ['C', '지움'], ['1'], ['2'], ['3'], ['−'], ['N', '다음 칸'], ['0'], ['.']]).concat([o.hint && hs.length ? ['힌트', hs.length > 1 ? '힌트 1/' + hs.length : '힌트'] : ['←', '뒤로']]).map(function (k) { return '<button data-k="' + k[0] + '"' + (k[2] ? ' class="gk"' : k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK" style="grid-column:span ' + (gnd ? 5 : 2) + '">제출</button></div></div>';
-    var ans = $('#ans', box), handle = {}, fld = gnd ? null : MX.field(ans);
+      '<div class="pad' + (gnd ? ' gpad' : xq ? ' xpad' : '') + '" id="pad">' + (gnd ? gnd.split('').map(function (c) { return [c, '', 1]; }).concat([['C', '지움']]) : (xq ? [['K', 'n제곱근'], ['P', '지수'], ['L', 'log'], ['π'], ['+']] : []).concat([['7'], ['8'], ['9'], ['F', '분수'], ['⌫'], ['4'], ['5'], ['6'], ['R', '근호'], ['C', '지움'], ['1'], ['2'], ['3'], ['−'], ['N', '다음 칸'], ['0'], ['.']])).concat([o.hint && hs.length ? ['힌트', hs.length > 1 ? '힌트 1/' + hs.length : '힌트'] : ['←', '뒤로']]).map(function (k) { return '<button data-k="' + k[0] + '"' + (k[2] ? ' class="gk"' : k[1] ? ' class="wd"' : '') + '>' + (k[1] || k[0]) + '</button>'; }).join('') + '<button class="sub" data-k="OK" style="grid-column:span ' + (gnd ? 5 : 2) + '">제출</button></div></div>';
+    var ans = $('#ans', box), handle = {}, fld = gnd ? null : MX.field(ans, xq);
     /* ㄱㄴㄷ 보기 문항: 옳은 보기를 눌러 고른다(다시 누르면 빠진다). 고른 것은 답 칸에 ㄱ, ㄷ 처럼 보인다. */
     function gshow() { ans.innerHTML = sel ? '<span class="gsel">' + sel.split('').join(', ') + '</span>' : '<span class="gph">옳은 것을 모두 누릅니다</span>'; box.querySelectorAll('#pad .gk').forEach(function (gb) { gb.classList.toggle('on', sel.indexOf(gb.getAttribute('data-k')) >= 0); }); }
     if (gnd) gshow();
@@ -2939,7 +2940,7 @@
     }
     function submit() {
       if (fw && !gnd && !MG.same(fld.tree(), q.a)) { fld.clear(); fw.p = 0; fwMark($('#pad', box), fwKey()); return; }      // 따라 하기에서는 틀릴 수 없지만, 혹시 어긋나면 처음부터 다시 짚어 준다
-      if (gnd ? !sel : !MG.val(fld.tree())) { ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300); return; }
+      if (gnd ? !sel : !MG.okv(fld.tree())) { ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300); return; }
       if (gnd ? sel === q.a : MG.same(fld.tree(), q.a)) { done = true; won = true; handle.clean = !fw && wrongs === 0 && hi === 0; handle.hinted = !!fw || hi > 0; if (fw) fwMark($('#pad', box), ''); else zrec(q.u, o.stage || q.t, handle.clean ? 1 : .5); SND.sfx(o.yes || 'ok'); ans.style.borderColor = 'var(--good)'; o.onSubmit(true, handle); }
       else {
         wrongs++; if (BT) BT.wrongs = wrongs; SND.sfx('bad'); ans.classList.add('bad'); setTimeout(function () { ans.classList.remove('bad'); }, 300);
@@ -3051,7 +3052,7 @@
       if (!box.isConnected || !box.offsetParent) { document.removeEventListener('keydown', key); return; }
       if (handle.gone || HELP) return;
       if (done) { if (e.key === 'Enter' && $('#cont', box)) { e.preventDefault(); $('#cont', box).click(); } return; }      // preventDefault: 방금 누른 「개념 · 푸는 방법 보기」 단추에 초점이 남아 있으면 Enter 가 그 단추까지 누른다
-      if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === '/') press('F'); else if (e.key === 'r' || e.key === 'R') press('R'); else if (e.key === '>' || e.key === 'ArrowRight' || e.key === 'Tab') { e.preventDefault(); press('N'); } else if (e.key === 'ArrowLeft') press('B');
+      if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === '/') press('F'); else if (e.key === 'r' || e.key === 'R') press('R'); else if (xq && /^[\^lLkKpπ+]$/.test(e.key)) press(e.key === '^' ? 'P' : /l/i.test(e.key) ? 'L' : /k/i.test(e.key) ? 'K' : e.key === '+' ? '+' : 'π'); else if (e.key === '>' || e.key === 'ArrowRight' || e.key === 'Tab') { e.preventDefault(); press('N'); } else if (e.key === 'ArrowLeft') press('B');
       else if (e.key === '-') press('−'); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') { e.preventDefault(); press('OK'); } else if (e.key === 'Escape' && o.onBack) press('←');
     }
     document.addEventListener('keydown', key);
@@ -4612,7 +4613,7 @@
   function kopt(x, o) {
     if (!x) return o;
     o.tag = x.src + ' · ' + x.p + '점' + (x.p === 4 && KLV[x.d] ? ' ' + KLV[x.d] : ''); o.kq = x.t && x.c ? Math.round(x.iw * 1.3) : x.w || 1; o.stage = x.p === 2 ? 2 : x.p === 3 ? 4 : 5;
-    var how = /^[ㄱㄴㄷㄹ]+$/.test(x.a) ? '보기에서 옳은 것을 모두 고릅니다' : '답은 숫자로 씁니다';
+    var how = /^[ㄱㄴㄷㄹ]+$/.test(x.a) ? '보기에서 옳은 것을 모두 고릅니다' : MG.ext(x.a) ? '답은 식으로 씁니다' : '답은 숫자로 씁니다';
     if (x.t) o.qhtml = '<div class="kqs kqt" data-kid="' + x.id + '">' + ktext(x.t, x.fg, x) + '</div><div class="kqn">' + (x.ref ? '참고한 기출: ' + esc(x.ref) + ' <span class="nw">· ' + how + '</span>' : (x.c ? '그림을 누르면 크게 볼 수 있습니다 · ' : '') + how) + '</div>';
     else o.qhtml = '<div class="kqs"><img data-kid="' + x.id + '" src="' + ksrc(x) + '" alt="' + esc(x.src) + '" width="' + x.w + '" height="' + x.h + '" style="width:min(100%,' + Math.round(x.w * .7) + 'px)"></div><div class="kqn">그림을 누르면 크게 볼 수 있습니다 · ' + how + '</div>';
     o.hints = x.hs.map(function (h) { return MX.tex(MX.polx(h)); }); o.solHtml = MX.texs(MX.polx(x.s));

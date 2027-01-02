@@ -346,7 +346,8 @@
   }
   function texs(src) { return String(src == null ? '' : src).split('\n').filter(function (l) { return l.trim(); }).map(function (l) { return '<div class="sl">' + tex1(l) + '</div>'; }).join(''); }
   // 답 나무 → LaTeX
-  function ttex(t) { return t.map(function (it) { return typeof it === 'string' ? (it === '−' ? '-' : it) : it.t === 'f' ? '\\dfrac{' + ttex(it.n) + '}{' + ttex(it.d) + '}' : '\\sqrt{' + ttex(it.r) + '}'; }).join(''); }
+  function tbase(q) { var plain = q.every(function (it) { return typeof it === 'string' && /[0-9.π]/.test(it); }); return plain ? ttex(q) : '\\left(' + ttex(q) + '\\right)'; }
+  function ttex(t) { return t.map(function (it) { return typeof it === 'string' ? (it === '−' ? '-' : it === 'π' ? '\\pi ' : it) : it.t === 'f' ? '\\dfrac{' + ttex(it.n) + '}{' + ttex(it.d) + '}' : it.t === 'p' ? '{' + tbase(it.b) + '}^{' + ttex(it.e).replace(/\\dfrac/g, '\\frac') + '}' : it.t === 'l' ? '\\log' + (it.b.length ? '_{' + ttex(it.b) + '}' : '') + '{' + ttex(it.a) + '}' : '\\sqrt' + (it.k ? '[' + ttex(it.k) + ']' : '') + '{' + ttex(it.r) + '}'; }).join(''); }
   function ans(a) {
     var t = MG.tree(a), h = t ? rend('\\displaystyle ' + ttex(t)) : null;
     return h === null ? esc(String(a).replace(/-/g, '−')) : '<span class="mx">' + h + '</span>';
@@ -388,13 +389,15 @@
 
   // ── 답 입력 칸 ──
   // 낱자(숫자·소수점·−)와 분수 { t:'f', n, d }, 근호 { t:'r', r } 로 된 나무를 고친다. 커서는 (줄, 자리).
-  function field(el) {
-    var root = [], cur = { s: root, i: 0 }, MAX = 12, ids = [];
-    function walk(seq, fn, par) { fn(seq, par); seq.forEach(function (it) { if (typeof it === 'string') return; if (it.t === 'f') { walk(it.n, fn, { seq: seq, it: it, slot: 'n' }); walk(it.d, fn, { seq: seq, it: it, slot: 'd' }); } else walk(it.r, fn, { seq: seq, it: it, slot: 'r' }); }); }
+  // 식으로 쓰는 답(field(el, true)): 거듭제곱 { t:'p', b, e }, 로그 { t:'l', b, a }, 거듭제곱근 { t:'r', k, r }, 낱자 π · + · 가운데의 − 가 더 있다.
+  function slots(it) { return it.t === 'f' ? ['n', 'd'] : it.t === 'p' ? ['b', 'e'] : it.t === 'l' ? ['b', 'a'] : it.k ? ['k', 'r'] : ['r']; }
+  function field(el, X) {
+    var root = [], cur = { s: root, i: 0 }, MAX = X ? 18 : 12, ids = [];
+    function walk(seq, fn, par) { fn(seq, par); seq.forEach(function (it) { if (typeof it === 'string') return; slots(it).forEach(function (k) { walk(it[k], fn, { seq: seq, it: it, slot: k }); }); }); }
     function parOf(seq) { var r = null; walk(root, function (s, p) { if (s === seq) r = p || null; }); return r; }
     function inside(seq, t) { var p = parOf(seq); while (p) { if (p.it.t === t) return true; p = parOf(p.seq); } return false; }
     function size() { var c = 0; walk(root, function (s) { s.forEach(function (it) { c += typeof it === 'string' ? 1 : 2; }); }); return c; }
-    function order() { var o = []; (function go(seq) { for (var i = 0; i <= seq.length; i++) { o.push({ s: seq, i: i }); var it = seq[i]; if (it && typeof it !== 'string') { if (it.t === 'f') { go(it.n); go(it.d); } else go(it.r); } } })(root); return o; }
+    function order() { var o = []; (function go(seq) { for (var i = 0; i <= seq.length; i++) { o.push({ s: seq, i: i }); var it = seq[i]; if (it && typeof it !== 'string') slots(it).forEach(function (k) { go(it[k]); }); } })(root); return o; }
     function step(dir) { var o = order(), k = 0; for (var i = 0; i < o.length; i++) if (o[i].s === cur.s && o[i].i === cur.i) k = i; k += dir; if (k >= 0 && k < o.length) cur = o[k]; }
     function tex(seq) {
       var id = ids.push(seq) - 1, s = '', C = '\\htmlClass{mcur}{\\vphantom{0}}';
@@ -402,36 +405,49 @@
       else for (var i = 0; i <= seq.length; i++) {
         if (cur.s === seq && cur.i === i) s += C;
         var it = seq[i]; if (it === undefined) break;
-        s += typeof it === 'string' ? (it === '−' ? '-' : it === '.' ? '{.}' : it) : it.t === 'f' ? '\\dfrac{' + tex(it.n) + '}{' + tex(it.d) + '}' : '\\sqrt{' + tex(it.r) + '}';
+        s += typeof it === 'string' ? (it === '−' ? '-' : it === '.' ? '{.}' : it === 'π' ? '\\pi ' : it) : it.t === 'f' ? '\\dfrac{' + tex(it.n) + '}{' + tex(it.d) + '}' : it.t === 'p' ? '{' + tex(it.b) + '}^{' + tex(it.e) + '}' : it.t === 'l' ? '\\log' + (it.b.length || cur.s === it.b ? '_{' + tex(it.b) + '}' : '') + '{' + tex(it.a) + '}' : '\\sqrt' + (it.k ? '[' + tex(it.k) + ']' : '') + '{' + tex(it.r) + '}';   // 밑을 비운 log(상용로그)는 밑 칸을 떠나면 칸을 그리지 않는다
       }
       return seq === root ? s : '\\htmlData{p=' + id + '}{' + s + '}';
     }
-    function plain(seq) { return seq.map(function (it) { return typeof it === 'string' ? it : it.t === 'f' ? '(' + plain(it.n) + ')/(' + plain(it.d) + ')' : '√(' + plain(it.r) + ')'; }).join(''); }
+    function plain(seq) { return seq.map(function (it) { return typeof it === 'string' ? it : it.t === 'f' ? '(' + plain(it.n) + ')/(' + plain(it.d) + ')' : it.t === 'p' ? '(' + plain(it.b) + ')^(' + plain(it.e) + ')' : it.t === 'l' ? 'log_(' + plain(it.b) + ')(' + plain(it.a) + ')' : (it.k ? '[' + plain(it.k) + ']' : '') + '√(' + plain(it.r) + ')'; }).join(''); }
     function draw() {
       if (!root.length) { el.innerHTML = ''; return; }
       ids = []; var h = K ? rend('\\displaystyle ' + tex(root), true) : null;
       el.innerHTML = h === null ? esc(plain(root)) : h;
     }
     function ins(x) { cur.s.splice(cur.i, 0, x); cur.i++; }
+    function isOp(c) { return c === '+' || c === '−'; }
     function press(k) {
-      var s = cur.s, i = cur.i, p, j, it;
+      var s = cur.s, i = cur.i, p, j, it, sl;
       if (k === 'C') { root = []; cur = { s: root, i: 0 }; }
       else if (k === '⌫') {
-        if (i > 0) { it = s[i - 1]; if (typeof it === 'string') { s.splice(i - 1, 1); cur.i--; } else cur = it.t === 'f' ? { s: it.d, i: it.d.length } : { s: it.r, i: it.r.length }; }
+        if (i > 0) { it = s[i - 1]; if (typeof it === 'string') { s.splice(i - 1, 1); cur.i--; } else { sl = slots(it); cur = { s: it[sl[sl.length - 1]], i: it[sl[sl.length - 1]].length }; } }
         else if ((p = parOf(s))) {
-          if (p.slot === 'd') cur = { s: p.it.n, i: p.it.n.length };
-          else { j = p.seq.indexOf(p.it); var body = p.it.t === 'f' ? p.it.n.concat(p.it.d) : p.it.r; p.seq.splice.apply(p.seq, [j, 1].concat(body)); cur = { s: p.seq, i: j }; }
+          sl = slots(p.it); j = sl.indexOf(p.slot);
+          if (j > 0) cur = { s: p.it[sl[j - 1]], i: p.it[sl[j - 1]].length };
+          else { j = p.seq.indexOf(p.it); var body = []; sl.forEach(function (q) { body = body.concat(p.it[q]); }); p.seq.splice.apply(p.seq, [j, 1].concat(body)); cur = { s: p.seq, i: j }; }
         }
       }
       else if (k === 'N') step(1);
       else if (k === 'B') step(-1);
+      else if (k === '−' && X && i > 0) { if (isOp(s[i - 1])) s[i - 1] = '−'; else if (size() < MAX) ins('−'); else return false; }
       else if (k === '−') { if (s[0] === '−') { s.shift(); cur.i = Math.max(0, i - 1); } else if (size() < MAX) { s.unshift('−'); cur.i++; } }
+      else if (k === '+' && X) { if (i === 0 || size() >= MAX) return false; if (isOp(s[i - 1])) s[i - 1] = '+'; else ins('+'); }
+      else if (k === 'π' && X) { if (size() >= MAX) return false; ins('π'); }
       else if (k === 'F') {
         if (inside(s, 'f') || size() >= MAX) return false;
-        j = i; while (j > 0 && (typeof s[j - 1] !== 'string' ? s[j - 1].t === 'r' : /[0-9.]/.test(s[j - 1]))) j--;
+        j = i; while (j > 0 && (typeof s[j - 1] !== 'string' ? s[j - 1].t === 'r' || s[j - 1].t === 'p' : /[0-9.π]/.test(s[j - 1]))) j--;
         var top = s.splice(j, i - j); it = { t: 'f', n: top, d: [] }; s.splice(j, 0, it); cur = top.length ? { s: it.d, i: 0 } : { s: it.n, i: 0 };
       }
       else if (k === 'R') { if (inside(s, 'r') || size() >= MAX) return false; it = { t: 'r', r: [] }; ins(it); cur = { s: it.r, i: 0 }; }
+      else if (k === 'K' && X) { if (inside(s, 'r') || size() >= MAX) return false; it = { t: 'r', k: [], r: [] }; ins(it); cur = { s: it.k, i: 0 }; }
+      else if (k === 'P' && X) {   // 지수: 바로 앞에 쓴 수(또는 근호 하나)를 밑으로 삼는다. 앞에 아무것도 없으면 밑 칸부터 쓴다
+        if (inside(s, 'p') || size() >= MAX) return false;
+        j = i; while (j > 0 && typeof s[j - 1] === 'string' && /[0-9.π]/.test(s[j - 1])) j--;
+        if (j === i && i > 0 && typeof s[i - 1] !== 'string' && s[i - 1].t === 'r') j = i - 1;
+        var base = s.splice(j, i - j); it = { t: 'p', b: base, e: [] }; s.splice(j, 0, it); cur = base.length ? { s: it.e, i: 0 } : { s: it.b, i: 0 };
+      }
+      else if (k === 'L' && X) { if (inside(s, 'l') || size() >= MAX) return false; it = { t: 'l', b: [], a: [] }; ins(it); cur = { s: it.b, i: 0 }; }
       else if (/^[0-9.]$/.test(k)) { if (size() >= MAX) return false; ins(k); }
       else return false;
       draw(); return true;
@@ -453,11 +469,13 @@
   // 답 문자열을 자판으로 치는 순서(점검용): 분수는 분자 → '/' → 분모 → '>', 근호는 'r' → 안 → '>'
   function keysOf(a) {
     var t = MG.tree(a) || [];
-    return (function go(seq) { return seq.map(function (it) { return typeof it === 'string' ? (it === '−' ? '-' : it) : it.t === 'f' ? go(it.n) + '/' + go(it.d) + '>' : 'r' + go(it.r) + '>'; }).join(''); })(t);
+    return (function go(seq) { return seq.map(function (it) { return typeof it === 'string' ? (it === '−' ? '-' : it === 'π' ? 'p' : it) : it.t === 'f' ? go(it.n) + '/' + go(it.d) + '>' : it.t === 'p' ? go(it.b) + '^' + go(it.e) + '>' : it.t === 'l' ? 'l' + go(it.b) + '>' + go(it.a) + '>' : it.k ? 'k' + go(it.k) + '>' + go(it.r) + '>' : 'r' + go(it.r) + '>'; }).join(''); })(t);
   }
 
   // 답을 자판의 단추로 누르는 차례(따라 하기 안내): 분수는 분자 → 「분수」 → 분모, 근호는 「근호」 → 안. nx 는 칸에서 나올 때 누르는 단추(큰 자판 'N', 작은 자판은 'F')
-  function padKeys(a, nx) { var s = keysOf(a).replace(/>+$/, ''), o = [], i, c; for (i = 0; i < s.length; i++) { c = s.charAt(i); o.push(c === '-' ? '−' : c === '/' ? 'F' : c === 'r' ? 'R' : c === '>' ? (nx || 'N') : c); } return o; }
+  //   식으로 쓰는 답: 지수는 밑 → 「지수」 → 지수, 로그는 「log」 → 밑 → 다음 칸 → 진수, 거듭제곱근은 「n제곱근」 → 근지수 → 다음 칸 → 안
+  var PADK = { '-': '−', '/': 'F', 'r': 'R', '^': 'P', 'l': 'L', 'k': 'K', 'p': 'π' };
+  function padKeys(a, nx) { var s = keysOf(a).replace(/>+$/, ''), o = [], i, c; for (i = 0; i < s.length; i++) { c = s.charAt(i); o.push(c === '>' ? (nx || 'N') : PADK[c] || c); } return o; }
 
   // ── 설명 글의 끝말을 존댓말로(2027-01-01 "풀이 설명에서 반말하는 거 존댓말로 바꿔"): 해라체(…이다 · 한다) → 합니다체, 해체(…야 · 해 · 봐) → 해요체.
   //    풀이 · 힌트 · 개념 카드 · 개념 노트에만 쓴다. 이야기 대사와 해설 줄에는 쓰지 않는다.
